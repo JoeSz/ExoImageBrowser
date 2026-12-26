@@ -1,0 +1,339 @@
+// The settings, built like the ones of ExoImageViewer: the pages at the left, OK saves, Cancel and Esc drop them.
+// Rust fills the values in and reads them back (src/app/options.rs).
+
+import { Button, CheckBox, ComboBox, LineEdit, Palette } from "std-widgets.slint";
+import { Page, PageList } from "page_list.slint";
+import { ProgramIcon } from "theme.slint";
+
+// A label and its control in one line.
+component SettingRow inherits HorizontalLayout {
+    in property <string> label;
+    spacing: 8px;
+    Text {
+        text: root.label;
+        color: Palette.foreground;
+        vertical-alignment: center;
+        horizontal-stretch: 1;
+        wrap: word-wrap;
+    }
+
+    @children
+}
+
+// A program or a folder: typed, or chosen in the system's dialog.
+component BrowseField inherits HorizontalLayout {
+    in-out property <string> text <=> field.text;
+    in property <string> placeholder-text <=> field.placeholder-text;
+    callback browse();
+    callback edited(string);
+    spacing: 4px;
+    field := LineEdit {
+        horizontal-stretch: 1;
+        edited(text) => {
+            root.edited(text);
+        }
+    }
+
+    Button {
+        text: "…";
+        accessible-label: @tr("Choose from the disk");
+        clicked => {
+            root.browse();
+        }
+    }
+}
+
+// The five icons beside each other; the frame shows the chosen one.
+component IconChoice inherits HorizontalLayout {
+    in-out property <int> chosen;
+    spacing: 6px;
+    pure function name(index: int) -> string {
+        index == 0 ? @tr("Cards in a frame") : index == 1 ? @tr("Cards") : index == 2 ? @tr("Folder with a photo") : index == 3 ? @tr("Pile of photos") : @tr("Folder tree and pictures")
+    }
+    for picture[index] in ProgramIcon.all: Rectangle {
+        width: 52px;
+        height: 52px;
+        border-radius: 8px;
+        border-width: root.chosen == index ? 2px : 0px;
+        border-color: Palette.accent-background;
+        background: touch.has-hover ? Palette.control-background : transparent;
+        accessible-role: radio-button;
+        accessible-label: root.name(index);
+        accessible-checked: root.chosen == index;
+        accessible-action-default => {
+            root.chosen = index;
+        }
+        Image {
+            width: 40px;
+            height: 40px;
+            source: picture;
+        }
+        touch := TouchArea {
+            clicked => {
+                root.chosen = index;
+            }
+        }
+        Tooltip {
+            text: @markdown("\{root.name(index)}");
+        }
+    }
+}
+
+export component SettingsWindow inherits Window {
+    title: @tr("Settings");
+    icon: ProgramIcon.picture;
+    preferred-width: 820px;
+    preferred-height: 520px;
+    background: Palette.background;
+    forward-focus: keys;
+
+    // 0 = system language, 1 English, 2 Magyar, 3 Deutsch.
+    in-out property <int> language-index;
+    // 0 a grid, 1 columns, 2 filled rows.
+    in-out property <int> pictures-index;
+    // 0 = as the system, 1 light, 2 dark.
+    in-out property <int> theme-index;
+    // 0 moves, 1 copies.
+    in-out property <int> drag-index;
+    // The icon of the program.
+    in-out property <int> icon-index;
+    in-out property <bool> names;
+    in-out property <bool> whole;
+    in-out property <bool> join-raw;
+    in-out property <bool> next-folder;
+    in-out property <bool> show-tree;
+    in-out property <bool> show-info;
+    // The ten favourite folders (Ctrl+1..0 copy, Alt+1..0 move); "" = not set.
+    in property <[string]> favourites;
+    in-out property <string> viewer;
+    in-out property <string> editor;
+    in property <string> place;
+    callback favourite-edited(int, string);
+    // 0..9 a favourite folder, 10 the viewer, 11 the editor.
+    callback browse(int);
+    callback ok();
+    callback cancel();
+
+    public function show-page(page: int) {
+        list.page = page;
+    }
+    public function colours(choice: int) {
+        Palette.color-scheme = choice == 1 ? ColorScheme.light : choice == 2 ? ColorScheme.dark : ColorScheme.unknown;
+    }
+    pure function page-title(page: int) -> string {
+        page == 0 ? @tr("General") : page == 1 ? @tr("View") : page == 4 ? @tr("Programs") : @tr("Favourite folders")
+    }
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.cancel();
+                return accept;
+            }
+            reject
+        }
+
+        VerticalLayout {
+            padding: 12px;
+            spacing: 10px;
+
+            HorizontalLayout {
+                spacing: 14px;
+                list := PageList {
+                    entries: [
+                        { title: @tr("Program"), page: -1 }, { title: root.page-title(0), page: 0 },
+                        { title: root.page-title(1), page: 1 }, { title: @tr("Files"), page: -1 },
+                        { title: root.page-title(8), page: 8 }, { title: root.page-title(4), page: 4 },
+                    ];
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    Text {
+                        height: 26px;
+                        text: root.page-title(list.page);
+                        color: Palette.foreground;
+                        font-size: 17px;
+                        font-weight: 700;
+                    }
+                    Rectangle {
+                        vertical-stretch: 1;
+                        Page {
+                            number: 0;
+                            shown: list.page;
+                            VerticalLayout {
+                                padding: 12px;
+                                spacing: 8px;
+                                alignment: start;
+                                SettingRow {
+                                    label: @tr("Language");
+                                    ComboBox {
+                                        model: [@tr("System language"), "English", "Magyar", "Deutsch"];
+                                        current-index <=> root.language-index;
+                                    }
+                                }
+                                SettingRow {
+                                    label: @tr("Pictures dragged onto a folder");
+                                    ComboBox {
+                                        model: [@tr("are moved, with Ctrl copied"), @tr("are copied, with Shift moved")];
+                                        current-index <=> root.drag-index;
+                                    }
+                                }
+                                Text {
+                                    text: @tr("Settings, journal and small pictures are here: {}", root.place);
+                                    color: Palette.foreground;
+                                    opacity: 0.7;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+
+                        Page {
+                            number: 1;
+                            shown: list.page;
+                            VerticalLayout {
+                                padding: 12px;
+                                spacing: 8px;
+                                alignment: start;
+                                SettingRow {
+                                    label: @tr("How the pictures lie");
+                                    ComboBox {
+                                        model: [@tr("Grid: cards of one size"), @tr("Masonry: columns, whole pictures"), @tr("Filled rows: whole pictures")];
+                                        current-index <=> root.pictures-index;
+                                    }
+                                }
+                                CheckBox {
+                                    text: @tr("Whole pictures in the grid");
+                                    enabled: root.pictures-index == 0;
+                                    checked <=> root.whole;
+                                }
+                                CheckBox {
+                                    text: @tr("Names below the pictures");
+                                    checked <=> root.names;
+                                }
+                                CheckBox {
+                                    text: @tr("RAW + JPEG of the same picture are one");
+                                    checked <=> root.join-raw;
+                                }
+                                CheckBox {
+                                    text: @tr("After the last picture the next folder comes (preview, quick sorting)");
+                                    checked <=> root.next-folder;
+                                }
+                                SettingRow {
+                                    label: @tr("Colours of the program");
+                                    ComboBox {
+                                        model: [@tr("As the system"), @tr("Light"), @tr("Dark")];
+                                        current-index <=> root.theme-index;
+                                    }
+                                }
+                                SettingRow {
+                                    label: @tr("Icon of the program");
+                                    IconChoice {
+                                        chosen <=> root.icon-index;
+                                    }
+                                }
+                                CheckBox {
+                                    text: @tr("Show the folder tree");
+                                    checked <=> root.show-tree;
+                                }
+                                CheckBox {
+                                    text: @tr("Show the sidebar");
+                                    checked <=> root.show-info;
+                                }
+                            }
+                        }
+
+                        Page {
+                            number: 8;
+                            shown: list.page;
+                            VerticalLayout {
+                                padding: 12px;
+                                spacing: 6px;
+                                alignment: start;
+                                Text {
+                                    text: @tr("Favourite folders: Ctrl+number copies the pictures there, Alt+number moves them. F5 and F6 offer them, too.");
+                                    color: Palette.foreground;
+                                    wrap: word-wrap;
+                                }
+                                for folder[index] in root.favourites: HorizontalLayout {
+                                    spacing: 6px;
+                                    Text {
+                                        text: index == 9 ? "0" : (index + 1);
+                                        width: 16px;
+                                        color: Palette.foreground;
+                                        vertical-alignment: center;
+                                    }
+                                    BrowseField {
+                                        text: folder;
+                                        edited(text) => {
+                                            root.favourite-edited(index, text);
+                                        }
+                                        browse => {
+                                            root.browse(index);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Page {
+                            number: 4;
+                            shown: list.page;
+                            VerticalLayout {
+                                padding: 12px;
+                                spacing: 8px;
+                                alignment: start;
+                                Text {
+                                    text: @tr("Pictures open with this program (double click, Enter). Empty: ExoImageViewer, or the large preview where it is missing.");
+                                    color: Palette.foreground;
+                                    wrap: word-wrap;
+                                }
+                                BrowseField {
+                                    text <=> root.viewer;
+                                    placeholder-text: "exoimageviewer";
+                                    browse => {
+                                        root.browse(10);
+                                    }
+                                }
+                                Text {
+                                    text: @tr("Edit in another program (F4, Ctrl+E):");
+                                    color: Palette.foreground;
+                                    wrap: word-wrap;
+                                }
+                                BrowseField {
+                                    text <=> root.editor;
+                                    placeholder-text: "gimp";
+                                    browse => {
+                                        root.browse(11);
+                                    }
+                                }
+                                Text {
+                                    text: @tr("Videos open in the player of the system.");
+                                    color: Palette.foreground;
+                                    opacity: 0.7;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                alignment: end;
+                spacing: 8px;
+                Button {
+                    text: @tr("Cancel");
+                    clicked => {
+                        root.cancel();
+                    }
+                }
+                Button {
+                    text: "OK";
+                    primary: true;
+                    clicked => {
+                        root.ok();
+                    }
+                }
+            }
+        }
+    }
+}

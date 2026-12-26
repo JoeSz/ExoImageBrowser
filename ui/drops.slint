@@ -1,0 +1,58 @@
+// Dragging pictures and folders onto folders. Every place that takes them is a `DropPlace`.
+
+export global Drops {
+    // Set while the drag started in this window.
+    in-out property <bool> own;
+    // What is dragged: "3 pictures", or the name of a folder.
+    in property <string> what;
+    // Copies unless Shift is held (a setting); otherwise moves unless Ctrl is held.
+    in property <bool> copies;
+    // Shift is held; Slint tells no difference between that and nothing.
+    in-out property <bool> shift;
+    in property <data-transfer> load;
+    in property <image> picture;
+    // The folder the pictures come from, or a folder itself, does not take them.
+    pure callback takes(target: string) -> bool;
+    // A folder of the tree goes along with the mouse.
+    callback grab-folder(string);
+    callback finished();
+    // What is below the mouse now, "" when nothing takes the pictures.
+    in-out property <string> target;
+    in-out property <string> target-name;
+    in-out property <bool> copy;
+    in-out property <length> x;
+    in-out property <length> y;
+    callback dropped(target: string, data: data-transfer, copy: bool);
+    // The pictures are held above a folder: it opens after a moment.
+    callback above(target: string, on: bool);
+}
+
+// `path`: a folder; "+new" asks for the name of a new one, "bin" is the bin.
+export component DropPlace inherits DropArea {
+    in property <string> path;
+    in property <string> name;
+    in property <bool> takes: true;
+    can-drop(event) => {
+        if (!root.takes || root.path == "" || (Drops.own && !Drops.takes(root.path)) || (!Drops.own && root.path == "bin")) {
+            return DragAction.none;
+        }
+        // From another program: always a copy, the original stays where it is.
+        Drops.copy = root.path != "bin" && (!Drops.own || event.proposed-action == DragAction.copy || (Drops.copies && !Drops.shift));
+        Drops.target = root.path;
+        Drops.target-name = root.name;
+        Drops.x = self.absolute-position.x + event.position.x;
+        Drops.y = self.absolute-position.y + event.position.y;
+        return Drops.copy ? DragAction.copy : DragAction.move;
+    }
+    dropped(event) => {
+        Drops.target = "";
+        Drops.dropped(root.path, event.data, Drops.copy);
+        return Drops.copy ? DragAction.copy : DragAction.move;
+    }
+    changed has-drag => {
+        if (!self.has-drag && Drops.target == root.path) {
+            Drops.target = "";
+        }
+        Drops.above(root.path, self.has-drag);
+    }
+}

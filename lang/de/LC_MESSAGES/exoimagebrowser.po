@@ -1,0 +1,662 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: de\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Two panes (Ctrl+F4)"
+msgstr "Zwei Fenster (Strg+F4)"
+
+msgid "Other pane"
+msgstr "Andere Seite"
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Move"
+msgstr "Verschieben"
+
+msgid "Edit"
+msgstr "Bearbeiten"
+
+msgid "Copy to the other pane (F5)"
+msgstr "Auf die andere Seite kopieren (F5)"
+
+msgid "Move to the other pane (F6)"
+msgstr "Auf die andere Seite verschieben (F6)"
+
+msgid "Copy to a folder…"
+msgstr "In einen Ordner kopieren…"
+
+msgid "Open in the other pane"
+msgstr "Auf der anderen Seite öffnen"
+
+msgid "Both panes show the same folder"
+msgstr "Beide Seiten zeigen denselben Ordner"
+
+msgid "Mark, or not (Q)"
+msgstr "Markieren oder nicht (Q)"
+
+msgid "Only the marked ones (Shift+Q)"
+msgstr "Nur die markierten (Umschalt+Q)"
+
+msgid "marked"
+msgstr "markiert"
+
+msgid "No marked pictures in this folder. Shift+Q shows all."
+msgstr "Keine markierten Bilder in diesem Ordner. Umschalt+Q zeigt alle."
+
+msgid "Next folder: {}"
+msgstr "Nächster Ordner: {}"
+
+msgid "This was the last picture, no other folder with pictures follows"
+msgstr "Das war das letzte Bild, es folgt kein Ordner mit Bildern mehr"
+
+msgid "Show only this folder in the tree"
+msgstr "Diesen Ordner als Anfang des Baums zeigen"
+
+msgid "Show all folders"
+msgstr "Alle Ordner zeigen"
+
+msgid "RAW + JPEG of the same picture are one"
+msgstr "RAW + JPEG desselben Bildes als eines zeigen"
+
+msgid "After the last picture the next folder comes (preview, quick sorting)"
+msgstr "Nach dem letzten Bild kommt der nächste Ordner (Vorschau, schnelles Sortieren)"
+
+msgid "{n} picture"
+msgid_plural "{n} pictures"
+msgstr[0] "{n} Bild"
+msgstr[1] "{n} Bilder"
+
+msgid "{n} moved to {}"
+msgid_plural "{n} moved to {}"
+msgstr[0] "{n} Bild verschoben nach: {}"
+msgstr[1] "{n} Bilder verschoben nach: {}"
+
+msgid "{n} copied to {}"
+msgid_plural "{n} copied to {}"
+msgstr[0] "{n} Bild kopiert nach: {}"
+msgstr[1] "{n} Bilder kopiert nach: {}"
+
+msgid "{n} in the bin"
+msgid_plural "{n} in the bin"
+msgstr[0] "{n} Bild im Papierkorb"
+msgstr[1] "{n} Bilder im Papierkorb"
+
+msgid "New name: {}"
+msgstr "Neuer Name: {}"
+
+msgid "{n} was there already"
+msgid_plural "{n} were there already"
+msgstr[0] "{n} war schon da"
+msgstr[1] "{n} waren schon da"
+
+msgid "{n} left out"
+msgid_plural "{n} left out"
+msgstr[0] "{n} ausgelassen"
+msgstr[1] "{n} ausgelassen"
+
+msgid "{n} failed: {}"
+msgid_plural "{n} failed: {}"
+msgstr[0] "{n} fehlgeschlagen: {}"
+msgstr[1] "{n} fehlgeschlagen: {}"
+
+msgid "stopped"
+msgstr "abgebrochen"
+
+msgid "Undone"
+msgstr "Rückgängig gemacht"
+
+msgid "Undone, but {n} could not go back: {}"
+msgid_plural "Undone, but {n} could not go back: {}"
+msgstr[0] "Rückgängig gemacht, aber {n} konnte nicht zurück: {}"
+msgstr[1] "Rückgängig gemacht, aber {n} konnten nicht zurück: {}"
+
+msgid "Nothing to undo"
+msgstr "Nichts rückgängig zu machen"
+
+msgid "Select a picture first"
+msgstr "Wählen Sie zuerst ein Bild aus"
+
+msgid "There is no such folder: {}"
+msgstr "Diesen Ordner gibt es nicht: {}"
+
+msgid "This folder cannot be read now: {}"
+msgstr "Dieser Ordner ist gerade nicht lesbar: {}"
+
+msgid "No pictures in this folder. Drop some here."
+msgstr "Keine Bilder in diesem Ordner. Ziehen Sie welche hierher."
+
+msgid "Reading the folder…"
+msgstr "Ordner wird gelesen…"
+
+msgid "New folder"
+msgstr "Neuer Ordner"
+
+msgid "In: {}"
+msgstr "In: {}"
+
+msgid "Rename"
+msgstr "Umbenennen"
+
+msgid "Select by pattern"
+msgstr "Nach Muster auswählen"
+
+msgid "Deselect by pattern"
+msgstr "Nach Muster abwählen"
+
+msgid "For example: *.png IMG_21*"
+msgstr "Zum Beispiel: *.png IMG_21*"
+
+msgid "Could not be started: {}"
+msgstr "Konnte nicht gestartet werden: {}"
+
+msgid "Video"
+msgstr "Video"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "There is another file with this name: {}"
+msgstr "Es gibt schon eine Datei mit diesem Namen: {}"
+
+msgid "The one that comes"
+msgstr "Die neue Datei"
+
+msgid "The one that is there"
+msgstr "Die vorhandene Datei"
+
+msgid "Keep both: the new one is called {}. Replace: the old one goes into the bin."
+msgstr "Beide behalten: die neue heißt dann {}. Ersetzen: die alte kommt in den Papierkorb."
+
+msgid "Do this for all that follow"
+msgstr "Für alle weiteren übernehmen"
+
+msgid "Stop"
+msgstr "Anhalten"
+
+msgid "Stop all"
+msgstr "Abbrechen"
+
+msgid "Replace"
+msgstr "Ersetzen"
+
+msgid "Leave out"
+msgstr "Auslassen"
+
+msgid "Keep both"
+msgstr "Beide behalten"
+
+msgid "selected"
+msgstr "ausgewählt"
+
+msgid "This file cannot be shown."
+msgstr "Diese Datei kann nicht angezeigt werden."
+
+msgid "Arrows, wheel: next · Insert: select and next · Q: mark · Del: bin · F11: full screen · Esc: back"
+msgstr "Pfeile, Mausrad: blättern · Einfg: auswählen und weiter · Q: markieren · Entf: Papierkorb · F11: Vollbild · Esc: zurück"
+
+msgid "Folders"
+msgstr "Ordner"
+
+msgid "not available"
+msgstr "nicht verfügbar"
+
+msgid "Bin"
+msgstr "Papierkorb"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Date"
+msgstr "Datum"
+
+msgid "Pixels"
+msgstr "Pixel"
+
+msgid "Size"
+msgstr "Größe"
+
+msgid "Type"
+msgstr "Typ"
+
+msgid "Folder"
+msgstr "Ordner"
+
+msgid "Open"
+msgstr "Öffnen"
+
+msgid "Large preview (F3)"
+msgstr "Große Vorschau (F3)"
+
+msgid "Into the bin: {} selected (Del)"
+msgid_plural "Into the bin: {} selected (Del)"
+msgstr[0] "In den Papierkorb: {} ausgewählt (Entf)"
+msgstr[1] "In den Papierkorb: {} ausgewählt (Entf)"
+
+msgid "Into the bin (Del)"
+msgstr "In den Papierkorb (Entf)"
+
+msgid "New folder… (F7)"
+msgstr "Neuer Ordner… (F7)"
+
+msgid "Selection"
+msgstr "Auswahl"
+
+msgid "All (Ctrl+A)"
+msgstr "Alle (Strg+A)"
+
+msgid "None (Esc)"
+msgstr "Keine (Esc)"
+
+msgid "The other ones (*)"
+msgstr "Umkehren (*)"
+
+msgid "The previous selection (Ctrl+Shift+Z)"
+msgstr "Die vorige Auswahl (Strg+Umschalt+Z)"
+
+msgid "By pattern… (+)"
+msgstr "Nach Muster… (+)"
+
+msgid "Deselect by pattern… (-)"
+msgstr "Nach Muster abwählen… (-)"
+
+msgid "Show in the file manager"
+msgstr "Im Dateimanager zeigen"
+
+msgid "Names below the pictures"
+msgstr "Namen unter den Bildern"
+
+msgid "Undo (Ctrl+Z)"
+msgstr "Rückgängig (Strg+Z)"
+
+msgid "New folder inside…"
+msgstr "Neuer Ordner darin…"
+
+msgid "Read again"
+msgstr "Neu einlesen"
+
+msgid "Back (Alt+Left)"
+msgstr "Zurück (Alt+Links)"
+
+msgid "Forward (Alt+Right)"
+msgstr "Vorwärts (Alt+Rechts)"
+
+msgid "One folder up (Backspace)"
+msgstr "Ein Ordner nach oben (Rücktaste)"
+
+msgid "Type the path (Ctrl+L)"
+msgstr "Pfad eingeben (Strg+L)"
+
+msgid "Light colours"
+msgstr "Helle Farben"
+
+msgid "Dark colours"
+msgstr "Dunkle Farben"
+
+msgid "Menu (Shift+F10)"
+msgstr "Menü (Umschalt+F10)"
+
+msgid "Browse"
+msgstr "Ansehen"
+
+msgid "Click a picture to see its details here."
+msgstr "Klicken Sie auf ein Bild, hier stehen dann seine Daten."
+
+msgid "Copying"
+msgstr "Kopieren"
+
+msgid "Moving"
+msgstr "Verschieben"
+
+msgid "Into the bin"
+msgstr "In den Papierkorb"
+
+msgid "Undoing"
+msgstr "Rückgängig machen"
+
+msgid "Loading {} / {}"
+msgstr "Laden {} / {}"
+
+msgid "Order"
+msgstr "Sortierung"
+
+msgid "Reversed"
+msgstr "Umgekehrt"
+
+msgid "Whole pictures in the grid"
+msgstr "Ganze Bilder im Raster"
+
+msgid "Preview"
+msgstr "Vorschau"
+
+msgid "File"
+msgstr "Datei"
+
+msgid "{} into the bin"
+msgstr "{} in den Papierkorb"
+
+msgid "Copy to: {}"
+msgstr "Kopieren nach: {}"
+
+msgid "Copy {} into a new folder"
+msgstr "{} in einen neuen Ordner kopieren"
+
+msgid "Move {} into a new folder"
+msgstr "{} in einen neuen Ordner verschieben"
+
+msgid "Copy {} to: {}"
+msgstr "{} kopieren nach: {}"
+
+msgid "Move {} to: {}"
+msgstr "{} verschieben nach: {}"
+
+msgid "Undo"
+msgstr "Rückgängig"
+
+msgid "{n} selected ({})"
+msgid_plural "{n} selected ({})"
+msgstr[0] "{n} ausgewählt ({})"
+msgstr[1] "{n} ausgewählt ({})"
+
+msgid "Copy to a folder: {}"
+msgstr "In einen Ordner kopieren: {}"
+
+msgid "Move to a folder: {}"
+msgstr "In einen Ordner verschieben: {}"
+
+msgid "Favourite folder {} is not set. Set it in the settings."
+msgstr "Lieblingsordner {} ist nicht festgelegt. Sie können ihn in den Einstellungen festlegen."
+
+msgid "{} is favourite folder {} now"
+msgstr "{} ist jetzt Lieblingsordner {}"
+
+msgid "All ten favourite folders are taken. Change one in the settings."
+msgstr "Alle zehn Lieblingsordner sind belegt. In den Einstellungen können Sie einen ändern."
+
+msgid "Choose the program for editing first."
+msgstr "Wählen Sie zuerst das Programm zum Bearbeiten."
+
+msgid "{n} file on the clipboard"
+msgid_plural "{n} files on the clipboard"
+msgstr[0] "{n} Datei in der Zwischenablage"
+msgstr[1] "{n} Dateien in der Zwischenablage"
+
+msgid "{n} path on the clipboard"
+msgid_plural "{n} paths on the clipboard"
+msgstr[0] "{n} Pfad in der Zwischenablage"
+msgstr[1] "{n} Pfade in der Zwischenablage"
+
+msgid "There are no files on the clipboard"
+msgstr "In der Zwischenablage sind keine Dateien"
+
+msgid "Delete {n} file for good?"
+msgid_plural "Delete {n} files for good?"
+msgstr[0] "{n} Datei endgültig löschen?"
+msgstr[1] "{n} Dateien endgültig löschen?"
+
+msgid "It does not go into the bin and cannot be undone."
+msgstr "Das geht nicht in den Papierkorb und kann nicht rückgängig gemacht werden."
+
+msgid "Delete for good"
+msgstr "Endgültig löschen"
+
+msgid "{n} deleted for good"
+msgid_plural "{n} deleted for good"
+msgstr[0] "{n} Datei endgültig gelöscht"
+msgstr[1] "{n} Dateien endgültig gelöscht"
+
+msgid "Rename the folder"
+msgstr "Ordner umbenennen"
+
+msgid "Rename…"
+msgstr "Umbenennen…"
+
+msgid "Rename… (F2)"
+msgstr "Umbenennen… (F2)"
+
+msgid "Edit in another program (F4)"
+msgstr "In anderem Programm bearbeiten (F4)"
+
+msgid "Copy to a folder… (F5)"
+msgstr "In einen Ordner kopieren… (F5)"
+
+msgid "Move to a folder… (F6)"
+msgstr "In einen Ordner verschieben… (F6)"
+
+msgid "Move to a folder…"
+msgstr "In einen Ordner verschieben…"
+
+msgid "Clipboard"
+msgstr "Zwischenablage"
+
+msgid "Copy the files (Ctrl+C)"
+msgstr "Dateien kopieren (Strg+C)"
+
+msgid "Cut the files (Ctrl+X)"
+msgstr "Dateien ausschneiden (Strg+X)"
+
+msgid "Copy the paths (Ctrl+Shift+C)"
+msgstr "Pfade kopieren (Strg+Umschalt+C)"
+
+msgid "Paste into this folder (Ctrl+V)"
+msgstr "In diesen Ordner einfügen (Strg+V)"
+
+msgid "Make it a favourite folder"
+msgstr "Zum Lieblingsordner machen"
+
+msgid "Choose a folder…"
+msgstr "Ordner wählen…"
+
+msgid "New folder…"
+msgstr "Neuer Ordner…"
+
+msgid "The favourite folders and the ones used last will be here."
+msgstr "Hier stehen dann die Lieblingsordner und die zuletzt benutzten."
+
+msgid "Journal"
+msgstr "Protokoll"
+
+msgid "Nothing has been done yet."
+msgstr "Es ist noch nichts geschehen."
+
+msgid "Undo the last one"
+msgstr "Das letzte rückgängig machen"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Deleting"
+msgstr "Löschen"
+
+msgid "Pictures (Ctrl+F1)"
+msgstr "Bilder (Strg+F1)"
+
+msgid "List (Ctrl+F2)"
+msgstr "Liste (Strg+F2)"
+
+msgid "Folder tree (F9)"
+msgstr "Ordnerbaum (F9)"
+
+msgid "Sidebar (Alt+Enter)"
+msgstr "Seitenleiste (Alt+Enter)"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Settings (Ctrl+,)"
+msgstr "Einstellungen (Strg+,)"
+
+msgid "Settings… (Ctrl+,)"
+msgstr "Einstellungen… (Strg+,)"
+
+msgid "Size of the small pictures (Ctrl + wheel)"
+msgstr "Größe der kleinen Bilder (Strg + Mausrad)"
+
+msgid "File size"
+msgstr "Dateigröße"
+
+msgid "Changed"
+msgstr "Geändert"
+
+msgid "Format"
+msgstr "Format"
+
+msgid "Choose from the disk"
+msgstr "Durchsuchen"
+
+msgid "General"
+msgstr "Allgemein"
+
+msgid "View"
+msgstr "Ansicht"
+
+msgid "Programs"
+msgstr "Programme"
+
+msgid "Favourite folders"
+msgstr "Lieblingsordner"
+
+msgid "Program"
+msgstr "Programm"
+
+msgid "Files"
+msgstr "Dateien"
+
+msgid "Language"
+msgstr "Sprache"
+
+msgid "System language"
+msgstr "Systemsprache"
+
+msgid "Pictures dragged onto a folder"
+msgstr "Auf einen Ordner gezogene Bilder"
+
+msgid "are moved, with Ctrl copied"
+msgstr "werden verschoben, mit Strg kopiert"
+
+msgid "are copied, with Shift moved"
+msgstr "werden kopiert, mit Umschalt verschoben"
+
+msgid "Settings, journal and small pictures are here: {}"
+msgstr "Einstellungen, Protokoll und kleine Bilder liegen hier: {}"
+
+msgid "How the pictures lie"
+msgstr "Anordnung der Bilder"
+
+msgid "Grid: cards of one size"
+msgstr "Raster: gleich große Karten"
+
+msgid "Masonry: columns, whole pictures"
+msgstr "Masonry: Spalten, ganze Bilder"
+
+msgid "Filled rows: whole pictures"
+msgstr "Gefüllte Reihen, ganze Bilder"
+
+msgid "Colours of the program"
+msgstr "Farben des Programms"
+
+msgid "As the system"
+msgstr "Wie das System"
+
+msgid "Light"
+msgstr "Hell"
+
+msgid "Dark"
+msgstr "Dunkel"
+
+msgid "Icon of the program"
+msgstr "Symbol des Programms"
+
+msgid "Cards"
+msgstr "Karten"
+
+msgid "Folder with a photo"
+msgstr "Ordner mit Foto"
+
+msgid "Pile of photos"
+msgstr "Fotostapel"
+
+msgid "Cards in a frame"
+msgstr "Karten im Rahmen"
+
+msgid "Folder tree and pictures"
+msgstr "Ordnerbaum und Bilder"
+
+msgid "{n} reject into the bin"
+msgid_plural "{n} rejects into the bin"
+msgstr[0] "{n} aussortiertes in den Papierkorb"
+msgstr[1] "{n} aussortierte in den Papierkorb"
+
+msgid "Back to the pictures (Esc)"
+msgstr "Zurück zu den Bildern (Esc)"
+
+msgid "Done, there are no more pictures in this folder."
+msgstr "Fertig, in diesem Ordner sind keine Bilder mehr."
+
+msgid "Video: Enter plays it."
+msgstr "Video: Enter spielt es ab."
+
+msgid "Reject"
+msgstr "Aussortiert"
+
+msgid "Move to: {} (with Ctrl: copy)"
+msgstr "Verschieben nach: {} (mit Strg: kopieren)"
+
+msgid "Again: {}"
+msgstr "Nochmal: {}"
+
+msgid "Space"
+msgstr "Leertaste"
+
+msgid "Stays"
+msgstr "Bleibt"
+
+msgid "The picture stays, the next one comes"
+msgstr "Das Bild bleibt, das nächste kommt"
+
+msgid "Only marks it; all rejects go into the bin together at the end"
+msgstr "Markiert es nur; am Ende kommen alle zusammen in den Papierkorb"
+
+msgid "Into the bin at once"
+msgstr "Sofort in den Papierkorb"
+
+msgid "Favourite folder…"
+msgstr "Lieblingsordner…"
+
+msgid "Choose a folder that gets the next number"
+msgstr "Wählen Sie einen Ordner, er bekommt die nächste Nummer"
+
+msgid "Quick sorting (Ctrl+F3)"
+msgstr "Schnell sortieren (Strg+F3)"
+
+msgid "Mark as reject, or not"
+msgstr "Als aussortiert markieren, oder nicht"
+
+msgid "Rejects of this folder into the bin ({})"
+msgstr "Aussortierte dieses Ordners in den Papierkorb ({})"
+
+msgid "This was the last picture"
+msgstr "Das war das letzte Bild"
+
+msgid "No picture has been sent to a folder yet"
+msgstr "Es wurde noch kein Bild in einen Ordner geschickt"
+
+msgid "Show the folder tree"
+msgstr "Ordnerbaum zeigen"
+
+msgid "Show the sidebar"
+msgstr "Seitenleiste zeigen"
+
+msgid "Favourite folders: Ctrl+number copies the pictures there, Alt+number moves them. F5 and F6 offer them, too."
+msgstr "Lieblingsordner: Strg+Zahl kopiert die Bilder dorthin, Alt+Zahl verschiebt sie. F5 und F6 bieten sie auch an."
+
+msgid "Pictures open with this program (double click, Enter). Empty: ExoImageViewer, or the large preview where it is missing."
+msgstr "Mit diesem Programm werden Bilder geöffnet (Doppelklick, Enter). Leer: ExoImageViewer, oder die große Vorschau, wenn er fehlt."
+
+msgid "Edit in another program (F4, Ctrl+E):"
+msgstr "In anderem Programm bearbeiten (F4, Strg+E):"
+
+msgid "Videos open in the player of the system."
+msgstr "Videos öffnet der Player des Systems."

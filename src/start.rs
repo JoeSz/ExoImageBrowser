@@ -1,0 +1,186 @@
+// What the program is started with, and which other programs it starts.
+
+use std::ffi::OsString;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::process::Command as Process;
+
+/// Where the window begins.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Target {
+    /// None: where it was the last time.
+    pub folder: Option<PathBuf>,
+    pub picture: Option<PathBuf>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Command {
+    Run(Target),
+    /// Go to this picture, if possible in the window that is open.
+    Select(PathBuf),
+    Version,
+    Help,
+}
+
+pub fn parse(mut args: impl Iterator<Item = OsString>) -> Command {
+    let mut target = Target::default();
+    while let Some(arg) = args.next() {
+        match arg.to_str() {
+            Some("--version" | "-V") => return Command::Version,
+            Some("--help" | "-h") => return Command::Help,
+            Some("--select") => {
+                if let Some(path) = args.next().map(PathBuf::from) {
+                    return Command::Select(std::path::absolute(&path).unwrap_or(path));
+                }
+            }
+            _ => target = target_of(&PathBuf::from(arg)),
+        }
+    }
+    Command::Run(target)
+}
+
+/// A picture opens its folder.
+pub fn target_of(path: &Path) -> Target {
+    let path = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    if path.is_dir() {
+        return Target { folder: Some(path), picture: None };
+    }
+    Target { folder: path.parent().map(Path::to_path_buf), picture: Some(path) }
+}
+
+/// Starts a program and does not wait for it.
+fn spawn(mut process: Process) -> io::Result<()> {
+    let mut child = process.spawn()?;
+    // Someone has to take note of its end, or it stays in the list of processes.
+    std::thread::spawn(move || child.wait());
+    Ok(())
+}
+
+/// Where the other program may lie: in the same folder, or in its own one beside ours, perhaps with a folder for each
+/// system (exoimagebrowser/linux, exoimageviewer/linux).
+fn near(own: &Path, other: &str) -> Vec<PathBuf> {
+    let mut places = vec![own.to_path_buf()];
+    places.extend(own.parent().map(|above| above.join(other)));
+    let system = own.file_name().zip(own.parent().and_then(Path::parent));
+    places.extend(system.map(|(system, above)| above.join(other).join(system)));
+    places
+}
+
+/// The program in this folder; if there are only some with a version in the name (exoimageviewer-0.28.1.exe), the newest.
+fn program_in(folder: &Path, name: &str) -> Option<PathBuf> {
+    let ending = std::env::consts::EXE_SUFFIX;
+    let exact = folder.join(format!("{name}{ending}"));
+    if exact.is_file() {
+        return Some(exact);
+    }
+    let version = |file: &PathBuf| -> Option<Vec<u32>> {
+        let whole = file.file_name()?.to_str()?;
+        let version = whole.strip_prefix(name)?.strip_prefix('-')?.strip_suffix(ending)?;
+        version.split('.').map(|part| part.parse().ok()).collect()
+    };
+    let files = std::fs::read_dir(folder).ok()?.flatten().map(|entry| entry.path());
+    files.filter_map(|file| Some((version(&file)?, file))).max().map(|(_, file)| file)
+}
+
+/// The picture viewer: the chosen one, or ExoImageViewer beside this program or on the search path.
+pub fn viewer(chosen: Option<&str>) -> Option<PathBuf> {
+    if let Some(chosen) = chosen.filter(|c| !c.trim().is_empty()) {
+        return Some(PathBuf::from(chosen));
+    }
+    let name = format!("exoimageviewer{}", std::env::consts::EXE_SUFFIX);
+    let own = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.to_path_buf()));
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let near: Vec<PathBuf> = own.iter().flat_map(|own| near(own, "exoimageviewer")).collect();
+    let mut on_path =
+        std::env::split_paths(&path).map(|place| place.join(&name)).filter(|file| file.is_file());
+    near.iter().find_map(|place| program_in(place, "exoimageviewer")).or_else(|| on_path.next())
+}
+
+pub fn open_with<P: AsRef<Path>>(program: &Path, files: &[P]) -> io::Result<()> {
+    let mut process = Process::new(program);
+    process.args(files.iter().map(AsRef::as_ref));
+    spawn(process)
+}
+
+/// With the program the system has for it.
+#[cfg(not(windows))]
+pub fn open(file: &Path) -> io::Result<()> {
+    open_with(Path::new(if cfg!(target_os = "macos") { "open" } else { "xdg-open" }), &[file])
+}
+
+#[cfg(windows)]
+pub fn open(file: &Path) -> io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
+    let file: Vec<u16> = file.as_os_str().encode_wide().chain([0]).collect();
+    let none = std::ptr::null();
+    // SAFETY: `file` ends with a zero and lives until the call is over; the others may be empty.
+    let result =
+        unsafe { ShellExecuteW(std::ptr::null_mut(), none, file.as_ptr(), none, none, SW_SHOWNORMAL) };
+    // (More than 32 means that it worked.)
+    if result as usize > 32 {
+        Ok(())
+    } else {
+        Err(io::Error::last_os_error())
+    }
+}
+
+/// The folder in Explorer, Finder, Dolphin ..., where possible with the file marked.
+pub fn show_in_file_manager(path: &Path) -> io::Result<()> {
+    if cfg!(windows) && path.is_file() {
+        let mut process = Process::new("explorer");
+        // (Explorer wants the comma, and the path as an argument of its own.)
+        process.arg("/select,").arg(path);
+        return spawn(process);
+    }
+    if cfg!(target_os = "macos") {
+        let mut process = Process::new("open");
+        process.arg("-R").arg(path);
+        return spawn(process);
+    }
+    open(if path.is_dir() { path } else { path.parent().unwrap_or(path) })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ops::testing::Temp;
+
+    #[test]
+    fn the_viewer_is_looked_for_beside() {
+        let found = near(Path::new("/s/exoimagebrowser/linux"), "exoimageviewer");
+        let wanted =
+            ["/s/exoimagebrowser/linux", "/s/exoimagebrowser/exoimageviewer", "/s/exoimageviewer/linux"];
+        assert_eq!(found, wanted.map(PathBuf::from));
+        assert_eq!(near(Path::new("/s"), "x"), ["/s", "/x"].map(PathBuf::from));
+    }
+
+    #[test]
+    fn the_newest_version_of_the_viewer() {
+        let dir = Temp::new();
+        let file = |name: &str| dir.file(&format!("{name}{}", std::env::consts::EXE_SUFFIX), b"x");
+        assert_eq!(program_in(dir.root(), "viewer"), None);
+        file("viewer-0.9.12");
+        let newest = file("viewer-0.10.0");
+        file("viewer-0.20.0-linux");
+        file("viewers-1.0");
+        assert_eq!(program_in(dir.root(), "viewer"), Some(newest));
+        let exact = file("viewer");
+        assert_eq!(program_in(dir.root(), "viewer"), Some(exact));
+    }
+
+    #[test]
+    fn a_picture_as_argument_opens_its_folder() {
+        let dir = Temp::new();
+        let picture = dir.file("b.jpg", b"x");
+        let run = |args: &[&Path]| parse(args.iter().map(|a| a.as_os_str().to_os_string()));
+        let whole = Target { folder: Some(dir.root().to_path_buf()), picture: Some(picture.clone()) };
+        assert_eq!(run(&[&picture]), Command::Run(whole));
+        assert_eq!(run(&[Path::new("--select"), &picture]), Command::Select(picture.clone()));
+        assert_eq!(run(&[Path::new("--select")]), Command::Run(Target::default()));
+        let folder = Target { folder: Some(dir.root().to_path_buf()), picture: None };
+        assert_eq!(run(&[dir.root()]), Command::Run(folder));
+        assert_eq!(run(&[]), Command::Run(Target::default()));
+        assert_eq!(run(&[Path::new("--version")]), Command::Version);
+    }
+}

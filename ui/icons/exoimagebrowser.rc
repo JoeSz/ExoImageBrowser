@@ -1,0 +1,7 @@
+// Windows resources of the exe: the program icons. The first one is what Explorer and the taskbar show; the others can be
+// chosen for a shortcut (Properties, Change icon).
+1 ICON "exoimagebrowser.ico"
+2 ICON "program-cards.ico"
+3 ICON "program-folder.ico"
+4 ICON "program-pile.ico"
+5 ICON "program-tree.ico"

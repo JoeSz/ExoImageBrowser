@@ -1,0 +1,534 @@
+import { ListView } from "std-widgets.slint";
+import { Look, Label, Button, Entry, Icon } from "theme.slint";
+
+component Shade inherits Rectangle {
+    background: #00000080;
+    // Nothing behind it can be clicked.
+    TouchArea {
+        scroll-event(event) => {
+            accept
+        }
+    }
+}
+
+component Card inherits Rectangle {
+    background: Look.panel;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: Look.line;
+    drop-shadow-blur: 30px;
+    drop-shadow-offset-y: 10px;
+    drop-shadow-color: #00000070;
+}
+
+// Asks for one line of text.
+export component Prompt inherits Shade {
+    in property <string> title;
+    in property <string> help;
+    in property <string> problem;
+    in-out property <string> value;
+    // This part of it is selected at the beginning (a name without its ending); 0: all.
+    in property <int> select-to;
+    callback done(string);
+    callback cancelled();
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.cancelled();
+            }
+            accept
+        }
+        Card {
+            width: min(440px, parent.width - 30px);
+            height: box.preferred-height;
+            box := VerticalLayout {
+                padding: 18px;
+                spacing: 11px;
+                Label {
+                    text: root.title;
+                    font-size: 15px;
+                    font-weight: 600;
+                }
+                if root.help != "": Label {
+                    text: root.help;
+                    color: Look.quiet;
+                    wrap: word-wrap;
+                }
+                input := Entry {
+                    text <=> root.value;
+                    accepted => {
+                        root.done(self.text);
+                    }
+                }
+                if root.problem != "": Label {
+                    text: root.problem;
+                    color: #e0737b;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    padding-top: 5px;
+                    spacing: 8px;
+                    alignment: end;
+                    Button {
+                        text: @tr("Cancel");
+                        clicked => {
+                            root.cancelled();
+                        }
+                    }
+                    Button {
+                        text: "OK";
+                        main: true;
+                        clicked => {
+                            root.done(root.value);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    init => {
+        input.focus();
+        if (root.select-to > 0) {
+            input.choose(0, root.select-to);
+        } else {
+            input.all();
+        }
+    }
+}
+
+export struct Side {
+    picture: image,
+    date: string,
+    size: string,
+    folder: string,
+}
+
+component SideView inherits VerticalLayout {
+    in property <string> title;
+    in property <Side> side;
+    spacing: 4px;
+    Rectangle {
+        height: 180px;
+        background: Look.view;
+        border-radius: 8px;
+        clip: true;
+        Image {
+            width: 100%;
+            height: 100%;
+            source: side.picture;
+            image-fit: contain;
+        }
+    }
+    Label {
+        text: root.title;
+        font-weight: 600;
+    }
+    Label {
+        text: side.date + "   " + side.size;
+        color: Look.quiet;
+        font-size: 12px;
+    }
+    Label {
+        text: side.folder;
+        color: Look.quiet;
+        font-size: 12px;
+        overflow: elide;
+    }
+}
+
+// The name is taken in the other folder.
+export component Conflict inherits Shade {
+    in property <string> name;
+    in property <string> new-name;
+    in property <Side> coming;
+    in property <Side> there;
+    property <bool> for-all;
+    // 0 leave out, 1 keep both, 2 replace, 3 stop all.
+    callback answered(int, bool);
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.answered(3, false);
+            }
+            accept
+        }
+        Card {
+            width: min(620px, parent.width - 30px);
+            height: box.preferred-height;
+            box := VerticalLayout {
+                padding: 18px;
+                spacing: 12px;
+                Label {
+                    text: @tr("There is another file with this name: {}", root.name);
+                    font-size: 15px;
+                    font-weight: 600;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    SideView {
+                        title: @tr("The one that comes");
+                        side: root.coming;
+                        horizontal-stretch: 1;
+                        preferred-width: 100px;
+                    }
+                    SideView {
+                        title: @tr("The one that is there");
+                        side: root.there;
+                        horizontal-stretch: 1;
+                        preferred-width: 100px;
+                    }
+                }
+                Label {
+                    text: @tr("Keep both: the new one is called {}. Replace: the old one goes into the bin.", root.new-name);
+                    color: Look.quiet;
+                    wrap: word-wrap;
+                }
+                Rectangle {
+                    height: 24px;
+                    accessible-role: checkbox;
+                    accessible-label: @tr("Do this for all that follow");
+                    accessible-checked: root.for-all;
+                    accessible-action-default => {
+                        root.for-all = !root.for-all;
+                    }
+                    HorizontalLayout {
+                        spacing: 9px;
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 18px;
+                                height: 18px;
+                                border-radius: 5px;
+                                border-width: 1px;
+                                border-color: root.for-all ? Look.accent : Look.quiet;
+                                background: root.for-all ? Look.accent : transparent;
+                                if root.for-all: Icon {
+                                    size: 13px;
+                                    source: @image-url("icons/check.svg");
+                                    colorize: Look.on-accent;
+                                }
+                            }
+                        }
+                        Label {
+                            text: @tr("Do this for all that follow");
+                            horizontal-stretch: 1;
+                        }
+                    }
+                    TouchArea {
+                        clicked => {
+                            root.for-all = !root.for-all;
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: end;
+                    Button {
+                        text: @tr("Stop all");
+                        clicked => {
+                            root.answered(3, false);
+                        }
+                    }
+                    Button {
+                        text: @tr("Replace");
+                        clicked => {
+                            root.answered(2, root.for-all);
+                        }
+                    }
+                    Button {
+                        text: @tr("Leave out");
+                        clicked => {
+                            root.answered(0, root.for-all);
+                        }
+                    }
+                    both := Button {
+                        text: @tr("Keep both");
+                        main: true;
+                        clicked => {
+                            root.answered(1, root.for-all);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    init => {
+        both.focus();
+    }
+}
+
+// Yes or no, for what cannot be undone.
+export component Confirm inherits Shade {
+    in property <string> title;
+    in property <string> help;
+    in property <string> yes;
+    callback answered(bool);
+    FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.answered(false);
+            }
+            accept
+        }
+        Card {
+            width: min(460px, parent.width - 30px);
+            height: box.preferred-height;
+            box := VerticalLayout {
+                padding: 18px;
+                spacing: 11px;
+                Label {
+                    text: root.title;
+                    font-size: 15px;
+                    font-weight: 600;
+                    wrap: word-wrap;
+                }
+                Label {
+                    text: root.help;
+                    color: Look.quiet;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    padding-top: 5px;
+                    spacing: 8px;
+                    alignment: end;
+                    Button {
+                        text: root.yes;
+                        clicked => {
+                            root.answered(true);
+                        }
+                    }
+                    no := Button {
+                        text: @tr("Cancel");
+                        main: true;
+                        clicked => {
+                            root.answered(false);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    init => {
+        no.focus();
+    }
+}
+
+export struct TargetRow {
+    // "1" to "0" for the favourite folders; "" for one that was used last.
+    key: string,
+    name: string,
+    path: string,
+}
+
+// Where to? (F5 and F6)
+export component Targets inherits Shade {
+    in property <string> title;
+    in property <[TargetRow]> rows;
+    callback chosen(string);
+    callback browse();
+    callback new-folder();
+    callback cancelled();
+    // A digit was typed: the favourite folder with this number.
+    callback digit(string) -> bool;
+    property <int> current;
+    function bring() {
+        list.content-y = -clamp(-list.content-y, (root.current + 1) * 44px - list.height, root.current * 44px);
+    }
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.cancelled();
+            } else if (event.text == Key.UpArrow) {
+                root.current = max(0, root.current - 1);
+                root.bring();
+            } else if (event.text == Key.DownArrow) {
+                root.current = min(root.rows.length - 1, root.current + 1);
+                root.bring();
+            } else if (event.text == Key.Return && root.rows.length > 0) {
+                root.chosen(root.rows[root.current].path);
+            } else {
+                root.digit(event.text);
+            }
+            accept
+        }
+        Card {
+            width: min(560px, parent.width - 30px);
+            height: min(parent.height - 40px, 126px + clamp(root.rows.length, 1, 9) * 44px);
+            VerticalLayout {
+                padding: 18px;
+                spacing: 11px;
+                Label {
+                    text: root.title;
+                    font-size: 15px;
+                    font-weight: 600;
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                    if root.rows.length == 0: Label {
+                        text: @tr("The favourite folders and the ones used last will be here.");
+                        color: Look.quiet;
+                        wrap: word-wrap;
+                        width: 100%;
+                    }
+                    list := ListView {
+                        width: 100%;
+                        height: 100%;
+                        for row[index] in root.rows: Rectangle {
+                            height: 44px;
+                            border-radius: 8px;
+                            background: index == root.current ? Look.chosen : touch.has-hover ? Look.hover : transparent;
+                            HorizontalLayout {
+                                padding-left: 10px;
+                                padding-right: 10px;
+                                spacing: 11px;
+                                VerticalLayout {
+                                    alignment: center;
+                                    Rectangle {
+                                        width: 22px;
+                                        height: 22px;
+                                        border-radius: 5px;
+                                        background: row.key != "" ? Look.view : transparent;
+                                        if row.key != "": Label {
+                                            text: row.key;
+                                            font-weight: 600;
+                                            horizontal-alignment: center;
+                                        }
+                                        if row.key == "": Icon {
+                                            source: @image-url("icons/folder.svg");
+                                            colorize: Look.quiet;
+                                        }
+                                    }
+                                }
+                                VerticalLayout {
+                                    alignment: center;
+                                    horizontal-stretch: 1;
+                                    Label {
+                                        text: row.name;
+                                        overflow: elide;
+                                    }
+                                    Label {
+                                        text: row.path;
+                                        font-size: 11px;
+                                        color: Look.quiet;
+                                        overflow: elide;
+                                    }
+                                }
+                            }
+                            touch := TouchArea {
+                                clicked => {
+                                    root.chosen(row.path);
+                                }
+                            }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Button {
+                        text: @tr("Choose a folder…");
+                        clicked => {
+                            root.browse();
+                        }
+                    }
+                    Button {
+                        text: @tr("New folder…");
+                        clicked => {
+                            root.new-folder();
+                        }
+                    }
+                    Rectangle { }
+                    Button {
+                        text: @tr("Cancel");
+                        clicked => {
+                            root.cancelled();
+                        }
+                    }
+                }
+            }
+        }
+    }
+    init => {
+        keys.focus();
+    }
+}
+
+export struct JournalRow {
+    what: string,
+    date: string,
+}
+
+// What was done, the newest first.
+export component Journal inherits Shade {
+    in property <[JournalRow]> rows;
+    callback undo();
+    callback closed();
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape || event.text == Key.Return) {
+                root.closed();
+            }
+            accept
+        }
+        Card {
+            width: min(600px, parent.width - 30px);
+            height: min(parent.height - 40px, 130px + clamp(root.rows.length, 2, 12) * 30px);
+            VerticalLayout {
+                padding: 18px;
+                spacing: 11px;
+                Label {
+                    text: @tr("Journal");
+                    font-size: 15px;
+                    font-weight: 600;
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                    if root.rows.length == 0: Label {
+                        text: @tr("Nothing has been done yet.");
+                        color: Look.quiet;
+                    }
+                    ListView {
+                        width: 100%;
+                        height: 100%;
+                        for row[index] in root.rows: HorizontalLayout {
+                            height: 30px;
+                            padding-right: 12px;
+                            spacing: 14px;
+                            Label {
+                                text: row.date;
+                                color: Look.quiet;
+                                font-size: 12px;
+                            }
+                            Label {
+                                text: row.what;
+                                horizontal-stretch: 1;
+                                overflow: elide;
+                                font-weight: index == 0 ? 600 : 400;
+                            }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: end;
+                    if root.rows.length > 0: Button {
+                        text: @tr("Undo the last one");
+                        clicked => {
+                            root.undo();
+                        }
+                    }
+                    Button {
+                        text: @tr("Close");
+                        main: true;
+                        clicked => {
+                            root.closed();
+                        }
+                    }
+                }
+            }
+        }
+    }
+    init => {
+        keys.focus();
+    }
+}

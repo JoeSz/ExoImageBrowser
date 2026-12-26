@@ -1,0 +1,896 @@
+// The real window without a screen: the mouse and the keys go in, files and pictures come out.
+
+use super::*;
+use crate::ops::testing::{FolderBin, Temp};
+use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+use slint::platform::{Key, Platform, PointerEventButton, WindowAdapter, WindowEvent};
+use slint::{LogicalPosition, PhysicalSize, PlatformError};
+
+struct NoScreen;
+
+impl Platform for NoScreen {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
+        Ok(MinimalSoftwareWindow::new(RepaintBufferType::ReusedBuffer))
+    }
+
+    fn duration_since_start(&self) -> Duration {
+        static START: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+        START.get_or_init(Instant::now).elapsed()
+    }
+}
+
+struct Bench {
+    dir: Temp,
+    ui: MainWindow,
+    app: Rc<App>,
+}
+
+/// Three folders: "from" with these pictures, "to" (empty) and "to/deep".
+fn bench(pictures: usize) -> Bench {
+    let dir = Temp::new();
+    std::fs::create_dir_all(dir.path("to/deep")).unwrap();
+    std::fs::create_dir_all(dir.path("from")).unwrap();
+    for n in 0..pictures {
+        let colour = image::Rgb([(n * 20) as u8, 90, 200]);
+        image::RgbImage::from_pixel(30, 20, colour).save(dir.path(&format!("from/p{n}.png"))).unwrap();
+    }
+    let _ = slint::platform::set_platform(Box::new(NoScreen));
+    let bench = window(dir);
+    bench.app.set_picture_size(80.0);
+    bench
+}
+
+fn window(dir: Temp) -> Bench {
+    let ui = MainWindow::new().unwrap();
+    let target = Target { folder: Some(dir.path("from")), picture: None };
+    let bin = Arc::new(FolderBin(Temp::new()));
+    let app = App::new(&ui, &dir.path("data"), target, bin, None, Arc::new(|| {}));
+    app.drives_again(vec![dirs::Drive { path: dir.root().to_path_buf(), name: "disk".into() }]);
+    for folder in app.st.borrow_mut().tree.reveal(&dir.path("from")) {
+        work::read_folders(folder, app.tell.clone());
+    }
+    ui.window().set_size(PhysicalSize::new(1200, 800));
+    ui.show().unwrap();
+    ui.window().dispatch_event(WindowEvent::WindowActiveChanged(true));
+    let bench = Bench { dir, ui, app };
+    let count = std::fs::read_dir(bench.dir.path("from")).unwrap().count();
+    bench.until("the folder is read", |b| {
+        b.app.st.borrow().grid.files.len() == count && b.row("to").is_some()
+    });
+    bench
+}
+
+impl Bench {
+    fn pump(&self) {
+        slint::platform::update_timers_and_animations();
+        self.app.take_news();
+        // (Lays the window out, like painting it does.)
+        let _ = self.ui.window().take_snapshot();
+    }
+
+    fn until(&self, what: &str, done: impl Fn(&Bench) -> bool) {
+        let start = Instant::now();
+        loop {
+            self.pump();
+            if done(self) {
+                return;
+            }
+            assert!(start.elapsed() < Duration::from_secs(10), "never came: {what}");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    fn wait(&self, milliseconds: u64) {
+        let start = Instant::now();
+        while start.elapsed() < Duration::from_millis(milliseconds) {
+            self.pump();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    fn send(&self, event: WindowEvent) {
+        self.ui.window().dispatch_event(event);
+        self.pump();
+    }
+
+    fn go(&self, (x, y): (f32, f32)) {
+        self.send(WindowEvent::PointerMoved { position: LogicalPosition::new(x, y) });
+    }
+
+    fn down(&self, (x, y): (f32, f32), button: PointerEventButton) {
+        self.go((x, y));
+        self.send(WindowEvent::PointerPressed { position: LogicalPosition::new(x, y), button });
+    }
+
+    fn up(&self, (x, y): (f32, f32), button: PointerEventButton) {
+        self.send(WindowEvent::PointerReleased { position: LogicalPosition::new(x, y), button });
+    }
+
+    fn click(&self, at: (f32, f32), button: PointerEventButton) {
+        self.down(at, button);
+        self.up(at, button);
+    }
+
+    fn slowly(&self, from: (f32, f32), to: (f32, f32)) {
+        for n in 1..=8 {
+            let part = n as f32 / 8.0;
+            self.go((from.0 + (to.0 - from.0) * part, from.1 + (to.1 - from.1) * part));
+        }
+    }
+
+    fn press(&self, key: Key) {
+        self.send(WindowEvent::KeyPressed { text: key.into() });
+    }
+
+    fn release(&self, key: Key) {
+        self.send(WindowEvent::KeyReleased { text: key.into() });
+    }
+
+    fn key(&self, key: Key) {
+        self.press(key);
+        self.release(key);
+    }
+
+    /// Where the middle of a picture is in the window: found by asking the grid at which place it answers.
+    fn tile(&self, i: usize) -> (f32, f32) {
+        let tile = self.app.st.borrow().grid.arranged().tile(i).unwrap();
+        let (left, top) = self.grid_origin();
+        (left + tile.x + tile.width / 2.0, top + tile.y + tile.height / 2.0 - self.ui.get_top())
+    }
+
+    /// Rail, tree and the bar above the grid have fixed sizes (ui/main.slint).
+    fn grid_origin(&self) -> (f32, f32) {
+        let tree = if self.ui.get_show_tree() { 248.0 } else { 0.0 };
+        (9.0 + 40.0 + 9.0 + tree + 9.0, 48.0)
+    }
+
+    /// The middle of a row of the tree.
+    fn row(&self, name: &str) -> Option<(f32, f32)> {
+        let i = self.app.tree_rows.iter().position(|row| row.name == name)?;
+        Some((200.0, 48.0 + 8.0 + i as f32 * 30.0 + 15.0))
+    }
+
+    fn selected(&self) -> Vec<usize> {
+        self.app.st.borrow().grid.pick.selected().iter().copied().collect()
+    }
+
+    fn drag(&self, i: usize, to: (f32, f32)) {
+        let from = self.tile(i);
+        self.down(from, PointerEventButton::Left);
+        self.slowly(from, to);
+    }
+
+    fn with(&self, held: Key, text: &str) {
+        self.press(held);
+        self.send(WindowEvent::KeyPressed { text: text.into() });
+        self.send(WindowEvent::KeyReleased { text: text.into() });
+        self.release(held);
+    }
+
+    fn files(&self) -> Vec<String> {
+        self.dir.all().into_iter().filter(|f| !f.starts_with("data")).collect()
+    }
+}
+
+const LEFT: PointerEventButton = PointerEventButton::Left;
+const RIGHT: PointerEventButton = PointerEventButton::Right;
+
+#[test]
+fn right_drag_selects_what_it_crosses() {
+    let b = bench(8);
+    let (from, to) = (b.tile(0), b.tile(2));
+    b.down(from, RIGHT);
+    // In one jump: the one between is selected, too.
+    b.go(to);
+    b.up(to, RIGHT);
+    assert_eq!(b.selected(), [0, 1, 2]);
+    b.click(b.tile(1), RIGHT);
+    assert_eq!(b.selected(), [0, 2]);
+    b.click(b.tile(1), LEFT);
+    assert_eq!(b.selected(), [1]);
+    b.key(Key::Escape);
+    assert_eq!(b.selected(), [0; 0]);
+}
+
+#[test]
+fn a_rectangle_from_an_empty_place() {
+    let b = bench(8);
+    let (left, top) = b.grid_origin();
+    let start = (left + 3.0, top + b.app.st.borrow().grid.arranged().height() + 60.0);
+    b.down(start, LEFT);
+    b.slowly(start, (b.tile(1).0, top + 20.0));
+    let touched = b.selected();
+    assert!(touched.starts_with(&[0, 1]) && !touched.contains(&2), "{touched:?}");
+    b.key(Key::Escape);
+    assert_eq!(b.selected(), [0; 0]);
+    b.up(start, LEFT);
+}
+
+#[test]
+fn a_long_right_press_is_the_menu_and_selects_nothing() {
+    let b = bench(3);
+    b.down(b.tile(1), RIGHT);
+    assert_ne!(b.app.st.borrow().mouse, mouse::Mouse::None);
+    // (The menu ends the press.)
+    b.until("the menu", |b| b.app.st.borrow().mouse == mouse::Mouse::None);
+    b.up(b.tile(1), RIGHT);
+    assert_eq!(b.selected(), [0; 0]);
+    assert_eq!(b.app.st.borrow().grid.pick.focus(), Some(1));
+}
+
+#[test]
+fn dropped_on_the_tree_it_moves_and_undo_brings_it_back() {
+    let b = bench(5);
+    b.click(b.tile(1), RIGHT);
+    b.click(b.tile(3), RIGHT);
+    let to = b.row("to").unwrap();
+    b.drag(3, to);
+    assert_eq!(b.ui.global::<Drops>().get_target_name(), "to");
+    b.up(to, LEFT);
+    b.until("moved", |b| b.app.st.borrow().grid.files.len() == 3);
+    assert_eq!(b.files(), ["from/p0.png", "from/p2.png", "from/p4.png", "to/p1.png", "to/p3.png"]);
+    b.press(Key::Control);
+    b.send(WindowEvent::KeyPressed { text: "z".into() });
+    b.release(Key::Control);
+    b.until("undone", |b| b.app.st.borrow().grid.files.len() == 5);
+    assert_eq!(b.files().len(), 5);
+    assert!(b.files().iter().all(|f| f.starts_with("from/")));
+}
+
+#[test]
+fn with_ctrl_it_copies_and_only_what_was_grabbed() {
+    let b = bench(4);
+    // Something else is selected: a drag of an unselected one takes only that.
+    b.click(b.tile(0), LEFT);
+    b.press(Key::Control);
+    let to = b.row("to").unwrap();
+    b.drag(2, to);
+    b.up(to, LEFT);
+    b.release(Key::Control);
+    b.until("copied", |b| b.files().contains(&"to/p2.png".to_string()));
+    assert_eq!(b.files().len(), 5);
+}
+
+#[test]
+fn escape_ends_a_drag_and_changes_nothing() {
+    let b = bench(3);
+    let to = b.row("to").unwrap();
+    b.drag(0, to);
+    b.key(Key::Escape);
+    b.up(to, LEFT);
+    b.wait(100);
+    assert_eq!(b.files(), ["from/p0.png", "from/p1.png", "from/p2.png"]);
+}
+
+#[test]
+fn a_closed_folder_opens_while_dragging() {
+    let b = bench(3);
+    assert!(b.row("deep").is_none());
+    let to = b.row("to").unwrap();
+    b.drag(0, to);
+    b.until("opened", |b| b.row("deep").is_some());
+    let deep = b.row("deep").unwrap();
+    b.slowly(to, deep);
+    b.up(deep, LEFT);
+    b.until("moved", |b| b.files().contains(&"to/deep/p0.png".to_string()));
+}
+
+#[test]
+fn delete_and_the_next_one_is_current() {
+    let b = bench(4);
+    b.click(b.tile(1), LEFT);
+    b.key(Key::Delete);
+    b.until("gone", |b| b.app.st.borrow().grid.files.len() == 3);
+    let st = b.app.st.borrow();
+    assert_eq!(st.grid.files[st.grid.pick.focus().unwrap()].name(), "p2.png");
+}
+
+#[test]
+fn a_taken_name_is_asked_for_once_for_all() {
+    let b = bench(3);
+    for n in 0..3 {
+        b.dir.file(&format!("to/p{n}.png"), b"another file");
+    }
+    b.key(Key::Home);
+    b.app.act("all");
+    let to = b.row("to").unwrap();
+    b.drag(0, to);
+    b.up(to, LEFT);
+    b.until("asked", |b| b.ui.get_conflict_open());
+    b.ui.invoke_conflict_answered(1, true);
+    b.until("moved", |b| b.app.st.borrow().grid.files.is_empty());
+    assert!(!b.ui.get_conflict_open());
+    assert_eq!(b.files().len(), 6);
+}
+
+#[test]
+fn another_program_adds_and_removes_pictures() {
+    let b = bench(3);
+    b.click(b.tile(2), LEFT);
+    std::fs::copy(b.dir.path("from/p0.png"), b.dir.path("from/a new one.png")).unwrap();
+    std::fs::remove_file(b.dir.path("from/p1.png")).unwrap();
+    b.until("seen", |b| b.app.st.borrow().grid.files.first().is_some_and(|f| f.name() == "a new one.png"));
+    b.until("both", |b| b.app.st.borrow().grid.files.len() == 3);
+    // Still the same picture, at another place.
+    assert_eq!(b.selected(), [2]);
+    assert_eq!(b.app.st.borrow().grid.files[2].name(), "p2.png");
+}
+
+#[test]
+fn hidden_panels_stay_hidden_after_a_restart() {
+    let b = bench(1);
+    b.ui.set_show_tree(false);
+    b.ui.invoke_panels_changed();
+    b.app.set_view(true);
+    b.app.set_picture_size(60.0);
+    let Bench { dir, ui, app } = b;
+    drop((ui, app));
+    let b = window(dir);
+    assert!(!b.ui.get_show_tree() && b.ui.get_show_info());
+    assert_eq!((b.ui.get_view(), b.ui.get_picture_size()), (2, 60.0));
+}
+
+#[test]
+fn rename_takes_the_current_one_and_keeps_it_current() {
+    let b = bench(3);
+    b.click(b.tile(0), RIGHT);
+    b.app.menu_at(Some(2), 0.0, 0.0);
+    assert_eq!((b.selected(), b.ui.get_chosen_count()), (vec![0], 1));
+    b.app.act("rename");
+    assert_eq!((b.ui.get_prompt_value(), b.ui.get_prompt_select()), ("p2.png".into(), 2));
+    b.ui.invoke_prompt_done("a.png".into());
+    b.until("renamed", |b| b.app.st.borrow().grid.files[0].name() == "a.png");
+    b.until("current", |b| b.app.st.borrow().grid.pick.focus() == Some(0));
+    assert_eq!(b.files(), ["from/a.png", "from/p0.png", "from/p1.png"]);
+}
+
+#[test]
+fn the_preview_goes_on_and_comes_back_to_the_picture() {
+    let b = bench(3);
+    b.click(b.tile(0), LEFT);
+    b.key(Key::F3);
+    assert!(b.ui.get_preview_open());
+    b.key(Key::RightArrow);
+    b.until("large", |b| b.ui.get_preview_ready());
+    assert_eq!(b.ui.get_preview_name(), "p1.png");
+    b.key(Key::Insert);
+    assert_eq!(b.ui.get_preview_name(), "p2.png");
+    b.key(Key::Escape);
+    assert!(!b.ui.get_preview_open());
+    assert_eq!(b.app.st.borrow().grid.pick.focus(), Some(2));
+    assert_eq!(b.selected(), [0, 1]);
+}
+
+#[test]
+fn light_and_dark_are_kept() {
+    let b = bench(1);
+    b.click((1102.0, 24.0), LEFT);
+    assert!(!b.ui.global::<Look>().get_dark());
+    assert_eq!(Settings::load(&b.dir.path("data")).colours, 1);
+}
+
+#[test]
+fn f6_offers_the_favourites_and_the_last_ones() {
+    let b = bench(4);
+    b.app.folder_act("favourite", &b.dir.path("to"));
+    b.click(b.tile(0), LEFT);
+    b.key(Key::F6);
+    assert!(b.ui.get_targets_open());
+    let row = b.ui.get_targets().row_data(0).unwrap();
+    assert_eq!((row.key.as_str(), row.name.as_str()), ("1", "to"));
+    b.send(WindowEvent::KeyPressed { text: "1".into() });
+    b.until("moved", |b| b.files().contains(&"to/p0.png".to_string()));
+    b.until("read", |b| b.app.st.borrow().grid.files.len() == 3);
+    // Without a favourite: the folder it was last.
+    b.app.st.borrow_mut().settings.favourites[0] = None;
+    b.key(Key::F5);
+    assert_eq!(b.ui.get_targets().row_data(0).unwrap().name, "to");
+    b.key(Key::Return);
+    b.until("copied", |b| b.files().contains(&"to/p1.png".to_string()));
+    assert!(b.files().contains(&"from/p1.png".to_string()));
+}
+
+#[test]
+fn numbers_send_to_the_favourites_like_in_the_viewer() {
+    let b = bench(3);
+    b.app.st.borrow_mut().settings.favourites[1] = Some(b.dir.path("to"));
+    b.click(b.tile(0), LEFT);
+    b.with(Key::Control, "2");
+    b.until("copied", |b| b.files().contains(&"to/p0.png".to_string()));
+    b.click(b.tile(1), LEFT);
+    b.with(Key::Alt, "2");
+    b.until("moved", |b| b.files().contains(&"to/p1.png".to_string()));
+    assert!(
+        b.files().contains(&"from/p0.png".to_string()) && !b.files().contains(&"from/p1.png".to_string())
+    );
+    b.with(Key::Alt, "7");
+    assert!(b.ui.get_toast().contains('7'));
+}
+
+#[test]
+fn a_folder_is_dragged_into_another_one_and_the_window_follows() {
+    let b = bench(2);
+    // "from" is open and goes into "to": afterwards it is open at its new place.
+    let (from, to) = (b.row("from").unwrap(), b.row("to").unwrap());
+    b.down(from, LEFT);
+    b.slowly(from, to);
+    assert_eq!(b.ui.global::<Drops>().get_what(), "from");
+    b.up(to, LEFT);
+    b.until("moved", |b| b.files() == ["to/from/p0.png", "to/from/p1.png"]);
+    b.until("followed", |b| b.app.st.borrow().folder == b.dir.path("to/from"));
+    b.app.act("undo");
+    b.until("back", |b| b.app.st.borrow().folder == b.dir.path("from"));
+    b.until("read", |b| b.app.st.borrow().grid.files.len() == 2);
+    // Not into itself, and a drive does not move at all.
+    b.app.grab_folder(&b.dir.path("to"));
+    assert!(!b.app.takes(&b.dir.path("to/deep").to_string_lossy()));
+    assert!(b.app.takes(&b.dir.path("from").to_string_lossy()));
+    assert!(!b.app.folder_moves(b.dir.root()) && b.app.folder_moves(&b.dir.path("to")));
+}
+
+#[test]
+fn the_open_folder_goes_into_the_bin_and_the_one_above_opens() {
+    let b = bench(1);
+    b.app.folder_act("bin", &b.dir.path("from"));
+    b.until("above", |b| b.app.st.borrow().folder == b.dir.root());
+    b.app.act("undo");
+    b.until("back", |b| b.files() == ["from/p0.png"]);
+}
+
+#[test]
+fn for_good_only_after_a_yes() {
+    let b = bench(3);
+    b.click(b.tile(0), LEFT);
+    b.press(Key::Shift);
+    b.key(Key::Delete);
+    b.release(Key::Shift);
+    assert!(b.ui.get_confirm_open());
+    // Enter is the safe answer.
+    b.key(Key::Return);
+    b.wait(50);
+    assert!(!b.ui.get_confirm_open() && b.files().len() == 3);
+    b.app.act("erase");
+    b.ui.invoke_confirmed(true);
+    b.until("gone", |b| b.app.st.borrow().grid.files.len() == 2);
+    assert!(!b.ui.get_can_undo());
+}
+
+#[test]
+fn masonry_from_the_settings() {
+    let b = bench(12);
+    b.app.open_settings(1);
+    let window = b.app.options.borrow().as_ref().map(SettingsWindow::clone_strong);
+    let window = window.unwrap_or_else(|| panic!("no settings: {}", b.ui.get_toast()));
+    assert_eq!(window.get_pictures_index(), 0);
+    window.set_pictures_index(1);
+    window.get_favourites().set_row_data(9, b.dir.path("to").to_string_lossy().as_ref().into());
+    window.set_editor(" gimp ".into());
+    window.set_icon_index(3);
+    window.invoke_ok();
+    assert_eq!((b.ui.get_view(), b.ui.get_pictures()), (3, 3));
+    let kept = Settings::load(&b.dir.path("data"));
+    assert_eq!((kept.pictures, kept.editor.as_deref()), (3, Some("gimp")));
+    assert_eq!((kept.icon, b.ui.global::<ProgramIcon>().get_choice()), (3, 3));
+    assert_eq!(kept.favourites[9], Some(b.dir.path("to")));
+    // Up and down stay in the column.
+    b.click(b.tile(1), LEFT);
+    b.key(Key::DownArrow);
+    let st = b.app.st.borrow();
+    let x = |i| st.grid.arranged().tile(i).unwrap().x;
+    assert!(st.grid.pick.focus().unwrap() > 1 && x(st.grid.pick.focus().unwrap()) == x(1));
+}
+
+#[test]
+fn the_journal_tells_what_was_done() {
+    let b = bench(2);
+    b.click(b.tile(0), LEFT);
+    b.key(Key::Delete);
+    b.until("gone", |b| b.app.st.borrow().grid.files.len() == 1);
+    b.app.act("journal");
+    assert_eq!(b.ui.get_journal().row_count(), 1);
+    b.app.act("undo");
+    b.until("empty", |b| b.ui.get_journal().row_count() == 0);
+}
+
+/// Sorting, with "to" as favourite 1.
+fn sorting(pictures: usize) -> Bench {
+    let b = bench(pictures);
+    b.app.st.borrow_mut().settings.favourites[0] = Some(b.dir.path("to"));
+    b.app.act("sorting");
+    b
+}
+
+impl Bench {
+    fn text(&self, text: &str) {
+        self.send(WindowEvent::KeyPressed { text: text.into() });
+        self.send(WindowEvent::KeyReleased { text: text.into() });
+    }
+
+    /// The picture that is shown large.
+    fn large(&self) -> String {
+        self.ui.get_preview_name().to_string()
+    }
+}
+
+#[test]
+fn a_number_sends_it_and_the_next_one_is_there_at_once() {
+    let b = sorting(5);
+    assert!(b.ui.get_sorting());
+    assert_eq!(b.large(), "p0.png");
+    b.text("1");
+    // Without waiting for the file.
+    assert_eq!((b.large().as_str(), b.ui.get_preview_place().as_str()), ("p1.png", "1 / 4"));
+    b.text(" ");
+    b.text("1");
+    b.text("1");
+    assert_eq!(b.large(), "p4.png");
+    b.until("moved", |b| b.files() == ["from/p1.png", "from/p4.png", "to/p0.png", "to/p2.png", "to/p3.png"]);
+    // They do not come back with the next listing.
+    b.wait(500);
+    assert_eq!(b.app.st.borrow().grid.files.len(), 2);
+    assert_eq!(b.large(), "p4.png");
+    // Undo brings the last one back, large.
+    b.with(Key::Control, "z");
+    b.until("back", |b| b.large() == "p3.png");
+    b.key(Key::Escape);
+    assert!(!b.ui.get_sorting());
+    assert_eq!(b.app.st.borrow().grid.files[b.app.st.borrow().grid.pick.focus().unwrap()].name(), "p3.png");
+}
+
+#[test]
+fn once_more_copies_and_the_bin() {
+    let b = sorting(4);
+    b.text("r");
+    assert_eq!(b.large(), "p0.png", "there is no last folder yet");
+    b.with(Key::Control, "1");
+    assert_eq!(b.large(), "p1.png");
+    b.text("r");
+    b.key(Key::Delete);
+    assert_eq!(b.large(), "p3.png");
+    b.until("all done", |b| b.files() == ["from/p0.png", "from/p3.png", "to/p0.png", "to/p1.png"]);
+    b.text("1");
+    b.key(Key::LeftArrow);
+    assert_eq!(b.large(), "p0.png");
+}
+
+#[test]
+fn rejects_are_kept_and_go_together() {
+    let b = sorting(4);
+    b.text("x");
+    b.text(" ");
+    b.text("x");
+    assert_eq!((b.large().as_str(), b.ui.get_reject_count()), ("p3.png", 2));
+    b.key(Key::LeftArrow);
+    assert!(b.ui.get_sort_rejected());
+    // Once more: the mark goes, and one sees it.
+    b.text("x");
+    assert_eq!((b.large().as_str(), b.ui.get_reject_count()), ("p2.png", 1));
+    b.text("x");
+    assert!(marks::Marks::open(&b.dir.path("data/rejected.json")).has(&b.dir.path("from/p2.png")));
+    b.key(Key::Escape);
+    let tiles: Vec<bool> = b.ui.get_tiles().iter().filter(|t| t.index >= 0).map(|t| t.rejected).collect();
+    assert_eq!(tiles, [true, false, true, false]);
+    b.app.act("bin-rejects");
+    b.until("gone", |b| b.files() == ["from/p1.png", "from/p3.png"]);
+    b.until("counted", |b| b.ui.get_reject_count() == 0);
+    assert!(!marks::Marks::open(&b.dir.path("data/rejected.json")).has(&b.dir.path("from/p0.png")));
+}
+
+#[test]
+fn a_picture_that_could_not_go_comes_back() {
+    let b = sorting(3);
+    b.dir.file("to/p0.png", b"another file");
+    b.text("1");
+    assert_eq!(b.large(), "p1.png");
+    b.until("asked", |b| b.ui.get_conflict_open());
+    b.ui.invoke_conflict_answered(0, false);
+    b.until("back", |b| b.app.st.borrow().grid.files.len() == 3);
+    // The one that is looked at stays.
+    assert_eq!(b.large(), "p1.png");
+}
+
+#[test]
+fn sorting_to_the_end() {
+    let b = sorting(2);
+    b.text("1");
+    b.text("1");
+    assert_eq!(b.app.st.borrow().grid.files.len(), 0);
+    b.text("1");
+    b.text("x");
+    b.until("moved", |b| b.files() == ["to/p0.png", "to/p1.png"]);
+    b.until("empty", |b| b.ui.get_count() == 0);
+}
+
+/// The formats of the shared code: seen in the grid and large.
+#[test]
+fn raw_heic_and_drawings_are_seen() {
+    let dir = Temp::new();
+    std::fs::create_dir_all(dir.path("to")).unwrap();
+    let shared =
+        concat!(env!("CARGO_MANIFEST_DIR"), "/../ExoImageViewer/crates/exoimage-core/tests/fixtures");
+    for (from, name) in
+        [("heic/photo.heic", "a.heic"), ("jxl/photo.jxl", "b.jxl"), ("heic/rgb.avif", "c.avif")]
+    {
+        dir.file(&format!("from/{name}"), &std::fs::read(format!("{shared}/{from}")).unwrap());
+    }
+    let raw = exoimage_core::test_fixtures::raw_sample(120, 80, 6, None, |_, _| [0.3; 3]);
+    dir.file("from/d.dng", &raw);
+    dir.file("from/e.svg", b"<svg xmlns='http://www.w3.org/2000/svg' width='80' height='40'><rect width='80' height='40'/></svg>");
+    let _ = slint::platform::set_platform(Box::new(NoScreen));
+    let b = window(dir);
+    b.app.set_picture_size(100.0);
+    let states = |b: &Bench| -> Vec<i32> {
+        b.ui.get_tiles().iter().filter(|t| t.index >= 0).map(|t| t.state).collect()
+    };
+    b.until("all pictures", |b| states(b) == [1; 5]);
+    b.until("all sizes", |b| (0..5).all(|i| !b.app.st.borrow().grid.pixels_text(i).is_empty()));
+    // The raw file is turned by its orientation.
+    assert_eq!(b.app.st.borrow().grid.pixels_text(3), "80 × 120");
+    b.click(b.tile(3), LEFT);
+    b.key(Key::F3);
+    b.until("large", |b| b.ui.get_preview_ready());
+    assert!(!b.ui.get_preview_broken());
+}
+
+/// "from" on the left, "to" on the right; the left one is active.
+fn panes(pictures: usize) -> Bench {
+    let b = bench(pictures);
+    b.with_key(Key::Control, Key::F4);
+    assert!(b.ui.get_panes());
+    b.app.folder_act("open-other", &b.dir.path("to"));
+    b.until("both", |b| {
+        b.ui.get_other_folder_name() == "to"
+            && b.ui.get_view_width() < 500.0
+            && b.app.st.borrow().subfolders.is_empty()
+    });
+    b
+}
+
+impl Bench {
+    fn with_key(&self, held: Key, key: Key) {
+        self.press(held);
+        self.key(key);
+        self.release(held);
+    }
+
+    fn names(&self) -> Vec<String> {
+        self.app.st.borrow().grid.files.iter().map(|f| f.name()).collect()
+    }
+
+    fn other_names(&self) -> Vec<String> {
+        self.app.st.borrow().other.grid.files.iter().map(|f| f.name()).collect()
+    }
+
+    /// The middle of the first tile of a list in the left or the right pane.
+    fn first_in_pane(&self, right: bool) -> (f32, f32) {
+        let left = self.grid_origin().0;
+        let half = (1200.0 - 9.0 - left - 8.0) / 2.0;
+        // (Its path, the head of the list, half a line; on the right the folder "deep" is above the pictures.)
+        let (x, y) = if right { (half + 8.0, 51.0) } else { (0.0, 0.0) };
+        (left + 100.0 + x, 48.0 + 2.0 + 34.0 + 28.0 + 14.0 + y)
+    }
+}
+
+#[test]
+fn f6_sends_to_the_other_pane_and_tab_goes_there() {
+    let b = panes(3);
+    assert_eq!((b.names().len(), b.other_names().len(), b.ui.get_view()), (3, 0, 2));
+    b.key(Key::Home);
+    b.key(Key::F6);
+    b.until("over there", |b| b.other_names() == ["p0.png"] && b.names() == ["p1.png", "p2.png"]);
+    b.key(Key::Home);
+    b.key(Key::F5);
+    b.until("a copy", |b| b.other_names() == ["p0.png", "p1.png"]);
+    assert_eq!(b.names().len(), 2);
+    // Its own small pictures come, too.
+    b.until("small pictures", |b| {
+        b.ui.get_other_tiles().iter().filter(|t| t.index >= 0).map(|t| t.state).collect::<Vec<_>>() == [1, 1]
+    });
+    b.key(Key::Tab);
+    assert!(b.ui.get_right_active());
+    assert_eq!((b.ui.get_folder_name(), b.names().len()), ("to".into(), 2));
+    assert_eq!(b.app.tree_rows.iter().find(|row| row.chosen).unwrap().name, "to");
+    // An order of its own.
+    b.app.sort_by(0);
+    assert_eq!((b.names(), b.ui.get_reversed()), (vec!["p1.png".into(), "p0.png".into()], true));
+    b.key(Key::Tab);
+    assert_eq!((b.names(), b.ui.get_reversed()), (vec!["p1.png".into(), "p2.png".into()], false));
+}
+
+#[test]
+fn a_click_makes_a_pane_active_and_a_drag_goes_across() {
+    let b = panes(3);
+    b.app.st.borrow_mut().settings.panes_list = true;
+    let (from, to) = (b.first_in_pane(false), b.first_in_pane(true));
+    b.down(from, LEFT);
+    b.slowly(from, to);
+    assert_eq!(b.ui.global::<Drops>().get_target_name(), "to");
+    b.up(to, LEFT);
+    b.until("moved", |b| b.other_names() == ["p0.png"]);
+    assert!(!b.ui.get_right_active());
+    b.click(to, LEFT);
+    assert!(b.ui.get_right_active());
+    assert_eq!((b.selected(), b.names()), (vec![0], vec!["p0.png".into()]));
+    // Files from outside go to the pane they were dropped on.
+    let at = |x| b.app.folder_at(x);
+    assert_eq!(
+        (at(Some(from.0)), at(Some(to.0)), at(None)),
+        (b.dir.path("from"), b.dir.path("to"), b.dir.path("to"))
+    );
+    // The folder of the other one goes away: that pane follows.
+    std::fs::create_dir(b.dir.path("else")).unwrap();
+    b.app.send(vec![b.dir.path("from")], &b.dir.path("else").to_string_lossy(), false);
+    b.until("followed", |b| b.app.st.borrow().other.folder == b.dir.path("else/from"));
+    assert_eq!(b.app.st.borrow().folder, b.dir.path("to"));
+    b.until("read", |b| b.other_names().len() == 2);
+}
+
+#[test]
+fn both_panes_are_there_again_after_a_restart() {
+    let b = panes(2);
+    b.key(Key::Tab);
+    let Bench { dir, ui, app } = b;
+    drop((ui, app));
+    let ui = MainWindow::new().unwrap();
+    let bin = Arc::new(FolderBin(Temp::new()));
+    let app = App::new(&ui, &dir.path("data"), Target::default(), bin, None, Arc::new(|| {}));
+    ui.window().set_size(PhysicalSize::new(1200, 800));
+    ui.show().unwrap();
+    let b = Bench { dir, ui, app };
+    b.until("both", |b| b.other_names().len() == 2);
+    assert!(b.ui.get_panes() && b.ui.get_right_active());
+    assert_eq!((b.ui.get_folder_name(), b.ui.get_other_folder_name()), ("to".into(), "from".into()));
+    // One pane again: the active one stays, with the whole width.
+    b.app.act("browsing");
+    b.until("wide", |b| b.ui.get_view_width() > 500.0);
+    assert_eq!((b.ui.get_folder_name(), b.ui.get_view()), ("to".into(), 1));
+}
+
+#[test]
+fn a_mark_goes_along_and_only_the_marked_ones_can_be_shown() {
+    let b = bench(4);
+    b.click(b.tile(1), LEFT);
+    b.text("q");
+    b.click(b.tile(3), LEFT);
+    b.text("q");
+    let marked: Vec<bool> = b.ui.get_tiles().iter().filter(|t| t.index >= 0).map(|t| t.marked).collect();
+    assert_eq!(marked, [false, true, false, true]);
+    b.with(Key::Shift, "Q");
+    b.until("only two", |b| b.names() == ["p1.png", "p3.png"]);
+    b.app.act("all");
+    b.app.send(b.app.targets(), &b.dir.path("to").to_string_lossy(), false);
+    b.until("gone", |b| b.names().is_empty());
+    b.app.open_folder(&b.dir.path("to"), folders::Way::New);
+    b.until("still marked", |b| b.names() == ["p1.png", "p3.png"]);
+    b.app.act("undo");
+    b.app.open_folder(&b.dir.path("from"), folders::Way::New);
+    b.until("back, marked", |b| b.names() == ["p1.png", "p3.png"]);
+    b.with(Key::Shift, "Q");
+    b.until("all", |b| b.names().len() == 4);
+}
+
+#[test]
+fn raw_and_jpeg_are_one_tile_and_go_together() {
+    let b = bench(2);
+    let picture = image::RgbImage::from_pixel(30, 20, image::Rgb([9, 90, 200]));
+    picture.save(b.dir.path("from/a.jpg")).unwrap();
+    b.dir.file("from/a.nef", b"raw");
+    b.until("one", |b| b.names() == ["a.jpg", "p0.png", "p1.png"]);
+    let kind = |b: &Bench| b.ui.get_tiles().iter().find(|t| t.index == 0).unwrap().kind;
+    b.until("both kinds", |b| kind(b) == "JPG + NEF");
+    b.until("counted as one", |b| b.app.tree_rows.iter().any(|row| row.name == "from" && row.count == "3"));
+    b.click(b.tile(0), LEFT);
+    b.key(Key::Delete);
+    b.until("both gone", |b| b.files() == ["from/p0.png", "from/p1.png"]);
+    b.app.act("undo");
+    b.until("back", |b| b.names().len() == 3);
+    // While sorting, too; and the RAW file does not come up alone in between.
+    b.app.st.borrow_mut().settings.favourites[0] = Some(b.dir.path("to"));
+    b.app.act("sorting");
+    b.key(Key::Home);
+    b.text("1");
+    b.until("moved", |b| b.files() == ["from/p0.png", "from/p1.png", "to/a.jpg", "to/a.nef"]);
+    b.wait(400);
+    assert_eq!(b.names(), ["p0.png", "p1.png"]);
+}
+
+#[test]
+fn a_folder_as_the_root_of_the_tree() {
+    let b = bench(1);
+    b.app.folder_act("root", &b.dir.path("to"));
+    b.until("only this", |b| {
+        b.app.tree_rows.iter().map(|row| row.name.to_string()).collect::<Vec<_>>() == ["to", "deep"]
+    });
+    assert!(b.ui.get_tree_rooted() && !b.app.folder_moves(&b.dir.path("to")));
+    assert_eq!(Settings::load(&b.dir.path("data")).tree_root, Some(b.dir.path("to")));
+    b.app.folder_act("all-roots", Path::new(""));
+    assert!(!b.ui.get_tree_rooted() && b.app.tree_rows.row_count() >= 1);
+    assert_eq!(Settings::load(&b.dir.path("data")).tree_root, None);
+}
+
+#[test]
+fn after_the_last_picture_the_next_folder() {
+    let b = bench(2);
+    std::fs::create_dir(b.dir.path("here nothing")).unwrap();
+    std::fs::create_dir(b.dir.path("into")).unwrap();
+    std::fs::copy(b.dir.path("from/p0.png"), b.dir.path("into/z.png")).unwrap();
+    b.click(b.tile(1), LEFT);
+    b.key(Key::F3);
+    b.key(Key::RightArrow);
+    b.wait(100);
+    assert_eq!(b.large(), "p1.png", "only with the setting");
+    b.app.st.borrow_mut().settings.next_folder = true;
+    b.key(Key::RightArrow);
+    b.until("the next one", |b| b.large() == "z.png");
+    assert!(b.ui.get_preview_open());
+    b.key(Key::RightArrow);
+    b.until("told", |b| b.ui.get_toast().contains("last picture"));
+    assert_eq!(b.app.st.borrow().folder, b.dir.path("into"));
+}
+
+#[test]
+fn the_running_window_jumps_to_the_picture() {
+    let b = bench(3);
+    std::fs::copy(b.dir.path("from/p0.png"), b.dir.path("to/x.png")).unwrap();
+    b.with(Key::Shift, "Q");
+    b.until("nothing is marked", |b| b.names().is_empty());
+    // The same folder, and the picture was hidden.
+    b.app.tell.tell(News::Jump(b.dir.path("from/p2.png")));
+    b.until("there", |b| b.selected() == [2] && b.names().len() == 3);
+    // Another folder, out of the large preview.
+    b.key(Key::F3);
+    b.app.tell.tell(News::Jump(b.dir.path("to/x.png")));
+    b.until("over there", |b| b.names() == ["x.png"] && b.selected() == [0]);
+    assert!(!b.ui.get_preview_open());
+    b.app.go(-1);
+    assert_eq!(b.app.st.borrow().folder, b.dir.path("from"));
+    // While sorting it is the large one.
+    b.until("read", |b| b.names().len() == 3);
+    b.app.act("sorting");
+    b.app.tell.tell(News::Jump(b.dir.path("from/p1.png")));
+    b.until("large", |b| b.large() == "p1.png");
+}
+
+/// How long a folder takes. Not part of the normal run:
+/// `BENCH_FOLDER=... cargo test --release -- --ignored --nocapture how_fast`
+#[test]
+#[ignore]
+fn how_fast() {
+    let Some(folder) = std::env::var_os("BENCH_FOLDER").map(PathBuf::from) else { return };
+    let _ = slint::platform::set_platform(Box::new(NoScreen));
+    for again in ["first time", "second time"] {
+        let data = Temp::new();
+        let cache = shared_store_for_tests();
+        let start = Instant::now();
+        let ui = MainWindow::new().unwrap();
+        let target = Target { folder: Some(folder.clone()), picture: None };
+        let bin = Arc::new(FolderBin(Temp::new()));
+        let app = App::new(&ui, data.root(), target, bin, Some(cache), Arc::new(|| {}));
+        ui.window().set_size(PhysicalSize::new(1500, 900));
+        ui.show().unwrap();
+        let b = Bench { dir: data, ui, app };
+        let seen = |b: &Bench| {
+            let tiles: Vec<Tile> = b.ui.get_tiles().iter().filter(|t| t.index >= 0).collect();
+            !tiles.is_empty() && tiles.iter().all(|t| t.state != 0)
+        };
+        let until = |what: &str, done: &dyn Fn(&Bench) -> bool| {
+            while !done(&b) {
+                slint::platform::update_timers_and_animations();
+                b.app.take_news();
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            println!("{again}: {what} after {} ms", start.elapsed().as_millis());
+        };
+        let _ = b.ui.window().take_snapshot();
+        until("names", &|b| !b.app.st.borrow().grid.files.is_empty());
+        until("the first screen", &seen);
+        until("all", &|b| {
+            let (done, all) = b.app.loader().progress();
+            all > 0 && done == all
+        });
+    }
+}
+
+fn shared_store_for_tests() -> Arc<dyn Cache> {
+    Arc::new(SharedStore::at(std::env::temp_dir().join("exoimagebrowser-bench-thumbs")))
+}

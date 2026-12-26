@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+ <!-- ExoImageBrowser program icon: cards, one of them a photo; a sibling of the ExoImageViewer icon (joe's pick "1", 2026-12-26; GPL-3.0-or-later) -->
+ <defs>
+  <linearGradient id="exo-bg" x1="0" y1="0" x2="0" y2="1">
+   <stop offset="0" stop-color="#26c6da"/>
+   <stop offset="1" stop-color="#3f51b5"/>
+  </linearGradient>
+ </defs>
+ <rect x="4" y="6" width="56" height="56" rx="12" opacity=".2"/>
+ <rect x="4" y="4" width="56" height="56" rx="12" fill="url(#exo-bg)"/>
+ <g fill="#fff">
+  <rect x="12" y="12" width="24" height="24" rx="4"/>
+  <rect x="40" y="12" width="12" height="24" rx="4" opacity=".75"/>
+  <rect x="12" y="40" width="12" height="12" rx="4" opacity=".75"/>
+  <rect x="28" y="40" width="24" height="12" rx="4" opacity=".75"/>
+ </g>
+ <circle cx="29" cy="19" r="3" fill="#ffca28"/>
+ <path d="M12 32l7-9 5 6 3-3 9 8a4 4 0 0 1-4 2H16a4 4 0 0 1-4-4z" fill="#3f51b5"/>
+</svg>

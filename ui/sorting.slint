@@ -1,0 +1,324 @@
+// Quick sorting: one picture large, below it what comes next, and the folders with their numbers.
+
+import { Look, Icon, Label, Button } from "theme.slint";
+
+export struct StripPicture {
+    index: int,
+    picture: image,
+    // width / height
+    ratio: float,
+    rejected: bool,
+    video: bool,
+}
+
+export struct SortTarget {
+    key: string,
+    name: string,
+    path: string,
+    count: string,
+}
+
+component KeySign inherits Rectangle {
+    in property <string> text;
+    width: max(20px, sign.preferred-width + 10px);
+    height: 20px;
+    border-radius: 5px;
+    background: Look.hover;
+    sign := Label {
+        text: root.text;
+        font-size: 11px;
+        font-weight: 600;
+        horizontal-alignment: center;
+    }
+}
+
+component TargetButton inherits Rectangle {
+    in property <string> key;
+    in property <string> name;
+    in property <string> count;
+    in property <string> hint;
+    callback clicked(bool);
+    height: 40px;
+    border-radius: 9px;
+    border-width: 1px;
+    border-color: touch.has-hover ? Look.accent : Look.line;
+    background: Look.panel;
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-action-default => {
+        root.clicked(false);
+    }
+    HorizontalLayout {
+        padding-left: 9px;
+        padding-right: 11px;
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            KeySign {
+                text: root.key;
+            }
+        }
+        Label {
+            text: root.name;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            overflow: elide;
+        }
+        Label {
+            text: root.count;
+            font-size: 12px;
+            color: Look.quiet;
+        }
+    }
+    touch := TouchArea {
+        property <bool> copy;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                self.copy = event.modifiers.control;
+            }
+        }
+        clicked => {
+            root.clicked(self.copy);
+        }
+        changed has-hover => {
+            Look.point(self.has-hover, root.hint, root.hint);
+        }
+    }
+}
+
+export component Sorting inherits Rectangle {
+    in property <string> name;
+    in property <string> place;
+    in property <string> details;
+    in property <image> picture;
+    in property <bool> broken;
+    in property <bool> video;
+    in property <bool> empty;
+    in property <bool> rejected;
+    in property <bool> marked;
+    in property <int> reject-count;
+    in property <int> index;
+    in property <[StripPicture]> strip;
+    in property <[SortTarget]> targets;
+    in property <SortTarget> again;
+    callback step(int);
+    callback go(int);
+    callback chosen(string, bool);
+    callback act(string);
+    background: Look.back;
+    clip: true;
+
+    // As many buttons in a row as there is room for.
+    property <int> count: root.targets.length + (root.again.path != "" ? 1 : 0) + 4;
+    property <int> columns: clamp(floor((root.width + 7px) / 149px), 1, root.count);
+    property <length> button-width: (root.width - (root.columns - 1) * 7px) / root.columns;
+    pure function button-x(i: int) -> length {
+        Math.mod(i, root.columns) * (root.button-width + 7px)
+    }
+    pure function button-y(i: int) -> length {
+        floor(i / root.columns) * 47px
+    }
+    property <int> after: root.targets.length + (root.again.path != "" ? 1 : 0);
+
+    VerticalLayout {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        spacing: 8px;
+        HorizontalLayout {
+            height: 32px;
+            spacing: 12px;
+            Label {
+                text: root.place;
+                font-weight: 600;
+            }
+            Label {
+                text: root.name;
+                overflow: elide;
+            }
+            if root.marked && !root.empty: VerticalLayout {
+                alignment: center;
+                Icon {
+                    size: 16px;
+                    source: @image-url("icons/mark.svg");
+                    colorize: Look.mark;
+                }
+            }
+            Label {
+                text: root.details;
+                color: Look.quiet;
+                horizontal-stretch: 1;
+                min-width: 0px;
+                overflow: elide;
+            }
+            if root.reject-count > 0: Button {
+                text: @tr("{n} reject into the bin" | "{n} rejects into the bin" % root.reject-count);
+                clicked => {
+                    root.act("bin-rejects");
+                }
+            }
+            Button {
+                text: @tr("Back to the pictures (Esc)");
+                clicked => {
+                    root.act("browsing");
+                }
+            }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            if !root.empty: Image {
+                width: 100%;
+                height: 100%;
+                source: root.picture;
+                image-fit: contain;
+                opacity: root.rejected ? 0.45 : 1;
+            }
+            if root.empty: Label {
+                text: @tr("Done, there are no more pictures in this folder.");
+                color: Look.quiet;
+                horizontal-alignment: center;
+            }
+            if root.broken && !root.empty: Label {
+                text: root.video ? @tr("Video: Enter plays it.") : @tr("This file cannot be shown.");
+                color: Look.quiet;
+                horizontal-alignment: center;
+            }
+            if root.rejected && !root.empty: Rectangle {
+                y: 8px;
+                width: reject-label.preferred-width + 24px;
+                height: 28px;
+                border-radius: 7px;
+                background: #c8323c;
+                reject-label := Label {
+                    text: @tr("Reject");
+                    color: white;
+                    font-weight: 600;
+                }
+            }
+            TouchArea {
+                scroll-event(event) => {
+                    root.step(event.delta-y > 0 ? -1 : 1);
+                    accept
+                }
+                double-clicked => {
+                    root.act("open");
+                }
+            }
+        }
+        strip-row := Rectangle {
+            height: 54px;
+            clip: true;
+            HorizontalLayout {
+                x: 0;
+                width: self.preferred-width;
+                spacing: 6px;
+                for picture in root.strip: Rectangle {
+                    width: 54px * clamp(picture.ratio, 0.4, 2.2);
+                    border-radius: 6px;
+                    background: Look.hover;
+                    clip: true;
+                    Image {
+                        width: 100%;
+                        height: 100%;
+                        source: picture.picture;
+                        image-fit: cover;
+                        opacity: picture.rejected ? 0.3 : picture.index == root.index || strip-touch.has-hover ? 1 : 0.65;
+                    }
+                    if picture.video: Label {
+                        text: "▶";
+                        horizontal-alignment: center;
+                    }
+                    if picture.rejected: Rectangle {
+                        y: 4px;
+                        x: parent.width - 14px;
+                        width: 10px;
+                        height: 10px;
+                        border-radius: 5px;
+                        background: #c8323c;
+                    }
+                    if picture.index == root.index: Rectangle {
+                        border-radius: 6px;
+                        border-width: 3px;
+                        border-color: Look.accent;
+                    }
+                    strip-touch := TouchArea {
+                        clicked => {
+                            root.go(picture.index);
+                        }
+                    }
+                }
+            }
+        }
+        Rectangle {
+            height: ceil(root.count / root.columns) * 47px - 7px;
+            for target[i] in root.targets: TargetButton {
+                x: root.button-x(i);
+                y: root.button-y(i);
+                width: root.button-width;
+                key: target.key;
+                name: target.name;
+                count: target.count;
+                hint: @tr("Move to: {} (with Ctrl: copy)", target.path);
+                clicked(copy) => {
+                    root.chosen(target.path, copy);
+                }
+            }
+            if root.again.path != "": TargetButton {
+                x: root.button-x(root.targets.length);
+                y: root.button-y(root.targets.length);
+                width: root.button-width;
+                key: "R";
+                name: @tr("Again: {}", root.again.name);
+                hint: @tr("Move to: {} (with Ctrl: copy)", root.again.path);
+                clicked(copy) => {
+                    root.chosen(root.again.path, copy);
+                }
+            }
+            TargetButton {
+                x: root.button-x(root.after);
+                y: root.button-y(root.after);
+                width: root.button-width;
+                key: @tr("Space");
+                name: @tr("Stays");
+                hint: @tr("The picture stays, the next one comes");
+                clicked => {
+                    root.act("sort-next");
+                }
+            }
+            TargetButton {
+                x: root.button-x(root.after + 1);
+                y: root.button-y(root.after + 1);
+                width: root.button-width;
+                key: "X";
+                name: @tr("Reject");
+                hint: @tr("Only marks it; all rejects go into the bin together at the end");
+                clicked => {
+                    root.act("reject");
+                }
+            }
+            TargetButton {
+                x: root.button-x(root.after + 2);
+                y: root.button-y(root.after + 2);
+                width: root.button-width;
+                key: "Del";
+                name: @tr("Bin");
+                hint: @tr("Into the bin at once");
+                clicked => {
+                    root.chosen("", false);
+                }
+            }
+            TargetButton {
+                x: root.button-x(root.after + 3);
+                y: root.button-y(root.after + 3);
+                width: root.button-width;
+                key: "+";
+                name: @tr("Favourite folder…");
+                hint: @tr("Choose a folder that gets the next number");
+                clicked => {
+                    root.act("add-favourite");
+                }
+            }
+        }
+    }
+}

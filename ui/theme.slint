@@ -1,0 +1,268 @@
+// The look "Szalon": colours, icons and the small parts all others are made of.
+
+import { Palette } from "std-widgets.slint";
+
+export global Look {
+    // 0 like the system, 1 light, 2 dark.
+    in-out property <int> choice: 2;
+    out property <bool> dark: root.choice == 2 || (root.choice == 0 && Palette.color-scheme == ColorScheme.dark);
+    // The menus follow.
+    public function apply() {
+        Palette.color-scheme = root.choice == 1 ? ColorScheme.light : root.choice == 2 ? ColorScheme.dark : ColorScheme.unknown;
+    }
+    out property <color> back: root.dark ? #14161b : #e6e9ee;
+    out property <color> panel: root.dark ? #1e2128 : #ffffff;
+    out property <color> view: root.dark ? #1a1c22 : #fafbfc;
+    out property <color> text: root.dark ? #e6e8ec : #1e2229;
+    out property <color> quiet: root.dark ? #969dab : #5f6775;
+    out property <color> line: root.dark ? #30343f : #dadfe7;
+    out property <color> hover: root.dark ? #2a2e37 : #eceff4;
+    out property <color> accent: root.dark ? #6aa6ff : #456da7;
+    out property <color> chosen: root.accent.mix(root.panel, 0.18);
+    out property <color> on-accent: root.dark ? #111111 : #ffffff;
+    // The star of the marked ones.
+    out property <color> mark: root.dark ? #f2b84b : #c98a12;
+    out property <length> round: 10px;
+    // What the button under the mouse does; the status bar shows it.
+    in-out property <string> hint;
+    public function point(on: bool, text: string, before: string) {
+        if (on) {
+            root.hint = text;
+        } else if (root.hint == text || root.hint == before) {
+            root.hint = "";
+        }
+    }
+}
+
+// The icon of the program: one of five, chosen in the settings.
+export global ProgramIcon {
+    in-out property <int> choice;
+    out property <[image]> all: [@image-url("icons/exoimagebrowser.svg"), @image-url("icons/program-cards.svg"), @image-url("icons/program-folder.svg"), @image-url("icons/program-pile.svg"), @image-url("icons/program-tree.svg")];
+    out property <image> picture: root.all[clamp(root.choice, 0, 4)];
+}
+
+export component Icon inherits Image {
+    in property <length> size: 18px;
+    width: root.size;
+    height: root.size;
+    colorize: Look.text;
+}
+
+export component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> hint;
+    in property <bool> on;
+    in property <bool> enabled: true;
+    callback clicked();
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: touch.has-hover && root.enabled ? Look.hover : transparent;
+    opacity: root.enabled ? 1 : 0.32;
+    accessible-role: button;
+    accessible-label: root.hint;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        root.clicked();
+    }
+    Icon {
+        source: root.icon;
+        colorize: root.on ? Look.accent : Look.text;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            root.clicked();
+        }
+        changed has-hover => {
+            Look.point(self.has-hover, root.hint, told);
+            self.told = root.hint;
+        }
+        // (The text may change below the mouse.)
+        property <string> now: root.hint;
+        property <string> told;
+        changed now => {
+            Look.point(self.has-hover, root.hint, told);
+            self.told = root.hint;
+        }
+    }
+}
+
+export component Label inherits Text {
+    color: Look.text;
+    font-size: 13px;
+    vertical-alignment: center;
+}
+
+export component Button inherits Rectangle {
+    in property <string> text;
+    in property <bool> main;
+    callback clicked();
+    height: 32px;
+    min-width: label.preferred-width + 28px;
+    horizontal-stretch: 0;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: root.main || touch.has-hover || focus.has-focus ? Look.accent : Look.line;
+    background: root.main ? (touch.has-hover ? Look.accent.brighter(0.1) : Look.accent) : Look.panel;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => {
+        root.clicked();
+    }
+    forward-focus: focus;
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    label := Label {
+        text: root.text;
+        horizontal-alignment: center;
+        color: root.main ? Look.on-accent : Look.text;
+        font-weight: root.main ? 600 : 400;
+    }
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// A line of text to type into.
+export component Entry inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    out property <bool> has-focus: input.has-focus;
+    callback accepted();
+    height: 32px;
+    border-radius: 7px;
+    border-width: 1px;
+    border-color: input.has-focus ? Look.accent : Look.line;
+    background: Look.view;
+    clip: true;
+    forward-focus: input;
+    public function all() {
+        input.select-all();
+    }
+    public function choose(from: int, to: int) {
+        input.set-selection-offsets(from, to);
+    }
+    HorizontalLayout {
+        padding-left: 9px;
+        padding-right: 9px;
+        input := TextInput {
+            color: Look.text;
+            font-size: 13px;
+            single-line: true;
+            vertical-alignment: center;
+            selection-background-color: Look.accent;
+            selection-foreground-color: Look.on-accent;
+            accepted => {
+                root.accepted();
+            }
+        }
+    }
+}
+
+export component Slide inherits Rectangle {
+    in property <float> least: 0;
+    in property <float> most: 100;
+    in property <float> value;
+    in property <string> hint;
+    callback moved(float);
+    width: 110px;
+    height: 20px;
+    accessible-role: slider;
+    accessible-value: root.value;
+    accessible-value-minimum: root.least;
+    accessible-value-maximum: root.most;
+    property <float> part: clamp((root.value - root.least) / (root.most - root.least), 0, 1);
+    Rectangle {
+        height: 4px;
+        border-radius: 2px;
+        background: Look.line;
+    }
+    Rectangle {
+        x: 0;
+        width: knob.x + knob.width / 2;
+        height: 4px;
+        border-radius: 2px;
+        background: Look.accent;
+    }
+    knob := Rectangle {
+        x: root.part * (root.width - self.width);
+        width: 14px;
+        height: 14px;
+        border-radius: 7px;
+        background: touch.has-hover || touch.pressed ? Look.accent.brighter(0.15) : Look.accent;
+    }
+    touch := TouchArea {
+        function go() {
+            root.moved(root.least + clamp((self.mouse-x - knob.width / 2) / (root.width - knob.width), 0, 1) * (root.most - root.least));
+        }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                self.go();
+            }
+        }
+        moved => {
+            self.go();
+        }
+        changed has-hover => {
+            Look.point(self.has-hover, root.hint, root.hint);
+        }
+    }
+}
+
+// How far something is.
+export component Bar inherits Rectangle {
+    in property <float> part;
+    width: 84px;
+    height: 4px;
+    border-radius: 2px;
+    background: Look.hover;
+    clip: true;
+    Rectangle {
+        x: 0;
+        width: clamp(root.part, 0, 1) * root.width;
+        background: Look.accent;
+    }
+}
+
+export component Scroller inherits Rectangle {
+    in property <length> content;
+    in property <length> page;
+    in property <length> top;
+    callback moved(length);
+    width: 12px;
+    visible: root.content > root.page + 1px;
+    property <length> knob-height: max(28px, root.height * (root.page / max(root.content, 1px)));
+    property <length> way: max(1px, root.height - knob.height);
+    property <length> most: max(1px, root.content - root.page);
+    property <length> grabbed;
+    knob := Rectangle {
+        x: touch.has-hover || touch.pressed ? 2px : 4px;
+        width: touch.has-hover || touch.pressed ? 8px : 5px;
+        y: root.way * clamp(root.top / root.most, 0, 1);
+        height: root.knob-height;
+        border-radius: self.width / 2;
+        background: Look.quiet.transparentize(touch.has-hover || touch.pressed ? 0.25 : 0.55);
+    }
+    touch := TouchArea {
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                // On the knob: from there on; elsewhere: the knob jumps under the mouse.
+                root.grabbed = self.mouse-y >= knob.y && self.mouse-y <= knob.y + knob.height ? self.mouse-y - knob.y : knob.height / 2;
+                root.moved(clamp((self.mouse-y - root.grabbed) / root.way, 0, 1) * root.most);
+            }
+        }
+        moved => {
+            root.moved(clamp((self.mouse-y - root.grabbed) / root.way, 0, 1) * root.most);
+        }
+    }
+}

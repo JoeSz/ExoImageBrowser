@@ -1,0 +1,190 @@
+# Tests and builds the program for all systems. On every push and pull request the files are kept as artifacts for a
+# try; a tag "v1.2.3" (the version in Cargo.toml) makes a release with them.
+
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # The state of ExoImageViewer whose shared code (crates/exoimage-core) is built in.
+  VIEWER: "a5dbc6c57eba103e85326bc315508f4399867588"
+
+# The two projects lie beside each other, as Cargo.toml expects it.
+defaults:
+  run:
+    working-directory: ExoImageBrowser
+
+jobs:
+  # Debian 13: old enough to run on most systems of today (glibc 2.41), new enough for Qt 6.8. The program for Windows is
+  # cross-compiled here, too.
+  linux-windows:
+    name: Linux, Windows
+    runs-on: ubuntu-latest
+    container: debian:13
+    env:
+      QMAKE: /usr/bin/qmake6
+      # libjpeg-turbo 3 is not in Debian 13: built in.
+      TURBOJPEG_SOURCE: vendor
+      FEATURES: bundled-jpeg
+    steps:
+      - name: Packages
+        working-directory: /
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential ca-certificates clang cmake curl file git nasm pkg-config zip fonts-noto-core \
+            qt6-base-dev qt6-base-private-dev qt6-svg-dev qt6-svg-plugins qt6-wayland \
+            libfontconfig-dev libwayland-dev libxkbcommon-dev \
+            gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64
+
+      - uses: actions/checkout@v7
+        with:
+          path: ExoImageBrowser
+
+      - uses: actions/checkout@v7
+        with:
+          repository: JoeSz/ExoImageViewer
+          ref: ${{ env.VIEWER }}
+          path: ExoImageViewer
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnu
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ExoImageBrowser
+
+      - name: Version
+        id: version
+        shell: bash
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but Cargo.toml has version $version"
+            exit 1
+          fi
+
+      - name: Tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: bash tools/ci-run.sh cargo test --release --no-fail-fast --features "$FEATURES"
+
+      # The programs are built even if a test fails, so that there is something to try. A release needs all of it.
+      - name: Linux program
+        if: ${{ !cancelled() && steps.version.outcome == 'success' }}
+        run: |
+          bash tools/ci-run.sh cargo build --release --features "$FEATURES"
+          target/release/exoimagebrowser --version
+          bash tools/pack-linux.sh out
+
+      - name: Windows program
+        if: ${{ !cancelled() && steps.version.outcome == 'success' }}
+        run: |
+          bash tools/ci-run.sh cargo build --release --target x86_64-pc-windows-gnu
+          bash tools/pack-windows.sh out
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.version.outcome == 'success' }}
+        with:
+          name: exoimagebrowser-linux-windows
+          path: ExoImageBrowser/out/
+          if-no-files-found: error
+
+  macos:
+    name: macOS (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-26, name: arm64 }
+          - { runner: macos-26-intel, name: x86_64 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: ExoImageBrowser
+
+      - uses: actions/checkout@v7
+        with:
+          repository: JoeSz/ExoImageViewer
+          ref: ${{ env.VIEWER }}
+          path: ExoImageViewer
+
+      - name: Tools (nasm for libjpeg-turbo)
+        run: brew install nasm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      # Kept after a failed run, too: the next one is much faster then.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ExoImageBrowser
+          cache-on-failure: true
+
+      - name: Tests
+        id: tests
+        run: bash tools/ci-run.sh cargo test --release --no-fail-fast
+
+      # Built even if a test fails, so that there is something to try. A release needs all of it.
+      - name: App
+        id: app
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        run: |
+          bash tools/ci-run.sh cargo build --release
+          bash tools/make-mac-app.sh "${{ matrix.name }}" out
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
+        with:
+          name: exoimagebrowser-macos-${{ matrix.name }}
+          path: ExoImageBrowser/out/
+          if-no-files-found: error
+
+  # GitHub sometimes has no free Mac and gives the job up ("cancelled"): the other systems do not wait for that. Run the
+  # job again later, and its file is added to the release. A Mac build that fails still stops the release.
+  release:
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.linux-windows.result == 'success' && needs.macos.result != 'failure' }}
+    needs: [linux-windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd files
+          sha256sum exoimagebrowser-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber ./*
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+            {
+              echo "| System | File |"
+              echo "|---|---|"
+              echo "| Windows 10 / 11 | \`exoimagebrowser-$VERSION-windows-x86_64.zip\` |"
+              echo "| Linux, with the Qt 6 of the system | \`exoimagebrowser-$VERSION-linux-x86_64.tar.gz\` |"
+              echo "| macOS, Apple / Intel | \`exoimagebrowser-$VERSION-macos-arm64.zip\` / \`exoimagebrowser-$VERSION-macos-x86_64.zip\` |"
+            } > ../notes.md
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "ExoImageBrowser $GITHUB_REF_NAME" \
+              --notes-file ../notes.md --generate-notes ./*
+          fi

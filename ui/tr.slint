@@ -1,0 +1,142 @@
+// Texts that Rust shows. They are here so that they go through the same translations as the window.
+
+export global Tr {
+    public pure function pictures(n: int) -> string {
+        @tr("{n} picture" | "{n} pictures" % n)
+    }
+    public pure function moved(n: int, folder: string) -> string {
+        @tr("{n} moved to {}" | "{n} moved to {}" % n, folder)
+    }
+    public pure function copied(n: int, folder: string) -> string {
+        @tr("{n} copied to {}" | "{n} copied to {}" % n, folder)
+    }
+    public pure function binned(n: int) -> string {
+        @tr("{n} in the bin" | "{n} in the bin" % n)
+    }
+    public pure function renamed(name: string) -> string {
+        @tr("New name: {}", name)
+    }
+    public pure function same-skipped(n: int) -> string {
+        @tr("{n} was there already" | "{n} were there already" % n)
+    }
+    public pure function skipped(n: int) -> string {
+        @tr("{n} left out" | "{n} left out" % n)
+    }
+    public pure function failed(n: int, why: string) -> string {
+        @tr("{n} failed: {}" | "{n} failed: {}" % n, why)
+    }
+    public pure function stopped() -> string {
+        @tr("stopped")
+    }
+    public pure function undone() -> string {
+        @tr("Undone")
+    }
+    public pure function undone-but(n: int, why: string) -> string {
+        @tr("Undone, but {n} could not go back: {}" | "Undone, but {n} could not go back: {}" % n, why)
+    }
+    public pure function nothing-to-undo() -> string {
+        @tr("Nothing to undo")
+    }
+    public pure function nothing-chosen() -> string {
+        @tr("Select a picture first")
+    }
+    public pure function no-folder(name: string) -> string {
+        @tr("There is no such folder: {}", name)
+    }
+    public pure function not-readable(name: string) -> string {
+        @tr("This folder cannot be read now: {}", name)
+    }
+    public pure function empty() -> string {
+        @tr("No pictures in this folder. Drop some here.")
+    }
+    public pure function reading() -> string {
+        @tr("Reading the folder…")
+    }
+    public pure function video() -> string {
+        @tr("Video")
+    }
+    public pure function new-folder() -> string {
+        @tr("New folder")
+    }
+    public pure function new-folder-in(name: string) -> string {
+        @tr("In: {}", name)
+    }
+    public pure function rename() -> string {
+        @tr("Rename")
+    }
+    public pure function select-by-pattern() -> string {
+        @tr("Select by pattern")
+    }
+    public pure function deselect-by-pattern() -> string {
+        @tr("Deselect by pattern")
+    }
+    public pure function pattern-help() -> string {
+        @tr("For example: *.png IMG_21*")
+    }
+    public pure function cannot-start(what: string) -> string {
+        @tr("Could not be started: {}", what)
+    }
+    public pure function selected(n: int, size: string) -> string {
+        @tr("{n} selected ({})" | "{n} selected ({})" % n, size)
+    }
+    public pure function copy-where(what: string) -> string {
+        @tr("Copy to a folder: {}", what)
+    }
+    public pure function move-where(what: string) -> string {
+        @tr("Move to a folder: {}", what)
+    }
+    public pure function no-favourite(key: string) -> string {
+        @tr("Favourite folder {} is not set. Set it in the settings.", key)
+    }
+    public pure function favourite-now(name: string, key: string) -> string {
+        @tr("{} is favourite folder {} now", name, key)
+    }
+    public pure function favourites-full() -> string {
+        @tr("All ten favourite folders are taken. Change one in the settings.")
+    }
+    public pure function no-editor() -> string {
+        @tr("Choose the program for editing first.")
+    }
+    public pure function on-clipboard(n: int) -> string {
+        @tr("{n} file on the clipboard" | "{n} files on the clipboard" % n)
+    }
+    public pure function paths-on-clipboard(n: int) -> string {
+        @tr("{n} path on the clipboard" | "{n} paths on the clipboard" % n)
+    }
+    public pure function nothing-to-paste() -> string {
+        @tr("There are no files on the clipboard")
+    }
+    public pure function erase-question(n: int) -> string {
+        @tr("Delete {n} file for good?" | "Delete {n} files for good?" % n)
+    }
+    public pure function erase-help() -> string {
+        @tr("It does not go into the bin and cannot be undone.")
+    }
+    public pure function erase() -> string {
+        @tr("Delete for good")
+    }
+    public pure function erased(n: int) -> string {
+        @tr("{n} deleted for good" | "{n} deleted for good" % n)
+    }
+    public pure function rename-folder() -> string {
+        @tr("Rename the folder")
+    }
+    public pure function last-picture() -> string {
+        @tr("This was the last picture")
+    }
+    public pure function no-last-folder() -> string {
+        @tr("No picture has been sent to a folder yet")
+    }
+    public pure function same-folder() -> string {
+        @tr("Both panes show the same folder")
+    }
+    public pure function none-marked() -> string {
+        @tr("No marked pictures in this folder. Shift+Q shows all.")
+    }
+    public pure function next-folder(name: string) -> string {
+        @tr("Next folder: {}", name)
+    }
+    public pure function last-folder() -> string {
+        @tr("This was the last picture, no other folder with pictures follows")
+    }
+}

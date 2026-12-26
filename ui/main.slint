@@ -1,0 +1,1555 @@
+import { Look, ProgramIcon, Icon, IconButton, Label, Button, Entry, Slide, Bar } from "theme.slint";
+import { Drops, DropPlace } from "drops.slint";
+import { FolderTree, TreeRow } from "tree.slint";
+import { Tile, Folder } from "grid.slint";
+import { PaneView, PathBar, KeyBar, Crumb } from "pane.slint";
+import { Prompt, Conflict, Side, Confirm, Targets, TargetRow, Journal, JournalRow } from "dialogs.slint";
+import { SettingsWindow } from "settings_window.slint";
+import { Preview } from "preview.slint";
+import { Sorting, StripPicture, SortTarget } from "sorting.slint";
+import { Tr } from "tr.slint";
+
+export { Look, ProgramIcon, Drops, Tr, SettingsWindow }
+
+export struct Facts {
+    name: string,
+    date: string,
+    pixels: string,
+    size: string,
+    kind: string,
+    folder: string,
+    picture: image,
+    // width / height
+    ratio: float,
+}
+
+component Fact inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> value;
+    in property <TextWrap> wrap: word-wrap;
+    spacing: 8px;
+    Label {
+        width: 72px;
+        text: root.name;
+        font-size: 12px;
+        color: Look.quiet;
+        vertical-alignment: top;
+    }
+    Label {
+        text: root.value;
+        font-size: 12px;
+        horizontal-stretch: 1;
+        vertical-alignment: top;
+        wrap: root.wrap;
+    }
+}
+
+component RailButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> hint;
+    in property <bool> on;
+    callback clicked();
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    background: root.on ? Look.chosen : touch.has-hover ? Look.hover : transparent;
+    accessible-role: button;
+    accessible-label: root.hint;
+    accessible-action-default => {
+        root.clicked();
+    }
+    Icon {
+        size: 21px;
+        source: root.icon;
+        colorize: root.on ? Look.accent : Look.quiet;
+    }
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+        changed has-hover => {
+            Look.point(self.has-hover, root.hint, root.hint);
+        }
+    }
+}
+
+// A part of the right side that can be folded.
+component Section inherits VerticalLayout {
+    in property <string> title;
+    in-out property <bool> open: true;
+    spacing: 9px;
+    alignment: start;
+    Rectangle {
+        height: 30px;
+        border-radius: 6px;
+        background: touch.has-hover ? Look.hover : Look.view;
+        accessible-role: button;
+        accessible-label: root.title;
+        accessible-expanded: root.open;
+        accessible-action-default => {
+            root.open = !root.open;
+        }
+        HorizontalLayout {
+            padding-left: 8px;
+            spacing: 7px;
+            VerticalLayout {
+                alignment: center;
+                Icon {
+                    size: 11px;
+                    source: @image-url("icons/tw.svg");
+                    colorize: Look.quiet;
+                    transform-rotation: root.open ? 90deg : 0deg;
+                }
+            }
+            Label {
+                text: root.title;
+                font-weight: 600;
+                horizontal-stretch: 1;
+            }
+        }
+        touch := TouchArea {
+            clicked => {
+                root.open = !root.open;
+            }
+        }
+    }
+    @children
+}
+
+component Segment inherits Rectangle {
+    in property <image> icon;
+    in property <string> hint;
+    in property <bool> on;
+    callback clicked();
+    width: 34px;
+    height: 26px;
+    border-radius: 7px;
+    background: root.on ? Look.accent : transparent;
+    accessible-role: button;
+    accessible-label: root.hint;
+    accessible-action-default => {
+        root.clicked();
+    }
+    Icon {
+        size: 16px;
+        source: root.icon;
+        colorize: root.on ? Look.on-accent : touch.has-hover ? Look.text : Look.quiet;
+    }
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+        changed has-hover => {
+            Look.point(self.has-hover, root.hint, root.hint);
+        }
+    }
+}
+
+export component MainWindow inherits Window {
+    title: root.folder-name == "" ? "ExoImageBrowser" : root.folder-name + " - ExoImageBrowser";
+    icon: ProgramIcon.picture;
+    background: Look.back;
+    preferred-width: 1500px;
+    preferred-height: 900px;
+    min-width: 640px;
+    min-height: 360px;
+    default-font-size: 13px;
+
+    // What belongs to one pane; the active one, which all keys and buttons work on.
+    in-out property <[Tile]> tiles;
+    in-out property <[Folder]> folders;
+    in-out property <[Crumb]> crumbs;
+    in-out property <string> folder;
+    in-out property <string> folder-name;
+    in-out property <bool> can-back;
+    in-out property <bool> can-forward;
+    in-out property <bool> can-up;
+    in-out property <length> grid-height;
+    in-out property <int> hover: -1;
+    in-out property <string> hover-text;
+    in-out property <string> message;
+    in-out property <length> box-x;
+    in-out property <length> box-y;
+    in-out property <length> box-width;
+    in-out property <length> box-height;
+    in-out property <int> sort;
+    in-out property <bool> reversed;
+    in-out property <int> count;
+    in-out property <bool> over-tile;
+    in-out property <string> selected-text;
+    in-out property <string> summary;
+    in-out property <string> current-text;
+    in-out property <int> chosen-count;
+    in-out property <bool> has-current;
+    in-out property <int> reject-count;
+    in-out property <Facts> facts;
+    // The same of the other pane.
+    in-out property <[Tile]> other-tiles;
+    in-out property <[Folder]> other-folders;
+    in-out property <[Crumb]> other-crumbs;
+    in-out property <string> other-folder;
+    in-out property <string> other-folder-name;
+    in-out property <bool> other-can-back;
+    in-out property <bool> other-can-forward;
+    in-out property <bool> other-can-up;
+    in-out property <length> other-grid-height;
+    in-out property <int> other-hover: -1;
+    in-out property <string> other-hover-text;
+    in-out property <string> other-message;
+    in-out property <length> other-box-x;
+    in-out property <length> other-box-y;
+    in-out property <length> other-box-width;
+    in-out property <length> other-box-height;
+    in-out property <int> other-sort;
+    in-out property <bool> other-reversed;
+    in-out property <int> other-count;
+    in-out property <bool> other-over-tile;
+    in-out property <string> other-selected-text;
+    in-out property <string> other-summary;
+    in-out property <string> other-current-text;
+    in-out property <int> other-chosen-count;
+    in-out property <bool> other-has-current;
+    in-out property <int> other-reject-count;
+    in-out property <Facts> other-facts;
+    // Two panes are shown.
+    in property <bool> panes;
+    // The active pane is the right one.
+    in-out property <bool> right-active;
+    // Where the right pane begins in the window.
+    out property <length> right-edge: right-pane.absolute-position.x;
+    callback activate(right: bool);
+
+    // The other pane becomes the active one; nothing changes on the screen but the frame.
+    public function swap-panes() {
+        let tiles = root.tiles;
+        root.tiles = root.other-tiles;
+        root.other-tiles = tiles;
+        let folders = root.folders;
+        root.folders = root.other-folders;
+        root.other-folders = folders;
+        let crumbs = root.crumbs;
+        root.crumbs = root.other-crumbs;
+        root.other-crumbs = crumbs;
+        let folder = root.folder;
+        root.folder = root.other-folder;
+        root.other-folder = folder;
+        let folder-name = root.folder-name;
+        root.folder-name = root.other-folder-name;
+        root.other-folder-name = folder-name;
+        let can-back = root.can-back;
+        root.can-back = root.other-can-back;
+        root.other-can-back = can-back;
+        let can-forward = root.can-forward;
+        root.can-forward = root.other-can-forward;
+        root.other-can-forward = can-forward;
+        let can-up = root.can-up;
+        root.can-up = root.other-can-up;
+        root.other-can-up = can-up;
+        let grid-height = root.grid-height;
+        root.grid-height = root.other-grid-height;
+        root.other-grid-height = grid-height;
+        let hover = root.hover;
+        root.hover = root.other-hover;
+        root.other-hover = hover;
+        let hover-text = root.hover-text;
+        root.hover-text = root.other-hover-text;
+        root.other-hover-text = hover-text;
+        let message = root.message;
+        root.message = root.other-message;
+        root.other-message = message;
+        let box-x = root.box-x;
+        root.box-x = root.other-box-x;
+        root.other-box-x = box-x;
+        let box-y = root.box-y;
+        root.box-y = root.other-box-y;
+        root.other-box-y = box-y;
+        let box-width = root.box-width;
+        root.box-width = root.other-box-width;
+        root.other-box-width = box-width;
+        let box-height = root.box-height;
+        root.box-height = root.other-box-height;
+        root.other-box-height = box-height;
+        let sort = root.sort;
+        root.sort = root.other-sort;
+        root.other-sort = sort;
+        let reversed = root.reversed;
+        root.reversed = root.other-reversed;
+        root.other-reversed = reversed;
+        let count = root.count;
+        root.count = root.other-count;
+        root.other-count = count;
+        let over-tile = root.over-tile;
+        root.over-tile = root.other-over-tile;
+        root.other-over-tile = over-tile;
+        let selected-text = root.selected-text;
+        root.selected-text = root.other-selected-text;
+        root.other-selected-text = selected-text;
+        let summary = root.summary;
+        root.summary = root.other-summary;
+        root.other-summary = summary;
+        let current-text = root.current-text;
+        root.current-text = root.other-current-text;
+        root.other-current-text = current-text;
+        let chosen-count = root.chosen-count;
+        root.chosen-count = root.other-chosen-count;
+        root.other-chosen-count = chosen-count;
+        let has-current = root.has-current;
+        root.has-current = root.other-has-current;
+        root.other-has-current = has-current;
+        let reject-count = root.reject-count;
+        root.reject-count = root.other-reject-count;
+        root.other-reject-count = reject-count;
+        let facts = root.facts;
+        root.facts = root.other-facts;
+        root.other-facts = facts;
+        root.right-active = !root.right-active;
+    }
+
+    // Folders
+    in property <[TreeRow]> tree;
+    in property <bool> tree-rooted;
+    in-out property <bool> show-tree: true;
+    in-out property <bool> show-info: true;
+    callback open-folder(string);
+    callback toggle-folder(string);
+    callback go(int); // -1 back, 1 forward, 0 up
+    callback typed-path(string);
+    callback panels-changed();
+
+    // Pictures
+    in property <int> view;
+    // The view behind the button of the pictures.
+    in property <int> pictures: 1;
+    in property <length> label;
+    in property <float> picture-size;
+    in property <float> least-size: 80;
+    in property <float> most-size: 360;
+    out property <length> top: root.right-active ? right-pane.top : left-pane.top;
+    out property <length> view-width: root.right-active ? right-pane.view-width : left-pane.view-width;
+    out property <length> view-height: root.right-active ? right-pane.view-height : left-pane.view-height;
+    // (`right`: which pane it comes from.)
+    callback pointer(right: bool, kind: int, button: int, x: length, y: length, ctrl: bool, shift: bool);
+    callback double-clicked(length, length);
+    callback scrolled(right: bool);
+    callback resized(right: bool);
+    callback zoom(bool);
+    callback size-chosen(float);
+    callback view-chosen(bool);
+    callback sorted(int);
+    callback drag-started();
+    callback left-grid(right: bool);
+    // Returns true when the key was used.
+    callback key(text: string, ctrl: bool, shift: bool, alt: bool) -> bool;
+    // The name of an action, from the menus and buttons.
+    callback act(string);
+    callback folder-act(string, string);
+
+    // The other ones are hidden.
+    in property <bool> only-marked;
+
+    // Menu
+    // 0: an action works on the current picture.
+    in property <bool> can-undo;
+    in property <bool> whole;
+
+    // Right side and status bar
+    in property <int> loaded;
+    in property <int> to-load;
+    // 0 nothing runs, 1 copying, 2 moving, 3 into the bin, 4 undoing
+    in property <int> work;
+    in property <int> work-done;
+    in property <int> work-all;
+
+    // Message at the bottom
+    in property <string> toast;
+    in property <bool> toast-undo;
+
+    // Dialogs
+    in-out property <bool> prompt-open;
+    in property <string> prompt-title;
+    in property <string> prompt-help;
+    in property <string> prompt-problem;
+    in-out property <string> prompt-value;
+    in property <int> prompt-select;
+    callback prompt-done(string);
+    in-out property <bool> conflict-open;
+    in property <string> conflict-name;
+    in property <string> conflict-new-name;
+    in property <Side> conflict-coming;
+    in property <Side> conflict-there;
+    callback conflict-answered(int, bool);
+
+    in-out property <bool> confirm-open;
+    in property <string> confirm-title;
+    in property <string> confirm-help;
+    in property <string> confirm-yes;
+    callback confirmed(bool);
+    in-out property <bool> targets-open;
+    in property <string> targets-title;
+    in property <[TargetRow]> targets;
+    callback target-chosen(string);
+    callback target-digit(string) -> bool;
+    in-out property <bool> journal-open;
+    in property <[JournalRow]> journal;
+    property <bool> dialog-open: root.prompt-open || root.conflict-open || root.confirm-open || root.targets-open || root.journal-open;
+
+    // Large preview
+    in-out property <bool> preview-open;
+    in property <string> preview-name;
+    in property <string> preview-place;
+    in property <string> preview-details;
+    in property <image> preview-picture;
+    in property <bool> preview-ready;
+    in property <bool> preview-broken;
+    in property <bool> preview-selected;
+    in property <bool> preview-marked;
+    callback preview-step(int);
+    in-out property <bool> full <=> root.full-screen;
+
+    // Quick sorting
+    in property <bool> sorting;
+    in property <int> sort-index;
+    in property <bool> sort-rejected;
+    in property <bool> sort-video;
+    in property <[StripPicture]> strip;
+    in property <[SortTarget]> sort-targets;
+    in property <SortTarget> sort-again;
+    callback sort-clicked(string, bool);
+    callback sort-go(int);
+
+    callback news();
+
+    property <bool> path-open;
+    property <string> menu-folder;
+    // Drives and the user's own folder stay as they are.
+    property <bool> menu-folder-moves;
+    pure callback folder-moves(string) -> bool;
+
+    public function go-to(y: length) {
+        if (root.right-active) {
+            right-pane.go-to(y);
+        } else {
+            left-pane.go-to(y);
+        }
+    }
+    public function to-start() {
+        if (root.right-active) {
+            right-pane.to-start();
+        } else {
+            left-pane.to-start();
+        }
+    }
+    public function show-tree-row(index: int) {
+        folder-tree.show-row(index);
+    }
+    // `y` as in `top`.
+    public function show-menu(x: length, y: length) {
+        menu.show({ x: (root.right-active ? right-pane.left-edge : left-pane.left-edge) + x, y: (root.right-active ? right-pane.upper-edge : left-pane.upper-edge) + y - root.top });
+    }
+    public function focus-keys() {
+        keys.focus();
+    }
+    public function type-path() {
+        root.path-open = true;
+    }
+
+    changed dialog-open => {
+        if (!root.dialog-open) {
+            keys.focus();
+        }
+    }
+    changed path-open => {
+        if (!root.path-open) {
+            keys.focus();
+        }
+    }
+    property <int> colours: Look.choice;
+    changed colours => {
+        Look.apply();
+    }
+    init => {
+        Look.apply();
+        size-box.text = round(root.picture-size);
+        keys.focus();
+    }
+
+    menu := ContextMenuArea {
+        enabled: false;
+        width: 100%;
+        height: 100%;
+        Menu {
+            MenuItem {
+                title: @tr("Open");
+                enabled: root.has-current;
+                activated => {
+                    root.act("open");
+                }
+            }
+            MenuItem {
+                title: @tr("Large preview (F3)");
+                enabled: root.has-current;
+                activated => {
+                    root.act("preview");
+                }
+            }
+            MenuItem {
+                title: @tr("Edit in another program (F4)");
+                enabled: root.has-current;
+                activated => {
+                    root.act("edit");
+                }
+            }
+            MenuSeparator { }
+            if root.panes: MenuItem {
+                title: @tr("Copy to the other pane (F5)");
+                enabled: root.has-current;
+                activated => {
+                    root.act("copy-over");
+                }
+            }
+            if root.panes: MenuItem {
+                title: @tr("Move to the other pane (F6)");
+                enabled: root.has-current;
+                activated => {
+                    root.act("move-over");
+                }
+            }
+            MenuItem {
+                title: root.panes ? @tr("Copy to a folder…") : @tr("Copy to a folder… (F5)");
+                enabled: root.has-current;
+                activated => {
+                    root.act("copy-to");
+                }
+            }
+            MenuItem {
+                title: root.panes ? @tr("Move to a folder…") : @tr("Move to a folder… (F6)");
+                enabled: root.has-current;
+                activated => {
+                    root.act("move-to");
+                }
+            }
+            Menu {
+                title: @tr("Clipboard");
+                MenuItem {
+                    title: @tr("Copy the files (Ctrl+C)");
+                    enabled: root.has-current;
+                    activated => {
+                        root.act("clip-copy");
+                    }
+                }
+                MenuItem {
+                    title: @tr("Cut the files (Ctrl+X)");
+                    enabled: root.has-current;
+                    activated => {
+                        root.act("clip-cut");
+                    }
+                }
+                MenuItem {
+                    title: @tr("Copy the paths (Ctrl+Shift+C)");
+                    enabled: root.has-current;
+                    activated => {
+                        root.act("clip-paths");
+                    }
+                }
+                MenuItem {
+                    title: @tr("Paste into this folder (Ctrl+V)");
+                    activated => {
+                        root.act("paste");
+                    }
+                }
+            }
+            MenuItem {
+                title: @tr("Rename… (F2)");
+                enabled: root.has-current;
+                activated => {
+                    root.act("rename");
+                }
+            }
+            MenuItem {
+                // The selected ones go, also when the menu was opened on another picture: so it says how many.
+                title: root.chosen-count > 0 ? @tr("Into the bin: {} selected (Del)" | "Into the bin: {} selected (Del)" % root.chosen-count, root.chosen-count) : @tr("Into the bin (Del)");
+                enabled: root.has-current;
+                activated => {
+                    root.act("bin");
+                }
+            }
+            MenuItem {
+                title: @tr("Mark, or not (Q)");
+                enabled: root.has-current;
+                activated => {
+                    root.act("mark");
+                }
+            }
+            MenuItem {
+                title: @tr("Only the marked ones (Shift+Q)");
+                checkable: true;
+                checked: root.only-marked;
+                activated => {
+                    root.act("only-marked");
+                }
+            }
+            MenuItem {
+                title: @tr("Mark as reject, or not");
+                enabled: root.has-current;
+                activated => {
+                    root.act("reject");
+                }
+            }
+            MenuItem {
+                title: @tr("Rejects of this folder into the bin ({})", root.reject-count);
+                enabled: root.reject-count > 0;
+                activated => {
+                    root.act("bin-rejects");
+                }
+            }
+            MenuItem {
+                title: @tr("New folder… (F7)");
+                activated => {
+                    root.act("new-folder");
+                }
+            }
+            MenuSeparator { }
+            Menu {
+                title: @tr("Selection");
+                MenuItem {
+                    title: @tr("All (Ctrl+A)");
+                    activated => {
+                        root.act("all");
+                    }
+                }
+                MenuItem {
+                    title: @tr("None (Esc)");
+                    activated => {
+                        root.act("none");
+                    }
+                }
+                MenuItem {
+                    title: @tr("The other ones (*)");
+                    activated => {
+                        root.act("invert");
+                    }
+                }
+                MenuItem {
+                    title: @tr("The previous selection (Ctrl+Shift+Z)");
+                    activated => {
+                        root.act("previous");
+                    }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    title: @tr("By pattern… (+)");
+                    activated => {
+                        root.act("pattern");
+                    }
+                }
+                MenuItem {
+                    title: @tr("Deselect by pattern… (-)");
+                    activated => {
+                        root.act("pattern-off");
+                    }
+                }
+            }
+            MenuItem {
+                title: @tr("Show in the file manager");
+                activated => {
+                    root.act("file-manager");
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Undo (Ctrl+Z)");
+                enabled: root.can-undo;
+                activated => {
+                    root.act("undo");
+                }
+            }
+            MenuItem {
+                title: @tr("Settings… (Ctrl+,)");
+                activated => {
+                    root.act("settings");
+                }
+            }
+        }
+    }
+    order-menu := ContextMenuArea {
+        enabled: false;
+        width: 100%;
+        height: 100%;
+        Menu {
+            for name[index] in [@tr("Name"), @tr("Date"), @tr("Size"), @tr("Type")]: MenuItem {
+                title: name;
+                checkable: true;
+                checked: root.sort == index;
+                activated => {
+                    if (root.sort != index) {
+                        root.sorted(index);
+                    }
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Reversed");
+                checkable: true;
+                checked: root.reversed;
+                activated => {
+                    root.sorted(root.sort);
+                }
+            }
+        }
+    }
+    folder-menu := ContextMenuArea {
+        enabled: false;
+        width: 100%;
+        height: 100%;
+        Menu {
+            MenuItem {
+                title: @tr("Open");
+                activated => {
+                    root.folder-act("open", root.menu-folder);
+                }
+            }
+            if root.panes: MenuItem {
+                title: @tr("Open in the other pane");
+                activated => {
+                    root.folder-act("open-other", root.menu-folder);
+                }
+            }
+            MenuItem {
+                title: @tr("New folder inside…");
+                activated => {
+                    root.folder-act("new-folder", root.menu-folder);
+                }
+            }
+            MenuItem {
+                title: @tr("Show in the file manager");
+                activated => {
+                    root.folder-act("file-manager", root.menu-folder);
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Rename…");
+                enabled: root.menu-folder-moves;
+                activated => {
+                    root.folder-act("rename", root.menu-folder);
+                }
+            }
+            MenuItem {
+                title: @tr("Move to a folder…");
+                enabled: root.menu-folder-moves;
+                activated => {
+                    root.folder-act("move-to", root.menu-folder);
+                }
+            }
+            MenuItem {
+                title: @tr("Into the bin");
+                enabled: root.menu-folder-moves;
+                activated => {
+                    root.folder-act("bin", root.menu-folder);
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Make it a favourite folder");
+                activated => {
+                    root.folder-act("favourite", root.menu-folder);
+                }
+            }
+            MenuItem {
+                title: @tr("Show only this folder in the tree");
+                activated => {
+                    root.folder-act("root", root.menu-folder);
+                }
+            }
+            if root.tree-rooted: MenuItem {
+                title: @tr("Show all folders");
+                activated => {
+                    root.folder-act("all-roots", "");
+                }
+            }
+            MenuItem {
+                title: @tr("Read again");
+                activated => {
+                    root.folder-act("refresh", root.menu-folder);
+                }
+            }
+        }
+    }
+
+    keys := FocusScope {
+        // Before anything else: a drag asks whether Shift is held.
+        capture-key-pressed(event) => {
+            if (event.text == Key.Shift) {
+                Drops.shift = true;
+            }
+            reject
+        }
+        capture-key-released(event) => {
+            if (event.text == Key.Shift) {
+                Drops.shift = false;
+            }
+            reject
+        }
+        key-pressed(event) => {
+            if (root.dialog-open || root.path-open || size-box.has-focus) {
+                // (Esc leaves the field at the bottom.)
+                if (event.text == Key.Escape && !root.dialog-open) {
+                    keys.focus();
+                    return accept;
+                }
+                return reject;
+            }
+            root.key(event.text, event.modifiers.control, event.modifiers.shift, event.modifiers.alt) ? accept : reject
+        }
+        VerticalLayout {
+            // (With a place of its own it does not ask the window for more room; the widths below depend on it.)
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: root.height;
+            // Top bar
+            HorizontalLayout {
+                height: 48px;
+                padding: 8px;
+                padding-left: 12px;
+                padding-right: 10px;
+                spacing: 4px;
+                IconButton {
+                    icon: @image-url("icons/left.svg");
+                    hint: @tr("Folder tree (F9)");
+                    on: root.show-tree;
+                    clicked => {
+                        root.show-tree = !root.show-tree;
+                        root.panels-changed();
+                    }
+                }
+                IconButton {
+                    icon: @image-url("icons/back.svg");
+                    hint: @tr("Back (Alt+Left)");
+                    enabled: root.can-back;
+                    clicked => {
+                        root.go(-1);
+                    }
+                }
+                IconButton {
+                    icon: @image-url("icons/fwd.svg");
+                    hint: @tr("Forward (Alt+Right)");
+                    enabled: root.can-forward;
+                    clicked => {
+                        root.go(1);
+                    }
+                }
+                IconButton {
+                    icon: @image-url("icons/up.svg");
+                    hint: @tr("One folder up (Backspace)");
+                    enabled: root.can-up;
+                    clicked => {
+                        root.go(0);
+                    }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                    min-width: 60px;
+                    // (Of two panes each has its own path.)
+                    if !root.panes: PathBar {
+                        crumbs: root.crumbs;
+                        folder: root.folder;
+                        typing: root.path-open;
+                        open-folder(path) => {
+                            root.open-folder(path);
+                        }
+                        type => {
+                            root.type-path();
+                        }
+                        typed(text) => {
+                            root.path-open = false;
+                            root.typed-path(text);
+                        }
+                        cancelled => {
+                            root.path-open = false;
+                        }
+                    }
+                }
+                IconButton {
+                    icon: @image-url("icons/mark.svg");
+                    hint: @tr("Only the marked ones (Shift+Q)");
+                    on: root.only-marked;
+                    clicked => {
+                        root.act("only-marked");
+                    }
+                }
+                order-button := Rectangle {
+                    width: order-line.preferred-width;
+                    border-radius: 9px;
+                    background: order-touch.has-hover ? Look.hover : transparent;
+                    accessible-role: button;
+                    accessible-label: @tr("Order");
+                    accessible-action-default => {
+                        order-touch.clicked();
+                    }
+                    order-line := HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 9px;
+                        spacing: 6px;
+                        VerticalLayout {
+                            alignment: center;
+                            Icon {
+                                source: @image-url("icons/order.svg");
+                            }
+                        }
+                        Label {
+                            text: (root.sort == 0 ? @tr("Name") : root.sort == 1 ? @tr("Date") : root.sort == 2 ? @tr("Size") : @tr("Type"));
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Icon {
+                                size: 11px;
+                                source: @image-url("icons/tw.svg");
+                                transform-rotation: root.reversed ? 90deg : -90deg;
+                            }
+                        }
+                    }
+                    order-touch := TouchArea {
+                        clicked => {
+                            order-menu.show({ x: order-button.absolute-position.x, y: order-button.absolute-position.y + 36px });
+                        }
+                    }
+                }
+                Rectangle {
+                    width: 73px;
+                    background: Look.panel;
+                    border-radius: 9px;
+                    HorizontalLayout {
+                        padding: 2px;
+                        spacing: 1px;
+                        Segment {
+                            icon: root.pictures == 3 ? @image-url("icons/columns.svg") : root.pictures == 0 ? @image-url("icons/rows.svg") : @image-url("icons/grid.svg");
+                            hint: @tr("Pictures (Ctrl+F1)");
+                            on: root.view != 2 && !root.sorting;
+                            clicked => {
+                                root.view-chosen(false);
+                            }
+                        }
+                        Segment {
+                            icon: @image-url("icons/list.svg");
+                            hint: @tr("List (Ctrl+F2)");
+                            on: root.view == 2 && !root.sorting;
+                            clicked => {
+                                root.view-chosen(true);
+                            }
+                        }
+                    }
+                }
+                IconButton {
+                    icon: Look.dark ? @image-url("icons/sun.svg") : @image-url("icons/moon.svg");
+                    hint: Look.dark ? @tr("Light colours") : @tr("Dark colours");
+                    clicked => {
+                        Look.choice = Look.dark ? 1 : 2;
+                        root.panels-changed();
+                    }
+                }
+                more := IconButton {
+                    icon: @image-url("icons/dots.svg");
+                    hint: @tr("Menu (Shift+F10)");
+                    clicked => {
+                        menu.show({ x: more.absolute-position.x - 180px, y: more.absolute-position.y + 36px });
+                    }
+                }
+                IconButton {
+                    icon: @image-url("icons/info.svg");
+                    hint: @tr("Sidebar (Alt+Enter)");
+                    on: root.show-info;
+                    clicked => {
+                        root.show-info = !root.show-info;
+                        root.panels-changed();
+                    }
+                }
+            }
+            HorizontalLayout {
+                vertical-stretch: 1;
+                padding-left: 9px;
+                padding-right: 9px;
+                spacing: 9px;
+                VerticalLayout {
+                    width: 40px;
+                    padding-bottom: 4px;
+                    spacing: 4px;
+                    RailButton {
+                        icon: @image-url("icons/grid.svg");
+                        hint: @tr("Browse");
+                        on: !root.sorting && !root.panes;
+                        clicked => {
+                            root.act("browsing");
+                            keys.focus();
+                        }
+                    }
+                    RailButton {
+                        icon: @image-url("icons/sort.svg");
+                        hint: @tr("Quick sorting (Ctrl+F3)");
+                        on: root.sorting;
+                        clicked => {
+                            root.act("sorting");
+                        }
+                    }
+                    RailButton {
+                        icon: @image-url("icons/panes.svg");
+                        hint: @tr("Two panes (Ctrl+F4)");
+                        on: root.panes;
+                        clicked => {
+                            root.act("two-panes");
+                            keys.focus();
+                        }
+                    }
+                    Rectangle {
+                        vertical-stretch: 1;
+                    }
+                    RailButton {
+                        icon: @image-url("icons/undo.svg");
+                        hint: @tr("Journal");
+                        clicked => {
+                            root.act("journal");
+                        }
+                    }
+                    RailButton {
+                        icon: @image-url("icons/gear.svg");
+                        hint: @tr("Settings (Ctrl+,)");
+                        clicked => {
+                            root.act("settings");
+                        }
+                    }
+                }
+                folder-tree := FolderTree {
+                    width: root.show-tree ? (root.width < 1040px ? 200px : 248px) : 0px;
+                    visible: root.show-tree;
+                    rows: root.tree;
+                    opened(path) => {
+                        root.toggle-folder(path);
+                    }
+                    chosen(path) => {
+                        root.open-folder(path);
+                    }
+                    menu(path, x, y) => {
+                        if (path != "+new" && path != "bin") {
+                            root.menu-folder = path;
+                            root.menu-folder-moves = root.folder-moves(path);
+                            folder-menu.show({ x: x, y: y });
+                        }
+                    }
+                    new-folder => {
+                        root.act("new-folder");
+                    }
+                    rooted: root.tree-rooted;
+                    all-roots => {
+                        root.folder-act("all-roots", "");
+                    }
+                    show-bin => {
+                        root.act("show-bin");
+                    }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                    preferred-width: 200px;
+                    clip: true;
+                    left-pane := PaneView {
+                        x: 0;
+                        y: 0;
+                        width: root.panes ? (parent.width - 8px) / 2 : !root.right-active ? parent.width : 0px;
+                        height: parent.height - (root.panes ? 35px : 0px);
+                        visible: !root.sorting && (root.panes || !root.right-active);
+                        framed: root.panes;
+                        active: !root.right-active;
+                        typing: root.path-open;
+                        view: root.view;
+                        label: root.label;
+                        picture-size: root.picture-size * 1px;
+                        whole: root.whole;
+                        tiles: root.right-active ? root.other-tiles : root.tiles;
+                        folders: root.right-active ? root.other-folders : root.folders;
+                        crumbs: root.right-active ? root.other-crumbs : root.crumbs;
+                        summary: root.right-active ? root.other-summary : root.summary;
+                        grid-height: root.right-active ? root.other-grid-height : root.grid-height;
+                        hover: root.right-active ? root.other-hover : root.hover;
+                        folder: root.right-active ? root.other-folder : root.folder;
+                        folder-name: root.right-active ? root.other-folder-name : root.folder-name;
+                        message: root.right-active ? root.other-message : root.message;
+                        box-x: root.right-active ? root.other-box-x : root.box-x;
+                        box-y: root.right-active ? root.other-box-y : root.box-y;
+                        box-width: root.right-active ? root.other-box-width : root.box-width;
+                        box-height: root.right-active ? root.other-box-height : root.box-height;
+                        sort: root.right-active ? root.other-sort : root.sort;
+                        reversed: root.right-active ? root.other-reversed : root.reversed;
+                        over-tile: root.right-active ? root.other-over-tile : root.over-tile;
+                        activate => {
+                            keys.focus();
+                            root.activate(false);
+                        }
+                        pointer(kind, button, x, y, ctrl, shift) => {
+                            root.pointer(false, kind, button, x, y, ctrl, shift);
+                        }
+                        double-clicked(x, y) => {
+                            root.double-clicked(x, y);
+                        }
+                        scrolled => {
+                            root.scrolled(false);
+                        }
+                        resized => {
+                            root.resized(false);
+                        }
+                        zoom(larger) => {
+                            root.zoom(larger);
+                        }
+                        sorted(by) => {
+                            root.sorted(by);
+                        }
+                        drag-started => {
+                            Drops.own = true;
+                            root.drag-started();
+                        }
+                        drag-finished => {
+                            Drops.own = false;
+                            Drops.finished();
+                        }
+                        open-folder(path) => {
+                            root.open-folder(path);
+                        }
+                        folder-menu(path, x, y) => {
+                            root.menu-folder = path;
+                            root.menu-folder-moves = root.folder-moves(path);
+                            folder-menu.show({ x: x, y: y });
+                        }
+                        left => {
+                            root.left-grid(false);
+                        }
+                        type => {
+                            root.type-path();
+                        }
+                        typed(text) => {
+                            root.path-open = false;
+                            root.typed-path(text);
+                        }
+                        cancelled => {
+                            root.path-open = false;
+                        }
+                    }
+                    right-pane := PaneView {
+                        x: root.panes ? parent.width - self.width : 0;
+                        y: 0;
+                        width: root.panes ? (parent.width - 8px) / 2 : root.right-active ? parent.width : 0px;
+                        height: parent.height - (root.panes ? 35px : 0px);
+                        visible: !root.sorting && (root.panes || root.right-active);
+                        framed: root.panes;
+                        active: root.right-active;
+                        typing: root.path-open;
+                        view: root.view;
+                        label: root.label;
+                        picture-size: root.picture-size * 1px;
+                        whole: root.whole;
+                        tiles: root.right-active ? root.tiles : root.other-tiles;
+                        folders: root.right-active ? root.folders : root.other-folders;
+                        crumbs: root.right-active ? root.crumbs : root.other-crumbs;
+                        summary: root.right-active ? root.summary : root.other-summary;
+                        grid-height: root.right-active ? root.grid-height : root.other-grid-height;
+                        hover: root.right-active ? root.hover : root.other-hover;
+                        folder: root.right-active ? root.folder : root.other-folder;
+                        folder-name: root.right-active ? root.folder-name : root.other-folder-name;
+                        message: root.right-active ? root.message : root.other-message;
+                        box-x: root.right-active ? root.box-x : root.other-box-x;
+                        box-y: root.right-active ? root.box-y : root.other-box-y;
+                        box-width: root.right-active ? root.box-width : root.other-box-width;
+                        box-height: root.right-active ? root.box-height : root.other-box-height;
+                        sort: root.right-active ? root.sort : root.other-sort;
+                        reversed: root.right-active ? root.reversed : root.other-reversed;
+                        over-tile: root.right-active ? root.over-tile : root.other-over-tile;
+                        activate => {
+                            keys.focus();
+                            root.activate(true);
+                        }
+                        pointer(kind, button, x, y, ctrl, shift) => {
+                            root.pointer(true, kind, button, x, y, ctrl, shift);
+                        }
+                        double-clicked(x, y) => {
+                            root.double-clicked(x, y);
+                        }
+                        scrolled => {
+                            root.scrolled(true);
+                        }
+                        resized => {
+                            root.resized(true);
+                        }
+                        zoom(larger) => {
+                            root.zoom(larger);
+                        }
+                        sorted(by) => {
+                            root.sorted(by);
+                        }
+                        drag-started => {
+                            Drops.own = true;
+                            root.drag-started();
+                        }
+                        drag-finished => {
+                            Drops.own = false;
+                            Drops.finished();
+                        }
+                        open-folder(path) => {
+                            root.open-folder(path);
+                        }
+                        folder-menu(path, x, y) => {
+                            root.menu-folder = path;
+                            root.menu-folder-moves = root.folder-moves(path);
+                            folder-menu.show({ x: x, y: y });
+                        }
+                        left => {
+                            root.left-grid(true);
+                        }
+                        type => {
+                            root.type-path();
+                        }
+                        typed(text) => {
+                            root.path-open = false;
+                            root.typed-path(text);
+                        }
+                        cancelled => {
+                            root.path-open = false;
+                        }
+                    }
+                    if root.panes: KeyBar {
+                        x: 0;
+                        y: parent.height - self.height;
+                        width: parent.width;
+                        act(what) => {
+                            keys.focus();
+                            root.act(what);
+                        }
+                    }
+                    if root.sorting: Sorting {
+                        name: root.count > 0 ? root.preview-name : "";
+                        place: root.count > 0 ? root.preview-place : "";
+                        details: root.count > 0 ? root.preview-details : "";
+                        picture: root.preview-picture;
+                        broken: root.preview-broken;
+                        video: root.sort-video;
+                        empty: root.count == 0;
+                        rejected: root.sort-rejected;
+                        marked: root.preview-marked;
+                        reject-count: root.reject-count;
+                        index: root.sort-index;
+                        strip: root.strip;
+                        targets: root.sort-targets;
+                        again: root.sort-again;
+                        step(by) => {
+                            root.preview-step(by);
+                        }
+                        go(index) => {
+                            root.sort-go(index);
+                        }
+                        chosen(path, copy) => {
+                            root.sort-clicked(path, copy);
+                        }
+                        act(what) => {
+                            root.act(what);
+                            keys.focus();
+                        }
+                    }
+                }
+                if root.show-info && root.width > 820px: Rectangle {
+                    width: root.width < 1040px ? 220px : 272px;
+                    background: Look.panel;
+                    border-radius: Look.round + 3px;
+                    clip: true;
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 8px;
+                        alignment: start;
+                        if !root.has-current: Label {
+                            text: @tr("Click a picture to see its details here.");
+                            color: Look.quiet;
+                            wrap: word-wrap;
+                        }
+                        if root.has-current: Section {
+                            title: @tr("Preview");
+                            if self.open: Rectangle {
+                                height: min(340px, self.width / max(root.facts.ratio, 0.2));
+                                border-radius: 6px;
+                                background: Look.hover;
+                                clip: true;
+                                Image {
+                                    width: 100%;
+                                    height: 100%;
+                                    source: root.facts.picture;
+                                    image-fit: contain;
+                                }
+                                TouchArea {
+                                    mouse-cursor: MouseCursor.pointer;
+                                    clicked => {
+                                        root.act("preview");
+                                    }
+                                }
+                            }
+                        }
+                        if root.has-current: Section {
+                            title: @tr("File");
+                            if self.open: VerticalLayout {
+                                padding-left: 8px;
+                                padding-right: 8px;
+                                spacing: 9px;
+                                Fact {
+                                    name: @tr("Name");
+                                    value: root.facts.name;
+                                    wrap: char-wrap;
+                                }
+                                Fact {
+                                    name: @tr("Folder");
+                                    value: root.facts.folder;
+                                    wrap: char-wrap;
+                                }
+                                Fact {
+                                    name: @tr("File size");
+                                    value: root.facts.size;
+                                }
+                                Fact {
+                                    name: @tr("Changed");
+                                    value: root.facts.date;
+                                }
+                                Fact {
+                                    name: @tr("Format");
+                                    value: root.facts.kind;
+                                }
+                                if root.facts.pixels != "": Fact {
+                                    name: @tr("Size");
+                                    value: root.facts.pixels;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            // Status bar, like in the viewer: what it is about at the left, the size at the right.
+            HorizontalLayout {
+                height: 34px;
+                padding-left: 12px;
+                padding-right: 12px;
+                spacing: 14px;
+                Label {
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    preferred-width: 0px;
+                    text: Look.hint != "" ? Look.hint : root.selected-text + (root.hover >= 0 ? root.hover-text : root.current-text);
+                    font-size: 12px;
+                    overflow: elide;
+                }
+                if root.work > 0: HorizontalLayout {
+                    spacing: 8px;
+                    VerticalLayout {
+                        alignment: center;
+                        Bar {
+                            part: root.work-done / max(root.work-all, 1);
+                        }
+                    }
+                    Label {
+                        text: (root.work == 1 ? @tr("Copying") : root.work == 2 ? @tr("Moving") : root.work == 3 ? @tr("Into the bin") : root.work == 5 ? @tr("Deleting") : @tr("Undoing")) + (root.work-all > 0 ? " " + root.work-done + " / " + root.work-all : "");
+                        font-size: 12px;
+                        color: Look.quiet;
+                    }
+                    if root.work != 4: Rectangle {
+                        width: stop.preferred-width + 20px;
+                        VerticalLayout {
+                            alignment: center;
+                            stop := Button {
+                                height: 24px;
+                                text: @tr("Stop");
+                                clicked => {
+                                    root.act("stop");
+                                }
+                            }
+                        }
+                    }
+                }
+                if root.loaded < root.to-load: HorizontalLayout {
+                    spacing: 8px;
+                    VerticalLayout {
+                        alignment: center;
+                        Bar {
+                            part: root.loaded / max(root.to-load, 1);
+                        }
+                    }
+                    Label {
+                        text: @tr("Loading {} / {}", root.loaded, root.to-load);
+                        font-size: 12px;
+                        color: Look.quiet;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Slide {
+                        visible: !root.sorting;
+                        width: 120px;
+                        hint: @tr("Size of the small pictures (Ctrl + wheel)");
+                        least: root.least-size;
+                        most: root.most-size;
+                        value: root.picture-size;
+                        moved(size) => {
+                            root.size-chosen(size);
+                        }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    size-box := Entry {
+                        visible: !root.sorting;
+                        width: 52px;
+                        height: 24px;
+                        accepted => {
+                            root.size-chosen(self.text.is-float() ? self.text.to-float() : root.picture-size);
+                            self.text = round(root.picture-size);
+                            keys.focus();
+                        }
+                    }
+                }
+            }
+        }
+    }
+    property <float> shown-size: root.picture-size;
+    changed shown-size => {
+        size-box.text = round(root.shown-size);
+    }
+
+    if root.preview-open: preview := Preview {
+        name: root.preview-name;
+        place: root.preview-place;
+        details: root.preview-details;
+        picture: root.preview-picture;
+        ready: root.preview-ready;
+        broken: root.preview-broken;
+        selected: root.preview-selected;
+        marked: root.preview-marked;
+        step(by) => {
+            root.preview-step(by);
+        }
+        close => {
+            root.act("close-preview");
+        }
+    }
+
+    // At the mouse while pictures are dragged over a folder.
+    if Drops.target != "": Rectangle {
+        // (Beside the small picture that is dragged.)
+        x: clamp(Drops.x + 92px, 4px, root.width - self.width - 4px);
+        y: clamp(Drops.y + 14px, 4px, root.height - self.height - 4px);
+        width: drop-text.preferred-width + 22px;
+        height: 30px;
+        border-radius: 8px;
+        background: Look.text;
+        drop-shadow-blur: 14px;
+        drop-shadow-offset-y: 4px;
+        drop-shadow-color: #00000070;
+        drop-text := Label {
+            color: Look.view;
+            text: Drops.target == "bin" ? @tr("{} into the bin", Drops.what)
+                : !Drops.own ? @tr("Copy to: {}", Drops.target-name)
+                : Drops.target == "+new" ? (Drops.copy ? @tr("Copy {} into a new folder", Drops.what) : @tr("Move {} into a new folder", Drops.what))
+                : Drops.copy ? @tr("Copy {} to: {}", Drops.what, Drops.target-name)
+                : @tr("Move {} to: {}", Drops.what, Drops.target-name);
+        }
+    }
+
+    if root.toast != "": Rectangle {
+        // (While sorting the buttons are down there.)
+        y: root.sorting ? 92px : root.height - (root.panes ? 112px : 52px) - self.height;
+        width: min(root.width - 40px, toast-box.preferred-width);
+        height: 40px;
+        border-radius: 10px;
+        background: Look.text;
+        drop-shadow-blur: 18px;
+        drop-shadow-offset-y: 5px;
+        drop-shadow-color: #00000060;
+        toast-box := HorizontalLayout {
+            padding-left: 15px;
+            padding-right: 15px;
+            spacing: 14px;
+            Label {
+                text: root.toast;
+                color: Look.view;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+            if root.toast-undo: Rectangle {
+                width: undo-text.preferred-width;
+                accessible-role: button;
+                accessible-label: undo-text.text;
+                accessible-action-default => {
+                    root.act("undo");
+                }
+                undo-text := Label {
+                    text: @tr("Undo");
+                    color: Look.view;
+                    font-weight: 700;
+                }
+                TouchArea {
+                    mouse-cursor: MouseCursor.pointer;
+                    clicked => {
+                        root.act("undo");
+                    }
+                }
+            }
+        }
+    }
+
+    if root.prompt-open: Prompt {
+        title: root.prompt-title;
+        help: root.prompt-help;
+        problem: root.prompt-problem;
+        value <=> root.prompt-value;
+        select-to: root.prompt-select;
+        done(text) => {
+            root.prompt-done(text);
+        }
+        cancelled => {
+            root.prompt-open = false;
+        }
+    }
+    if root.confirm-open: Confirm {
+        title: root.confirm-title;
+        help: root.confirm-help;
+        yes: root.confirm-yes;
+        answered(yes) => {
+            root.confirmed(yes);
+        }
+    }
+    if root.targets-open: Targets {
+        title: root.targets-title;
+        rows: root.targets;
+        chosen(path) => {
+            root.target-chosen(path);
+        }
+        digit(text) => {
+            root.target-digit(text)
+        }
+        browse => {
+            root.act("browse-target");
+        }
+        new-folder => {
+            root.target-chosen("+new");
+        }
+        cancelled => {
+            root.targets-open = false;
+        }
+    }
+    if root.journal-open: Journal {
+        rows: root.journal;
+        undo => {
+            root.act("undo");
+        }
+        closed => {
+            root.journal-open = false;
+        }
+    }
+    if root.conflict-open: Conflict {
+        name: root.conflict-name;
+        new-name: root.conflict-new-name;
+        coming: root.conflict-coming;
+        there: root.conflict-there;
+        answered(what, for-all) => {
+            root.conflict-answered(what, for-all);
+        }
+    }
+}

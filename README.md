@@ -1,0 +1,61 @@
+# ExoImageBrowser
+
+[Magyar](README.hu.md)
+
+Look through your photos, sort them into folders, throw away what you do not need. For Linux, Windows and macOS; works alone, or together
+with the image viewer [ExoImageViewer](https://github.com/JoeSz/ExoImageViewer).
+
+**This is an early version.** It never deletes anything without the trash unless you ask for it, and every move can be undone, but keep a
+backup of photos that matter.
+
+## What it can do
+
+- Folder tree with drives; pictures and whole folders can be dragged onto it, also from and into other programs
+- Grid, masonry, filled rows or a list; the small pictures are made in the background, only what you see comes first
+- JPEG, PNG, WebP, GIF, TIFF, HEIC, AVIF, JPEG XL, SVG, Photoshop, RAW; RAW + JPEG of the same picture as one
+- **Quick sorting** (Ctrl+F3): one picture large, a number key sends it to one of ten favourite folders, and the next one is there
+- **Two panes** (Ctrl+F4): two folders side by side, F5 copies and F6 moves to the other one
+- Copy, move, rename, trash, clipboard; a journal of the last 50 steps, Ctrl+Z takes them back
+- Checks every copy to another disk before the original goes; asks when a name is taken, with both pictures side by side
+- Marks (Q) that go along with the picture, rejects that go into the trash together
+- Large preview (F3); double click opens the picture in the viewer, and Ctrl+Shift+B there leads back to it
+- English, German, Hungarian; light and dark
+
+## Download
+
+On the [releases page](https://github.com/JoeSz/ExoImageBrowser/releases/latest):
+
+| System | File |
+|---|---|
+| Windows 10 / 11 | `exoimagebrowser-VERSION-windows-x86_64.zip` |
+| Linux, with the Qt 6 of the system | `exoimagebrowser-VERSION-linux-x86_64.tar.gz` |
+| macOS (Apple / Intel) | `exoimagebrowser-VERSION-macos-arm64.zip` / `…-x86_64.zip` |
+
+- **Linux:** needs glibc 2.41 or newer (Debian 13, Fedora 42, Ubuntu 25.04, Arch …) and Qt 6 with its SVG part.
+- **Windows, macOS:** the files are not signed. The system may ask at the first start; Windows with Smart App Control may refuse to start
+  it. The macOS version is built automatically and nobody has tried it yet.
+
+## Building
+
+The code that both programs share is in the project of the viewer, so the two folders have to lie beside each other:
+
+```bash
+git clone https://github.com/JoeSz/ExoImageViewer.git
+git clone https://github.com/JoeSz/ExoImageBrowser.git
+cd ExoImageBrowser
+cargo build --release
+```
+
+Arch Linux needs `rustup base-devel clang cmake pkgconf qt6-base qt6-svg qt6-wayland libjpeg-turbo` and `QMAKE=/usr/bin/qmake6`. Debian,
+Windows and macOS: see [.github/workflows/build.yml](.github/workflows/build.yml).
+
+## Source
+
+- `ui/*.slint`: the window; `ui/tr.slint`: texts used from Rust.
+- `src/app/` connects the window with the rest; `src/dirs.rs` folders, `src/layout.rs` where the pictures lie, `src/pick.rs` the selection,
+  `src/ops/` copying, moving, the trash and the journal, `src/thumbs/` the small pictures.
+- `lang/LANGUAGE/LC_MESSAGES/exoimagebrowser.po`: translations, written by `tools/lang.py`.
+
+## License
+
+GPL-3.0-or-later ([LICENSE](LICENSE)).

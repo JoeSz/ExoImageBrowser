@@ -1,0 +1,253 @@
+"""Writes lang/<language>/LC_MESSAGES/exoimagebrowser.po and says which texts of the window have no translation."""
+import pathlib
+import re
+import sys
+
+BASE = pathlib.Path(__file__).resolve().parent.parent
+# English | Hungarian | German; plurals: the forms are separated by " || ".
+TEXTS = """
+Two panes (Ctrl+F4) | Két panel (Ctrl+F4) | Zwei Fenster (Strg+F4)
+Other pane | Másik panel | Andere Seite
+Copy | Másolás | Kopieren
+Move | Áthelyezés | Verschieben
+Edit | Szerkesztés | Bearbeiten
+Copy to the other pane (F5) | Másolás a másik panelbe (F5) | Auf die andere Seite kopieren (F5)
+Move to the other pane (F6) | Áthelyezés a másik panelbe (F6) | Auf die andere Seite verschieben (F6)
+Copy to a folder… | Másolás mappába… | In einen Ordner kopieren…
+Open in the other pane | Megnyitás a másik panelben | Auf der anderen Seite öffnen
+Both panes show the same folder | Mindkét panel ugyanazt a mappát mutatja | Beide Seiten zeigen denselben Ordner
+Mark, or not (Q) | Jelölés be / ki (Q) | Markieren oder nicht (Q)
+Only the marked ones (Shift+Q) | Csak a jelöltek (Shift+Q) | Nur die markierten (Umschalt+Q)
+marked | jelölt | markiert
+No marked pictures in this folder. Shift+Q shows all. | Ebben a mappában nincs jelölt kép. A Shift+Q mindet mutatja. | Keine markierten Bilder in diesem Ordner. Umschalt+Q zeigt alle.
+Next folder: {} | Következő mappa: {} | Nächster Ordner: {}
+This was the last picture, no other folder with pictures follows | Ez volt az utolsó kép, és nincs több képes mappa utána | Das war das letzte Bild, es folgt kein Ordner mit Bildern mehr
+Show only this folder in the tree | Ez legyen a fa gyökere | Diesen Ordner als Anfang des Baums zeigen
+Show all folders | Minden mappa mutatása | Alle Ordner zeigen
+RAW + JPEG of the same picture are one | Egy kép RAW és JPEG fájlja egy csempe | RAW + JPEG desselben Bildes als eines zeigen
+After the last picture the next folder comes (preview, quick sorting) | Az utolsó kép után a következő mappa jön (előnézet, gyors válogatás) | Nach dem letzten Bild kommt der nächste Ordner (Vorschau, schnelles Sortieren)
+{n} picture || {n} pictures | {n} kép || {n} kép | {n} Bild || {n} Bilder
+{n} moved to {} || {n} moved to {} | {n} kép áthelyezve ide: {} || {n} kép áthelyezve ide: {} | {n} Bild verschoben nach: {} || {n} Bilder verschoben nach: {}
+{n} copied to {} || {n} copied to {} | {n} kép átmásolva ide: {} || {n} kép átmásolva ide: {} | {n} Bild kopiert nach: {} || {n} Bilder kopiert nach: {}
+{n} in the bin || {n} in the bin | {n} kép a Kukában || {n} kép a Kukában | {n} Bild im Papierkorb || {n} Bilder im Papierkorb
+New name: {} | Új név: {} | Neuer Name: {}
+{n} was there already || {n} were there already | {n} már ott volt || {n} már ott volt | {n} war schon da || {n} waren schon da
+{n} left out || {n} left out | {n} kihagyva || {n} kihagyva | {n} ausgelassen || {n} ausgelassen
+{n} failed: {} || {n} failed: {} | {n} nem sikerült: {} || {n} nem sikerült: {} | {n} fehlgeschlagen: {} || {n} fehlgeschlagen: {}
+stopped | leállítva | abgebrochen
+Undone | Visszavonva | Rückgängig gemacht
+Undone, but {n} could not go back: {} || Undone, but {n} could not go back: {} | Visszavonva, de {n} nem került vissza: {} || Visszavonva, de {n} nem került vissza: {} | Rückgängig gemacht, aber {n} konnte nicht zurück: {} || Rückgängig gemacht, aber {n} konnten nicht zurück: {}
+Nothing to undo | Nincs mit visszavonni | Nichts rückgängig zu machen
+Select a picture first | Előbb jelölj ki egy képet | Wählen Sie zuerst ein Bild aus
+There is no such folder: {} | Nincs ilyen mappa: {} | Diesen Ordner gibt es nicht: {}
+This folder cannot be read now: {} | Ez a mappa most nem olvasható: {} | Dieser Ordner ist gerade nicht lesbar: {}
+No pictures in this folder. Drop some here. | Ebben a mappában nincs kép. Húzz ide párat. | Keine Bilder in diesem Ordner. Ziehen Sie welche hierher.
+Reading the folder… | Mappa olvasása… | Ordner wird gelesen…
+New folder | Új mappa | Neuer Ordner
+In: {} | Itt: {} | In: {}
+Rename | Átnevezés | Umbenennen
+Select by pattern | Kijelölés minta szerint | Nach Muster auswählen
+Deselect by pattern | Levétel minta szerint | Nach Muster abwählen
+For example: *.png IMG_21* | Például: *.png IMG_21* | Zum Beispiel: *.png IMG_21*
+Could not be started: {} | Nem indítható el: {} | Konnte nicht gestartet werden: {}
+Video | Videó | Video
+Cancel | Mégse | Abbrechen
+There is another file with this name: {} | Már van ilyen nevű fájl: {} | Es gibt schon eine Datei mit diesem Namen: {}
+The one that comes | Ami érkezik | Die neue Datei
+The one that is there | Ami már ott van | Die vorhandene Datei
+Keep both: the new one is called {}. Replace: the old one goes into the bin. | Mindkettő marad: az új neve {} lesz. Csere: a régi a Kukába kerül. | Beide behalten: die neue heißt dann {}. Ersetzen: die alte kommt in den Papierkorb.
+Do this for all that follow | A továbbiaknál is így | Für alle weiteren übernehmen
+Stop | Leállítás | Anhalten
+Stop all | Leállítás | Abbrechen
+Replace | Csere | Ersetzen
+Leave out | Kihagyás | Auslassen
+Keep both | Mindkettő marad | Beide behalten
+selected | kijelölve | ausgewählt
+This file cannot be shown. | Ez a fájl nem jeleníthető meg. | Diese Datei kann nicht angezeigt werden.
+Arrows, wheel: next · Insert: select and next · Q: mark · Del: bin · F11: full screen · Esc: back | Nyilak, görgő: lapozás · Insert: kijelöl és továbblép · Q: jelölés · Del: Kuka · F11: teljes képernyő · Esc: vissza | Pfeile, Mausrad: blättern · Einfg: auswählen und weiter · Q: markieren · Entf: Papierkorb · F11: Vollbild · Esc: zurück
+Folders | Mappák | Ordner
+not available | nem elérhető | nicht verfügbar
+Bin | Kuka | Papierkorb
+Name | Név | Name
+Date | Dátum | Datum
+Pixels | Képpont | Pixel
+Size | Méret | Größe
+Type | Típus | Typ
+Folder | Mappa | Ordner
+Open | Megnyitás | Öffnen
+Large preview (F3) | Nagy előnézet (F3) | Große Vorschau (F3)
+Into the bin: {} selected (Del) || Into the bin: {} selected (Del) | A Kukába: {} kijelölt (Del) || A Kukába: {} kijelölt (Del) | In den Papierkorb: {} ausgewählt (Entf) || In den Papierkorb: {} ausgewählt (Entf)
+Into the bin (Del) | A Kukába (Del) | In den Papierkorb (Entf)
+New folder… (F7) | Új mappa… (F7) | Neuer Ordner… (F7)
+Selection | Kijelölés | Auswahl
+All (Ctrl+A) | Mind (Ctrl+A) | Alle (Strg+A)
+None (Esc) | Semmi (Esc) | Keine (Esc)
+The other ones (*) | Megfordítás (*) | Umkehren (*)
+The previous selection (Ctrl+Shift+Z) | Az előző vissza (Ctrl+Shift+Z) | Die vorige Auswahl (Strg+Umschalt+Z)
+By pattern… (+) | Minta szerint… (+) | Nach Muster… (+)
+Deselect by pattern… (-) | Levétel minta szerint… (-) | Nach Muster abwählen… (-)
+Show in the file manager | Megnyitás a fájlkezelőben | Im Dateimanager zeigen
+Names below the pictures | Nevek a képek alatt | Namen unter den Bildern
+Undo (Ctrl+Z) | Visszavonás (Ctrl+Z) | Rückgängig (Strg+Z)
+New folder inside… | Új mappa ebben… | Neuer Ordner darin…
+Read again | Újraolvasás | Neu einlesen
+Back (Alt+Left) | Vissza (Alt+Balra) | Zurück (Alt+Links)
+Forward (Alt+Right) | Előre (Alt+Jobbra) | Vorwärts (Alt+Rechts)
+One folder up (Backspace) | Egy mappával feljebb (Backspace) | Ein Ordner nach oben (Rücktaste)
+Type the path (Ctrl+L) | Útvonal beírása (Ctrl+L) | Pfad eingeben (Strg+L)
+Light colours | Világos színek | Helle Farben
+Dark colours | Sötét színek | Dunkle Farben
+Menu (Shift+F10) | Menü (Shift+F10) | Menü (Umschalt+F10)
+Browse | Böngészés | Ansehen
+Click a picture to see its details here. | Kattints egy képre, itt látod az adatait. | Klicken Sie auf ein Bild, hier stehen dann seine Daten.
+Copying | Másolás | Kopieren
+Moving | Áthelyezés | Verschieben
+Into the bin | A Kukába | In den Papierkorb
+Undoing | Visszavonás | Rückgängig machen
+Loading {} / {} | Betöltés {} / {} | Laden {} / {}
+Order | Rendezés | Sortierung
+Reversed | Fordítva | Umgekehrt
+Whole pictures in the grid | Egész kép a rácsban | Ganze Bilder im Raster
+Preview | Előnézet | Vorschau
+File | Fájl | Datei
+{} into the bin | {} a Kukába | {} in den Papierkorb
+Copy to: {} | Másolás ide: {} | Kopieren nach: {}
+Copy {} into a new folder | {} másolása új mappába | {} in einen neuen Ordner kopieren
+Move {} into a new folder | {} áthelyezése új mappába | {} in einen neuen Ordner verschieben
+Copy {} to: {} | {} másolása ide: {} | {} kopieren nach: {}
+Move {} to: {} | {} áthelyezése ide: {} | {} verschieben nach: {}
+Undo | Visszavonás | Rückgängig
+{n} selected ({}) || {n} selected ({}) | {n} kijelölve ({}) || {n} kijelölve ({}) | {n} ausgewählt ({}) || {n} ausgewählt ({})
+Copy to a folder: {} | Másolás mappába: {} | In einen Ordner kopieren: {}
+Move to a folder: {} | Áthelyezés mappába: {} | In einen Ordner verschieben: {}
+Favourite folder {} is not set. Set it in the settings. | A(z) {}. kedvenc mappa nincs beállítva. Beállíthatod a Beállításokban. | Lieblingsordner {} ist nicht festgelegt. Sie können ihn in den Einstellungen festlegen.
+{} is favourite folder {} now | {} mostantól kedvenc mappa, a száma: {} | {} ist jetzt Lieblingsordner {}
+All ten favourite folders are taken. Change one in the settings. | Mind a tíz kedvenc mappa foglalt. A Beállításokban lecserélhetsz egyet. | Alle zehn Lieblingsordner sind belegt. In den Einstellungen können Sie einen ändern.
+Choose the program for editing first. | Előbb válaszd ki, melyik programmal szerkesztesz. | Wählen Sie zuerst das Programm zum Bearbeiten.
+{n} file on the clipboard || {n} files on the clipboard | {n} fájl a vágólapon || {n} fájl a vágólapon | {n} Datei in der Zwischenablage || {n} Dateien in der Zwischenablage
+{n} path on the clipboard || {n} paths on the clipboard | {n} útvonal a vágólapon || {n} útvonal a vágólapon | {n} Pfad in der Zwischenablage || {n} Pfade in der Zwischenablage
+There are no files on the clipboard | Nincs fájl a vágólapon | In der Zwischenablage sind keine Dateien
+Delete {n} file for good? || Delete {n} files for good? | Végleg törlöd ezt a(z) {n} fájlt? || Végleg törlöd ezt a(z) {n} fájlt? | {n} Datei endgültig löschen? || {n} Dateien endgültig löschen?
+It does not go into the bin and cannot be undone. | Nem kerül a Kukába, és nem vonható vissza. | Das geht nicht in den Papierkorb und kann nicht rückgängig gemacht werden.
+Delete for good | Végleges törlés | Endgültig löschen
+{n} deleted for good || {n} deleted for good | {n} fájl véglegesen törölve || {n} fájl véglegesen törölve | {n} Datei endgültig gelöscht || {n} Dateien endgültig gelöscht
+Rename the folder | Mappa átnevezése | Ordner umbenennen
+Rename… | Átnevezés… | Umbenennen…
+Rename… (F2) | Átnevezés… (F2) | Umbenennen… (F2)
+Edit in another program (F4) | Szerkesztés másik programban (F4) | In anderem Programm bearbeiten (F4)
+Copy to a folder… (F5) | Másolás mappába… (F5) | In einen Ordner kopieren… (F5)
+Move to a folder… (F6) | Áthelyezés mappába… (F6) | In einen Ordner verschieben… (F6)
+Move to a folder… | Áthelyezés mappába… | In einen Ordner verschieben…
+Clipboard | Vágólap | Zwischenablage
+Copy the files (Ctrl+C) | Fájlok másolása (Ctrl+C) | Dateien kopieren (Strg+C)
+Cut the files (Ctrl+X) | Fájlok kivágása (Ctrl+X) | Dateien ausschneiden (Strg+X)
+Copy the paths (Ctrl+Shift+C) | Útvonalak másolása (Ctrl+Shift+C) | Pfade kopieren (Strg+Umschalt+C)
+Paste into this folder (Ctrl+V) | Beillesztés ebbe a mappába (Ctrl+V) | In diesen Ordner einfügen (Strg+V)
+Make it a favourite folder | Legyen kedvenc mappa | Zum Lieblingsordner machen
+Choose a folder… | Mappa választása… | Ordner wählen…
+New folder… | Új mappa… | Neuer Ordner…
+The favourite folders and the ones used last will be here. | Itt lesznek a kedvenc és a legutóbb használt mappák. | Hier stehen dann die Lieblingsordner und die zuletzt benutzten.
+Journal | Napló | Protokoll
+Nothing has been done yet. | Még nem történt semmi. | Es ist noch nichts geschehen.
+Undo the last one | Az utolsó visszavonása | Das letzte rückgängig machen
+Close | Bezárás | Schließen
+Deleting | Törlés | Löschen
+Pictures (Ctrl+F1) | Képek (Ctrl+F1) | Bilder (Strg+F1)
+List (Ctrl+F2) | Lista (Ctrl+F2) | Liste (Strg+F2)
+Folder tree (F9) | Mappafa (F9) | Ordnerbaum (F9)
+Sidebar (Alt+Enter) | Oldalsáv (Alt+Enter) | Seitenleiste (Alt+Enter)
+Settings | Beállítások | Einstellungen
+Settings (Ctrl+,) | Beállítások (Ctrl+,) | Einstellungen (Strg+,)
+Settings… (Ctrl+,) | Beállítások… (Ctrl+,) | Einstellungen… (Strg+,)
+Size of the small pictures (Ctrl + wheel) | A kis képek mérete (Ctrl + görgő) | Größe der kleinen Bilder (Strg + Mausrad)
+File size | Fájlméret | Dateigröße
+Changed | Módosítva | Geändert
+Format | Formátum | Format
+Choose from the disk | Tallózás | Durchsuchen
+General | Általános | Allgemein
+View | Nézet | Ansicht
+Programs | Programok | Programme
+Favourite folders | Kedvenc mappák | Lieblingsordner
+Program | Program | Programm
+Files | Fájlok | Dateien
+Language | Nyelv | Sprache
+System language | A rendszer nyelve | Systemsprache
+Pictures dragged onto a folder | A mappára húzott képek | Auf einen Ordner gezogene Bilder
+are moved, with Ctrl copied | áthelyeződnek, Ctrl-lal másolódnak | werden verschoben, mit Strg kopiert
+are copied, with Shift moved | másolódnak, Shifttel áthelyeződnek | werden kopiert, mit Umschalt verschoben
+Settings, journal and small pictures are here: {} | A beállítások, a napló és a kis képek helye: {} | Einstellungen, Protokoll und kleine Bilder liegen hier: {}
+How the pictures lie | A képek elrendezése | Anordnung der Bilder
+Grid: cards of one size | Rács: egyforma kártyák | Raster: gleich große Karten
+Masonry: columns, whole pictures | Masonry: oszlopok, egész képek | Masonry: Spalten, ganze Bilder
+Filled rows: whole pictures | Kitöltött sorok, egész képek | Gefüllte Reihen, ganze Bilder
+Colours of the program | A program színei | Farben des Programms
+As the system | Mint a rendszeré | Wie das System
+Light | Világos | Hell
+Dark | Sötét | Dunkel
+Icon of the program | A program ikonja | Symbol des Programms
+Cards | Kártyák | Karten
+Folder with a photo | Mappa fotóval | Ordner mit Foto
+Pile of photos | Fotókupac | Fotostapel
+Cards in a frame | Kártyák keretben | Karten im Rahmen
+Folder tree and pictures | Mappafa és képek | Ordnerbaum und Bilder
+{n} reject into the bin || {n} rejects into the bin | {n} selejt a Kukába || {n} selejt a Kukába | {n} aussortiertes in den Papierkorb || {n} aussortierte in den Papierkorb
+Back to the pictures (Esc) | Vissza a képekhez (Esc) | Zurück zu den Bildern (Esc)
+Done, there are no more pictures in this folder. | Kész, ebben a mappában nincs több kép. | Fertig, in diesem Ordner sind keine Bilder mehr.
+Video: Enter plays it. | Videó: az Enter lejátssza. | Video: Enter spielt es ab.
+Reject | Selejt | Aussortiert
+Move to: {} (with Ctrl: copy) | Áthelyezés ide: {} (Ctrl-lal: másolás) | Verschieben nach: {} (mit Strg: kopieren)
+Again: {} | Ismét: {} | Nochmal: {}
+Space | Szóköz | Leertaste
+Stays | Marad | Bleibt
+The picture stays, the next one comes | A kép marad, jön a következő | Das Bild bleibt, das nächste kommt
+Only marks it; all rejects go into the bin together at the end | Csak megjelöli; a végén egyszerre mehet az összes selejt a Kukába | Markiert es nur; am Ende kommen alle zusammen in den Papierkorb
+Into the bin at once | Azonnal a Kukába | Sofort in den Papierkorb
+Favourite folder… | Kedvenc mappa… | Lieblingsordner…
+Choose a folder that gets the next number | Válassz mappát, ez kapja a következő számot | Wählen Sie einen Ordner, er bekommt die nächste Nummer
+Quick sorting (Ctrl+F3) | Gyors válogatás (Ctrl+F3) | Schnell sortieren (Strg+F3)
+Mark as reject, or not | Selejt jelölés be / ki | Als aussortiert markieren, oder nicht
+Rejects of this folder into the bin ({}) | A mappa selejtjei a Kukába ({}) | Aussortierte dieses Ordners in den Papierkorb ({})
+This was the last picture | Ez volt az utolsó kép | Das war das letzte Bild
+No picture has been sent to a folder yet | Még nem küldtél képet mappába | Es wurde noch kein Bild in einen Ordner geschickt
+Show the folder tree | Mappafa mutatása | Ordnerbaum zeigen
+Show the sidebar | Oldalsáv mutatása | Seitenleiste zeigen
+Favourite folders: Ctrl+number copies the pictures there, Alt+number moves them. F5 and F6 offer them, too. | Kedvenc mappák: a Ctrl+szám odamásolja a képeket, az Alt+szám áthelyezi. Az F5 és az F6 is felkínálja őket. | Lieblingsordner: Strg+Zahl kopiert die Bilder dorthin, Alt+Zahl verschiebt sie. F5 und F6 bieten sie auch an.
+Pictures open with this program (double click, Enter). Empty: ExoImageViewer, or the large preview where it is missing. | Ezzel a programmal nyílnak a képek (dupla kattintás, Enter). Üresen: ExoImageViewer, vagy ha az nincs meg, a nagy előnézet. | Mit diesem Programm werden Bilder geöffnet (Doppelklick, Enter). Leer: ExoImageViewer, oder die große Vorschau, wenn er fehlt.
+Edit in another program (F4, Ctrl+E): | Szerkesztés másik programban (F4, Ctrl+E): | In anderem Programm bearbeiten (F4, Strg+E):
+Videos open in the player of the system. | A videókat a rendszer lejátszója nyitja. | Videos öffnet der Player des Systems.
+"""
+
+
+def quoted(text):
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def main():
+    known = {}
+    for line in TEXTS.strip().splitlines():
+        english, *others = re.split(r" \| ", line)
+        known[tuple(english.split(" || "))] = [o.split(" || ") for o in others]
+    used = set()
+    for file in sorted((BASE / "ui").glob("*.slint")):
+        for found in re.finditer(r'@tr\(\s*"((?:[^"\\]|\\.)*)"(?:\s*\|\s*"((?:[^"\\]|\\.)*)")?', file.read_text("utf8")):
+            used.add(tuple(part for part in found.groups() if part is not None))
+    for index, language in enumerate(("hu", "de")):
+        out = ['msgid ""', 'msgstr ""', '"Content-Type: text/plain; charset=UTF-8\\n"', f'"Language: {language}\\n"',
+               '"Plural-Forms: nplurals=2; plural=(n != 1);\\n"', ""]
+        for english, others in known.items():
+            out.append("msgid " + quoted(english[0]))
+            if len(english) == 2:
+                out.append("msgid_plural " + quoted(english[1]))
+                out += [f"msgstr[{n}] {quoted(form)}" for n, form in enumerate(others[index])]
+            else:
+                out.append("msgstr " + quoted(others[index][0]))
+            out.append("")
+        target = BASE / "lang" / language / "LC_MESSAGES" / "exoimagebrowser.po"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("\n".join(out), "utf8", newline="\n")
+    missing, extra = sorted(used - set(known)), sorted(set(known) - used)
+    print("missing:", missing, "\nnot used:", extra)
+    return 1 if missing else 0
+
+
+sys.exit(main())

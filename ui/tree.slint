@@ -1,0 +1,240 @@
+// The folders of the computer, on the left.
+
+import { ListView } from "std-widgets.slint";
+import { Look, Icon, Label } from "theme.slint";
+import { DropPlace, Drops } from "drops.slint";
+
+export struct TreeRow {
+    path: string,
+    name: string,
+    level: int,
+    // 0 a folder, 1 the user's own folder, 2 a drive.
+    kind: int,
+    open: bool,
+    arrow: bool,
+    unreadable: bool,
+    chosen: bool,
+    // How many pictures; "" when not known or none.
+    count: string,
+}
+
+component Row inherits Rectangle {
+    in property <TreeRow> entry;
+    in property <image> icon;
+    callback opened();
+    callback chosen();
+    callback menu(length, length);
+    out property <bool> has-drag: drop.has-drag;
+    height: 30px;
+    property <color> ink: drop.has-drag ? Look.on-accent : entry.chosen ? Look.accent : entry.unreadable ? Look.quiet : Look.text;
+    accessible-role: list-item;
+    accessible-label: entry.name;
+    accessible-item-selected: entry.chosen;
+    accessible-expandable: entry.arrow;
+    accessible-expanded: entry.open;
+    accessible-action-default => {
+        root.chosen();
+    }
+    accessible-action-expand => {
+        root.opened();
+    }
+    Rectangle {
+        x: 6px;
+        width: parent.width - 12px;
+        border-radius: 8px;
+        background: drop.has-drag ? Look.accent : entry.chosen ? Look.chosen : touch.has-hover || arrow.has-hover ? Look.hover : transparent;
+        border-width: Drops.own && !drop.has-drag ? 1px : 0px;
+        border-color: Look.line;
+    }
+    // Folders can be moved into others; drives and the user's own folder stay.
+    area := DragArea {
+        enabled: entry.level > 0;
+        data: Drops.load;
+        drag-image: Drops.picture;
+        drag-image-offset-x: -14;
+        drag-image-offset-y: -14;
+        allow-copy: true;
+        allow-move: true;
+        changed dragging => {
+            if (self.dragging) {
+                Drops.own = true;
+            }
+        }
+        drag-finished(action) => {
+            Drops.own = false;
+            Drops.finished();
+        }
+        touch := TouchArea {
+            clicked => {
+                root.chosen();
+            }
+            double-clicked => {
+                root.opened();
+            }
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                    root.menu(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                }
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left && entry.level > 0) {
+                    Drops.grab-folder(entry.path);
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        padding-left: 9px + entry.level * 14px;
+        padding-right: 14px;
+        spacing: 6px;
+        Rectangle {
+            width: 16px;
+            if entry.arrow: Icon {
+                size: 12px;
+                source: @image-url("icons/tw.svg");
+                colorize: drop.has-drag ? Look.on-accent : Look.quiet;
+                transform-rotation: entry.open ? 90deg : 0deg;
+            }
+            arrow := TouchArea {
+                x: -4px;
+                width: 24px;
+                enabled: entry.arrow;
+                clicked => {
+                    root.opened();
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                source: root.icon;
+                colorize: root.ink;
+            }
+        }
+        Label {
+            text: entry.name;
+            color: root.ink;
+            font-weight: entry.chosen ? 600 : 400;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        Label {
+            text: entry.unreadable ? @tr("not available") : entry.count;
+            color: drop.has-drag ? Look.on-accent : Look.quiet;
+            font-size: 12px;
+        }
+    }
+    drop := DropPlace {
+        path: entry.path;
+        name: entry.name;
+        takes: !entry.unreadable;
+    }
+}
+
+export component FolderTree inherits Rectangle {
+    in property <[TreeRow]> rows;
+    in property <bool> bin-works: true;
+    // It begins at one folder; the first row leads back to all.
+    in property <bool> rooted;
+    callback opened(string);
+    callback chosen(string);
+    callback menu(string, length, length);
+    callback new-folder();
+    callback show-bin();
+    callback all-roots();
+    background: Look.panel;
+    border-radius: Look.round + 3px;
+    clip: true;
+    accessible-role: tree;
+    accessible-label: @tr("Folders");
+
+    // The list knows its new height only after it was drawn, so it is tried again until the row is there.
+    property <int> goal: -1;
+    property <int> tries;
+    public function show-row(index: int) {
+        root.goal = index;
+        root.tries = 0;
+    }
+    pure function in-view(index: int) -> bool {
+        index * 30px + list.content-y >= 0px && (index + 1) * 30px + list.content-y <= list.visible-height
+    }
+    Timer {
+        interval: 40ms;
+        running: root.goal >= 0;
+        triggered => {
+            if (!root.in-view(root.goal)) {
+                list.content-y = -max(0px, min(root.goal * 30px - list.visible-height / 2, list.content-height - list.visible-height));
+            }
+            root.tries += 1;
+            if (root.in-view(root.goal) || root.tries > 25) {
+                root.goal = -1;
+            }
+        }
+    }
+    // Pictures held at the upper or lower edge scroll the tree.
+    property <int> dragged-row: -1;
+    Timer {
+        interval: 60ms;
+        running: root.dragged-row >= 0;
+        triggered => {
+            if (root.dragged-row * 30px + list.content-y < 30px) {
+                list.content-y = min(0px, list.content-y + 15px);
+            } else if ((root.dragged-row + 2) * 30px + list.content-y > list.visible-height) {
+                list.content-y = max(min(0px, list.visible-height - list.content-height), list.content-y - 15px);
+            }
+        }
+    }
+
+    VerticalLayout {
+        padding-top: 8px;
+        padding-bottom: 8px;
+        spacing: 2px;
+        if root.rooted: Row {
+            entry: { path: "", name: @tr("Show all folders") };
+            icon: @image-url("icons/up.svg");
+            chosen => {
+                root.all-roots();
+            }
+        }
+        list := ListView {
+            vertical-stretch: 1;
+            horizontal-scrollbar-policy: always-off;
+            for row[index] in root.rows: Row {
+                entry: row;
+                icon: row.kind == 1 ? @image-url("icons/home.svg") : row.kind == 2 ? @image-url("icons/disk.svg") : @image-url("icons/folder.svg");
+                opened => {
+                    root.opened(row.path);
+                }
+                chosen => {
+                    root.chosen(row.path);
+                }
+                menu(x, y) => {
+                    root.menu(row.path, x, y);
+                }
+                changed has-drag => {
+                    if (self.has-drag) {
+                        root.dragged-row = index;
+                    } else if (root.dragged-row == index) {
+                        root.dragged-row = -1;
+                    }
+                }
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Look.line;
+        }
+        Row {
+            entry: { path: "+new", name: @tr("New folder") };
+            icon: @image-url("icons/plus.svg");
+            chosen => {
+                root.new-folder();
+            }
+        }
+        Row {
+            entry: { path: "bin", name: @tr("Bin") };
+            icon: @image-url("icons/trash.svg");
+            chosen => {
+                root.show-bin();
+            }
+        }
+    }
+}

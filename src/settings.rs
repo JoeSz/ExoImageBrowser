@@ -1,0 +1,236 @@
+// The settings, one small file (settings.json), and where the program keeps its files.
+
+use crate::dirs::Sort;
+use serde::{Deserialize, Serialize};
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Settings {
+    /// 0 like the system, 1 light, 2 dark.
+    pub colours: i32,
+    /// Icon of the program: 0 cards in a frame, 1 cards, 2 folder, 3 pile, 4 tree.
+    pub icon: i32,
+    /// "hu", "de", "en"; None: like the system.
+    pub language: Option<String>,
+    /// The list instead of the pictures.
+    pub list: bool,
+    /// How the pictures lie: 0 rows that fill the width, 1 a grid, 3 columns.
+    pub pictures: i32,
+    /// Size of the small pictures in each view (2 is the list).
+    pub sizes: [f32; 4],
+    pub names: bool,
+    /// In the grid: the whole picture instead of a square cut out of it.
+    pub whole: bool,
+    /// RAW + JPEG of the same picture are one tile.
+    pub join_raw: bool,
+    /// After the last picture the next folder comes.
+    pub next_folder: bool,
+    /// The tree begins at this folder instead of the drives.
+    pub tree_root: Option<PathBuf>,
+    pub sort: Sort,
+    pub reversed: bool,
+    /// Dragging copies, and moves only with Shift.
+    pub drag_copies: bool,
+    pub show_tree: bool,
+    pub show_info: bool,
+    /// The same two while sorting: there the picture gets the room.
+    pub sorting_tree: bool,
+    pub sorting_info: bool,
+    /// Two folders side by side, with a view and panels of their own.
+    pub panes: bool,
+    pub panes_list: bool,
+    pub panes_tree: bool,
+    pub panes_info: bool,
+    /// The pane that is not active.
+    pub other_folder: Option<PathBuf>,
+    pub other_sort: Sort,
+    pub other_reversed: bool,
+    pub right_active: bool,
+    pub window: (f32, f32),
+    pub last_folder: Option<PathBuf>,
+    /// Like in the viewer: Ctrl + number copies there, Alt + number moves there; the last one is the 0.
+    pub favourites: [Option<PathBuf>; 10],
+    /// Where pictures went last, the newest first.
+    pub recent: Vec<PathBuf>,
+    /// The program for pictures; None: ExoImageViewer, if there is one.
+    pub viewer: Option<String>,
+    /// "Edit in another program".
+    pub editor: Option<String>,
+}
+
+impl Default for Settings {
+    fn default() -> Settings {
+        Settings {
+            colours: 2,
+            icon: 0,
+            language: None,
+            list: false,
+            pictures: 1,
+            sizes: [170.0, 170.0, 34.0, 200.0],
+            names: true,
+            whole: false,
+            join_raw: true,
+            next_folder: false,
+            tree_root: None,
+            sort: Sort::Name,
+            reversed: false,
+            drag_copies: false,
+            show_tree: true,
+            show_info: true,
+            sorting_tree: false,
+            sorting_info: false,
+            panes: false,
+            panes_list: true,
+            panes_tree: true,
+            panes_info: false,
+            other_folder: None,
+            other_sort: Sort::Name,
+            other_reversed: false,
+            right_active: false,
+            window: (1500.0, 900.0),
+            last_folder: None,
+            favourites: Default::default(),
+            recent: vec![],
+            viewer: None,
+            editor: None,
+        }
+    }
+}
+
+const FILE: &str = "settings.json";
+
+impl Settings {
+    /// 0 rows, 1 a grid, 2 the list, 3 columns.
+    pub fn view(&self) -> i32 {
+        let list = if self.panes { self.panes_list } else { self.list };
+        match (list, self.pictures) {
+            (true, _) => 2,
+            (_, pictures @ (0 | 3)) => pictures,
+            _ => 1,
+        }
+    }
+
+    /// Whether the folder tree and the sidebar are shown.
+    pub fn panels(&self, sorting: bool) -> (bool, bool) {
+        if sorting {
+            (self.sorting_tree, self.sorting_info)
+        } else if self.panes {
+            (self.panes_tree, self.panes_info)
+        } else {
+            (self.show_tree, self.show_info)
+        }
+    }
+
+    pub fn set_panels(&mut self, sorting: bool, panels: (bool, bool)) {
+        if sorting {
+            (self.sorting_tree, self.sorting_info) = panels;
+        } else if self.panes {
+            (self.panes_tree, self.panes_info) = panels;
+        } else {
+            (self.show_tree, self.show_info) = panels;
+        }
+    }
+
+    pub fn set_list(&mut self, list: bool) {
+        if self.panes {
+            self.panes_list = list;
+        } else {
+            self.list = list;
+        }
+    }
+
+    /// Remembers a folder that pictures were sent to.
+    pub fn sent_to(&mut self, folder: &Path) {
+        self.recent.retain(|known| known != folder);
+        self.recent.insert(0, folder.to_path_buf());
+        self.recent.truncate(10);
+    }
+
+    pub fn load(folder: &Path) -> Settings {
+        fs::read_to_string(folder.join(FILE)).map(|text| Settings::from_text(&text)).unwrap_or_default()
+    }
+
+    /// Takes what it understands, one by one: a value of another version does not cost the others.
+    fn from_text(text: &str) -> Settings {
+        let mut settings = Settings::default();
+        let Ok(serde_json::Value::Object(found)) = serde_json::from_str(text) else { return settings };
+        for (key, value) in found {
+            let Ok(serde_json::Value::Object(mut all)) = serde_json::to_value(&settings) else { continue };
+            all.insert(key, value);
+            if let Ok(better) = serde_json::from_value(all.into()) {
+                settings = better;
+            }
+        }
+        settings
+    }
+
+    pub fn save(&self, folder: &Path) -> io::Result<()> {
+        fs::create_dir_all(folder)?;
+        let part = folder.join("settings.part");
+        fs::write(&part, serde_json::to_vec_pretty(self)?)?;
+        fs::rename(part, folder.join(FILE))
+    }
+}
+
+/// Where settings, journal and small pictures are: beside the program if it can write there, otherwise in the user's
+/// folder for such things.
+pub fn data_folder() -> PathBuf {
+    if let Some(folder) = std::env::var_os("EXOIMAGEBROWSER_DATA") {
+        return PathBuf::from(folder);
+    }
+    let beside =
+        std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.join("exoimagebrowser-data")));
+    beside.filter(|folder| can_write(folder)).unwrap_or_else(user_folder)
+}
+
+fn can_write(folder: &Path) -> bool {
+    let probe = folder.join("probe");
+    fs::create_dir_all(folder).is_ok() && fs::write(&probe, b"").is_ok() && fs::remove_file(&probe).is_ok()
+}
+
+pub fn user_folder() -> PathBuf {
+    let home = std::env::home_dir().unwrap_or_default();
+    let set = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|path| path.is_absolute());
+    let base = if cfg!(windows) {
+        set("APPDATA").unwrap_or_else(|| home.join("AppData/Roaming"))
+    } else if cfg!(target_os = "macos") {
+        home.join("Library/Application Support")
+    } else {
+        set("XDG_CONFIG_HOME").unwrap_or_else(|| home.join(".config"))
+    };
+    base.join("exoimagebrowser")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ops::testing::Temp;
+
+    #[test]
+    fn settings_survive_unknown_and_missing_keys() {
+        let read =
+            Settings::from_text(r#"{"names": false, "pictures": "round", "future": [1], "sort": "date"}"#);
+        assert_eq!(read, Settings { names: false, sort: Sort::Date, ..Settings::default() });
+        assert_eq!(Settings::from_text("{ damaged"), Settings::default());
+        let dir = Temp::new();
+        let changed = Settings { pictures: 3, last_folder: Some("/a/ö".into()), ..Settings::default() };
+        changed.save(&dir.path("new")).unwrap();
+        assert_eq!(Settings::load(&dir.path("new")), changed);
+        assert_eq!(Settings::load(dir.root()), Settings::default());
+        assert_eq!((changed.view(), Settings { list: true, ..changed }.view()), (3, 2));
+    }
+
+    #[test]
+    fn the_last_folders_are_remembered_once() {
+        let mut settings = Settings::default();
+        for n in [1, 2, 3, 1].into_iter().chain(4..14) {
+            settings.sent_to(Path::new(&format!("/{n}")));
+        }
+        assert_eq!(settings.recent.len(), 10);
+        assert_eq!(settings.recent[0], Path::new("/13"));
+        settings.sent_to(Path::new("/9"));
+        assert_eq!((settings.recent.len(), settings.recent[0].as_path()), (10, Path::new("/9")));
+    }
+}

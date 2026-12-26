@@ -1,0 +1,14 @@
+// ExoImageBrowser: look through, sort and tidy up pictures.
+// Copyright (C) 2026 Joe Szalai. Licensed under the GNU GPL, version 3 or later.
+
+pub mod app;
+pub mod decode;
+pub mod dirs;
+pub mod handover;
+pub mod layout;
+pub mod ops;
+pub mod pick;
+pub mod settings;
+pub mod start;
+pub mod texts;
+pub mod thumbs;

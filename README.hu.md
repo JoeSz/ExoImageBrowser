@@ -1,0 +1,53 @@
+# ExoImageBrowser
+
+[English](README.md)
+
+Nézd át a fényképeidet, rendezd őket mappákba, dobd ki, ami nem kell. Linuxra, Windowsra és macOS-re; magában is működik, vagy együtt az
+[ExoImageViewer](https://github.com/JoeSz/ExoImageViewer) képnézegetővel.
+
+**Ez egy korai változat.** Magától semmit nem töröl a Kuka megkerülésével, és minden áthelyezés visszavonható, de a fontos fényképekről
+legyen mentésed.
+
+## Mit tud
+
+- Mappafa a meghajtókkal; képek és egész mappák húzhatók rá, más programokból és más programokba is
+- Rács, masonry, kitöltött sorok vagy lista; a kis képek a háttérben készülnek, előbb az, amit látsz
+- JPEG, PNG, WebP, GIF, TIFF, HEIC, AVIF, JPEG XL, SVG, Photoshop, RAW; egy kép RAW és JPEG fájlja egy csempén
+- **Gyors válogatás** (Ctrl+F3): egy kép nagyban, egy számbillentyű a tíz kedvenc mappa egyikébe küldi, és már jön a következő
+- **Két panel** (Ctrl+F4): két mappa egymás mellett, F5 átmásol, F6 áthelyez a másikba
+- Másolás, áthelyezés, átnevezés, Kuka, vágólap; napló az utolsó 50 műveletről, a Ctrl+Z visszavonja őket
+- Másik lemezre másolva ellenőriz, mielőtt az eredeti törlődne; foglalt névnél kérdez, a két képpel egymás mellett
+- Jelölés (Q), ami a képpel megy; selejtek, amik egyszerre mennek a Kukába
+- Nagy előnézet (F3); dupla kattintásra a nézőben nyílik a kép, onnan a Ctrl+Shift+B visszavisz hozzá
+- Magyar, német, angol; világos és sötét
+
+## Letöltés
+
+A [kiadások oldalán](https://github.com/JoeSz/ExoImageBrowser/releases/latest):
+
+| Rendszer | Fájl |
+|---|---|
+| Windows 10 / 11 | `exoimagebrowser-VERZIÓ-windows-x86_64.zip` |
+| Linux, a rendszer Qt 6-ával | `exoimagebrowser-VERZIÓ-linux-x86_64.tar.gz` |
+| macOS (Apple / Intel) | `exoimagebrowser-VERZIÓ-macos-arm64.zip` / `…-x86_64.zip` |
+
+- **Linux:** glibc 2.41 vagy újabb kell hozzá (Debian 13, Fedora 42, Ubuntu 25.04, Arch …), és a Qt 6 az SVG részével.
+- **Windows, macOS:** a fájlok nincsenek aláírva. A rendszer az első indításkor rákérdezhet; a Smart App Control a Windowson megtagadhatja az
+  indítást. A macOS-változat magától készül, még senki nem próbálta ki.
+
+## Fordítás
+
+A két program közös kódja a néző projektjében van, ezért a két mappának egymás mellett kell lennie:
+
+```bash
+git clone https://github.com/JoeSz/ExoImageViewer.git
+git clone https://github.com/JoeSz/ExoImageBrowser.git
+cd ExoImageBrowser
+cargo build --release
+```
+
+Mi kell még hozzá: lásd az [angol leírást](README.md#building).
+
+## Licenc
+
+GPL-3.0-or-later ([LICENSE](LICENSE)).

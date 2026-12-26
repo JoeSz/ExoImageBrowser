@@ -1,0 +1,650 @@
+// The pictures of a folder. Rust says where they lie (src/layout.rs) and gives only those that are on the screen.
+
+import { Look, Icon, Label, Scroller } from "theme.slint";
+import { DropPlace, Drops } from "drops.slint";
+
+export struct Tile {
+    // Place in the folder; -1: this one is not used now.
+    index: int,
+    x: length,
+    y: length,
+    w: length,
+    // With the name below, if names are shown.
+    h: length,
+    picture: image,
+    // The longer side of the real picture: a tiny one is not blown up.
+    most: length,
+    // 0 on its way, 1 there, 2 damaged, 3 a video.
+    state: int,
+    selected: bool,
+    current: bool,
+    // Shall go, but not yet.
+    rejected: bool,
+    marked: bool,
+    name: string,
+    // Without its middle when it is too long for a card.
+    short-name: string,
+    pixels: string,
+    size: string,
+    kind: string,
+    date: string,
+}
+
+export struct Folder {
+    path: string,
+    name: string,
+    count: string,
+}
+
+component Picture inherits Rectangle {
+    in property <Tile> tile;
+    in property <length> round;
+    background: Look.hover;
+    border-radius: root.round;
+    clip: true;
+    if tile.state == 1: Image {
+        width: 100%;
+        height: 100%;
+        source: tile.picture;
+        image-fit: cover;
+        opacity: tile.rejected ? 0.35 : 1;
+    }
+    if tile.rejected && root.height > 60px: Rectangle {
+        x: parent.width - self.width - 6px;
+        y: 6px;
+        width: mark.preferred-width + 12px;
+        height: 18px;
+        border-radius: 5px;
+        background: #c8323c;
+        mark := Label {
+            text: @tr("Reject");
+            font-size: 11px;
+            font-weight: 600;
+            color: white;
+        }
+    }
+    if tile.marked && root.height > 60px: Rectangle {
+        x: parent.width - self.width - 6px;
+        y: tile.rejected ? 28px : 6px;
+        width: 22px;
+        height: 22px;
+        border-radius: 11px;
+        background: #000000a0;
+        Icon {
+            size: 15px;
+            source: @image-url("icons/mark.svg");
+            colorize: #f2b84b;
+        }
+    }
+    if tile.state == 2: Label {
+        text: "?";
+        color: Look.quiet;
+        font-size: min(28px, root.height * 0.6);
+        horizontal-alignment: center;
+    }
+    if tile.state == 3: Rectangle {
+        width: min(44px, root.height * 0.7);
+        height: self.width;
+        border-radius: self.width / 2;
+        background: #000000a0;
+        Path {
+            width: 36%;
+            height: 40%;
+            viewbox-width: 10;
+            viewbox-height: 10;
+            commands: "M 1.5 0 L 10 5 L 1.5 10 Z";
+            fill: white;
+        }
+    }
+}
+
+component RowTile inherits Rectangle {
+    in property <Tile> tile;
+    in property <length> label;
+    in property <bool> hover;
+    picture := Picture {
+        tile: root.tile;
+        round: Look.round;
+        y: 0;
+        height: parent.height - root.label;
+    }
+    if tile.selected: Rectangle {
+        y: 0;
+        height: picture.height;
+        border-radius: Look.round;
+        border-width: 4px;
+        border-color: Look.accent;
+        Rectangle {
+            x: 4px;
+            y: 4px;
+            width: parent.width - 8px;
+            height: parent.height - 8px;
+            border-radius: Look.round - 4px;
+            border-width: 2px;
+            border-color: Look.view;
+        }
+    }
+    if tile.current && !tile.selected: Rectangle {
+        y: 0;
+        height: picture.height;
+        border-radius: Look.round;
+        border-width: 2px;
+        border-color: Look.text;
+    }
+    if root.hover: Rectangle {
+        y: 0;
+        height: 23px;
+        border-top-left-radius: Look.round;
+        border-top-right-radius: Look.round;
+        background: #000000a0;
+        clip: true;
+        HorizontalLayout {
+            padding-left: tile.selected ? 32px : 8px;
+            padding-right: 8px;
+            spacing: 8px;
+            Label {
+                text: tile.pixels;
+                color: white;
+                font-size: 11px;
+            }
+            Rectangle { }
+            Label {
+                text: tile.size;
+                color: white;
+                font-size: 11px;
+            }
+        }
+    }
+    if tile.selected: Rectangle {
+        x: 7px;
+        y: 7px;
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: Look.accent;
+        Icon {
+            size: 13px;
+            source: @image-url("icons/check.svg");
+            colorize: Look.on-accent;
+        }
+    }
+    if root.label > 0: Label {
+        x: 3px;
+        y: parent.height - root.label;
+        width: parent.width - 6px;
+        height: root.label;
+        text: tile.name;
+        font-size: 12px;
+        color: tile.selected ? Look.accent : Look.quiet;
+        font-weight: tile.selected ? 600 : 400;
+        overflow: elide;
+    }
+}
+
+// A card of the grid: a square picture, its name and its size below.
+component Card inherits Rectangle {
+    in property <Tile> tile;
+    in property <length> label;
+    in property <bool> hover;
+    // The whole picture instead of a square cut out of it.
+    in property <bool> whole;
+    border-radius: 7px;
+    background: tile.selected ? Look.chosen : root.hover ? Look.hover : transparent;
+    border-width: tile.selected ? 2px : tile.current ? 1px : 0px;
+    border-color: tile.selected ? Look.accent : Look.quiet;
+    property <length> side: root.width - 10px;
+    property <float> ratio: root.whole && tile.state == 1 && tile.picture.height > 0 ? tile.picture.width / tile.picture.height : 1;
+    // (A tiny one is not blown up.)
+    property <length> picture-width: min(root.side, root.side * root.ratio, root.whole ? tile.most * min(1, root.ratio) : root.side);
+    Picture {
+        tile: root.tile;
+        round: 5px;
+        width: root.picture-width;
+        height: root.picture-width / root.ratio;
+        x: (parent.width - self.width) / 2;
+        y: 5px + (root.side - self.height) / 2;
+    }
+    Rectangle {
+        x: 9px;
+        y: root.side - 14px;
+        width: badge.preferred-width + 8px;
+        height: 16px;
+        border-radius: 4px;
+        background: #000000a0;
+        badge := Label {
+            text: tile.kind;
+            font-size: 10px;
+            color: #e8e8e8;
+        }
+    }
+    if tile.selected: Rectangle {
+        x: 10px;
+        y: 10px;
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: Look.accent;
+        Icon {
+            size: 13px;
+            source: @image-url("icons/check.svg");
+            colorize: Look.on-accent;
+        }
+    }
+    if root.label > 0: Label {
+        x: 5px;
+        y: root.side + 9px;
+        width: parent.width - 10px;
+        height: 17px;
+        text: tile.short-name;
+        font-size: 12px;
+        horizontal-alignment: center;
+        color: tile.selected ? Look.accent : Look.text;
+        overflow: elide;
+    }
+    if root.label > 0: Label {
+        x: 5px;
+        y: root.side + 26px;
+        width: parent.width - 10px;
+        height: 16px;
+        text: tile.pixels;
+        font-size: 11px;
+        horizontal-alignment: center;
+        color: tile.selected ? Look.accent : Look.quiet;
+        overflow: elide;
+    }
+}
+
+component ListTile inherits Rectangle {
+    in property <Tile> tile;
+    in property <length> picture-width;
+    in property <bool> wide;
+    in property <bool> dates;
+    in property <bool> sizes;
+    in property <bool> hover;
+    border-radius: 5px;
+    background: tile.selected ? Look.chosen : root.hover ? Look.hover : Math.mod(tile.index, 2) == 1 ? Look.hover.transparentize(0.55) : transparent;
+    border-width: tile.current ? 1px : 0px;
+    border-color: Look.quiet;
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        padding-top: 3px;
+        padding-bottom: 3px;
+        spacing: 10px;
+        Picture {
+            tile: root.tile;
+            round: 4px;
+            width: root.picture-width;
+        }
+        Label {
+            text: tile.rejected ? tile.name + "   (" + @tr("Reject") + ")" : tile.name;
+            horizontal-stretch: 1;
+            min-width: 60px;
+            preferred-width: 60px;
+            overflow: elide;
+            color: tile.selected ? Look.accent : Look.text;
+            font-weight: tile.selected ? 600 : 400;
+        }
+        if tile.marked: VerticalLayout {
+            alignment: center;
+            Icon {
+                size: 14px;
+                source: @image-url("icons/mark.svg");
+                colorize: Look.mark;
+            }
+        }
+        if root.dates: Label {
+            width: 124px;
+            text: tile.date;
+            color: Look.quiet;
+            font-size: 12px;
+        }
+        if root.wide: Label {
+            width: 146px;
+            text: tile.pixels;
+            color: Look.quiet;
+            font-size: 12px;
+        }
+        if root.sizes: Label {
+            width: 72px;
+            text: tile.size;
+            color: Look.quiet;
+            font-size: 12px;
+            horizontal-alignment: right;
+        }
+        if root.wide: Label {
+            width: 74px;
+            text: tile.kind;
+            color: Look.quiet;
+            font-size: 12px;
+        }
+    }
+}
+
+component Column inherits Rectangle {
+    in property <string> text;
+    in property <int> mark;
+    in property <TextHorizontalAlignment> align: left;
+    callback clicked();
+    if root.mark > 0: Icon {
+        x: root.align == TextHorizontalAlignment.right ? root.width - text.preferred-width - 15px : text.preferred-width + 4px;
+        size: 10px;
+        source: @image-url("icons/tw.svg");
+        colorize: Look.quiet;
+        transform-rotation: root.mark == 2 ? 90deg : -90deg;
+    }
+    text := Label {
+        width: 100%;
+        height: 100%;
+        text: root.text;
+        font-size: 12px;
+        color: touch.has-hover ? Look.text : Look.quiet;
+        horizontal-alignment: root.align;
+        overflow: elide;
+    }
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+export component Grid inherits Rectangle {
+    // 0 rows that fill the width, 1 cards of one size, 2 a list, 3 columns.
+    in property <int> view;
+    in property <[Tile]> tiles;
+    in property <[Folder]> folders;
+    in property <length> grid-height;
+    in property <length> label;
+    in property <length> picture-size;
+    in property <int> hover: -1;
+    in property <bool> whole;
+    in property <string> folder;
+    in property <string> folder-name;
+    in property <string> message;
+    // The rectangle that is being drawn with the mouse.
+    in property <length> box-x;
+    in property <length> box-y;
+    in property <length> box-width;
+    in property <length> box-height;
+    // Which column is sorted: 0 name, 1 date, 2 size, 3 kind.
+    in property <int> sort;
+    in property <bool> reversed;
+    // How far it is scrolled down, in the pictures: the folders above them count as less than zero.
+    out property <length> top: -flick.content-y - root.above;
+    // (Without the place of the scroll bar.)
+    out property <length> view-width: flick.width - 7px;
+    out property <length> view-height: flick.height;
+    in property <bool> over-tile;
+    // Dragged pictures are held above it and would be taken.
+    out property <bool> takes-drag: here.has-drag;
+
+    // 0 down, 1 move, 2 up, 3 cancelled; button: 0 none, 1 left, 2 right, 3 back, 4 forward.
+    callback pointer(kind: int, button: int, x: length, y: length, ctrl: bool, shift: bool);
+    callback double-clicked(length, length);
+    callback scrolled();
+    callback resized();
+    callback zoom(bool);
+    callback drag-started();
+    callback drag-finished();
+    callback sorted(int);
+    callback open-folder(string);
+    callback folder-menu(string, length, length);
+    callback left();
+
+    property <int> columns: max(1, floor((root.view-width - 7px) / 187px));
+    property <length> folder-width: (root.view-width - 7px) / root.columns - 7px;
+    property <length> above: root.folders.length == 0 ? 0px : ceil(root.folders.length / root.columns) * 47px + 4px;
+    property <bool> wide: root.width > 620px;
+    // (Beside another pane there may be little room.)
+    property <bool> dates: root.width > 400px;
+    property <bool> sizes: root.width > 300px;
+
+    clip: true;
+
+    // `y` as in `top`.
+    public function go-to(y: length) {
+        flick.content-y = -clamp(y + root.above, 0px, max(0px, flick.content-height - flick.height));
+    }
+    public function to-start() {
+        flick.content-y = 0px;
+    }
+    function button-of(event: PointerEvent) -> int {
+        event.button == PointerEventButton.left ? 1 : event.button == PointerEventButton.right ? 2 : event.button == PointerEventButton.back ? 3 : event.button == PointerEventButton.forward ? 4 : 0
+    }
+
+    VerticalLayout {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        if root.view == 2: Rectangle {
+            height: 28px;
+            HorizontalLayout {
+                padding-left: 17px;
+                padding-right: 24px;
+                spacing: 10px;
+                Rectangle {
+                    width: root.picture-size * 1.4;
+                }
+                Column {
+                    text: @tr("Name");
+                    horizontal-stretch: 1;
+                    mark: root.sort == 0 ? (root.reversed ? 2 : 1) : 0;
+                    clicked => {
+                        root.sorted(0);
+                    }
+                }
+                if root.dates: Column {
+                    width: 124px;
+                    text: @tr("Date");
+                    mark: root.sort == 1 ? (root.reversed ? 2 : 1) : 0;
+                    clicked => {
+                        root.sorted(1);
+                    }
+                }
+                if root.wide: Label {
+                    width: 146px;
+                    text: @tr("Pixels");
+                    font-size: 12px;
+                    color: Look.quiet;
+                }
+                if root.sizes: Column {
+                    width: 72px;
+                    text: @tr("Size");
+                    align: right;
+                    mark: root.sort == 2 ? (root.reversed ? 2 : 1) : 0;
+                    clicked => {
+                        root.sorted(2);
+                    }
+                }
+                if root.wide: Column {
+                    width: 74px;
+                    text: @tr("Type");
+                    mark: root.sort == 3 ? (root.reversed ? 2 : 1) : 0;
+                    clicked => {
+                        root.sorted(3);
+                    }
+                }
+            }
+            Rectangle {
+                y: parent.height - 1px;
+                height: 1px;
+                background: Look.line;
+            }
+        }
+        area := DragArea {
+            vertical-stretch: 1;
+            enabled: root.over-tile;
+            data: Drops.load;
+            drag-image: Drops.picture;
+            // Below the mouse and to its right: the folder it points at stays visible.
+            drag-image-offset-x: -14;
+            drag-image-offset-y: -14;
+            allow-copy: true;
+            allow-move: true;
+            changed dragging => {
+                if (self.dragging) {
+                    root.drag-started();
+                }
+            }
+            drag-finished(action) => {
+                root.drag-finished();
+            }
+            // Pictures from other programs, or from a second window. (The folders lie above this and come first.)
+            here := DropPlace {
+                path: root.folder;
+                name: root.folder-name;
+            }
+            flick := Flickable {
+                interactive: false;
+                content-width: self.width;
+                content-height: root.above + root.grid-height;
+                changed content-y => {
+                    root.scrolled();
+                }
+                changed width => {
+                    root.resized();
+                }
+                changed height => {
+                    root.resized();
+                }
+                for tile in root.tiles: Rectangle {
+                    x: tile.x;
+                    y: root.above + tile.y;
+                    width: tile.w;
+                    height: tile.h;
+                    visible: tile.index >= 0;
+                    if root.view == 1: Card {
+                        whole: root.whole;
+                        tile: tile;
+                        label: root.label;
+                        hover: root.hover == tile.index;
+                    }
+                    if root.view == 0 || root.view == 3: RowTile {
+                        tile: tile;
+                        label: root.label;
+                        hover: root.hover == tile.index;
+                    }
+                    if root.view == 2: ListTile {
+                        tile: tile;
+                        picture-width: root.picture-size * 1.4;
+                        wide: root.wide;
+                        dates: root.dates;
+                        sizes: root.sizes;
+                        hover: root.hover == tile.index;
+                    }
+                }
+                if root.box-width > 0px: Rectangle {
+                    x: root.box-x;
+                    y: root.above + root.box-y;
+                    width: root.box-width;
+                    height: root.box-height;
+                    border-width: 1px;
+                    border-color: Look.accent;
+                    background: Look.accent.transparentize(0.8);
+                }
+                touch := TouchArea {
+                    x: 0;
+                    y: -flick.content-y;
+                    width: flick.width;
+                    height: flick.height;
+                    property <length> at-y: self.mouse-y + root.top;
+                    pointer-event(event) => {
+                        root.pointer(event.kind == PointerEventKind.down ? 0 : event.kind == PointerEventKind.move ? 1 : event.kind == PointerEventKind.up ? 2 : 3,
+                            root.button-of(event), self.mouse-x, self.at-y, event.modifiers.control, event.modifiers.shift);
+                    }
+                    double-clicked => {
+                        root.double-clicked(self.mouse-x, self.at-y);
+                    }
+                    scroll-event(event) => {
+                        if (event.modifiers.control) {
+                            root.zoom(event.delta-y > 0);
+                        } else {
+                            root.go-to(root.top - event.delta-y * 1.5);
+                        }
+                        accept
+                    }
+                    changed has-hover => {
+                        if (!self.has-hover) {
+                            root.left();
+                        }
+                    }
+                }
+                for folder[index] in root.folders: Rectangle {
+                    x: 7px + Math.mod(index, root.columns) * (root.folder-width + 7px);
+                    y: 7px + floor(index / root.columns) * 47px;
+                    width: root.folder-width;
+                    height: 40px;
+                    border-radius: Look.round;
+                    background: drop.has-drag ? Look.accent : folder-touch.has-hover ? Look.hover : Look.panel;
+                    border-width: Drops.own && !drop.has-drag ? 1px : 0px;
+                    border-color: Look.line;
+                    accessible-role: button;
+                    accessible-label: folder.name;
+                    accessible-action-default => {
+                        root.open-folder(folder.path);
+                    }
+                    HorizontalLayout {
+                        padding-left: 13px;
+                        padding-right: 13px;
+                        spacing: 9px;
+                        VerticalLayout {
+                            alignment: center;
+                            Icon {
+                                source: @image-url("icons/folder.svg");
+                                colorize: drop.has-drag ? Look.on-accent : Look.accent;
+                            }
+                        }
+                        Label {
+                            text: folder.name;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                            color: drop.has-drag ? Look.on-accent : Look.text;
+                        }
+                        Label {
+                            text: folder.count;
+                            color: drop.has-drag ? Look.on-accent : Look.quiet;
+                        }
+                    }
+                    folder-touch := TouchArea {
+                        double-clicked => {
+                            root.open-folder(folder.path);
+                        }
+                        pointer-event(event) => {
+                            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                                root.folder-menu(folder.path, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                            }
+                        }
+                        scroll-event(event) => {
+                            root.go-to(root.top - event.delta-y * 1.5);
+                            accept
+                        }
+                    }
+                    drop := DropPlace {
+                        path: folder.path;
+                        name: folder.name;
+                    }
+                }
+            }
+        }
+    }
+    if root.message != "": Label {
+        text: root.message;
+        color: Look.quiet;
+        horizontal-alignment: center;
+        width: parent.width - 60px;
+        wrap: word-wrap;
+    }
+    Scroller {
+        x: parent.width - self.width;
+        y: area.y;
+        height: area.height;
+        content: flick.content-height;
+        page: flick.height;
+        top: -flick.content-y;
+        moved(y) => {
+            root.go-to(y - root.above);
+        }
+    }
+}

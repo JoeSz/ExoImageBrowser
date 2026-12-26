@@ -1,0 +1,669 @@
+// The window: takes what the mouse and the keys do, asks the logic, shows what comes out.
+// Everything that may take time runs in the background (work.rs) and comes back as `News`.
+
+mod actions;
+mod folders;
+mod front;
+mod grid;
+mod marks;
+mod mouse;
+mod options;
+mod panes;
+mod preview;
+mod sorting;
+#[cfg(not(target_os = "linux"))]
+mod system_drag;
+#[cfg(test)]
+mod tests;
+mod work;
+
+use crate::dirs::name_of;
+use crate::dirs::Tree;
+use crate::layout::Shape;
+use crate::ops::{Answer, Bin, Journal, SystemBin};
+use crate::settings::{self, Settings};
+use crate::start::Target;
+use crate::thumbs::{shared::SharedStore, store::OwnStore, Cache, Loader};
+use crate::{decode, dirs, texts};
+use grid::{image_of, view_of, Grid, CARD_TEXT, NAME};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
+use std::cell::{Cell, RefCell};
+use std::collections::{HashMap, HashSet};
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, AtomicU64};
+use std::sync::mpsc::{Receiver, Sender};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+use work::{News, Tell, Wish, Worker};
+
+slint::include_modules!();
+
+pub struct App {
+    ui: slint::Weak<MainWindow>,
+    st: RefCell<State>,
+    /// The small pictures of the left and the right pane.
+    loaders: [Loader; 2],
+    /// The right pane is the active one.
+    right: Cell<bool>,
+    /// The other pane is being looked after at the moment (`with_other`).
+    aside: Cell<bool>,
+    tell: Tell,
+    news: Receiver<News>,
+    worker: Worker,
+    count: Sender<PathBuf>,
+    /// The setting, for the counter in the background.
+    join_raw: Arc<AtomicBool>,
+    large: Sender<Wish>,
+    journal: Arc<Mutex<Journal>>,
+    watchers: [RefCell<Option<notify::RecommendedWatcher>>; 2],
+    /// In which pane the folder has changed.
+    changed: Cell<[bool; 2]>,
+    tree_rows: Rc<VecModel<TreeRow>>,
+    strip: Rc<VecModel<StripPicture>>,
+    sort_targets: Rc<VecModel<SortTarget>>,
+    clipboard: RefCell<Option<arboard::Clipboard>>,
+    options: RefCell<Option<SettingsWindow>>,
+    data: PathBuf,
+    timers: Timers,
+    /// (The settings are not written while the window is still being set up.)
+    ready: Cell<bool>,
+}
+
+#[derive(Default)]
+struct Timers {
+    long_press: Timer,
+    spring: Timer,
+    edge: Timer,
+    changed: Timer,
+    toast: Timer,
+    slow: Timer,
+}
+
+struct State {
+    settings: Settings,
+    comma: bool,
+    folder: PathBuf,
+    /// The number of the folder that is open, see work::read_folder.
+    round: Arc<AtomicU64>,
+    /// Counts the folders that were opened.
+    rounds: u64,
+    back: Vec<PathBuf>,
+    forward: Vec<PathBuf>,
+    /// To be selected when the folder has been read.
+    wanted: Option<PathBuf>,
+    grid: Grid,
+    tree: Tree,
+    counts: HashMap<PathBuf, usize>,
+    asked: HashSet<PathBuf>,
+    subfolders: Vec<PathBuf>,
+    folder_rows: Rc<VecModel<Folder>>,
+    /// The pane that is not active.
+    other: panes::Pane,
+    mouse: mouse::Mouse,
+    /// What is being dragged: pictures out of the grid, or a folder of the tree.
+    dragged: Vec<PathBuf>,
+    /// What F5 or F6 sends, while the window asks where to; true: a copy.
+    sending: Option<(Vec<PathBuf>, bool)>,
+    /// To be deleted when the user says yes.
+    erasing: Vec<PathBuf>,
+    /// These were cut: pasting moves them.
+    cut: Vec<PathBuf>,
+    prompt: Option<actions::Asking>,
+    question: Option<Sender<(Answer, bool)>>,
+    preview: preview::State,
+    typed: (String, Option<Instant>),
+    sorting: bool,
+    on_their_way: sorting::OnTheirWay,
+    rejects: marks::Marks,
+    marks: marks::Marks,
+    /// The other pictures are not shown.
+    only_marked: bool,
+    /// The next folder was opened after the last picture: its first one is the current one.
+    go_on: bool,
+    /// Counts the listings that were begun.
+    reads: u64,
+}
+
+/// Languages that write a decimal comma; the window is in one of them, or in English.
+fn language(chosen: Option<&str>) -> String {
+    let system = || sys_locale::get_locale().unwrap_or_default();
+    let code = chosen.map_or_else(system, str::to_string).to_lowercase();
+    ["hu", "de"].into_iter().find(|known| code.starts_with(known)).unwrap_or("en").to_string()
+}
+
+pub fn run(target: Target) -> Result<(), slint::PlatformError> {
+    let data = settings::data_folder();
+    let ui = MainWindow::new()?;
+    let weak = ui.as_weak();
+    let wake = Arc::new(move || {
+        let _ = weak.upgrade_in_event_loop(|ui| ui.invoke_news());
+    });
+    let cache = store(&data);
+    let app = App::new(&ui, &data, target, Arc::new(SystemBin), cache, wake);
+    #[cfg(not(target_os = "linux"))]
+    system_drag::install(&ui, &app);
+    let tell = app.tell.clone();
+    crate::handover::listen(move |picture| tell.tell(News::Jump(picture)));
+    ui.run()?;
+    app.remember_window();
+    Ok(())
+}
+
+/// The small pictures: on Linux in the store all programs share, elsewhere in our own.
+fn store(data: &Path) -> Option<Arc<dyn Cache>> {
+    if cfg!(target_os = "linux") {
+        return SharedStore::open().map(|store| Arc::new(store) as Arc<dyn Cache>);
+    }
+    let _ = std::fs::create_dir_all(data);
+    match OwnStore::open(&data.join("thumbnails.db")) {
+        Ok(store) => Some(Arc::new(store)),
+        Err(error) => {
+            eprintln!("exoimagebrowser: the small pictures cannot be kept: {error}");
+            None
+        }
+    }
+}
+
+impl App {
+    pub fn new(
+        ui: &MainWindow,
+        data: &Path,
+        target: Target,
+        bin: Arc<dyn Bin + Send + Sync>,
+        cache: Option<Arc<dyn Cache>>,
+        wake: Arc<dyn Fn() + Send + Sync>,
+    ) -> Rc<App> {
+        let settings = Settings::load(data);
+        let language = language(settings.language.as_deref());
+        if language != "en" {
+            if let Err(error) = slint::select_bundled_translation(&language) {
+                eprintln!("exoimagebrowser: {error}");
+            }
+        }
+        let comma = language != "en";
+        let (tell, news) = Tell::new(wake);
+        let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).clamp(2, 6);
+        let thumbs = tell.clone();
+        let loader = || {
+            let thumbs = thumbs.clone();
+            Loader::new(threads, decode::thumbnail, cache.clone(), move || thumbs.tell(News::Thumbs))
+        };
+        let loaders = [loader(), loader()];
+        let journal = Arc::new(Mutex::new(Journal::open(&data.join("undo.json"))));
+
+        let last = settings.last_folder.clone().filter(|folder| folder.is_dir());
+        let home = || std::env::home_dir().unwrap_or_else(|| PathBuf::from("/"));
+        let folder = target.folder.or(last).unwrap_or_else(home);
+        let grid = Grid::new(comma);
+        ui.set_tiles(grid.tiles.clone().into());
+        let other = panes::Pane::new(comma, (settings.other_sort, settings.other_reversed));
+        ui.set_other_tiles(other.grid.tiles.clone().into());
+        let folder_rows: Rc<VecModel<Folder>> = Rc::default();
+        ui.set_folders(folder_rows.clone().into());
+        ui.set_other_folders(other.folder_rows().into());
+        let right = settings.right_active;
+        ui.set_right_active(right);
+        ui.global::<Look>().set_choice(settings.colours);
+        ui.global::<ProgramIcon>().set_choice(settings.icon);
+        ui.window().set_size(slint::LogicalSize::new(settings.window.0, settings.window.1));
+        // Slint asks before the press whether there is something to drag: this must never be empty.
+        let mut waiting = slint::DataTransfer::default();
+        waiting.set_plain_text(" ".into());
+        ui.global::<Drops>().set_load(waiting);
+
+        let join_raw = Arc::new(AtomicBool::new(settings.join_raw));
+        ui.set_tree_rooted(settings.tree_root.is_some());
+        let roots = folders::roots(&settings);
+        let app = Rc::new(App {
+            ui: ui.as_weak(),
+            st: RefCell::new(State {
+                settings,
+                comma,
+                folder: PathBuf::new(),
+                round: Arc::default(),
+                rounds: 0,
+                back: vec![],
+                forward: vec![],
+                wanted: target.picture,
+                grid,
+                tree: Tree::new(roots),
+                counts: HashMap::new(),
+                asked: HashSet::new(),
+                subfolders: vec![],
+                folder_rows,
+                other,
+                mouse: mouse::Mouse::None,
+                dragged: vec![],
+                sending: None,
+                erasing: vec![],
+                cut: vec![],
+                prompt: None,
+                question: None,
+                preview: preview::State::default(),
+                typed: (String::new(), None),
+                sorting: false,
+                on_their_way: Default::default(),
+                rejects: marks::Marks::open(&data.join("rejected.json")),
+                marks: marks::Marks::open(&data.join("marked.json")),
+                only_marked: false,
+                go_on: false,
+                reads: 0,
+            }),
+            loaders,
+            right: Cell::new(right),
+            aside: Cell::new(false),
+            worker: work::worker(bin, journal.clone(), tell.clone()),
+            count: work::counter(join_raw.clone(), tell.clone()),
+            join_raw,
+            large: work::large_pictures(tell.clone()),
+            tell,
+            news,
+            journal,
+            watchers: Default::default(),
+            changed: Cell::default(),
+            tree_rows: Rc::default(),
+            strip: Rc::default(),
+            sort_targets: Rc::default(),
+            clipboard: RefCell::default(),
+            options: RefCell::default(),
+            data: data.to_path_buf(),
+            timers: Timers::default(),
+            ready: Cell::new(false),
+        });
+        ui.set_tree(app.tree_rows.clone().into());
+        ui.set_strip(app.strip.clone().into());
+        ui.set_sort_targets(app.sort_targets.clone().into());
+        app.connect(ui);
+        app.shape();
+        app.open_folder(&folder, folders::Way::Start);
+        app.mode_changed();
+        app.ready.set(true);
+        app
+    }
+
+    fn ui(&self) -> MainWindow {
+        self.ui.upgrade().expect("the window is there as long as something calls it")
+    }
+
+    fn connect(self: &Rc<App>, ui: &MainWindow) {
+        // A callback holds the program only weakly: the window belongs to it, not the other way round.
+        macro_rules! on {
+            ($window:ident.$set:ident, |$app:ident $(, $arg:ident)*| $body:expr) => {{
+                let weak = Rc::downgrade(self);
+                $window.$set(move |$($arg),*| {
+                    let Some($app) = weak.upgrade() else { return Default::default() };
+                    $body
+                });
+            }};
+        }
+        on!(ui.on_news, |app| app.take_news());
+        on!(ui.on_open_folder, |app, path| app.open_folder(Path::new(path.as_str()), folders::Way::New));
+        on!(ui.on_toggle_folder, |app, path| app.toggle_folder(Path::new(path.as_str())));
+        on!(ui.on_go, |app, way| app.go(way));
+        on!(ui.on_typed_path, |app, text| app.typed_path(&text));
+        on!(ui.on_panels_changed, |app| app.panels_changed());
+        on!(ui.on_scrolled, |app, right| app.in_pane(right, |app| app.show()));
+        on!(ui.on_resized, |app, right| app.in_pane(right, |app| app.shape()));
+        on!(ui.on_activate, |app, right| app.activate(right));
+        on!(ui.on_zoom, |app, larger| app.zoom(larger));
+        on!(ui.on_size_chosen, |app, size| app.set_picture_size(size));
+        on!(ui.on_view_chosen, |app, view| app.set_view(view));
+        on!(ui.on_sorted, |app, by| app.sort_by(by));
+        on!(ui.on_pointer, |app, right, kind, button, x, y, ctrl, shift| app
+            .in_pane(right, |app| app.pointer(kind, button, x, y, ctrl, shift)));
+        on!(ui.on_double_clicked, |app, x, y| app.double_clicked(x, y));
+        on!(ui.on_left_grid, |app, right| app.in_pane(right, |app| app.ui().set_hover(-1)));
+        on!(ui.on_drag_started, |app| app.drag_started());
+        on!(ui.on_key, |app, text, ctrl, shift, alt| app.key(&text, ctrl, shift, alt));
+        on!(ui.on_act, |app, what| app.act(&what));
+        on!(ui.on_folder_act, |app, what, path| app.folder_act(&what, Path::new(path.as_str())));
+        on!(ui.on_prompt_done, |app, text| app.prompt_done(&text));
+        on!(ui.on_conflict_answered, |app, what, all| app.conflict_answered(what, all));
+        on!(ui.on_folder_moves, |app, path| app.folder_moves(Path::new(path.as_str())));
+        on!(ui.on_confirmed, |app, yes| app.confirmed(yes));
+        on!(ui.on_target_chosen, |app, path| app.target_chosen(&path));
+        on!(ui.on_target_digit, |app, key| app.target_digit(&key));
+        on!(ui.on_sort_clicked, |app, path, copy| app.sort_clicked(&path, copy));
+        on!(ui.on_sort_go, |app, i| app.sort_go(i));
+        on!(ui.on_preview_step, |app, by| app.preview_step(by));
+        let drops = ui.global::<Drops>();
+        on!(drops.on_dropped, |app, target, data, copy| app.dropped(&target, &data, copy));
+        on!(drops.on_finished, |app| app.drag_finished());
+        on!(drops.on_takes, |app, target| app.takes(&target));
+        on!(drops.on_grab_folder, |app, path| app.grab_folder(Path::new(path.as_str())));
+        on!(drops.on_above, |app, target, on| app.held_above(&target, on));
+    }
+
+    fn take_news(self: &Rc<App>) {
+        self.tell.looking();
+        let mut thumbs = false;
+        while let Ok(news) = self.news.try_recv() {
+            match news {
+                News::Thumbs => thumbs = true,
+                News::Listed { round, read, listing, pixels } => {
+                    self.in_round(round, |app| app.listed(read, listing, pixels));
+                }
+                News::Pixels { round, pixels } => self.in_round(round, |app| app.measured(&pixels)),
+                News::Folders { folder, inside } => self.folders_read(&folder, inside),
+                News::Counted { folder, pictures, empty } => self.counted(&folder, pictures, empty),
+                News::Changed { right } => self.folder_changed(right),
+                News::Large { path, picture } => self.large_ready(path, picture.as_ref().map(image_of)),
+                News::Started(job) => self.job_started(&job),
+                News::Progress(progress) => {
+                    let ui = self.ui();
+                    ui.set_work_done(progress.done as i32);
+                    ui.set_work_all(progress.all as i32);
+                }
+                News::Question { question, coming, there, answer } => {
+                    self.name_is_taken(&question, &coming, &there, answer);
+                }
+                News::Done(job, outcome) => self.job_done(&job, &outcome),
+                News::Undone(outcome) => self.undone(outcome),
+                News::NextFolder { after, next } => self.next_folder_found(&after, next),
+                News::Jump(picture) => self.jump(&picture),
+                News::Chosen(what, path) => self.path_chosen(what, &path),
+            }
+        }
+        if thumbs {
+            self.in_both(|app| app.show());
+            let ui = self.ui();
+            let [left, right] = [0, 1].map(|side: usize| self.loaders[side].progress());
+            let (done, all) = (left.0 + right.0, left.1 + right.1);
+            ui.set_loaded(done as i32);
+            ui.set_to_load(all as i32);
+        }
+    }
+
+    fn loader(&self) -> &Loader {
+        &self.loaders[usize::from(self.right.get())]
+    }
+
+    // ---------- the grid ----------
+
+    /// The size of the window, the view or the size of the pictures has changed.
+    fn shape(&self) {
+        let ui = self.ui();
+        self.keep_place(|st| {
+            let view = st.settings.view();
+            let size = st.settings.sizes[view as usize];
+            let label = match view {
+                _ if !st.settings.names => 0.0,
+                1 => CARD_TEXT,
+                2 => 0.0,
+                _ => NAME,
+            };
+            let (least, most) = limits(view);
+            ui.set_least_size(least);
+            ui.set_most_size(most);
+            ui.set_pictures(st.settings.pictures);
+            ui.set_view(view);
+            ui.set_picture_size(size);
+            ui.set_label(label);
+            let width = ui.get_view_width().max(100.0);
+            let old = st.grid.side();
+            let shape = Shape { view: view_of(view), width, size, gap: 0.0, label };
+            st.grid.set_shape(shape, ui.window().scale_factor());
+            old != st.grid.side()
+        });
+    }
+
+    /// Changes something about the places of the pictures; what is at the top of the window stays there.
+    /// `change` says whether the small pictures have to be made anew.
+    fn keep_place(&self, change: impl FnOnce(&mut State) -> bool) {
+        let ui = self.ui();
+        let top = ui.get_top();
+        let mut st = self.st.borrow_mut();
+        let first = st.grid.arranged().visible(top, 1.0).start;
+        // A tile that is current and can be seen is the better one to hold on to.
+        let seen = st.grid.arranged().visible(top, ui.get_view_height());
+        let held = st.grid.pick.focus().filter(|i| seen.contains(i)).unwrap_or(first);
+        let held_path = st.grid.files.get(held).map(|f| f.path.clone());
+        let before = st.grid.arranged().tile(held).map(|t| t.y - top);
+        if change(&mut st) {
+            let (files, side) = (st.grid.files.clone(), st.grid.side());
+            self.loader().set_files(files, side);
+        }
+        ui.set_grid_height(st.grid.arranged().height());
+        let place =
+            held_path.and_then(|path| st.grid.place_of(&path)).and_then(|i| st.grid.arranged().tile(i));
+        drop(st);
+        if top > 0.0 {
+            // (Also without a picture to hold on to: there may be less to scroll now.)
+            ui.invoke_go_to(place.zip(before).map_or(top, |(place, before)| place.y - before));
+        }
+        self.show();
+    }
+
+    /// Brings the tiles of the window up to date, and what is said about the selection.
+    fn show(&self) {
+        let ui = self.ui();
+        let mut guard = self.st.borrow_mut();
+        let st = &mut *guard;
+        if !st.sorting {
+            let (rejects, marks) = (&st.rejects, &st.marks);
+            let marks = |path: &Path| (rejects.has(path), marks.has(path));
+            st.grid.show(ui.get_top(), ui.get_view_height(), self.loader(), marks);
+        }
+        let selected = st.grid.pick.selected();
+        let tr = ui.global::<Tr>();
+        let current_line = st.grid.pick.focus().is_some_and(|i| i < st.grid.files.len());
+        let bytes = |places: &mut dyn Iterator<Item = usize>| {
+            let all = places.filter_map(|i| st.grid.files.get(i)).map(|f| f.whole_size()).sum();
+            texts::size(all, st.comma)
+        };
+        let count = st.grid.files.len();
+        let text = if selected.is_empty() {
+            format!("{} ({})", tr.invoke_pictures(count as i32), bytes(&mut (0..count)))
+        } else {
+            tr.invoke_selected(selected.len() as i32, bytes(&mut selected.iter().copied()).into()).into()
+        };
+        ui.set_summary(text.as_str().into());
+        // (Before the line about the current picture.)
+        let text = if current_line { format!("{text}  |  ") } else { text };
+        ui.set_selected_text(text.into());
+        let current = st.grid.pick.focus().filter(|i| *i < st.grid.files.len());
+        let only_current = selected.len() == 1 && current.is_some_and(|i| selected.contains(&i));
+        ui.set_chosen_count(if only_current { 0 } else { selected.len() as i32 });
+        ui.set_has_current(current.is_some());
+        ui.set_current_text(current.map(|i| st.grid.summary(i)).unwrap_or_default().into());
+        if let Some(i) = current {
+            let file = &st.grid.files[i];
+            let old = ui.get_facts();
+            let name: SharedString = file.name().into();
+            // (Out of sight its small picture is gone: the one that was there stays.)
+            let picture = st.grid.picture(i);
+            let picture =
+                picture.unwrap_or_else(|| if old.name == name { old.picture } else { Default::default() });
+            ui.set_facts(Facts {
+                name,
+                date: texts::exact_date(file.modified).into(),
+                pixels: st.grid.pixels_text(i).into(),
+                size: texts::size(file.whole_size(), st.comma).into(),
+                kind: grid::kind(file).into(),
+                folder: file.path.parent().unwrap_or(&file.path).to_string_lossy().as_ref().into(),
+                picture,
+                ratio: st.grid.ratio(i),
+            });
+        }
+        let sorting = st.sorting;
+        drop(guard);
+        if sorting {
+            self.show_sorting();
+        }
+    }
+
+    /// Scrolls so far that a picture can be seen.
+    fn reveal(&self, i: usize) {
+        let ui = self.ui();
+        let Some(tile) = self.st.borrow().grid.arranged().tile(i) else { return };
+        let (top, height) = (ui.get_top(), ui.get_view_height());
+        if tile.y < top {
+            // The first row: with the folders above it.
+            if tile.y < 20.0 {
+                ui.invoke_to_start();
+            } else {
+                ui.invoke_go_to(tile.y - 7.0);
+            }
+        } else if tile.y + tile.height > top + height {
+            ui.invoke_go_to(tile.y + tile.height + 7.0 - height);
+        }
+        self.show();
+    }
+
+    fn set_view(self: &Rc<App>, list: bool) {
+        self.set_sorting(false);
+        self.st.borrow_mut().settings.set_list(list);
+        self.in_both(|app| app.shape());
+        self.save();
+    }
+
+    fn set_picture_size(self: &Rc<App>, size: f32) {
+        {
+            let mut st = self.st.borrow_mut();
+            let view = st.settings.view();
+            let (least, most) = limits(view);
+            st.settings.sizes[view as usize] = size.round().clamp(least, most);
+        }
+        self.in_both(|app| app.shape());
+        self.save();
+    }
+
+    fn zoom(self: &Rc<App>, larger: bool) {
+        let (view, sizes) = {
+            let st = self.st.borrow();
+            (st.settings.view(), st.settings.sizes)
+        };
+        let step = if view == 2 { 6.0 } else { 20.0 };
+        self.set_picture_size(sizes[view as usize] + if larger { step } else { -step });
+    }
+
+    /// 0 name, 1 date, 2 size, 3 kind; the same once more turns the order round.
+    fn sort_by(&self, by: i32) {
+        use dirs::Sort::{Date, Kind, Name, Size};
+        let by = [Name, Date, Size, Kind][by.clamp(0, 3) as usize];
+        {
+            let mut st = self.st.borrow_mut();
+            let st = &mut *st;
+            st.settings.reversed = st.settings.sort == by && !st.settings.reversed;
+            st.settings.sort = by;
+            st.grid.sort(by, st.settings.reversed);
+            self.loader().set_files(st.grid.files.clone(), st.grid.side());
+            self.ui().set_grid_height(st.grid.arranged().height());
+        }
+        self.show_order();
+        let focus = self.st.borrow().grid.pick.focus();
+        match focus {
+            Some(i) => self.reveal(i),
+            None => self.ui().invoke_to_start(),
+        }
+        self.show();
+        self.save();
+    }
+
+    fn show_order(&self) {
+        let (ui, st) = (self.ui(), self.st.borrow());
+        ui.set_sort(st.settings.sort as i32);
+        ui.set_reversed(st.settings.reversed);
+        ui.set_whole(st.settings.whole);
+    }
+
+    // ---------- settings, messages ----------
+
+    fn panels_changed(&self) {
+        let ui = self.ui();
+        {
+            let mut st = self.st.borrow_mut();
+            let (tree, info) = (ui.get_show_tree(), ui.get_show_info());
+            let sorting = st.sorting;
+            st.settings.set_panels(sorting, (tree, info));
+            st.settings.colours = ui.global::<Look>().get_choice();
+        }
+        self.save();
+    }
+
+    fn save(&self) {
+        // (Not while the panes have changed places.)
+        if self.ready.get() && !self.aside.get() {
+            {
+                let mut st = self.st.borrow_mut();
+                let folder = st.other.folder.clone();
+                if !folder.as_os_str().is_empty() {
+                    st.settings.other_folder = Some(folder);
+                }
+                (st.settings.other_sort, st.settings.other_reversed) = st.other.order();
+                st.settings.right_active = self.right.get();
+            }
+            if let Err(error) = self.st.borrow().settings.save(&self.data) {
+                eprintln!("exoimagebrowser: the settings cannot be written: {error}");
+            }
+        }
+    }
+
+    fn remember_window(&self) {
+        if let Some(ui) = self.ui.upgrade() {
+            let window = ui.window();
+            if !window.is_maximized() && !window.is_fullscreen() {
+                let size = window.size().to_logical(window.scale_factor());
+                self.st.borrow_mut().settings.window = (size.width, size.height);
+            }
+            self.save();
+        }
+    }
+
+    fn toast(&self, text: impl Into<SharedString>, undo: bool) {
+        let ui = self.ui();
+        ui.set_toast(text.into());
+        ui.set_toast_undo(undo);
+        let weak = self.ui.clone();
+        self.timers.toast.start(TimerMode::SingleShot, Duration::from_secs(6), move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_toast("".into());
+            }
+        });
+    }
+
+    fn later(self: &Rc<App>, timer: &Timer, after: u64, what: impl Fn(&Rc<App>) + 'static) {
+        let weak = Rc::downgrade(self);
+        timer.start(TimerMode::SingleShot, Duration::from_millis(after), move || {
+            if let Some(app) = weak.upgrade() {
+                what(&app);
+            }
+        });
+    }
+}
+
+/// The smallest and the largest small pictures of a view.
+fn limits(view: i32) -> (f32, f32) {
+    if view == 2 {
+        (20.0, 140.0)
+    } else {
+        (80.0, 360.0)
+    }
+}
+
+fn model<T: Clone + 'static>(rows: Vec<T>) -> ModelRc<T> {
+    ModelRc::new(VecModel::from(rows))
+}
+
+/// Brings a list of the window up to date; rows that stay the same are not touched.
+fn update<T: Clone + PartialEq + 'static>(list: &VecModel<T>, rows: Vec<T>) {
+    let same = |a: usize, b: usize| list.row_data(a).as_ref() == rows.get(b);
+    let (old, new) = (list.row_count(), rows.len());
+    let start = (0..old.min(new)).take_while(|i| same(*i, *i)).count();
+    let end = (0..old.min(new) - start).take_while(|n| same(old - 1 - n, new - 1 - n)).count();
+    let both = (old - start - end).min(new - start - end);
+    for (i, row) in rows.iter().enumerate().skip(start).take(both) {
+        list.set_row_data(i, row.clone());
+    }
+    for _ in start + both..old - end {
+        list.remove(start + both);
+    }
+    for (i, row) in rows.iter().enumerate().take(new - end).skip(start + both) {
+        list.insert(i, row.clone());
+    }
+}
+
+fn text_of(path: &Path) -> SharedString {
+    path.to_string_lossy().as_ref().into()
+}

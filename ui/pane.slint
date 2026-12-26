@@ -1,0 +1,330 @@
+// One folder with its pictures; two of them lie side by side in the view with two panes.
+
+import { Look, Icon, IconButton, Label, Entry } from "theme.slint";
+import { DropPlace } from "drops.slint";
+import { Grid, Tile, Folder } from "grid.slint";
+
+export struct Crumb {
+    path: string,
+    name: string,
+}
+
+component CrumbButton inherits Rectangle {
+    in property <Crumb> crumb;
+    in property <bool> last;
+    callback clicked();
+    border-radius: 6px;
+    background: drop.has-drag ? Look.accent : touch.has-hover ? Look.hover : transparent;
+    HorizontalLayout {
+        padding: 7px;
+        Label {
+            text: crumb.name;
+            color: drop.has-drag ? Look.on-accent : Look.text;
+            font-weight: root.last ? 600 : 400;
+        }
+    }
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+    drop := DropPlace {
+        path: crumb.path;
+        name: crumb.name;
+    }
+}
+
+// The path of a folder: every part opens its folder and takes pictures; it can be typed, too.
+export component PathBar inherits Rectangle {
+    in property <[Crumb]> crumbs;
+    in property <string> folder;
+    in property <bool> typing;
+    callback open-folder(string);
+    callback type();
+    callback typed(string);
+    callback cancelled();
+    clip: true;
+    if !root.typing: HorizontalLayout {
+        // Too long: the end of the path is what counts.
+        x: min(0px, parent.width - self.preferred-width);
+        width: self.preferred-width;
+        for crumb[index] in root.crumbs: HorizontalLayout {
+            if index > 0: Label {
+                text: "/";
+                color: Look.quiet;
+            }
+            CrumbButton {
+                crumb: crumb;
+                last: index == root.crumbs.length - 1;
+                clicked => {
+                    root.open-folder(crumb.path);
+                }
+            }
+        }
+        IconButton {
+            icon: @image-url("icons/pen.svg");
+            hint: @tr("Type the path (Ctrl+L)");
+            clicked => {
+                root.type();
+            }
+        }
+    }
+    if root.typing: FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.cancelled();
+            }
+            accept
+        }
+        path := Entry {
+            text: root.folder;
+            accepted => {
+                root.typed(self.text);
+            }
+        }
+        init => {
+            path.focus();
+            path.all();
+        }
+    }
+}
+
+export component PaneView inherits Rectangle {
+    // One of two: with its own path above and what is in it below.
+    in property <bool> framed;
+    // The one the keys work on.
+    in property <bool> active;
+    in property <bool> typing;
+    in property <[Crumb]> crumbs;
+    in property <string> summary;
+
+    in property <int> view;
+    in property <[Tile]> tiles;
+    in property <[Folder]> folders;
+    in property <length> grid-height;
+    in property <length> label;
+    in property <length> picture-size;
+    in property <int> hover: -1;
+    in property <bool> whole;
+    in property <string> folder;
+    in property <string> folder-name;
+    in property <string> message;
+    in property <length> box-x;
+    in property <length> box-y;
+    in property <length> box-width;
+    in property <length> box-height;
+    in property <int> sort;
+    in property <bool> reversed;
+    in property <bool> over-tile;
+    out property <length> top: grid.top;
+    out property <length> view-width: grid.view-width;
+    out property <length> view-height: grid.view-height;
+    // Where the pictures begin in the window.
+    out property <length> left-edge: grid.absolute-position.x;
+    out property <length> upper-edge: grid.absolute-position.y + (root.view == 2 ? 28px : 0px);
+
+    // Something was clicked here: from now on the keys work here.
+    callback activate();
+    callback pointer(kind: int, button: int, x: length, y: length, ctrl: bool, shift: bool);
+    callback double-clicked(length, length);
+    callback scrolled();
+    callback resized();
+    callback zoom(bool);
+    callback drag-started();
+    callback drag-finished();
+    callback sorted(int);
+    callback open-folder(string);
+    callback folder-menu(string, length, length);
+    callback left();
+    callback type();
+    callback typed(string);
+    callback cancelled();
+
+    public function go-to(y: length) {
+        grid.go-to(y);
+    }
+    public function to-start() {
+        grid.to-start();
+    }
+
+    clip: true;
+    border-radius: root.framed ? Look.round : 0px;
+    background: root.framed ? Look.view : transparent;
+
+    VerticalLayout {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        padding: root.framed ? 2px : 0px;
+        if root.framed: Rectangle {
+            height: 34px;
+            background: root.active ? Look.chosen : Look.panel;
+            border-top-left-radius: Look.round - 2px;
+            border-top-right-radius: Look.round - 2px;
+            // (Below the path: its buttons come first.)
+            TouchArea {
+                clicked => {
+                    root.activate();
+                }
+            }
+            HorizontalLayout {
+                padding-left: 4px;
+                padding-right: 4px;
+                PathBar {
+                    crumbs: root.crumbs;
+                    folder: root.folder;
+                    typing: root.typing && root.active;
+                    open-folder(path) => {
+                        root.activate();
+                        root.open-folder(path);
+                    }
+                    type => {
+                        root.activate();
+                        root.type();
+                    }
+                    typed(text) => {
+                        root.typed(text);
+                    }
+                    cancelled => {
+                        root.cancelled();
+                    }
+                }
+            }
+        }
+        grid := Grid {
+            vertical-stretch: 1;
+            view: root.view;
+            tiles: root.tiles;
+            folders: root.folders;
+            grid-height: root.grid-height;
+            label: root.label;
+            picture-size: root.picture-size;
+            whole: root.whole;
+            hover: root.hover;
+            folder: root.folder;
+            folder-name: root.folder-name;
+            message: root.message;
+            box-x: root.box-x;
+            box-y: root.box-y;
+            box-width: root.box-width;
+            box-height: root.box-height;
+            sort: root.sort;
+            reversed: root.reversed;
+            over-tile: root.over-tile;
+            pointer(kind, button, x, y, ctrl, shift) => {
+                if (kind == 0) {
+                    root.activate();
+                }
+                root.pointer(kind, button, x, y, ctrl, shift);
+            }
+            double-clicked(x, y) => {
+                root.double-clicked(x, y);
+            }
+            scrolled => {
+                root.scrolled();
+            }
+            resized => {
+                root.resized();
+            }
+            zoom(larger) => {
+                root.zoom(larger);
+            }
+            sorted(by) => {
+                root.activate();
+                root.sorted(by);
+            }
+            drag-started => {
+                root.drag-started();
+            }
+            drag-finished => {
+                root.drag-finished();
+            }
+            open-folder(path) => {
+                root.activate();
+                root.open-folder(path);
+            }
+            folder-menu(path, x, y) => {
+                root.activate();
+                root.folder-menu(path, x, y);
+            }
+            left => {
+                root.left();
+            }
+        }
+        if root.framed: Rectangle {
+            height: 24px;
+            Label {
+                x: 10px;
+                width: parent.width - 20px;
+                text: root.summary;
+                font-size: 12px;
+                color: root.active ? Look.text : Look.quiet;
+                overflow: elide;
+            }
+        }
+    }
+    // Round the one that is active, and round the one that would take the dragged pictures.
+    if root.framed: Rectangle {
+        border-radius: Look.round;
+        border-width: root.active || grid.takes-drag ? 2px : 1px;
+        border-color: root.active || grid.takes-drag ? Look.accent : Look.line;
+    }
+}
+
+component KeyButton inherits Rectangle {
+    in property <string> key;
+    in property <string> text;
+    callback clicked();
+    clip: true;
+    border-radius: 7px;
+    background: touch.has-hover ? Look.hover : Look.panel;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => {
+        root.clicked();
+    }
+    HorizontalLayout {
+        alignment: center;
+        spacing: 7px;
+        Label {
+            text: root.key;
+            font-size: 12px;
+            font-weight: 700;
+            color: Look.accent;
+        }
+        // (In a narrow window only the key; the status bar says the rest.)
+        if root.width > 104px: Label {
+            text: root.text;
+            font-size: 12px;
+        }
+    }
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+        changed has-hover => {
+            Look.point(self.has-hover, root.key + ": " + root.text, root.key + ": " + root.text);
+        }
+    }
+}
+
+// What the keys do, at the bottom of the two panes.
+export component KeyBar inherits HorizontalLayout {
+    callback act(string);
+    height: 28px;
+    spacing: 5px;
+    for button in [
+        { key: "Tab", text: @tr("Other pane"), what: "other-pane" }, { key: "F2", text: @tr("Rename"), what: "rename" },
+        { key: "F3", text: @tr("Preview"), what: "preview" }, { key: "F4", text: @tr("Edit"), what: "edit" },
+        { key: "F5", text: @tr("Copy"), what: "copy-over" }, { key: "F6", text: @tr("Move"), what: "move-over" },
+        { key: "F7", text: @tr("New folder"), what: "new-folder" }, { key: "Del", text: @tr("Bin"), what: "bin" },
+    ]: KeyButton {
+        width: (root.width - 7 * root.spacing) / 8;
+        key: button.key;
+        text: button.text;
+        clicked => {
+            root.act(button.what);
+        }
+    }
+}

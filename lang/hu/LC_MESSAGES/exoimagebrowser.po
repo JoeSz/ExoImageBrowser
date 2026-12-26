@@ -1,0 +1,662 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: hu\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Two panes (Ctrl+F4)"
+msgstr "Két panel (Ctrl+F4)"
+
+msgid "Other pane"
+msgstr "Másik panel"
+
+msgid "Copy"
+msgstr "Másolás"
+
+msgid "Move"
+msgstr "Áthelyezés"
+
+msgid "Edit"
+msgstr "Szerkesztés"
+
+msgid "Copy to the other pane (F5)"
+msgstr "Másolás a másik panelbe (F5)"
+
+msgid "Move to the other pane (F6)"
+msgstr "Áthelyezés a másik panelbe (F6)"
+
+msgid "Copy to a folder…"
+msgstr "Másolás mappába…"
+
+msgid "Open in the other pane"
+msgstr "Megnyitás a másik panelben"
+
+msgid "Both panes show the same folder"
+msgstr "Mindkét panel ugyanazt a mappát mutatja"
+
+msgid "Mark, or not (Q)"
+msgstr "Jelölés be / ki (Q)"
+
+msgid "Only the marked ones (Shift+Q)"
+msgstr "Csak a jelöltek (Shift+Q)"
+
+msgid "marked"
+msgstr "jelölt"
+
+msgid "No marked pictures in this folder. Shift+Q shows all."
+msgstr "Ebben a mappában nincs jelölt kép. A Shift+Q mindet mutatja."
+
+msgid "Next folder: {}"
+msgstr "Következő mappa: {}"
+
+msgid "This was the last picture, no other folder with pictures follows"
+msgstr "Ez volt az utolsó kép, és nincs több képes mappa utána"
+
+msgid "Show only this folder in the tree"
+msgstr "Ez legyen a fa gyökere"
+
+msgid "Show all folders"
+msgstr "Minden mappa mutatása"
+
+msgid "RAW + JPEG of the same picture are one"
+msgstr "Egy kép RAW és JPEG fájlja egy csempe"
+
+msgid "After the last picture the next folder comes (preview, quick sorting)"
+msgstr "Az utolsó kép után a következő mappa jön (előnézet, gyors válogatás)"
+
+msgid "{n} picture"
+msgid_plural "{n} pictures"
+msgstr[0] "{n} kép"
+msgstr[1] "{n} kép"
+
+msgid "{n} moved to {}"
+msgid_plural "{n} moved to {}"
+msgstr[0] "{n} kép áthelyezve ide: {}"
+msgstr[1] "{n} kép áthelyezve ide: {}"
+
+msgid "{n} copied to {}"
+msgid_plural "{n} copied to {}"
+msgstr[0] "{n} kép átmásolva ide: {}"
+msgstr[1] "{n} kép átmásolva ide: {}"
+
+msgid "{n} in the bin"
+msgid_plural "{n} in the bin"
+msgstr[0] "{n} kép a Kukában"
+msgstr[1] "{n} kép a Kukában"
+
+msgid "New name: {}"
+msgstr "Új név: {}"
+
+msgid "{n} was there already"
+msgid_plural "{n} were there already"
+msgstr[0] "{n} már ott volt"
+msgstr[1] "{n} már ott volt"
+
+msgid "{n} left out"
+msgid_plural "{n} left out"
+msgstr[0] "{n} kihagyva"
+msgstr[1] "{n} kihagyva"
+
+msgid "{n} failed: {}"
+msgid_plural "{n} failed: {}"
+msgstr[0] "{n} nem sikerült: {}"
+msgstr[1] "{n} nem sikerült: {}"
+
+msgid "stopped"
+msgstr "leállítva"
+
+msgid "Undone"
+msgstr "Visszavonva"
+
+msgid "Undone, but {n} could not go back: {}"
+msgid_plural "Undone, but {n} could not go back: {}"
+msgstr[0] "Visszavonva, de {n} nem került vissza: {}"
+msgstr[1] "Visszavonva, de {n} nem került vissza: {}"
+
+msgid "Nothing to undo"
+msgstr "Nincs mit visszavonni"
+
+msgid "Select a picture first"
+msgstr "Előbb jelölj ki egy képet"
+
+msgid "There is no such folder: {}"
+msgstr "Nincs ilyen mappa: {}"
+
+msgid "This folder cannot be read now: {}"
+msgstr "Ez a mappa most nem olvasható: {}"
+
+msgid "No pictures in this folder. Drop some here."
+msgstr "Ebben a mappában nincs kép. Húzz ide párat."
+
+msgid "Reading the folder…"
+msgstr "Mappa olvasása…"
+
+msgid "New folder"
+msgstr "Új mappa"
+
+msgid "In: {}"
+msgstr "Itt: {}"
+
+msgid "Rename"
+msgstr "Átnevezés"
+
+msgid "Select by pattern"
+msgstr "Kijelölés minta szerint"
+
+msgid "Deselect by pattern"
+msgstr "Levétel minta szerint"
+
+msgid "For example: *.png IMG_21*"
+msgstr "Például: *.png IMG_21*"
+
+msgid "Could not be started: {}"
+msgstr "Nem indítható el: {}"
+
+msgid "Video"
+msgstr "Videó"
+
+msgid "Cancel"
+msgstr "Mégse"
+
+msgid "There is another file with this name: {}"
+msgstr "Már van ilyen nevű fájl: {}"
+
+msgid "The one that comes"
+msgstr "Ami érkezik"
+
+msgid "The one that is there"
+msgstr "Ami már ott van"
+
+msgid "Keep both: the new one is called {}. Replace: the old one goes into the bin."
+msgstr "Mindkettő marad: az új neve {} lesz. Csere: a régi a Kukába kerül."
+
+msgid "Do this for all that follow"
+msgstr "A továbbiaknál is így"
+
+msgid "Stop"
+msgstr "Leállítás"
+
+msgid "Stop all"
+msgstr "Leállítás"
+
+msgid "Replace"
+msgstr "Csere"
+
+msgid "Leave out"
+msgstr "Kihagyás"
+
+msgid "Keep both"
+msgstr "Mindkettő marad"
+
+msgid "selected"
+msgstr "kijelölve"
+
+msgid "This file cannot be shown."
+msgstr "Ez a fájl nem jeleníthető meg."
+
+msgid "Arrows, wheel: next · Insert: select and next · Q: mark · Del: bin · F11: full screen · Esc: back"
+msgstr "Nyilak, görgő: lapozás · Insert: kijelöl és továbblép · Q: jelölés · Del: Kuka · F11: teljes képernyő · Esc: vissza"
+
+msgid "Folders"
+msgstr "Mappák"
+
+msgid "not available"
+msgstr "nem elérhető"
+
+msgid "Bin"
+msgstr "Kuka"
+
+msgid "Name"
+msgstr "Név"
+
+msgid "Date"
+msgstr "Dátum"
+
+msgid "Pixels"
+msgstr "Képpont"
+
+msgid "Size"
+msgstr "Méret"
+
+msgid "Type"
+msgstr "Típus"
+
+msgid "Folder"
+msgstr "Mappa"
+
+msgid "Open"
+msgstr "Megnyitás"
+
+msgid "Large preview (F3)"
+msgstr "Nagy előnézet (F3)"
+
+msgid "Into the bin: {} selected (Del)"
+msgid_plural "Into the bin: {} selected (Del)"
+msgstr[0] "A Kukába: {} kijelölt (Del)"
+msgstr[1] "A Kukába: {} kijelölt (Del)"
+
+msgid "Into the bin (Del)"
+msgstr "A Kukába (Del)"
+
+msgid "New folder… (F7)"
+msgstr "Új mappa… (F7)"
+
+msgid "Selection"
+msgstr "Kijelölés"
+
+msgid "All (Ctrl+A)"
+msgstr "Mind (Ctrl+A)"
+
+msgid "None (Esc)"
+msgstr "Semmi (Esc)"
+
+msgid "The other ones (*)"
+msgstr "Megfordítás (*)"
+
+msgid "The previous selection (Ctrl+Shift+Z)"
+msgstr "Az előző vissza (Ctrl+Shift+Z)"
+
+msgid "By pattern… (+)"
+msgstr "Minta szerint… (+)"
+
+msgid "Deselect by pattern… (-)"
+msgstr "Levétel minta szerint… (-)"
+
+msgid "Show in the file manager"
+msgstr "Megnyitás a fájlkezelőben"
+
+msgid "Names below the pictures"
+msgstr "Nevek a képek alatt"
+
+msgid "Undo (Ctrl+Z)"
+msgstr "Visszavonás (Ctrl+Z)"
+
+msgid "New folder inside…"
+msgstr "Új mappa ebben…"
+
+msgid "Read again"
+msgstr "Újraolvasás"
+
+msgid "Back (Alt+Left)"
+msgstr "Vissza (Alt+Balra)"
+
+msgid "Forward (Alt+Right)"
+msgstr "Előre (Alt+Jobbra)"
+
+msgid "One folder up (Backspace)"
+msgstr "Egy mappával feljebb (Backspace)"
+
+msgid "Type the path (Ctrl+L)"
+msgstr "Útvonal beírása (Ctrl+L)"
+
+msgid "Light colours"
+msgstr "Világos színek"
+
+msgid "Dark colours"
+msgstr "Sötét színek"
+
+msgid "Menu (Shift+F10)"
+msgstr "Menü (Shift+F10)"
+
+msgid "Browse"
+msgstr "Böngészés"
+
+msgid "Click a picture to see its details here."
+msgstr "Kattints egy képre, itt látod az adatait."
+
+msgid "Copying"
+msgstr "Másolás"
+
+msgid "Moving"
+msgstr "Áthelyezés"
+
+msgid "Into the bin"
+msgstr "A Kukába"
+
+msgid "Undoing"
+msgstr "Visszavonás"
+
+msgid "Loading {} / {}"
+msgstr "Betöltés {} / {}"
+
+msgid "Order"
+msgstr "Rendezés"
+
+msgid "Reversed"
+msgstr "Fordítva"
+
+msgid "Whole pictures in the grid"
+msgstr "Egész kép a rácsban"
+
+msgid "Preview"
+msgstr "Előnézet"
+
+msgid "File"
+msgstr "Fájl"
+
+msgid "{} into the bin"
+msgstr "{} a Kukába"
+
+msgid "Copy to: {}"
+msgstr "Másolás ide: {}"
+
+msgid "Copy {} into a new folder"
+msgstr "{} másolása új mappába"
+
+msgid "Move {} into a new folder"
+msgstr "{} áthelyezése új mappába"
+
+msgid "Copy {} to: {}"
+msgstr "{} másolása ide: {}"
+
+msgid "Move {} to: {}"
+msgstr "{} áthelyezése ide: {}"
+
+msgid "Undo"
+msgstr "Visszavonás"
+
+msgid "{n} selected ({})"
+msgid_plural "{n} selected ({})"
+msgstr[0] "{n} kijelölve ({})"
+msgstr[1] "{n} kijelölve ({})"
+
+msgid "Copy to a folder: {}"
+msgstr "Másolás mappába: {}"
+
+msgid "Move to a folder: {}"
+msgstr "Áthelyezés mappába: {}"
+
+msgid "Favourite folder {} is not set. Set it in the settings."
+msgstr "A(z) {}. kedvenc mappa nincs beállítva. Beállíthatod a Beállításokban."
+
+msgid "{} is favourite folder {} now"
+msgstr "{} mostantól kedvenc mappa, a száma: {}"
+
+msgid "All ten favourite folders are taken. Change one in the settings."
+msgstr "Mind a tíz kedvenc mappa foglalt. A Beállításokban lecserélhetsz egyet."
+
+msgid "Choose the program for editing first."
+msgstr "Előbb válaszd ki, melyik programmal szerkesztesz."
+
+msgid "{n} file on the clipboard"
+msgid_plural "{n} files on the clipboard"
+msgstr[0] "{n} fájl a vágólapon"
+msgstr[1] "{n} fájl a vágólapon"
+
+msgid "{n} path on the clipboard"
+msgid_plural "{n} paths on the clipboard"
+msgstr[0] "{n} útvonal a vágólapon"
+msgstr[1] "{n} útvonal a vágólapon"
+
+msgid "There are no files on the clipboard"
+msgstr "Nincs fájl a vágólapon"
+
+msgid "Delete {n} file for good?"
+msgid_plural "Delete {n} files for good?"
+msgstr[0] "Végleg törlöd ezt a(z) {n} fájlt?"
+msgstr[1] "Végleg törlöd ezt a(z) {n} fájlt?"
+
+msgid "It does not go into the bin and cannot be undone."
+msgstr "Nem kerül a Kukába, és nem vonható vissza."
+
+msgid "Delete for good"
+msgstr "Végleges törlés"
+
+msgid "{n} deleted for good"
+msgid_plural "{n} deleted for good"
+msgstr[0] "{n} fájl véglegesen törölve"
+msgstr[1] "{n} fájl véglegesen törölve"
+
+msgid "Rename the folder"
+msgstr "Mappa átnevezése"
+
+msgid "Rename…"
+msgstr "Átnevezés…"
+
+msgid "Rename… (F2)"
+msgstr "Átnevezés… (F2)"
+
+msgid "Edit in another program (F4)"
+msgstr "Szerkesztés másik programban (F4)"
+
+msgid "Copy to a folder… (F5)"
+msgstr "Másolás mappába… (F5)"
+
+msgid "Move to a folder… (F6)"
+msgstr "Áthelyezés mappába… (F6)"
+
+msgid "Move to a folder…"
+msgstr "Áthelyezés mappába…"
+
+msgid "Clipboard"
+msgstr "Vágólap"
+
+msgid "Copy the files (Ctrl+C)"
+msgstr "Fájlok másolása (Ctrl+C)"
+
+msgid "Cut the files (Ctrl+X)"
+msgstr "Fájlok kivágása (Ctrl+X)"
+
+msgid "Copy the paths (Ctrl+Shift+C)"
+msgstr "Útvonalak másolása (Ctrl+Shift+C)"
+
+msgid "Paste into this folder (Ctrl+V)"
+msgstr "Beillesztés ebbe a mappába (Ctrl+V)"
+
+msgid "Make it a favourite folder"
+msgstr "Legyen kedvenc mappa"
+
+msgid "Choose a folder…"
+msgstr "Mappa választása…"
+
+msgid "New folder…"
+msgstr "Új mappa…"
+
+msgid "The favourite folders and the ones used last will be here."
+msgstr "Itt lesznek a kedvenc és a legutóbb használt mappák."
+
+msgid "Journal"
+msgstr "Napló"
+
+msgid "Nothing has been done yet."
+msgstr "Még nem történt semmi."
+
+msgid "Undo the last one"
+msgstr "Az utolsó visszavonása"
+
+msgid "Close"
+msgstr "Bezárás"
+
+msgid "Deleting"
+msgstr "Törlés"
+
+msgid "Pictures (Ctrl+F1)"
+msgstr "Képek (Ctrl+F1)"
+
+msgid "List (Ctrl+F2)"
+msgstr "Lista (Ctrl+F2)"
+
+msgid "Folder tree (F9)"
+msgstr "Mappafa (F9)"
+
+msgid "Sidebar (Alt+Enter)"
+msgstr "Oldalsáv (Alt+Enter)"
+
+msgid "Settings"
+msgstr "Beállítások"
+
+msgid "Settings (Ctrl+,)"
+msgstr "Beállítások (Ctrl+,)"
+
+msgid "Settings… (Ctrl+,)"
+msgstr "Beállítások… (Ctrl+,)"
+
+msgid "Size of the small pictures (Ctrl + wheel)"
+msgstr "A kis képek mérete (Ctrl + görgő)"
+
+msgid "File size"
+msgstr "Fájlméret"
+
+msgid "Changed"
+msgstr "Módosítva"
+
+msgid "Format"
+msgstr "Formátum"
+
+msgid "Choose from the disk"
+msgstr "Tallózás"
+
+msgid "General"
+msgstr "Általános"
+
+msgid "View"
+msgstr "Nézet"
+
+msgid "Programs"
+msgstr "Programok"
+
+msgid "Favourite folders"
+msgstr "Kedvenc mappák"
+
+msgid "Program"
+msgstr "Program"
+
+msgid "Files"
+msgstr "Fájlok"
+
+msgid "Language"
+msgstr "Nyelv"
+
+msgid "System language"
+msgstr "A rendszer nyelve"
+
+msgid "Pictures dragged onto a folder"
+msgstr "A mappára húzott képek"
+
+msgid "are moved, with Ctrl copied"
+msgstr "áthelyeződnek, Ctrl-lal másolódnak"
+
+msgid "are copied, with Shift moved"
+msgstr "másolódnak, Shifttel áthelyeződnek"
+
+msgid "Settings, journal and small pictures are here: {}"
+msgstr "A beállítások, a napló és a kis képek helye: {}"
+
+msgid "How the pictures lie"
+msgstr "A képek elrendezése"
+
+msgid "Grid: cards of one size"
+msgstr "Rács: egyforma kártyák"
+
+msgid "Masonry: columns, whole pictures"
+msgstr "Masonry: oszlopok, egész képek"
+
+msgid "Filled rows: whole pictures"
+msgstr "Kitöltött sorok, egész képek"
+
+msgid "Colours of the program"
+msgstr "A program színei"
+
+msgid "As the system"
+msgstr "Mint a rendszeré"
+
+msgid "Light"
+msgstr "Világos"
+
+msgid "Dark"
+msgstr "Sötét"
+
+msgid "Icon of the program"
+msgstr "A program ikonja"
+
+msgid "Cards"
+msgstr "Kártyák"
+
+msgid "Folder with a photo"
+msgstr "Mappa fotóval"
+
+msgid "Pile of photos"
+msgstr "Fotókupac"
+
+msgid "Cards in a frame"
+msgstr "Kártyák keretben"
+
+msgid "Folder tree and pictures"
+msgstr "Mappafa és képek"
+
+msgid "{n} reject into the bin"
+msgid_plural "{n} rejects into the bin"
+msgstr[0] "{n} selejt a Kukába"
+msgstr[1] "{n} selejt a Kukába"
+
+msgid "Back to the pictures (Esc)"
+msgstr "Vissza a képekhez (Esc)"
+
+msgid "Done, there are no more pictures in this folder."
+msgstr "Kész, ebben a mappában nincs több kép."
+
+msgid "Video: Enter plays it."
+msgstr "Videó: az Enter lejátssza."
+
+msgid "Reject"
+msgstr "Selejt"
+
+msgid "Move to: {} (with Ctrl: copy)"
+msgstr "Áthelyezés ide: {} (Ctrl-lal: másolás)"
+
+msgid "Again: {}"
+msgstr "Ismét: {}"
+
+msgid "Space"
+msgstr "Szóköz"
+
+msgid "Stays"
+msgstr "Marad"
+
+msgid "The picture stays, the next one comes"
+msgstr "A kép marad, jön a következő"
+
+msgid "Only marks it; all rejects go into the bin together at the end"
+msgstr "Csak megjelöli; a végén egyszerre mehet az összes selejt a Kukába"
+
+msgid "Into the bin at once"
+msgstr "Azonnal a Kukába"
+
+msgid "Favourite folder…"
+msgstr "Kedvenc mappa…"
+
+msgid "Choose a folder that gets the next number"
+msgstr "Válassz mappát, ez kapja a következő számot"
+
+msgid "Quick sorting (Ctrl+F3)"
+msgstr "Gyors válogatás (Ctrl+F3)"
+
+msgid "Mark as reject, or not"
+msgstr "Selejt jelölés be / ki"
+
+msgid "Rejects of this folder into the bin ({})"
+msgstr "A mappa selejtjei a Kukába ({})"
+
+msgid "This was the last picture"
+msgstr "Ez volt az utolsó kép"
+
+msgid "No picture has been sent to a folder yet"
+msgstr "Még nem küldtél képet mappába"
+
+msgid "Show the folder tree"
+msgstr "Mappafa mutatása"
+
+msgid "Show the sidebar"
+msgstr "Oldalsáv mutatása"
+
+msgid "Favourite folders: Ctrl+number copies the pictures there, Alt+number moves them. F5 and F6 offer them, too."
+msgstr "Kedvenc mappák: a Ctrl+szám odamásolja a képeket, az Alt+szám áthelyezi. Az F5 és az F6 is felkínálja őket."
+
+msgid "Pictures open with this program (double click, Enter). Empty: ExoImageViewer, or the large preview where it is missing."
+msgstr "Ezzel a programmal nyílnak a képek (dupla kattintás, Enter). Üresen: ExoImageViewer, vagy ha az nincs meg, a nagy előnézet."
+
+msgid "Edit in another program (F4, Ctrl+E):"
+msgstr "Szerkesztés másik programban (F4, Ctrl+E):"
+
+msgid "Videos open in the player of the system."
+msgstr "A videókat a rendszer lejátszója nyitja."
