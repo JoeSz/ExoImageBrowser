@@ -22,6 +22,7 @@ backup of photos that matter.
 - **Taking the extra data out** (camera, place, tags), also of HEIC, from the files or into clean copies, and **every field to edit**: EXIF, IPTC, XMP
 - **New names from a pattern** (F2 with several selected) and **sorting into folders by date**, both with a preview
 - **Similar pictures** (Ctrl+F5): the same file twice, smaller copies, photos taken in one go, group by group with the best one first; you decide what goes
+- **Skins**: other colours from a folder or a zip file (Settings → Appearance), the same format as in ExoImageViewer; three come with the program
 - **Compare** (F8) two to four pictures side by side with one zoom
 - **Two panes** (Ctrl+F4): two folders side by side, F5 copies and F6 moves to the other one
 - Copy, move, rename, trash, clipboard; a journal of the last 50 steps, Ctrl+Z takes them back

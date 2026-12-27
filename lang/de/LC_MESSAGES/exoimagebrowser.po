@@ -10,6 +10,36 @@ msgstr "Länge"
 msgid "Small pictures and length of videos come from ffmpeg. Empty: it is looked for; without it, ffmpegthumbnailer or the system itself is used."
 msgstr "Vorschaubilder und Länge von Videos kommen von ffmpeg. Leer: Es wird gesucht; fehlt es, liefern ffmpegthumbnailer oder das System selbst die Bilder."
 
+msgid "Appearance"
+msgstr "Aussehen"
+
+msgid "Skin: other colours"
+msgstr "Skin: andere Farben"
+
+msgid "This skin is always light."
+msgstr "Dieser Skin ist immer hell."
+
+msgid "This skin is always dark."
+msgstr "Dieser Skin ist immer dunkel."
+
+msgid "A skin is a folder or a zip file with a skin.toml. It belongs into this folder:"
+msgstr "Ein Skin ist ein Ordner oder eine Zip-Datei mit einer skin.toml. Er gehört in diesen Ordner:"
+
+msgid "Open folder"
+msgstr "Ordner öffnen"
+
+msgid "Check again"
+msgstr "Erneut prüfen"
+
+msgid "Without skin"
+msgstr "Ohne Skin"
+
+msgid "{} needs a newer version of the program."
+msgstr "{} braucht eine neuere Version des Programms."
+
+msgid "{} cannot be used: {}"
+msgstr "{} kann nicht verwendet werden: {}"
+
 msgid "New field:"
 msgstr "Neues Feld:"
 

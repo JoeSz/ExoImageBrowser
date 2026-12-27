@@ -2,24 +2,60 @@
 
 import { Palette } from "std-widgets.slint";
 
+// The colours of a skin for the windows (src/app/skins.rs); a transparent one: as without a skin.
+export struct SkinColors {
+    back: color,
+    panel: color,
+    view: color,
+    text: color,
+    quiet: color,
+    line: color,
+    hover: color,
+    accent: color,
+    on-accent: color,
+    // The large preview and comparing.
+    canvas: color,
+    canvas-panel: color,
+    canvas-line: color,
+    canvas-text: color,
+    canvas-quiet: color,
+    canvas-accent: color,
+}
+
 export global Look {
     // 0 like the system, 1 light, 2 dark.
     in-out property <int> choice: 2;
-    out property <bool> dark: root.choice == 2 || (root.choice == 0 && Palette.color-scheme == ColorScheme.dark);
+    // The skin has only colours for: 1 light, 2 dark.
+    in property <int> always;
+    out property <int> scheme: root.always != 0 ? root.always : root.choice;
+    in property <SkinColors> skin-light;
+    in property <SkinColors> skin-dark;
+    out property <SkinColors> skin: root.dark ? root.skin-dark : root.skin-light;
+    pure function or(own: color, usual: color) -> color {
+        own.alpha > 0 ? own : usual
+    }
+    out property <bool> dark: root.scheme == 2 || (root.scheme == 0 && Palette.color-scheme == ColorScheme.dark);
     // The menus follow.
     public function apply() {
-        Palette.color-scheme = root.choice == 1 ? ColorScheme.light : root.choice == 2 ? ColorScheme.dark : ColorScheme.unknown;
+        Palette.color-scheme = root.scheme == 1 ? ColorScheme.light : root.scheme == 2 ? ColorScheme.dark : ColorScheme.unknown;
     }
-    out property <color> back: root.dark ? #14161b : #e6e9ee;
-    out property <color> panel: root.dark ? #1e2128 : #ffffff;
-    out property <color> view: root.dark ? #1a1c22 : #fafbfc;
-    out property <color> text: root.dark ? #e6e8ec : #1e2229;
-    out property <color> quiet: root.dark ? #969dab : #5f6775;
-    out property <color> line: root.dark ? #30343f : #dadfe7;
-    out property <color> hover: root.dark ? #2a2e37 : #eceff4;
-    out property <color> accent: root.dark ? #6aa6ff : #456da7;
+    out property <color> back: root.or(root.skin.back, root.dark ? #14161b : #e6e9ee);
+    out property <color> panel: root.or(root.skin.panel, root.dark ? #1e2128 : #ffffff);
+    out property <color> view: root.or(root.skin.view, root.dark ? #1a1c22 : #fafbfc);
+    out property <color> text: root.or(root.skin.text, root.dark ? #e6e8ec : #1e2229);
+    out property <color> quiet: root.or(root.skin.quiet, root.dark ? #969dab : #5f6775);
+    out property <color> line: root.or(root.skin.line, root.dark ? #30343f : #dadfe7);
+    out property <color> hover: root.or(root.skin.hover, root.dark ? #2a2e37 : #eceff4);
+    out property <color> accent: root.or(root.skin.accent, root.dark ? #6aa6ff : #456da7);
     out property <color> chosen: root.accent.mix(root.panel, 0.18);
-    out property <color> on-accent: root.dark ? #111111 : #ffffff;
+    out property <color> on-accent: root.or(root.skin.on-accent, root.dark ? #111111 : #ffffff);
+    // The large preview and comparing are always dark without a skin.
+    out property <color> canvas: root.or(root.skin.canvas, #0b0c0e);
+    out property <color> canvas-panel: root.or(root.skin.canvas-panel, #15171b);
+    out property <color> canvas-line: root.or(root.skin.canvas-line, #30343f);
+    out property <color> canvas-text: root.or(root.skin.canvas-text, #e8e8e8);
+    out property <color> canvas-quiet: root.or(root.skin.canvas-quiet, #9aa0a8);
+    out property <color> canvas-accent: root.or(root.skin.canvas-accent, #6aa6ff);
     // The star of the marked ones.
     out property <color> mark: root.dark ? #f2b84b : #c98a12;
     out property <length> round: 10px;
@@ -32,6 +68,18 @@ export global Look {
             root.hint = "";
         }
     }
+}
+
+// The settings: the colours of the skin, or those of the style. (They have the names of Slint's Palette.)
+export global Plain {
+    out property <brush> background: Look.skin.back.alpha > 0 ? Look.skin.back : Palette.background;
+    out property <brush> foreground: Look.skin.text.alpha > 0 ? Look.skin.text : Palette.foreground;
+    out property <brush> control-background: Look.skin.panel.alpha > 0 ? Look.skin.panel : Palette.control-background;
+    out property <brush> control-foreground: Look.skin.text.alpha > 0 ? Look.skin.text : Palette.control-foreground;
+    out property <brush> accent-background: Look.skin.accent.alpha > 0 ? Look.skin.accent : Palette.accent-background;
+    out property <brush> selection-background: Look.skin.accent.alpha > 0 ? Look.skin.accent : Palette.selection-background;
+    out property <brush> selection-foreground: Look.skin.on-accent.alpha > 0 ? Look.skin.on-accent : Palette.selection-foreground;
+    out property <brush> border: Look.skin.line.alpha > 0 ? Look.skin.line : Palette.border;
 }
 
 // The icon of the program: one of five, chosen in the settings.

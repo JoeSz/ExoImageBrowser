@@ -1,9 +1,9 @@
 // The settings, built like the ones of ExoImageViewer: the pages at the left, OK saves, Cancel and Esc drop them.
 // Rust fills the values in and reads them back (src/app/options.rs).
 
-import { Button, CheckBox, ComboBox, LineEdit, Palette, ProgressIndicator } from "std-widgets.slint";
+import { Button, CheckBox, ComboBox, LineEdit, ProgressIndicator, ScrollView } from "std-widgets.slint";
 import { Page, PageList } from "page_list.slint";
-import { ProgramIcon } from "theme.slint";
+import { Look, Plain, ProgramIcon } from "theme.slint";
 import { Tr } from "tr.slint";
 export { Tr }
 
@@ -13,7 +13,7 @@ component SettingRow inherits HorizontalLayout {
     spacing: 8px;
     Text {
         text: root.label;
-        color: Palette.foreground;
+        color: Plain.foreground;
         vertical-alignment: center;
         horizontal-stretch: 1;
         wrap: word-wrap;
@@ -57,8 +57,8 @@ component IconChoice inherits HorizontalLayout {
         height: 52px;
         border-radius: 8px;
         border-width: root.chosen == index ? 2px : 0px;
-        border-color: Palette.accent-background;
-        background: touch.has-hover ? Palette.control-background : transparent;
+        border-color: Plain.accent-background;
+        background: touch.has-hover ? Plain.control-background : transparent;
         accessible-role: radio-button;
         accessible-label: root.name(index);
         accessible-checked: root.chosen == index;
@@ -81,12 +81,106 @@ component IconChoice inherits HorizontalLayout {
     }
 }
 
+// A skin in the list: its name and its colours (without gaps).
+export struct SkinRow {
+    name: string,
+    window: color,
+    text: color,
+    field: color,
+    button: color,
+    accent: color,
+    border: color,
+    canvas: color,
+}
+
+// A small picture of the program in the colours of the skin, with the name below it.
+component SkinCard inherits Rectangle {
+    in property <SkinRow> shown;
+    in property <bool> chosen;
+    callback clicked();
+    width: 130px;
+    height: 106px;
+    border-radius: 6px;
+    border-width: root.chosen ? 2px : touch.has-hover ? 1px : 0px;
+    border-color: Plain.accent-background;
+    accessible-role: radio-button;
+    accessible-label: root.shown.name;
+    accessible-checked: root.chosen;
+    accessible-action-default => {
+        root.clicked();
+    }
+    Rectangle {
+        x: 5px;
+        y: 5px;
+        width: 120px;
+        height: 72px;
+        clip: true;
+        border-radius: 5px;
+        border-width: 1px;
+        border-color: root.shown.border;
+        background: root.shown.window;
+        // The folders.
+        Rectangle {
+            x: 5px;
+            y: 5px;
+            width: 32px;
+            height: 62px;
+            border-radius: 3px;
+            border-width: 1px;
+            border-color: root.shown.border;
+            background: root.shown.button;
+            for line in 4: Rectangle {
+                x: 5px;
+                y: 8px + line * 9px;
+                width: line == 1 ? 21px : 17px;
+                height: 3px;
+                border-radius: 1px;
+                background: line == 1 ? root.shown.accent : root.shown.text;
+            }
+        }
+        // The pictures; one of them is chosen.
+        for i in 6: Rectangle {
+            x: 43px + mod(i, 3) * 25px;
+            y: 6px + floor(i / 3) * 31px;
+            width: 21px;
+            height: 21px;
+            border-radius: 3px;
+            border-width: i == 1 ? 2px : 0px;
+            border-color: root.shown.accent;
+            background: @linear-gradient(180deg, #7db7e8 0%, #cfe3ee 55%, #6d9a5b 56%, #4d7a43 100%);
+        }
+        for i in 6: Rectangle {
+            x: 45px + mod(i, 3) * 25px;
+            y: 30px + floor(i / 3) * 31px;
+            width: 17px;
+            height: 2px;
+            background: root.shown.text;
+        }
+    }
+    Text {
+        x: 4px;
+        y: 80px;
+        width: parent.width - 8px;
+        height: 22px;
+        text: root.shown.name;
+        color: Plain.foreground;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
 export component SettingsWindow inherits Window {
     title: @tr("Settings");
     icon: ProgramIcon.picture;
     preferred-width: 820px;
     preferred-height: 520px;
-    background: Palette.background;
+    background: Plain.background;
     forward-focus: keys;
 
     // 0 = system language, 1 English, 2 Magyar, 3 Deutsch.
@@ -138,14 +232,29 @@ export component SettingsWindow inherits Window {
     callback ok();
     callback cancel();
 
+    // The skins; the first row is "without". Chosen: seen at once in all windows, but kept only with "OK".
+    in property <[SkinRow]> skins;
+    in property <int> skin-index;
+    in property <[string]> skin-problems;
+    in property <string> skin-folder;
+    callback skin-chosen(int);
+    callback open-skin-folder();
+    callback look-for-skins();
+    public pure function without-skin() -> string {
+        @tr("Without skin")
+    }
+    public pure function skin-problem(name: string, too-new: bool, why: string) -> string {
+        too-new ? @tr("{} needs a newer version of the program.", name) : @tr("{} cannot be used: {}", name, why)
+    }
+
     public function show-page(page: int) {
         list.page = page;
     }
-    public function colours(choice: int) {
-        Palette.color-scheme = choice == 1 ? ColorScheme.light : choice == 2 ? ColorScheme.dark : ColorScheme.unknown;
+    public function colours() {
+        Look.apply();
     }
     pure function page-title(page: int) -> string {
-        page == 0 ? @tr("General") : page == 1 ? @tr("View") : page == 2 ? @tr("Index") : page == 3 ? @tr("Pictures that are alike") : page == 4 ? @tr("Programs") : @tr("Favourite folders")
+        page == 0 ? @tr("General") : page == 1 ? @tr("View") : page == 2 ? @tr("Index") : page == 3 ? @tr("Pictures that are alike") : page == 4 ? @tr("Programs") : page == 5 ? @tr("Appearance") : @tr("Favourite folders")
     }
 
     keys := FocusScope {
@@ -166,7 +275,7 @@ export component SettingsWindow inherits Window {
                 list := PageList {
                     entries: [
                         { title: @tr("Program"), page: -1 }, { title: root.page-title(0), page: 0 },
-                        { title: root.page-title(1), page: 1 }, { title: @tr("Files"), page: -1 }, { title: root.page-title(2), page: 2 }, { title: root.page-title(3), page: 3 },
+                        { title: root.page-title(1), page: 1 }, { title: root.page-title(5), page: 5 }, { title: @tr("Files"), page: -1 }, { title: root.page-title(2), page: 2 }, { title: root.page-title(3), page: 3 },
                         { title: root.page-title(8), page: 8 }, { title: root.page-title(4), page: 4 },
                     ];
                 }
@@ -175,7 +284,7 @@ export component SettingsWindow inherits Window {
                     Text {
                         height: 26px;
                         text: root.page-title(list.page);
-                        color: Palette.foreground;
+                        color: Plain.foreground;
                         font-size: 17px;
                         font-weight: 700;
                     }
@@ -204,7 +313,7 @@ export component SettingsWindow inherits Window {
                                 }
                                 Text {
                                     text: @tr("Settings, journal and small pictures are here: {}", root.place);
-                                    color: Palette.foreground;
+                                    color: Plain.foreground;
                                     opacity: 0.7;
                                     wrap: word-wrap;
                                 }
@@ -242,10 +351,28 @@ export component SettingsWindow inherits Window {
                                     text: @tr("After the last picture the next folder comes (preview, quick sorting)");
                                     checked <=> root.next-folder;
                                 }
+                                CheckBox {
+                                    text: @tr("Show the folder tree");
+                                    checked <=> root.show-tree;
+                                }
+                                CheckBox {
+                                    text: @tr("Show the sidebar");
+                                    checked <=> root.show-info;
+                                }
+                            }
+                        }
+
+                        Page {
+                            number: 5;
+                            shown: list.page;
+                            VerticalLayout {
+                                padding: 12px;
+                                spacing: 8px;
                                 SettingRow {
                                     label: @tr("Colours of the program");
                                     ComboBox {
                                         model: [@tr("As the system"), @tr("Light"), @tr("Dark")];
+                                        enabled: Look.always == 0;
                                         current-index <=> root.theme-index;
                                     }
                                 }
@@ -255,13 +382,66 @@ export component SettingsWindow inherits Window {
                                         chosen <=> root.icon-index;
                                     }
                                 }
-                                CheckBox {
-                                    text: @tr("Show the folder tree");
-                                    checked <=> root.show-tree;
+                                Text {
+                                    text: @tr("Skin: other colours");
+                                    color: Plain.foreground;
+                                    font-weight: 700;
                                 }
-                                CheckBox {
-                                    text: @tr("Show the sidebar");
-                                    checked <=> root.show-info;
+                                if Look.always != 0: Text {
+                                    text: Look.always == 1 ? @tr("This skin is always light.") : @tr("This skin is always dark.");
+                                    color: Plain.foreground;
+                                    opacity: 0.7;
+                                }
+                                ScrollView {
+                                    vertical-stretch: 1;
+                                    min-height: 116px;
+                                    content-width: cards.width;
+                                    content-height: cards.height;
+                                    cards := Rectangle {
+                                        x: 0px;
+                                        y: 0px;
+                                        width: 4 * 140px;
+                                        height: ceil(root.skins.length / 4) * 112px;
+                                        for skin[index] in root.skins: SkinCard {
+                                            x: mod(index, 4) * 140px;
+                                            y: floor(index / 4) * 112px;
+                                            shown: skin;
+                                            chosen: index == root.skin-index;
+                                            clicked => {
+                                                root.skin-chosen(index);
+                                            }
+                                        }
+                                    }
+                                }
+                                for wrong in root.skin-problems: Text {
+                                    text: wrong;
+                                    color: Look.dark ? #e0737b : #b3261e;
+                                    wrap: word-wrap;
+                                }
+                                Text {
+                                    text: @tr("A skin is a folder or a zip file with a skin.toml. It belongs into this folder:");
+                                    color: Plain.foreground;
+                                    wrap: word-wrap;
+                                }
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    LineEdit {
+                                        read-only: true;
+                                        horizontal-stretch: 1;
+                                        text: root.skin-folder;
+                                    }
+                                    Button {
+                                        text: @tr("Open folder");
+                                        clicked => {
+                                            root.open-skin-folder();
+                                        }
+                                    }
+                                    Button {
+                                        text: @tr("Check again");
+                                        clicked => {
+                                            root.look-for-skins();
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -281,7 +461,7 @@ export component SettingsWindow inherits Window {
                                     spacing: 6px;
                                     Text {
                                         text: folder;
-                                        color: Palette.foreground;
+                                        color: Plain.foreground;
                                         horizontal-stretch: 1;
                                         vertical-alignment: center;
                                         overflow: elide;
@@ -315,12 +495,12 @@ export component SettingsWindow inherits Window {
                                 }
                                 Text {
                                     text: root.index-state;
-                                    color: Palette.foreground;
+                                    color: Plain.foreground;
                                     wrap: word-wrap;
                                 }
                                 Text {
                                     text: root.index-doing;
-                                    color: Palette.foreground;
+                                    color: Plain.foreground;
                                     opacity: 0.7;
                                     overflow: elide;
                                 }
@@ -354,7 +534,7 @@ export component SettingsWindow inherits Window {
                                 }
                                 Text {
                                     text: @tr("The index is in this folder (index.db, an SQLite database); it goes along when you change it:");
-                                    color: Palette.foreground;
+                                    color: Plain.foreground;
                                     wrap: word-wrap;
                                 }
                                 BrowseField {
@@ -365,7 +545,7 @@ export component SettingsWindow inherits Window {
                                 }
                                 Text {
                                     text: @tr("Database of photo-describe:");
-                                    color: Palette.foreground;
+                                    color: Plain.foreground;
                                     wrap: word-wrap;
                                 }
                                 BrowseField {
@@ -395,14 +575,14 @@ export component SettingsWindow inherits Window {
                                 }
                                 Text {
                                     text: @tr("From these folders nothing is deleted while pictures that are alike are shown:");
-                                    color: Palette.foreground;
+                                    color: Plain.foreground;
                                     wrap: word-wrap;
                                 }
                                 for folder[index] in root.protected: HorizontalLayout {
                                     spacing: 6px;
                                     Text {
                                         text: folder;
-                                        color: Palette.foreground;
+                                        color: Plain.foreground;
                                         horizontal-stretch: 1;
                                         vertical-alignment: center;
                                         overflow: elide;
@@ -425,7 +605,7 @@ export component SettingsWindow inherits Window {
                                 }
                                 Text {
                                     text: @tr("The program itself never deletes anything: it only selects, and what you delete goes into the bin.");
-                                    color: Palette.foreground;
+                                    color: Plain.foreground;
                                     opacity: 0.7;
                                     wrap: word-wrap;
                                 }
@@ -441,7 +621,7 @@ export component SettingsWindow inherits Window {
                                 alignment: start;
                                 Text {
                                     text: @tr("Favourite folders: Ctrl+number copies the pictures there, Alt+number moves them. F5 and F6 offer them, too.");
-                                    color: Palette.foreground;
+                                    color: Plain.foreground;
                                     wrap: word-wrap;
                                 }
                                 for folder[index] in root.favourites: HorizontalLayout {
@@ -449,7 +629,7 @@ export component SettingsWindow inherits Window {
                                     Text {
                                         text: index == 9 ? "0" : (index + 1);
                                         width: 16px;
-                                        color: Palette.foreground;
+                                        color: Plain.foreground;
                                         vertical-alignment: center;
                                     }
                                     BrowseField {
@@ -474,7 +654,7 @@ export component SettingsWindow inherits Window {
                                 alignment: start;
                                 Text {
                                     text: @tr("Pictures open with this program (double click, Enter). Empty: ExoImageViewer, or the large preview where it is missing.");
-                                    color: Palette.foreground;
+                                    color: Plain.foreground;
                                     wrap: word-wrap;
                                 }
                                 BrowseField {
@@ -486,7 +666,7 @@ export component SettingsWindow inherits Window {
                                 }
                                 Text {
                                     text: @tr("Edit in another program (F4, Ctrl+E):");
-                                    color: Palette.foreground;
+                                    color: Plain.foreground;
                                     wrap: word-wrap;
                                 }
                                 BrowseField {
@@ -498,7 +678,7 @@ export component SettingsWindow inherits Window {
                                 }
                                 Text {
                                     text: @tr("Small pictures and length of videos come from ffmpeg. Empty: it is looked for; without it, ffmpegthumbnailer or the system itself is used.");
-                                    color: Palette.foreground;
+                                    color: Plain.foreground;
                                     wrap: word-wrap;
                                 }
                                 BrowseField {
@@ -510,7 +690,7 @@ export component SettingsWindow inherits Window {
                                 }
                                 Text {
                                     text: @tr("Videos open in the player of the system.");
-                                    color: Palette.foreground;
+                                    color: Plain.foreground;
                                     opacity: 0.7;
                                 }
                             }

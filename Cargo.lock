@@ -1541,12 +1541,13 @@ dependencies = [
 
 [[package]]
 name = "exoimagebrowser"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "arboard",
  "chrono",
  "drag",
  "exoimage-core",
+ "flate2",
  "heifer",
  "image",
  "kamadak-exif",
@@ -1565,6 +1566,7 @@ dependencies = [
  "slint-build",
  "sys-locale",
  "thiserror 2.0.24",
+ "toml 1.2.3+spec-1.1.0",
  "trash",
  "turbojpeg",
  "windows 0.62.2",

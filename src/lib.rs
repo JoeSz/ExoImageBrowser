@@ -15,6 +15,7 @@ pub mod notes;
 pub mod ops;
 pub mod pick;
 pub mod settings;
+pub mod skin;
 pub mod start;
 pub mod texts;
 pub mod thumbs;

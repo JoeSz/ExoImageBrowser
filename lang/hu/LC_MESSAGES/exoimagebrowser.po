@@ -10,6 +10,36 @@ msgstr "Hossz"
 msgid "Small pictures and length of videos come from ffmpeg. Empty: it is looked for; without it, ffmpegthumbnailer or the system itself is used."
 msgstr "A videók kis képe és hossza az ffmpeg-től jön. Üresen: megkeresi; ha nincs, az ffmpegthumbnailer vagy maga a rendszer adja."
 
+msgid "Appearance"
+msgstr "Megjelenés"
+
+msgid "Skin: other colours"
+msgstr "Skin: más színek"
+
+msgid "This skin is always light."
+msgstr "Ez a skin mindig világos."
+
+msgid "This skin is always dark."
+msgstr "Ez a skin mindig sötét."
+
+msgid "A skin is a folder or a zip file with a skin.toml. It belongs into this folder:"
+msgstr "A skin egy mappa vagy egy zip fájl, benne egy skin.toml. Ide kerül:"
+
+msgid "Open folder"
+msgstr "Mappa megnyitása"
+
+msgid "Check again"
+msgstr "Újraellenőrzés"
+
+msgid "Without skin"
+msgstr "Skin nélkül"
+
+msgid "{} needs a newer version of the program."
+msgstr "A(z) {} skinhez a program újabb változata kell."
+
+msgid "{} cannot be used: {}"
+msgstr "A(z) {} nem használható: {}"
+
 msgid "New field:"
 msgstr "Új mező:"
 

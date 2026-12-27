@@ -15,6 +15,7 @@ mod options;
 mod panes;
 mod preview;
 mod search;
+mod skins;
 mod sorting;
 #[cfg(not(target_os = "linux"))]
 mod system_drag;
@@ -76,6 +77,7 @@ pub struct App {
     sort_targets: Rc<VecModel<SortTarget>>,
     clipboard: RefCell<Option<arboard::Clipboard>>,
     options: RefCell<Option<SettingsWindow>>,
+    skins: skins::State,
     data: PathBuf,
     timers: Timers,
     /// (The settings are not written while the window is still being set up.)
@@ -314,6 +316,7 @@ impl App {
             sort_targets: Rc::default(),
             clipboard: RefCell::default(),
             options: RefCell::default(),
+            skins: Default::default(),
             data: data.to_path_buf(),
             timers: Timers::default(),
             ready: Cell::new(false),
@@ -323,6 +326,7 @@ impl App {
         ui.set_sort_targets(app.sort_targets.clone().into());
         ui.set_filters(app.filter_rows.clone().into());
         app.connect(ui);
+        app.show_skin();
         app.plan_index();
         app.plan_describe();
         app.shape();

@@ -15,7 +15,7 @@ export component Preview inherits Rectangle {
     out property <length> room-height: room.height;
     callback step(int);
     callback close();
-    background: #0b0c0e;
+    background: Look.canvas;
     VerticalLayout {
         padding: 10px;
         spacing: 8px;
@@ -24,13 +24,13 @@ export component Preview inherits Rectangle {
             spacing: 16px;
             Label {
                 text: root.name;
-                color: #e8e8e8;
+                color: Look.canvas-text;
                 font-weight: 600;
                 overflow: elide;
             }
             Label {
                 text: root.details;
-                color: #9aa0a8;
+                color: Look.canvas-quiet;
                 horizontal-stretch: 1;
                 overflow: elide;
             }
@@ -46,11 +46,11 @@ export component Preview inherits Rectangle {
             }
             if root.selected: Label {
                 text: @tr("selected");
-                color: #6aa6ff;
+                color: Look.canvas-accent;
             }
             Label {
                 text: root.place;
-                color: #9aa0a8;
+                color: Look.canvas-quiet;
             }
         }
         room := Rectangle {
@@ -63,7 +63,7 @@ export component Preview inherits Rectangle {
             }
             if root.broken: Label {
                 text: @tr("This file cannot be shown.");
-                color: #9aa0a8;
+                color: Look.canvas-quiet;
                 horizontal-alignment: center;
             }
             TouchArea {
@@ -79,7 +79,7 @@ export component Preview inherits Rectangle {
         Label {
             height: 20px;
             text: @tr("Arrows, wheel: next · Insert: select and next · Q: mark · Del: bin · F11: full screen · Esc: back");
-            color: #9aa0a8;
+            color: Look.canvas-quiet;
             font-size: 12px;
             overflow: elide;
         }

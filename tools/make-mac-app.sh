@@ -19,6 +19,7 @@ main() {
     mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$OUTPUT"
     cp target/release/exoimagebrowser "$app/Contents/MacOS/"
     cp LICENSE "$app/Contents/Resources/"
+    cp -r skins "$app/Contents/Resources/"
     # The biggest picture of the Windows icon; sips and iconutil are part of macOS.
     mkdir "$folder/icon.iconset"
     for size in 16 32 128 256; do

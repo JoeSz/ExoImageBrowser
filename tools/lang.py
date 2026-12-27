@@ -8,6 +8,16 @@ BASE = pathlib.Path(__file__).resolve().parent.parent
 TEXTS = """
 Length | Hossz | Länge
 Small pictures and length of videos come from ffmpeg. Empty: it is looked for; without it, ffmpegthumbnailer or the system itself is used. | A videók kis képe és hossza az ffmpeg-től jön. Üresen: megkeresi; ha nincs, az ffmpegthumbnailer vagy maga a rendszer adja. | Vorschaubilder und Länge von Videos kommen von ffmpeg. Leer: Es wird gesucht; fehlt es, liefern ffmpegthumbnailer oder das System selbst die Bilder.
+Appearance | Megjelenés | Aussehen
+Skin: other colours | Skin: más színek | Skin: andere Farben
+This skin is always light. | Ez a skin mindig világos. | Dieser Skin ist immer hell.
+This skin is always dark. | Ez a skin mindig sötét. | Dieser Skin ist immer dunkel.
+A skin is a folder or a zip file with a skin.toml. It belongs into this folder: | A skin egy mappa vagy egy zip fájl, benne egy skin.toml. Ide kerül: | Ein Skin ist ein Ordner oder eine Zip-Datei mit einer skin.toml. Er gehört in diesen Ordner:
+Open folder | Mappa megnyitása | Ordner öffnen
+Check again | Újraellenőrzés | Erneut prüfen
+Without skin | Skin nélkül | Ohne Skin
+{} needs a newer version of the program. | A(z) {} skinhez a program újabb változata kell. | {} braucht eine neuere Version des Programms.
+{} cannot be used: {} | A(z) {} nem használható: {} | {} kann nicht verwendet werden: {}
 New field: | Új mező: | Neues Feld:
 Add | Hozzáadás | Hinzufügen
 HEIC files, too (what they know about depth is lost) | HEIC is (a mélységadat elvész) | Auch HEIC (Tiefendaten gehen verloren)

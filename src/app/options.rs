@@ -16,7 +16,7 @@ fn filled(text: &str) -> Option<String> {
 }
 
 impl App {
-    /// `page`: 0 general, 1 view, 4 programs, 8 favourite folders.
+    /// `page`: 0 general, 1 view, 4 programs, 5 appearance, 8 favourite folders.
     pub(super) fn open_settings(self: &Rc<App>, page: i32) {
         let known = self.options.borrow().as_ref().map(SettingsWindow::clone_strong);
         let window = match known {
@@ -30,7 +30,10 @@ impl App {
                 Err(error) => return self.toast(error.to_string(), false),
             },
         };
+        // (It may still be open.)
+        self.leave_skins(false);
         self.fill_settings(&window);
+        self.list_skins();
         self.show_index_state();
         window.invoke_show_page(page);
         if let Err(error) = window.show() {
@@ -45,12 +48,16 @@ impl App {
                 app.take_settings();
             }
         });
-        let own = window.as_weak();
+        let (own, weak) = (window.as_weak(), Rc::downgrade(self));
         window.on_cancel(move || {
             if let Some(window) = own.upgrade() {
                 let _ = window.hide();
             }
+            if let Some(app) = weak.upgrade() {
+                app.leave_skins(false);
+            }
         });
+        self.connect_skins(window);
         let own = window.as_weak();
         window.on_favourite_edited(move |i, text| {
             if let Some(window) = own.upgrade() {
@@ -127,7 +134,6 @@ impl App {
         let favourites = settings.favourites.iter().map(|f| f.as_deref().map(text_of).unwrap_or_default());
         let favourites: ModelRc<SharedString> = model(favourites.collect());
         window.set_favourites(favourites);
-        window.invoke_colours(settings.colours);
     }
 
     pub(super) fn setting_chosen(&self, field: i32, path: &Path) {
@@ -213,6 +219,7 @@ impl App {
             ui.set_show_info(info);
             old
         };
+        self.leave_skins(true);
         let new_language = self.st.borrow().settings.language.clone();
         if new_language != old_language {
             self.speak(new_language.as_deref());

@@ -483,6 +483,44 @@ fn masonry_from_the_settings() {
 }
 
 #[test]
+fn a_skin_is_tried_and_kept() {
+    let b = bench(2);
+    let skins = b.dir.path("data/skins");
+    for (name, text) in [
+        ("sea", "api = 1\nname = \"Sea\"\n[light]\nwindow = \"#102030\"\ntext = \"#ffffff\"\ncanvas = \"#ffffff\"\n"),
+        ("later", "api = 9\nname = \"Later\"\n"),
+    ] {
+        std::fs::create_dir_all(skins.join(name)).unwrap();
+        std::fs::write(skins.join(name).join("skin.toml"), text).unwrap();
+    }
+    let open = || {
+        b.app.open_settings(5);
+        b.app.options.borrow().as_ref().map(SettingsWindow::clone_strong).unwrap()
+    };
+    let colour = |r, g, bl| slint::Color::from_rgb_u8(r, g, bl);
+    let look = b.ui.global::<Look>();
+    let usual = look.get_back();
+    let window = open();
+    assert_eq!((window.get_skins().row_count(), window.get_skin_problems().row_count()), (2, 1));
+    // Seen at once, also in the settings; always light, although the setting says dark.
+    window.invoke_skin_chosen(1);
+    assert_eq!((look.get_back(), look.get_dark(), window.get_skin_index()), (colour(16, 32, 48), false, 1));
+    assert_eq!(window.global::<Look>().get_back(), colour(16, 32, 48));
+    // What is not in the skin is as usual, and the texts of the preview can be read on its canvas.
+    assert_eq!((look.get_accent(), look.get_canvas_text()), (colour(0x45, 0x6d, 0xa7), colour(0, 0, 0)));
+    window.invoke_cancel();
+    assert_eq!((look.get_back(), look.get_dark()), (usual, true));
+    let window = open();
+    window.invoke_skin_chosen(1);
+    window.invoke_ok();
+    assert_eq!(Settings::load(&b.dir.path("data")).skin, "sea");
+    // Gone from the disk: as without.
+    std::fs::remove_dir_all(skins.join("sea")).unwrap();
+    let window = open();
+    assert_eq!((look.get_back(), window.get_skin_index()), (usual, 0));
+}
+
+#[test]
 fn the_journal_tells_what_was_done() {
     let b = bench(2);
     b.click(b.tile(0), LEFT);

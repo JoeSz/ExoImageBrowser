@@ -631,7 +631,7 @@ export component MainWindow inherits Window {
             keys.focus();
         }
     }
-    property <int> colours: Look.choice;
+    property <int> colours: Look.scheme;
     changed colours => {
         Look.apply();
     }
@@ -1325,6 +1325,8 @@ export component MainWindow inherits Window {
                 IconButton {
                     icon: Look.dark ? @image-url("icons/sun.svg") : @image-url("icons/moon.svg");
                     hint: Look.dark ? @tr("Light colours") : @tr("Dark colours");
+                    // (The skin may have only one of them.)
+                    enabled: Look.always == 0;
                     clicked => {
                         Look.choice = Look.dark ? 1 : 2;
                         root.panels-changed();

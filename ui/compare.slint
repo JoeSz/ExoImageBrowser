@@ -49,7 +49,7 @@ export component Compare inherits Rectangle {
         root.zoom-at(by, 0, 0);
     }
 
-    background: #0b0c0e;
+    background: Look.canvas;
     // Nothing behind it can be clicked.
     TouchArea { }
     for picture[i] in root.pictures: Rectangle {
@@ -58,7 +58,7 @@ export component Compare inherits Rectangle {
         width: root.panel-width;
         height: root.panel-height;
         border-radius: 9px;
-        background: #15171b;
+        background: Look.canvas-panel;
         clip: true;
         VerticalLayout {
             room := Rectangle {
@@ -79,7 +79,7 @@ export component Compare inherits Rectangle {
                 }
                 if picture.broken: Label {
                     text: @tr("This file cannot be shown.");
-                    color: #9aa0a8;
+                    color: Look.canvas-quiet;
                 }
                 touch := TouchArea {
                     property <length> last-x;
@@ -119,13 +119,13 @@ export component Compare inherits Rectangle {
                         spacing: 9px;
                         Label {
                             text: (i + 1) + "  " + picture.name;
-                            color: #e8e8e8;
+                            color: Look.canvas-text;
                             font-weight: 600;
                             overflow: elide;
                         }
                         if picture.note != "": Label {
                             text: picture.note;
-                            color: #6aa6ff;
+                            color: Look.canvas-accent;
                             font-size: 12px;
                         }
                         Rectangle {
@@ -134,13 +134,13 @@ export component Compare inherits Rectangle {
                     }
                     Label {
                         text: picture.details;
-                        color: #9aa0a8;
+                        color: Look.canvas-quiet;
                         font-size: 12px;
                         overflow: elide;
                     }
                     Label {
                         text: picture.folder;
-                        color: #9aa0a8;
+                        color: Look.canvas-quiet;
                         font-size: 11px;
                         overflow: elide;
                     }
@@ -159,7 +159,7 @@ export component Compare inherits Rectangle {
         Rectangle {
             border-radius: 9px;
             border-width: root.active == i ? 2px : 1px;
-            border-color: root.active == i ? #6aa6ff : #30343f;
+            border-color: root.active == i ? Look.canvas-accent : Look.canvas-line;
         }
     }
     HorizontalLayout {
@@ -170,14 +170,14 @@ export component Compare inherits Rectangle {
         spacing: 14px;
         Label {
             text: @tr("Wheel: zoom all · drag: move all · arrows: the next one · Del: this one into the bin · 0: whole pictures · Esc: back");
-            color: #9aa0a8;
+            color: Look.canvas-quiet;
             font-size: 12px;
             horizontal-stretch: 1;
             overflow: elide;
         }
         Label {
             text: round(root.zoom * 100) + " %";
-            color: #e8e8e8;
+            color: Look.canvas-text;
         }
         VerticalLayout {
             alignment: center;

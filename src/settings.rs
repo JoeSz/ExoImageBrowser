@@ -10,6 +10,8 @@ use std::path::{Path, PathBuf};
 pub struct Settings {
     /// 0 like the system, 1 light, 2 dark.
     pub colours: i32,
+    /// The name of its folder or zip file; "" = without.
+    pub skin: String,
     /// Icon of the program: 0 cards in a frame, 1 cards, 2 folder, 3 pile, 4 tree.
     pub icon: i32,
     /// "hu", "de", "en"; None: like the system.
@@ -92,6 +94,7 @@ impl Default for Settings {
     fn default() -> Settings {
         Settings {
             colours: 2,
+            skin: String::new(),
             icon: 0,
             language: None,
             list: false,
