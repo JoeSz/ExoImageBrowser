@@ -397,6 +397,7 @@ export component MainWindow inherits Window {
     in-out property <string> fields-filter;
     callback fields-filtered();
     callback field-typed(int, string);
+    callback field-added(string);
     callback fields-done();
     in-out property <bool> clean-open;
     in property <string> clean-title;
@@ -747,7 +748,7 @@ export component MainWindow inherits Window {
             Menu {
                 title: @tr("The files");
                 MenuItem {
-                    title: @tr("All data of the camera…");
+                    title: @tr("All fields (EXIF, IPTC, XMP)…");
                     enabled: root.has-current;
                     activated => {
                         root.act("fields");
@@ -761,7 +762,7 @@ export component MainWindow inherits Window {
                     }
                 }
                 MenuItem {
-                    title: @tr("Make JPEG files smaller…");
+                    title: @tr("Make the files smaller…");
                     activated => {
                         root.act("shrink");
                     }
@@ -968,7 +969,7 @@ export component MainWindow inherits Window {
                 }
             }
             MenuItem {
-                title: @tr("Make JPEG files smaller…");
+                title: @tr("Make the files smaller…");
                 activated => {
                     root.folder-act("shrink", root.menu-folder);
                 }
@@ -2157,6 +2158,9 @@ export component MainWindow inherits Window {
         }
         typed(field, text) => {
             root.field-typed(field, text);
+        }
+        added(name) => {
+            root.field-added(name);
         }
         done => {
             root.fields-done();

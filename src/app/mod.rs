@@ -388,6 +388,7 @@ impl App {
         on!(ui.on_rated, |app, stars| app.rate(stars.clamp(0, 5) as u8));
         on!(ui.on_fields_filtered, |app| app.show_fields());
         on!(ui.on_field_typed, |app, field, text| app.field_typed(field, &text));
+        on!(ui.on_field_added, |app, name| app.add_field(&name));
         on!(ui.on_fields_done, |app| app.save_fields());
         on!(ui.on_clean_done, |app, only_place, copies| app.clean_done(only_place, copies));
         on!(ui.on_shrink_scoped, |app| app.shrink_scoped());

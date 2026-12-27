@@ -17,8 +17,8 @@ legyen mentésed.
 - **Keresés** (Ctrl+F) a háttérben készülő indexben: szavak, címkék, dátum, hely, fényképező, csillag (`év:2024 hely:"Lake Balaton" -tag:macska`);
   szűrők darabszámokkal, és a photo-describe leírásai, ha használod
 - **Cím, leírás, címkék, csillag, idő, hely, szerző** (Ctrl+I), egy vagy sok képre egyszerre, a képfájlba írva; a visszavonás a régieket hozza vissza
-- **JPEG-ek tömörítése** a helyükön, veszteségmentesen vagy választott minőséggel, előbb egymás melletti próbával; az eredetik a Kukába kerülnek
-- **Extra adatok törlése** (fényképező, hely, címkék) a fájlokból vagy tiszta másolatba, és a fényképező minden mezőjének szerkesztése
+- **JPEG és HEIC képek tömörítése** a helyükön: a JPEG veszteségmentesen is, vagy mindkettő választott minőséggel (a JPEG a jpegli Rust-változatával), előbb egymás melletti próbával; az eredetik a Kukába kerülnek
+- **Extra adatok törlése** (fényképező, hely, címkék), HEIC-ből is, a fájlokból vagy tiszta másolatba, és **minden mező szerkesztése**: EXIF, IPTC, XMP
 - **Átnevezés mintával** (F2, ha több kép van kijelölve) és **mappákba rendezés dátum szerint**, mindkettő előnézettel
 - **Hasonló képek** (Ctrl+F5): azonos fájlok, kisebb másolatok, sorozatfelvételek, csoportonként, elöl a legjobbal; te döntöd el, mi megy
 - **Összehasonlítás** (F8): két-négy kép egymás mellett, közös nagyítással
@@ -58,4 +58,5 @@ Mi kell még hozzá: lásd az [angol leírást](README.md#building).
 
 ## Licenc
 
-GPL-3.0-or-later ([LICENSE](LICENSE)).
+GPL-3.0-or-later ([LICENSE](LICENSE)). A kész programban benne van a [zenjpeg](https://github.com/imazen/zenjpeg), amely AGPL-3.0 alatt áll; a két licenc ezt
+megengedi (mindkettő 13. pontja), és arra a részre az AGPL feltételei érvényesek.

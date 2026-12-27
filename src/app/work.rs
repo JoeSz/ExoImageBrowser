@@ -349,7 +349,7 @@ pub fn find_jpegs(from: From, exclude: Vec<String>, asked: u64, tell: Tell) {
             From::Folder(folder, below) => {
                 let mut todo = vec![folder];
                 while let Some(folder) = todo.pop() {
-                    let Ok(listing) = dirs::list(&folder, ops::is_jpeg) else { continue };
+                    let Ok(listing) = dirs::list(&folder, ops::shrink::can) else { continue };
                     files.extend(listing.files.into_iter().map(|file| file.path));
                     if below {
                         let inside = listing.folders.into_iter();
@@ -358,7 +358,7 @@ pub fn find_jpegs(from: From, exclude: Vec<String>, asked: u64, tell: Tell) {
                 }
             }
         }
-        files.retain(|file| ops::is_jpeg(file));
+        files.retain(|file| ops::shrink::can(file));
         files.sort();
         let bytes = files.iter().filter_map(|file| std::fs::metadata(file).ok()).map(|meta| meta.len()).sum();
         let done = files.iter().filter(|file| ops::shrink::mark_of(file).is_some()).count();
@@ -372,7 +372,7 @@ pub fn trial(path: PathBuf, rule: ops::Rule, folder: PathBuf, tell: Tell) {
         let failed = |error: io::Error| ops::Reason::Failed(error.to_string());
         let made = (|| {
             let data = std::fs::read(&path).map_err(failed)?;
-            let rule = ops::Rule { again: true, previews: true, ..rule };
+            let rule = ops::Rule { again: true, previews: true, heic: true, ..rule };
             let new = ops::shrink::shrunk(&data, &rule).map_err(|not| match not {
                 ops::shrink::Not::Left(left) => ops::Reason::Left(left),
                 ops::shrink::Not::Failed(text) => ops::Reason::Failed(text),

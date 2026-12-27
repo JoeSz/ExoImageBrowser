@@ -6,15 +6,20 @@ import sys
 BASE = pathlib.Path(__file__).resolve().parent.parent
 # English | Hungarian | German; plurals: the forms are separated by " || ".
 TEXTS = """
+New field: | Új mező: | Neues Feld:
+Add | Hozzáadás | Hinzufügen
+HEIC files, too (what they know about depth is lost) | HEIC is (a mélységadat elvész) | Auch HEIC (Tiefendaten gehen verloren)
+HEIC (only with lower quality, and when it is switched on) | HEIC (csak a veszteséges módban, a HEIC-pipával) | HEIC (nur verlustbehaftet und wenn eingeschaltet)
+There is no such field: {} | Nincs ilyen mező: {} | Dieses Feld gibt es nicht: {}
 The files | A fájlok | Die Dateien
-All data of the camera… | A fényképező minden adata… | Alle Daten der Kamera…
+All fields (EXIF, IPTC, XMP)… | Minden mező (EXIF, IPTC, XMP)… | Alle Felder (EXIF, IPTC, XMP)…
 Take the extra data out… | Extra adatok törlése… | Zusatzdaten entfernen…
-Make JPEG files smaller… | JPEG-ek tömörítése… | JPEG-Dateien verkleinern…
-Make JPEG files smaller | JPEG-ek tömörítése | JPEG-Dateien verkleinern
+Make the files smaller… | Tömörítés… | Dateien verkleinern…
+Make JPEG and HEIC files smaller | JPEG és HEIC képek tömörítése | JPEG- und HEIC-Dateien verkleinern
 Making smaller | Tömörítés | Verkleinern
 Made smaller | Tömörítve | Verkleinert
 Show only: | Csak ezek: | Nur zeigen:
-An empty field is taken out of the picture. Title, tags and stars are in the other window (Ctrl+I). | Az üres mező kikerül a képből. A cím, a címkék és a csillag a másik ablakban van (Ctrl+I). | Ein leeres Feld wird aus dem Bild entfernt. Titel, Schlagwörter und Sterne sind im anderen Fenster (Strg+I).
+An empty field is taken out of the picture. New ones are written like photoshop:City, xmp:Label or IPTC:Headline. Title, tags, stars and author are in the other window (Ctrl+I). | Az üres mező kikerül a képből. Új mező így írható: photoshop:City, xmp:Label vagy IPTC:Headline. A cím, a címkék, a csillag és a szerző a másik ablakban van (Ctrl+I). | Ein leeres Feld wird aus dem Bild entfernt. Neue schreibt man so: photoshop:City, xmp:Label oder IPTC:Headline. Titel, Schlagwörter, Sterne und Autor sind im anderen Fenster (Strg+I).
 Everything | Mindent | Alles
 Only the place (GPS) | Csak a helyet (GPS) | Nur den Ort (GPS)
 The position goes, wherever it is written in the file. Everything else stays. | A helyadat kikerül, bárhol áll a fájlban. Minden más marad. | Die Position wird entfernt, wo immer sie in der Datei steht. Alles andere bleibt.
@@ -51,13 +56,13 @@ Serial number of the camera | A fényképező gyári száma | Seriennummer der K
 Take the extra data out of {n} picture || Take the extra data out of {n} pictures | Extra adatok törlése {n} képből || Extra adatok törlése {n} képből | Zusatzdaten aus {n} Bild entfernen || Zusatzdaten aus {n} Bildern entfernen
 {n} picture without extra data || {n} pictures without extra data | {n} kép extra adatok nélkül || {n} kép extra adatok nélkül | {n} Bild ohne Zusatzdaten || {n} Bilder ohne Zusatzdaten
 Counting… | Számolás… | Wird gezählt…
-{n} JPEG file, {}; made smaller before: {} || {n} JPEG files, {}; made smaller before: {} | {n} JPEG, {}; ebből már tömörített: {} || {n} JPEG, {}; ebből már tömörített: {} | {n} JPEG-Datei, {}; bereits verkleinert: {} || {n} JPEG-Dateien, {}; bereits verkleinert: {}
+{n} file, {}; made smaller before: {} || {n} files, {}; made smaller before: {} | {n} fájl, {}; ebből már tömörített: {} || {n} fájl, {}; ebből már tömörített: {} | {n} Datei, {}; bereits verkleinert: {} || {n} Dateien, {}; bereits verkleinert: {}
 Trial | Próba | Versuch
 {n} picture made smaller || {n} pictures made smaller | {n} kép tömörítve || {n} kép tömörítve | {n} Bild verkleinert || {n} Bilder verkleinert
 {} will be free when the bin is emptied | {} szabadul fel a Kuka ürítése után | {} werden frei, wenn der Papierkorb geleert wird
 without loss, by {} % | veszteségmentes, {}%-kal kisebb | verlustfrei, um {} % kleiner
 quality {}, by {} % | {}-ös minőség, {}%-kal kisebb | Qualität {}, um {} % kleiner
-No JPEG file | Nem JPEG | Keine JPEG-Datei
+No JPEG or HEIC file | Nem JPEG és nem HEIC | Weder JPEG noch HEIC
 A link, or a file with several names | Hivatkozás, vagy több helyre linkelt fájl | Ein Link oder eine Datei mit mehreren Namen
 A motion photo or an HDR photo: that would be lost | Mozgóképes vagy HDR-fotó: az elveszne | Ein bewegtes oder HDR-Foto: Das ginge verloren
 A CMYK picture: its colours might change | CMYK-kép: elcsúszhatnának a színei | Ein CMYK-Bild: Die Farben könnten sich ändern

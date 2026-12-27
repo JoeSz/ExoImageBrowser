@@ -11,6 +11,8 @@ export struct FieldRow {
     field: int,
     name: string,
     text: string,
+    // Only to look at.
+    fixed: bool,
 }
 
 component Small inherits Label {
@@ -32,6 +34,8 @@ export component Fields inherits Shade {
     in-out property <string> filter;
     callback filtered();
     callback typed(int, string);
+    // "photoshop:City"
+    callback added(string);
     callback done();
     callback cancelled();
     keys := FocusScope {
@@ -84,7 +88,14 @@ export component Fields inherits Shade {
                                 font-size: 12px;
                                 overflow: elide;
                             }
-                            field := Entry {
+                            if row.fixed: Label {
+                                text: row.text;
+                                font-size: 12px;
+                                color: Look.quiet;
+                                overflow: elide;
+                                horizontal-stretch: 1;
+                            }
+                            if !row.fixed: Entry {
                                 text: row.text;
                                 edited => {
                                     root.typed(row.field, self.text);
@@ -96,8 +107,26 @@ export component Fields inherits Shade {
                         }
                     }
                 }
+                HorizontalLayout {
+                    spacing: 9px;
+                    Label {
+                        text: @tr("New field:");
+                        color: Look.quiet;
+                    }
+                    new := Entry {
+                        accepted => {
+                            root.added(self.text);
+                        }
+                    }
+                    Button {
+                        text: @tr("Add");
+                        clicked => {
+                            root.added(new.text);
+                        }
+                    }
+                }
                 Small {
-                    text: @tr("An empty field is taken out of the picture. Title, tags and stars are in the other window (Ctrl+I).");
+                    text: @tr("An empty field is taken out of the picture. New ones are written like photoshop:City, xmp:Label or IPTC:Headline. Title, tags, stars and author are in the other window (Ctrl+I).");
                 }
                 HorizontalLayout {
                     spacing: 8px;
@@ -212,6 +241,7 @@ export struct ShrinkForm {
     lossy: bool,
     quality: float,
     previews: bool,
+    heic: bool,
     again: bool,
 }
 
@@ -240,7 +270,7 @@ export component Shrink inherits Shade {
                 padding: 18px;
                 spacing: 12px;
                 Head {
-                    text: @tr("Make JPEG files smaller");
+                    text: @tr("Make JPEG and HEIC files smaller");
                 }
                 HorizontalLayout {
                     spacing: 6px;
@@ -326,6 +356,10 @@ export component Shrink inherits Shade {
                 Check {
                     text: @tr("Also files with a preview of the camera behind the picture (it is kept)");
                     on <=> root.form.previews;
+                }
+                if root.form.lossy: Check {
+                    text: @tr("HEIC files, too (what they know about depth is lost)");
+                    on <=> root.form.heic;
                 }
                 Check {
                     text: @tr("Also those that were made smaller before");

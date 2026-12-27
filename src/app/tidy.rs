@@ -3,11 +3,11 @@
 use super::work::{self, For, Job};
 use super::{model, text_of, App, FieldRow, NameRow, SharedString, ShrinkForm, Tr};
 use crate::dirs::name_of;
+use crate::fields::{self, Field};
 use crate::index::words::fold;
 use crate::notes::{self, Values};
 use crate::ops::{Change, Clean, Edit, How, Left, Outcome, Reason, Rule};
 use crate::{decode, texts};
-use exoimage_core::image_io::{read_details, Shown};
 use slint::ComponentHandle;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -16,7 +16,7 @@ use std::rc::Rc;
 pub struct Tidy {
     /// The picture whose fields are shown, what they were, and what they are now.
     path: PathBuf,
-    fields: Vec<Shown>,
+    fields: Vec<Field>,
     typed: Vec<String>,
     /// These lose their extra data; true: only the place.
     clean: (Vec<PathBuf>, bool),
@@ -43,7 +43,7 @@ impl App {
             st.grid.pick.focus().and_then(|i| st.grid.files.get(i)).map(|file| file.path.clone())
         };
         let Some(path) = path else { return self.toast(tr.invoke_nothing_chosen(), false) };
-        let fields = std::panic::catch_unwind(|| read_details(&path)).ok().flatten();
+        let fields = std::panic::catch_unwind(|| fields::read(&path)).ok().flatten();
         let Some(fields) = fields else {
             return self.toast(tr.invoke_no_fields(name_of(&path).into()), false);
         };
@@ -64,10 +64,10 @@ impl App {
         let filter = fold(ui.get_fields_filter().trim());
         let rows = {
             let tidy = &self.st.borrow().tidy;
-            let row = |(i, field): (usize, &Shown)| {
+            let row = |(i, field): (usize, &Field)| {
                 let known = tr.invoke_exif_name(field.key.as_str().into());
                 let name = if known.is_empty() { field.name.as_str().into() } else { known };
-                FieldRow { field: i as i32, name, text: tidy.typed[i].as_str().into() }
+                FieldRow { field: i as i32, name, text: tidy.typed[i].as_str().into(), fixed: field.fixed }
             };
             let wanted =
                 |row: &FieldRow| fold(&row.name).contains(&filter) || fold(&row.text).contains(&filter);
@@ -75,6 +75,25 @@ impl App {
         };
         ui.set_fields_rows(model(rows));
         self.fields_state();
+    }
+
+    /// A field that the picture does not have yet: "photoshop:City", "IPTC:City".
+    pub(super) fn add_field(&self, typed: &str) {
+        let ui = self.ui();
+        let tr = ui.global::<Tr>();
+        let Some(field) = fields::new_field(typed) else {
+            return self.toast(tr.invoke_no_field(typed.into()), false);
+        };
+        // (It may be there already: then it is only shown.)
+        ui.set_fields_filter(field.name.as_str().into());
+        {
+            let tidy = &mut self.st.borrow_mut().tidy;
+            if !tidy.fields.iter().any(|known| known.key == field.key) {
+                tidy.fields.push(field);
+                tidy.typed.push(String::new());
+            }
+        }
+        self.show_fields();
     }
 
     pub(super) fn field_typed(&self, field: i32, text: &str) {
@@ -225,7 +244,7 @@ impl App {
         let form = self.ui().get_shrink_form();
         let how =
             if form.lossy { How::Lossy(form.quality.round().clamp(50.0, 99.0) as u8) } else { How::Lossless };
-        Rule { how, previews: form.previews, again: form.again }
+        Rule { how, previews: form.previews, heic: form.heic, again: form.again }
     }
 
     pub(super) fn shrink_done(&self) {
@@ -254,7 +273,7 @@ impl App {
         };
         // (Of another folder: the first one of those that were found.)
         let first = self.st.borrow().tidy.found.as_ref().and_then(|files| files.first().cloned());
-        let Some(path) = current.filter(|path| crate::ops::is_jpeg(path)).or(first) else {
+        let Some(path) = current.filter(|path| crate::ops::shrink::can(path)).or(first) else {
             return self.toast(ui.global::<Tr>().invoke_left_out(Left::NoJpeg as i32), false);
         };
         ui.set_shrink_working(true);

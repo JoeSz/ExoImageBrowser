@@ -2,9 +2,11 @@
 // Copyright (C) 2026 Joe Szalai. Licensed under the GNU GPL, version 3 or later.
 
 pub mod app;
+pub mod blocks;
 pub mod decode;
 pub mod describe;
 pub mod dirs;
+pub mod fields;
 pub mod handover;
 pub mod index;
 pub mod layout;

@@ -1,10 +1,10 @@
 // What people write about a picture (title, description, tags, stars, day, place, author) as one set of values: read from
 // the file, compared, and written into it. The reading and writing itself is the shared code of ExoImageViewer.
 
+use crate::{blocks, fields};
 use chrono::{Local, NaiveDateTime, TimeZone};
 use exoimage_core::image_io::{
-    clean_tag, moved, place, read_details, read_notes, shown_tag, write_details, write_notes, NotesEdit,
-    Place,
+    clean_tag, moved, place, read_details, read_notes, shown_tag, write_atomic, write_notes, NotesEdit, Place,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -58,7 +58,7 @@ impl Values {
     pub fn of_file_for(path: &Path, wanted: &Values) -> Values {
         let mut values = Values::of_file(path);
         if let Some(fields) = &wanted.fields {
-            let known = read_details(path).unwrap_or_default();
+            let known = fields::read(path).unwrap_or_default();
             let text = |key: &String| {
                 known.iter().find(|f| f.key == *key).map(|f| f.text.clone()).unwrap_or_default()
             };
@@ -108,6 +108,37 @@ impl Values {
 
     /// Writes them into the file (and beside it for KDE); the pixels stay, and the date of the file does, too.
     pub fn write(&self, path: &Path) -> Result<(), String> {
+        if !blocks::is_heif_file(path) {
+            return self.write_plain(path);
+        }
+        let text = |error: std::io::Error| error.to_string();
+        let before = std::fs::metadata(path).and_then(|meta| meta.modified()).map_err(text)?;
+        // (The date is that of this file, not of the one that is only for the time being.)
+        let inside = Values { modified: None, ..self.clone() };
+        if !inside.is_empty() {
+            let data = std::fs::read(path).map_err(text)?;
+            let new = blocks::changed(&data, |file| inside.write_plain(file))?;
+            write_atomic(path, &new).map_err(|error| error.to_string())?;
+        }
+        let beside = NotesEdit {
+            description: self.description.clone(),
+            tags: self.tags.clone(),
+            rating: self.rating,
+            ..NotesEdit::default()
+        };
+        if place(path) == Place::Beside && !beside.is_empty() {
+            // For KDE; on a disk that has no place for it, it is in the file all the same.
+            let _ = write_notes(path, &beside);
+        }
+        let wanted = self
+            .modified
+            .and_then(|at| u64::try_from(at).ok())
+            .map(|at| UNIX_EPOCH + Duration::from_secs(at));
+        let time = wanted.unwrap_or(before);
+        File::options().write(true).open(path).and_then(|file| file.set_modified(time)).map_err(text)
+    }
+
+    fn write_plain(&self, path: &Path) -> Result<(), String> {
         let mut wanted = self.clone();
         let mut left_out = false;
         if place(path) != Place::File {
@@ -133,13 +164,14 @@ impl Values {
             artist: wanted.artist.clone(),
             copyright: wanted.copyright.clone(),
         };
-        let mut fields = Vec::new();
+        let mut fields = wanted.fields.clone().unwrap_or_default();
         fields.extend(wanted.taken.clone().map(|text| ("taken".to_string(), text)));
         fields.extend(wanted.place.clone().map(|text| ("position".to_string(), text)));
-        fields.extend(wanted.fields.clone().unwrap_or_default());
         let before = std::fs::metadata(path).and_then(|meta| meta.modified()).ok();
         // (First the part that may not be understood: then nothing has happened.)
-        write_details(path, &fields).map_err(|error| error.to_string())?;
+        if !fields.is_empty() {
+            fields::write(path, &fields)?;
+        }
         if !notes.is_empty() {
             write_notes(path, &notes).map_err(|error| error.to_string())?;
         }
@@ -161,7 +193,12 @@ impl Values {
 
 fn look(path: &Path) -> Values {
     let notes = read_notes(path);
-    let details = read_details(path).unwrap_or_default();
+    let details = if blocks::is_heif_file(path) {
+        blocks::look(path, read_details).flatten()
+    } else {
+        read_details(path)
+    };
+    let details = details.unwrap_or_default();
     let field = |key: &str| {
         details.iter().find(|field| field.key == key).map(|field| field.text.clone()).unwrap_or_default()
     };
@@ -347,6 +384,33 @@ mod tests {
         // Without a day there is nothing to move.
         let nothing = ForMany { minutes: 5, file_time: true, ..ForMany::default() };
         assert!(nothing.of(&Values { taken: Some(String::new()), ..Values::default() }).is_empty());
+    }
+
+    #[test]
+    fn a_heic_file_like_every_other() {
+        let dir = Temp::new();
+        let path = dir.file("a.heic", &crate::blocks::tests::heic(96, 64));
+        let time = UNIX_EPOCH + Duration::from_secs(1_600_000_000);
+        File::options().write(true).open(&path).unwrap().set_modified(time).unwrap();
+        let old = Values::of_file(&path);
+        assert!(old.taken.as_deref().is_some_and(|taken| !taken.is_empty()), "{old:?}");
+        let city = fields::new_field("photoshop:City").unwrap().key;
+        let wanted = Values {
+            title: Some("Kikötő".into()),
+            tags: Some(vec!["hajó".into()]),
+            taken: Some("2020-02-03 04:05:06".into()),
+            place: Some("46.9076, 18.0465".into()),
+            rating: Some(3),
+            fields: Some([(city, "Siófok".to_string())].into()),
+            ..Values::default()
+        };
+        let before = Values::of_file_for(&path, &wanted);
+        wanted.write(&path).unwrap();
+        let new = Values::of_file_for(&path, &wanted);
+        assert!(wanted.other_than(&new).is_empty(), "{new:?}");
+        assert_eq!(new.modified, Some(1_600_000_000));
+        before.only(&wanted).write(&path).unwrap();
+        assert!(before.other_than(&Values::of_file_for(&path, &wanted)).is_empty());
     }
 
     #[test]

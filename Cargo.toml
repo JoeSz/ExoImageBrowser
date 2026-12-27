@@ -1,6 +1,6 @@
 [package]
 name = "exoimagebrowser"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Image browser: look through, sort and tidy up pictures; works with ExoImageViewer or alone"
@@ -35,6 +35,13 @@ md5 = "0.8"
 rusqlite = { version = "0.38", features = ["bundled", "functions"] }
 # Notices when another program changes the folder that is shown.
 notify = { version = "8", default-features = false, features = ["macos_fsevent"] }
+# JPEG with a lower quality: jpegli in Rust, finer pictures than libjpeg at the same size. (AGPL-3.0: this program may contain
+# it, and its source has to stay open. The owner's decision, 2026-12-27.)
+zenjpeg = { version = "0.9", default-features = false }
+# HEIC files: their data, and smaller ones. The shared code reads them with the same crate.
+heifer = { version = "1.9", default-features = false, features = ["heic", "avif", "encoder"] }
+# Reads XMP, the XML text in photos (as in the shared code).
+roxmltree = "0.21"
 # Natural sort order: img2 before img10.
 natord = "1"
 serde = { version = "1", features = ["derive"] }

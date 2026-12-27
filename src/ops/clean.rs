@@ -6,6 +6,7 @@ use super::journal::{Back, Entry, What};
 use super::plan::companions;
 use super::run::{Outcome, Progress, Reason, Skipped};
 use super::shrink::replace;
+use crate::blocks;
 use exoimage_core::image_io::{edit_metadata, MetaEdit};
 use std::fs::{self, File};
 use std::io::Write;
@@ -49,8 +50,17 @@ fn one(path: &Path, what: Clean, into: Option<&Path>, bin: &dyn Bin) -> Result<V
     let before = fs::metadata(path).map_err(text)?;
     let data = fs::read(path).map_err(text)?;
     let edit = MetaEdit { clean: what, ..MetaEdit::default() };
-    let new = std::panic::catch_unwind(|| edit_metadata(&data, &edit));
-    let new = new.map_err(|_| "the file is damaged".to_string())?.map_err(|error| error.to_string())?.data;
+    let cleaned =
+        |data: &[u8]| edit_metadata(data, &edit).map(|edited| edited.data).map_err(|error| error.to_string());
+    let new = std::panic::catch_unwind(|| match what {
+        Clean::All if blocks::is_heif(&data) => blocks::bare(&data),
+        _ if blocks::is_heif(&data) => blocks::changed(&data, |file| {
+            let new = cleaned(&fs::read(file).map_err(text)?)?;
+            fs::write(file, new).map_err(text)
+        }),
+        _ => cleaned(&data),
+    });
+    let new = new.map_err(|_| "the file is damaged".to_string())??;
     if let Some(folder) = into {
         let copy = free(folder, path);
         let mut file = File::create_new(&copy).map_err(text)?;
@@ -144,5 +154,27 @@ mod tests {
         assert!(about.other_than(&Values::of_file(&path)).is_empty());
         assert!(dir.path("a.jpg.xmp").exists() && !out.join("a.jpg").exists());
         assert_eq!(fs::read(&other).unwrap(), b"no picture");
+    }
+
+    #[test]
+    fn also_out_of_a_heic_file() {
+        let dir = Temp::new();
+        let path = dir.file("a.heic", &crate::blocks::tests::heic(96, 64));
+        let about = Values {
+            title: Some("Kikötő".into()),
+            place: Some("46.9076, 18.0465".into()),
+            ..Values::default()
+        };
+        about.write(&path).unwrap();
+        let bin = FolderBin(Temp::new());
+        let go = |what| clean(std::slice::from_ref(&path), what, None, &bin, &AtomicBool::new(false), |_| {});
+        assert_eq!(go(Clean::Gps).done, 1);
+        let now = Values::of_file(&path);
+        assert_eq!((now.title.as_deref(), now.place.as_deref()), (Some("Kikötő"), Some("")));
+        assert!(now.taken.is_some_and(|taken| !taken.is_empty()));
+        assert_eq!(go(Clean::All).done, 1);
+        let now = Values::of_file(&path);
+        assert_eq!((now.title.as_deref(), now.taken.as_deref()), (Some(""), Some("")));
+        assert!(heifer::decode(&fs::read(&path).unwrap()).is_ok());
     }
 }

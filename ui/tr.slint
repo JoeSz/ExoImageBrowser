@@ -287,6 +287,9 @@ export global Tr {
     public pure function no-fields(name: string) -> string {
         @tr("The data of this file cannot be changed: {}", name)
     }
+    public pure function no-field(name: string) -> string {
+        @tr("There is no such field: {}", name)
+    }
     public pure function fields-change(n: int) -> string {
         @tr("{n} field changes" | "{n} fields change" % n)
     }
@@ -304,7 +307,7 @@ export global Tr {
         @tr("Counting…")
     }
     public pure function jpegs(n: int, size: string, done: int) -> string {
-        @tr("{n} JPEG file, {}; made smaller before: {}" | "{n} JPEG files, {}; made smaller before: {}" % n, size, done)
+        @tr("{n} file, {}; made smaller before: {}" | "{n} files, {}; made smaller before: {}" % n, size, done)
     }
     public pure function trial() -> string {
         @tr("Trial")
@@ -319,7 +322,7 @@ export global Tr {
         quality == 0 ? @tr("without loss, by {} %", percent) : @tr("quality {}, by {} %", quality, percent)
     }
     public pure function left-out(why: int) -> string {
-        why == 0 ? @tr("No JPEG file") : why == 1 ? @tr("A link, or a file with several names") : why == 2 ? @tr("A motion photo or an HDR photo: that would be lost") : why == 3 ? @tr("A CMYK picture: its colours might change") : why == 4 ? @tr("With a preview of the camera (can be switched on)") : why == 5 ? @tr("There is something else behind the picture, a video perhaps") : why == 6 ? @tr("Was made smaller before") : why == 7 ? @tr("Its quality is not better than the chosen one") : @tr("Would hardly be smaller")
+        why == 0 ? @tr("No JPEG or HEIC file") : why == 1 ? @tr("A link, or a file with several names") : why == 2 ? @tr("A motion photo or an HDR photo: that would be lost") : why == 3 ? @tr("A CMYK picture: its colours might change") : why == 4 ? @tr("With a preview of the camera (can be switched on)") : why == 5 ? @tr("There is something else behind the picture, a video perhaps") : why == 6 ? @tr("Was made smaller before") : why == 7 ? @tr("Its quality is not better than the chosen one") : why == 8 ? @tr("Would hardly be smaller") : @tr("HEIC (only with lower quality, and when it is switched on)")
     }
     public pure function purge-question() -> string {
         @tr("Delete these originals for good?")

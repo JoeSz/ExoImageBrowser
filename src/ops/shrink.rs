@@ -1,4 +1,5 @@
-// Makes JPEG files smaller in their place: without loss (the same pixels, packed better) or with a lower quality. Size of
+// Makes JPEG files smaller in their place: without loss (the same pixels, packed better, by libjpeg-turbo) or with a lower
+// quality (by a jpegli in Rust, which gives finer pictures than libjpeg at the same size); HEIC files with a lower quality. Size of
 // the picture, all data in the file, its date and its tags stay. The original goes into the bin. What was done is written
 // into the file (XMP history), so that nobody does it twice. The rules are those of the owner's Python photo-browser.
 
@@ -6,13 +7,15 @@ use super::bin::Bin;
 use super::journal::{Back, Entry, What};
 use super::plan::is_jpeg;
 use super::run::{keep_extras, Outcome, Progress, Reason, Skipped};
+use crate::blocks::{self, inside, part, parts};
 use exoimage_core::image_io::meta_edit::{jpeg_end, XMP_HEAD};
 use std::fs::{self, File, Metadata};
 use std::io::Write;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use turbojpeg::{Compressor, Decompressor, Image, PixelFormat, ScalingFactor, Subsamp, Transform};
+use turbojpeg::{Decompressor, Image, PixelFormat, ScalingFactor, Subsamp, Transform};
+use zenjpeg::encoder::{ChromaSubsampling, EncoderConfig, PixelLayout};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum How {
@@ -26,6 +29,8 @@ pub struct Rule {
     pub how: How,
     /// Also files of cameras that have a preview behind the picture; it is put back as it was.
     pub previews: bool,
+    /// Also HEIC files; what they know about the depth of the picture is lost.
+    pub heic: bool,
     /// Also what was done before.
     pub again: bool,
 }
@@ -44,6 +49,8 @@ pub enum Left {
     Done,
     Quality,
     NotSmaller,
+    /// A HEIC file, and that is not wanted, or without loss.
+    Heic,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,45 +85,6 @@ const SLACK: usize = 4096;
 const DIFFERENT: f64 = 16.0;
 
 // ---------- the parts of a file ----------
-
-/// The marked parts before the pixels: marker and place, with the marker and the length.
-fn parts(data: &[u8]) -> Option<Vec<(u8, Range<usize>)>> {
-    let mut found = Vec::new();
-    let mut at = 2;
-    loop {
-        let start = at;
-        if *data.get(at)? != 0xFF {
-            return None;
-        }
-        while *data.get(at)? == 0xFF {
-            at += 1;
-        }
-        let marker = data[at];
-        at += 1;
-        if marker == 0xDA || marker == 0xD9 {
-            return Some(found);
-        }
-        if matches!(marker, 0x01 | 0xD0..=0xD7) {
-            continue;
-        }
-        at += usize::from(u16::from_be_bytes([*data.get(at)?, *data.get(at + 1)?]));
-        if at > data.len() {
-            return None;
-        }
-        found.push((marker, start..at));
-    }
-}
-
-/// What is in a part.
-fn inside<'a>(data: &'a [u8], part: &Range<usize>) -> &'a [u8] {
-    let skipped = data[part.clone()].iter().take_while(|b| **b == 0xFF).count();
-    data.get(part.start + skipped + 3..part.end).unwrap_or(&[])
-}
-
-fn part(marker: u8, contents: &[u8]) -> Option<Vec<u8>> {
-    let length = u16::try_from(contents.len() + 2).ok()?;
-    Some([&[0xFF, marker], &length.to_be_bytes()[..], contents].concat())
-}
 
 fn xmp(data: &[u8], parts: &[(u8, Range<usize>)]) -> Option<String> {
     let one = parts.iter().find(|(m, at)| *m == 0xE1 && inside(data, at).starts_with(XMP_HEAD))?;
@@ -157,8 +125,11 @@ fn mark_in(xmp: &str) -> Option<Mark> {
 
 pub fn mark_of(path: &Path) -> Option<Mark> {
     use std::io::Read;
-    if !is_jpeg(path) {
+    if !can(path) {
         return None;
+    }
+    if !is_jpeg(path) {
+        return mark_in(&blocks::read(path)?.xmp?);
     }
     let mut start = Vec::new();
     File::open(path).ok()?.take(1 << 20).read_to_end(&mut start).ok()?;
@@ -376,15 +347,23 @@ fn left_out(data: &[u8], parts: &[(u8, Range<usize>)], end: usize, rule: &Rule) 
 fn recoded(data: &[u8], quality: u8, old: &[(u8, Range<usize>)]) -> Result<Vec<u8>, Not> {
     let header = turbojpeg::read_header(data)?;
     let grey = header.subsamp == Subsamp::Gray;
-    let format = if grey { PixelFormat::GRAY } else { PixelFormat::RGB };
-    let image = turbojpeg::decompress(data, format)?;
-    let mut encoder = Compressor::new()?;
-    encoder.set_quality(i32::from(quality))?;
-    let known = matches!(header.subsamp, Subsamp::None | Subsamp::Sub2x1 | Subsamp::Sub2x2 | Subsamp::Gray);
-    encoder.set_subsamp(if known { header.subsamp } else { Subsamp::Sub2x2 })?;
-    encoder.set_optimize(true)?;
-    encoder.set_progressive(true)?;
-    let new = encoder.compress_to_vec(image.as_deref())?;
+    let image = turbojpeg::decompress(data, if grey { PixelFormat::GRAY } else { PixelFormat::RGB })?;
+    let quality = f32::from(quality);
+    let (encoder, layout) = if grey {
+        (EncoderConfig::grayscale(quality), PixelLayout::Gray8Srgb)
+    } else {
+        // (The colours as fine as they were.)
+        let colours = match header.subsamp {
+            Subsamp::None => ChromaSubsampling::None,
+            Subsamp::Sub2x1 => ChromaSubsampling::HalfHorizontal,
+            Subsamp::Sub1x2 => ChromaSubsampling::HalfVertical,
+            _ => ChromaSubsampling::Quarter,
+        };
+        (EncoderConfig::ycbcr(quality, colours), PixelLayout::Rgb8Srgb)
+    };
+    let (width, height) = (image.width as u32, image.height as u32);
+    let new = encoder.progressive(true).encode_bytes(&image.pixels, width, height, layout);
+    let new = new.map_err(|error| Not::Failed(error.to_string()))?;
     // What the camera and other programs have written comes over; not what says how the old pixels were stored.
     let kept = old.iter().filter(|(m, at)| {
         matches!(m, 0xE0..=0xED | 0xEF | 0xFE) && !(*m == 0xE2 && inside(data, at).starts_with(MPF))
@@ -425,8 +404,91 @@ fn is_right(old: &[u8], new: &[u8], how: How) -> Result<bool, Not> {
     Ok((w, h) == (w2, h2) && a.len() == b.len() && sum as f64 / a.len().max(1) as f64 <= DIFFERENT)
 }
 
+// ---------- HEIC ----------
+
+/// The numbers of the slider mean about the same as for JPEG files: the encoder's own begin much higher.
+fn heic_quality(quality: u8) -> u8 {
+    (50.0 + (f64::from(quality) - 50.0) * 0.55).round().clamp(0.0, 100.0) as u8
+}
+
+fn heic(data: &[u8], rule: &Rule) -> Result<Vec<u8>, Not> {
+    let text = |error: heifer::Error| Not::Failed(error.to_string());
+    let How::Lossy(quality) = rule.how else { return Err(Left::Heic.into()) };
+    let info = heifer::read_info(data).map_err(text)?;
+    if info.kind == heifer::FileKind::Avif {
+        return Err(Left::NoJpeg.into());
+    }
+    if !rule.heic {
+        return Err(Left::Heic.into());
+    }
+    if info.has_sequence || !info.has_primary_image || heifer::decode_all(data).map_err(text)?.len() > 1 {
+        return Err(Left::Moving.into());
+    }
+    let mut about = heifer::read_metadata(data).map_err(text)?;
+    let xmp = about.xmp.as_ref().map(|xmp| String::from_utf8_lossy(xmp).trim_end_matches('\0').to_string());
+    let mark = xmp.as_deref().and_then(mark_in).and_then(|mark| mark.quality);
+    if !rule.again && mark.is_some_and(|known| known <= quality) {
+        return Err(Left::Done.into());
+    }
+    let options = heifer::EncodeOptions::new().with_quality(heic_quality(quality)).with_max_threads(2);
+    let picture = heifer::decode(data).map_err(text)?;
+    let light = heifer::read_gain_map(data).map_err(text)?.is_some();
+    let encoded = |about: &heifer::Metadata| {
+        if light {
+            // The layer for bright screens stays.
+            let bright = heifer::decode_hdr(data)?;
+            heifer::encode_hdr_with_metadata(&picture, &bright, about, &options)
+        } else {
+            heifer::encode_with_metadata(&picture, about, &options)
+        }
+    };
+    let new = encoded(&about).map_err(text)?;
+    if new.len() as f64 > data.len() as f64 * 0.95 {
+        return Err(Left::NotSmaller.into());
+    }
+    // The mark, without encoding everything again.
+    let line = params(rule.how, data.len(), new.len());
+    let marked = with_mark(xmp.as_deref().unwrap_or(EMPTY), &line).map(String::into_bytes);
+    about.xmp = marked.or(about.xmp);
+    let patch = match &about.xmp {
+        Some(xmp) => heifer::MetadataPatch::new().with_xmp(heifer::MetadataAction::Replace(xmp)),
+        None => heifer::MetadataPatch::new(),
+    };
+    let new = heifer::remux_metadata(&new, &patch).map_err(text)?;
+    if new.len() as f64 > data.len() as f64 * 0.95 {
+        return Err(Left::NotSmaller.into());
+    }
+    let there = heifer::read_metadata(&new).map_err(text)?;
+    // (The picture is stored upright now, so the camera's word about that is another one.)
+    if there.exif.is_some() != about.exif.is_some()
+        || there.iptc != about.iptc
+        || there.icc_profile != about.icc_profile
+    {
+        return Err(failed("the data of the camera would be lost"));
+    }
+    let now = heifer::decode(&new).map_err(text)?;
+    let most = |image: &heifer::Image| f64::from((1u32 << image.bit_depth.clamp(1, 16)) - 1) / 255.0;
+    let (a, b) = (most(&picture), most(&now));
+    let pairs = picture.data.iter().zip(&now.data).step_by(7);
+    let count = pairs.len().max(1) as f64;
+    let sum: f64 = pairs.map(|(x, y)| (f64::from(*x) / a - f64::from(*y) / b).abs()).sum();
+    if (picture.width, picture.height) != (now.width, now.height) || sum / count > DIFFERENT {
+        return Err(failed("the new picture is not the same"));
+    }
+    Ok(new)
+}
+
+/// JPEG and HEIC, by the ending of the name.
+pub fn can(path: &Path) -> bool {
+    is_jpeg(path)
+        || path.extension().is_some_and(|e| ["heic", "heif"].iter().any(|h| e.eq_ignore_ascii_case(h)))
+}
+
 /// The smaller file.
 pub fn shrunk(data: &[u8], rule: &Rule) -> Result<Vec<u8>, Not> {
+    if blocks::is_heif(data) {
+        return heic(data, rule);
+    }
     if !data.starts_with(&[0xFF, 0xD8, 0xFF]) {
         return Err(Left::NoJpeg.into());
     }
@@ -537,7 +599,7 @@ fn is_linked(_: &Metadata) -> bool {
 
 fn one(path: &Path, rule: &Rule) -> Result<(Vec<u8>, Metadata), Not> {
     let text = |error: std::io::Error| Not::Failed(error.to_string());
-    if !is_jpeg(path) {
+    if !can(path) {
         return Err(Left::NoJpeg.into());
     }
     let meta = fs::symlink_metadata(path).map_err(text)?;
@@ -628,8 +690,8 @@ mod tests {
         out
     }
 
-    const LOSSLESS: Rule = Rule { how: How::Lossless, previews: false, again: false };
-    const LOSSY: Rule = Rule { how: How::Lossy(80), previews: false, again: false };
+    const LOSSLESS: Rule = Rule { how: How::Lossless, previews: false, heic: false, again: false };
+    const LOSSY: Rule = Rule { how: How::Lossy(80), previews: false, heic: false, again: false };
 
     /// With a small picture behind it that the table of the camera names.
     fn with_preview(main: &[u8], preview: &[u8]) -> Vec<u8> {
@@ -706,7 +768,7 @@ mod tests {
         let old = with_preview(&photo(640, 400), &preview);
         assert_eq!(shrunk(&old, &LOSSY), Err(Left::Preview.into()));
         for how in [How::Lossless, How::Lossy(80)] {
-            let new = shrunk(&old, &Rule { how, previews: true, again: false }).unwrap();
+            let new = shrunk(&old, &Rule { how, previews: true, heic: false, again: false }).unwrap();
             assert!(new.len() < old.len() && new.ends_with(&preview), "{how:?}");
             let table = previews(&new, &parts(&new).unwrap()).unwrap();
             let all = table.all(&new).unwrap();
@@ -745,5 +807,70 @@ mod tests {
         // Stopped before it began.
         let none = shrink(&files, &LOSSY, &bin, &AtomicBool::new(true), |_| {});
         assert!(none.stopped && none.entry.is_none());
+    }
+
+    #[test]
+    fn a_heic_file() {
+        let dir = Temp::new();
+        let old = crate::blocks::tests::heic(640, 400);
+        let rule = Rule { heic: true, ..LOSSY };
+        assert_eq!(shrunk(&old, &LOSSY), Err(Left::Heic.into()));
+        assert_eq!(shrunk(&old, &Rule { how: How::Lossless, ..rule }), Err(Left::Heic.into()));
+        let new = shrunk(&old, &rule).unwrap();
+        assert!(new.len() < old.len() * 9 / 10, "{} -> {}", old.len(), new.len());
+        let path = dir.file("a.heic", &new);
+        assert_eq!(mark_of(&path).unwrap().quality, Some(80));
+        let taken = |path: &Path| crate::notes::Values::of_file(path).taken;
+        assert_eq!(taken(&path), taken(&dir.file("b.heic", &old)));
+        assert!(taken(&path).is_some_and(|taken| !taken.is_empty()));
+        assert_eq!(shrunk(&new, &rule), Err(Left::Done.into()));
+    }
+
+    /// `cargo test --release -- --ignored --nocapture how_fine`: JPEG by both encoders, and HEIC, of the pictures in the
+    /// folder that EXO_PICTURES names.
+    #[test]
+    #[ignore]
+    fn how_fine_and_how_large() {
+        let folder = std::env::var("EXO_PICTURES").expect("EXO_PICTURES");
+        let files =
+            fs::read_dir(folder).unwrap().map(|entry| entry.unwrap().path()).filter(|path| is_jpeg(path));
+        let files: Vec<PathBuf> = files.take(12).collect();
+        let difference = |a: &[u8], b: &[u8]| {
+            let sum: f64 = a.iter().zip(b).map(|(a, b)| (f64::from(*a) - f64::from(*b)).powi(2)).sum();
+            10.0 * (255.0 * 255.0 / (sum / a.len() as f64).max(1e-9)).log10()
+        };
+        let rgb = |data: &[u8]| turbojpeg::decompress(data, PixelFormat::RGB);
+        for quality in [60u8, 75, 85, 95] {
+            let mut lines = [(0usize, 0.0, 0u128); 3];
+            for file in &files {
+                let data = fs::read(file).unwrap();
+                let Ok(old) = rgb(&data) else { continue };
+                let mut add = |place: usize, made: Vec<u8>, pixels: &[u8], start: std::time::Instant| {
+                    lines[place].0 += made.len();
+                    lines[place].1 += difference(&old.pixels, pixels) / files.len() as f64;
+                    lines[place].2 += start.elapsed().as_millis();
+                };
+                let start = std::time::Instant::now();
+                let mut encoder = turbojpeg::Compressor::new().unwrap();
+                encoder.set_quality(i32::from(quality)).unwrap();
+                encoder.set_subsamp(turbojpeg::read_header(&data).unwrap().subsamp).unwrap();
+                encoder.set_optimize(true).unwrap();
+                encoder.set_progressive(true).unwrap();
+                let made = encoder.compress_to_vec(old.as_deref()).unwrap();
+                add(0, made.clone(), &rgb(&made).unwrap().pixels, start);
+                let start = std::time::Instant::now();
+                let made = recoded(&data, quality, &parts(&data).unwrap()).unwrap();
+                add(1, made.clone(), &rgb(&made).unwrap().pixels, start);
+                let start = std::time::Instant::now();
+                let options = heifer::EncodeOptions::new().with_quality(heic_quality(quality));
+                let made =
+                    heifer::encode_rgb8(old.width as u32, old.height as u32, &old.pixels, &options).unwrap();
+                let shown = heifer::decode_srgb_rgba8(&made, &heifer::Options::new()).unwrap().into_rgb8();
+                add(2, made, &shown, start);
+            }
+            for (name, (size, fine, time)) in ["libjpeg-turbo", "jpegli", "HEIC"].iter().zip(lines) {
+                println!("{quality}: {name:14} {:>6} KB  {fine:.2} dB  {time} ms", size / 1024);
+            }
+        }
     }
 }

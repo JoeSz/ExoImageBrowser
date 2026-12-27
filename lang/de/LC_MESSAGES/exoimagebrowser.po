@@ -4,20 +4,35 @@ msgstr ""
 "Language: de\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "New field:"
+msgstr "Neues Feld:"
+
+msgid "Add"
+msgstr "Hinzufügen"
+
+msgid "HEIC files, too (what they know about depth is lost)"
+msgstr "Auch HEIC (Tiefendaten gehen verloren)"
+
+msgid "HEIC (only with lower quality, and when it is switched on)"
+msgstr "HEIC (nur verlustbehaftet und wenn eingeschaltet)"
+
+msgid "There is no such field: {}"
+msgstr "Dieses Feld gibt es nicht: {}"
+
 msgid "The files"
 msgstr "Die Dateien"
 
-msgid "All data of the camera…"
-msgstr "Alle Daten der Kamera…"
+msgid "All fields (EXIF, IPTC, XMP)…"
+msgstr "Alle Felder (EXIF, IPTC, XMP)…"
 
 msgid "Take the extra data out…"
 msgstr "Zusatzdaten entfernen…"
 
-msgid "Make JPEG files smaller…"
-msgstr "JPEG-Dateien verkleinern…"
+msgid "Make the files smaller…"
+msgstr "Dateien verkleinern…"
 
-msgid "Make JPEG files smaller"
-msgstr "JPEG-Dateien verkleinern"
+msgid "Make JPEG and HEIC files smaller"
+msgstr "JPEG- und HEIC-Dateien verkleinern"
 
 msgid "Making smaller"
 msgstr "Verkleinern"
@@ -28,8 +43,8 @@ msgstr "Verkleinert"
 msgid "Show only:"
 msgstr "Nur zeigen:"
 
-msgid "An empty field is taken out of the picture. Title, tags and stars are in the other window (Ctrl+I)."
-msgstr "Ein leeres Feld wird aus dem Bild entfernt. Titel, Schlagwörter und Sterne sind im anderen Fenster (Strg+I)."
+msgid "An empty field is taken out of the picture. New ones are written like photoshop:City, xmp:Label or IPTC:Headline. Title, tags, stars and author are in the other window (Ctrl+I)."
+msgstr "Ein leeres Feld wird aus dem Bild entfernt. Neue schreibt man so: photoshop:City, xmp:Label oder IPTC:Headline. Titel, Schlagwörter, Sterne und Autor sind im anderen Fenster (Strg+I)."
 
 msgid "Everything"
 msgstr "Alles"
@@ -147,10 +162,10 @@ msgstr[1] "{n} Bilder ohne Zusatzdaten"
 msgid "Counting…"
 msgstr "Wird gezählt…"
 
-msgid "{n} JPEG file, {}; made smaller before: {}"
-msgid_plural "{n} JPEG files, {}; made smaller before: {}"
-msgstr[0] "{n} JPEG-Datei, {}; bereits verkleinert: {}"
-msgstr[1] "{n} JPEG-Dateien, {}; bereits verkleinert: {}"
+msgid "{n} file, {}; made smaller before: {}"
+msgid_plural "{n} files, {}; made smaller before: {}"
+msgstr[0] "{n} Datei, {}; bereits verkleinert: {}"
+msgstr[1] "{n} Dateien, {}; bereits verkleinert: {}"
 
 msgid "Trial"
 msgstr "Versuch"
@@ -169,8 +184,8 @@ msgstr "verlustfrei, um {} % kleiner"
 msgid "quality {}, by {} %"
 msgstr "Qualität {}, um {} % kleiner"
 
-msgid "No JPEG file"
-msgstr "Keine JPEG-Datei"
+msgid "No JPEG or HEIC file"
+msgstr "Weder JPEG noch HEIC"
 
 msgid "A link, or a file with several names"
 msgstr "Ein Link oder eine Datei mit mehreren Namen"
