@@ -4,6 +4,12 @@ msgstr ""
 "Language: hu\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Length"
+msgstr "Hossz"
+
+msgid "Small pictures and length of videos come from ffmpeg. Empty: it is looked for; without it, ffmpegthumbnailer or the system itself is used."
+msgstr "A videók kis képe és hossza az ffmpeg-től jön. Üresen: megkeresi; ha nincs, az ffmpegthumbnailer vagy maga a rendszer adja."
+
 msgid "New field:"
 msgstr "Új mező:"
 

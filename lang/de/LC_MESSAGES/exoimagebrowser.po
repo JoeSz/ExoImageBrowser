@@ -4,6 +4,12 @@ msgstr ""
 "Language: de\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Length"
+msgstr "Länge"
+
+msgid "Small pictures and length of videos come from ffmpeg. Empty: it is looked for; without it, ffmpegthumbnailer or the system itself is used."
+msgstr "Vorschaubilder und Länge von Videos kommen von ffmpeg. Leer: Es wird gesucht; fehlt es, liefern ffmpegthumbnailer oder das System selbst die Bilder."
+
 msgid "New field:"
 msgstr "Neues Feld:"
 

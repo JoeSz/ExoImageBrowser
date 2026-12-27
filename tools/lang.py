@@ -6,6 +6,8 @@ import sys
 BASE = pathlib.Path(__file__).resolve().parent.parent
 # English | Hungarian | German; plurals: the forms are separated by " || ".
 TEXTS = """
+Length | Hossz | Länge
+Small pictures and length of videos come from ffmpeg. Empty: it is looked for; without it, ffmpegthumbnailer or the system itself is used. | A videók kis képe és hossza az ffmpeg-től jön. Üresen: megkeresi; ha nincs, az ffmpegthumbnailer vagy maga a rendszer adja. | Vorschaubilder und Länge von Videos kommen von ffmpeg. Leer: Es wird gesucht; fehlt es, liefern ffmpegthumbnailer oder das System selbst die Bilder.
 New field: | Új mező: | Neues Feld:
 Add | Hozzáadás | Hinzufügen
 HEIC files, too (what they know about depth is lost) | HEIC is (a mélységadat elvész) | Auch HEIC (Tiefendaten gehen verloren)

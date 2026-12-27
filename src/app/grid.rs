@@ -341,9 +341,10 @@ impl Grid {
         let file = &self.files[i];
         let place = self.arranged.tile(i).unwrap_or_default();
         let picture = self.pictures.get(&i).map(|(image, _)| image.clone());
+        let video = decode::is_video(&file.path);
         let state = match () {
-            _ if decode::is_video(&file.path) => 3,
             _ if picture.is_some() => 1,
+            _ if video => 3,
             _ if broken => 2,
             _ => 0,
         };
@@ -365,7 +366,12 @@ impl Grid {
             name: file.name().into(),
             pixels: self.pixels_text(i).into(),
             size: texts::size(file.whole_size(), self.comma).into(),
-            kind: kind(file).into(),
+            // "MP4 1:23"
+            kind: match crate::video::length(&file.path).filter(|_| video) {
+                Some(length) => format!("{}  {length}", kind(file)).into(),
+                None => kind(file).into(),
+            },
+            video,
             date: texts::date(file.modified).into(),
         }
     }

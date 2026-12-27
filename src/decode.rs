@@ -22,13 +22,19 @@ pub fn is_shown(path: &Path) -> bool {
     is_picture(path) || is_video(path)
 }
 
-/// For the thumbnails: videos have none (yet).
 pub fn thumbnail(path: &Path, side: u32) -> Option<RgbaImage> {
+    if is_video(path) {
+        return crate::video::picture(path, side);
+    }
     is_picture(path).then(|| small_picture(path, side)).flatten()
 }
 
 /// Not larger than `width` x `height`, the right way up; small pictures stay as they are.
 pub fn fitting(path: &Path, width: u32, height: u32) -> Option<RgbaImage> {
+    if is_video(path) {
+        // (Only to see what it is about: it is played by another program.)
+        return crate::video::picture(path, width.max(height).min(1920));
+    }
     let (w, h) = size(path)?;
     let part = (f64::from(width) / f64::from(w)).min(f64::from(height) / f64::from(h)).min(1.0);
     small_picture(path, (f64::from(w.max(h)) * part).round().max(1.0) as u32)
@@ -36,6 +42,9 @@ pub fn fitting(path: &Path, width: u32, height: u32) -> Option<RgbaImage> {
 
 /// Width and height the right way up, from the first bytes of the file.
 pub fn size(path: &Path) -> Option<(u32, u32)> {
+    if is_video(path) {
+        return crate::video::facts(path)?.size;
+    }
     if !is_picture(path) {
         return None;
     }

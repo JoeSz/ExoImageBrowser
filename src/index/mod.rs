@@ -6,7 +6,7 @@
 // `width`, `height`, `taken` ("2024:07:15 14:03:22"), `camera`, `lat`, `lon`, `title`, `description`, `tags` (parted by
 // ;), `rating`, `words` (all of the texts without accents and capitals, for searching), `done` (0: the file was not
 // looked into yet), `print` (what it looks like, see alike.rs; empty: there is none), `sum` (SHA-256 of the file, only of
-// files whose size is not the only one).
+// files whose size is not the only one), `seconds` (how long a video is).
 
 pub mod alike;
 pub mod details;
@@ -21,9 +21,10 @@ use details::Details;
 use query::{Field, Term};
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::Value;
-use rusqlite::{params, params_from_iter, Connection};
+use rusqlite::{params, params_from_iter, Connection, ErrorCode};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf, MAIN_SEPARATOR};
+use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use words::fold;
 
@@ -111,14 +112,30 @@ pub fn is_left_out(folder: &Path, exclude: &[String]) -> bool {
     protected || named || crate::dirs::name_of(folder).starts_with('.')
 }
 
+/// This file will never be an index again (and not only now, because it is in use or the disk is full).
+fn is_useless(error: &rusqlite::Error) -> bool {
+    match error {
+        rusqlite::Error::SqliteFailure(error, _) => {
+            matches!(error.code, ErrorCode::NotADatabase | ErrorCode::DatabaseCorrupt | ErrorCode::Unknown)
+        }
+        _ => true,
+    }
+}
+
 impl Index {
     pub fn open(file: &Path, describe: Option<&Path>) -> rusqlite::Result<Index> {
         if let Some(folder) = file.parent() {
             // (If that does not work, opening the file says why.)
             let _ = std::fs::create_dir_all(folder);
         }
-        // Damaged, or of an older version: made anew, nothing in it is worth keeping.
-        let db = Self::prepare(file).or_else(|_| {
+        // The window and the thread that fills it open it at the same moment: one after the other.
+        static ONE: Mutex<()> = Mutex::new(());
+        let alone = ONE.lock().unwrap_or_else(|broken| broken.into_inner());
+        // Damaged, or of an older version: made anew, nothing in it is worth keeping. (Not when it is only in use.)
+        let db = Self::prepare(file).or_else(|error| {
+            if !is_useless(&error) {
+                return Err(error);
+            }
             for ending in ["", "-wal", "-shm"] {
                 let mut name = file.as_os_str().to_os_string();
                 name.push(ending);
@@ -126,6 +143,7 @@ impl Index {
             }
             Self::prepare(file)
         })?;
+        drop(alone);
         let mut index = Index { db, described: HashSet::new(), fts: false };
         if let Some(describe) = describe.filter(|path| path.is_file()) {
             if let Err(error) = index.attach(describe) {
@@ -140,36 +158,45 @@ impl Index {
     fn prepare(file: &Path) -> rusqlite::Result<Connection> {
         let db = Connection::open(file)?;
         db.busy_timeout(Duration::from_secs(10))?;
-        let version: i64 = db.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-        if version != VERSION && version != 0 {
-            return Err(rusqlite::Error::InvalidQuery);
-        }
-        // (New columns since the first version; everything else stays.)
-        let add = |column: &str| db.execute(&format!("ALTER TABLE images ADD COLUMN {column} BLOB"), []);
-        let columns = db.prepare("SELECT print, sum FROM images LIMIT 1").is_ok();
-        if !columns && db.prepare("SELECT path FROM images LIMIT 1").is_ok() {
-            add("print").and_then(|_| add("sum"))?;
-        }
-        db.execute_batch(&format!(
-            "PRAGMA journal_mode = WAL;
-             PRAGMA synchronous = NORMAL;
-             CREATE TABLE IF NOT EXISTS images (
-                 id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, dir TEXT NOT NULL, root TEXT NOT NULL,
-                 size INTEGER NOT NULL, modified INTEGER NOT NULL, width INTEGER, height INTEGER, taken TEXT,
-                 camera TEXT, lat REAL, lon REAL, title TEXT, description TEXT, tags TEXT,
-                 rating INTEGER NOT NULL DEFAULT 0, words TEXT NOT NULL DEFAULT '', done INTEGER NOT NULL DEFAULT 0,
-                 print BLOB, sum BLOB
-             );
-             CREATE INDEX IF NOT EXISTS images_dir ON images (dir);
-             CREATE INDEX IF NOT EXISTS images_done ON images (done);
-             PRAGMA user_version = {VERSION};"
-        ))?;
         let flags = FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC;
         db.create_scalar_function("fold", 1, flags, |call| Ok(fold(call.get_raw(0).as_str().unwrap_or(""))))?;
         let is_video = |path: &str| decode::is_video(Path::new(path));
         db.create_scalar_function("is_video", 1, flags, move |call| {
             Ok(is_video(call.get_raw(0).as_str().unwrap_or("")))
         })?;
+        let version = |db: &Connection| db.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0));
+        if ![0, VERSION].contains(&version(&db)?) {
+            return Err(rusqlite::Error::InvalidQuery);
+        }
+        // (From here on nobody else changes it, another program neither.)
+        db.execute_batch("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; BEGIN IMMEDIATE;")?;
+        let mut columns = db.prepare("SELECT name FROM pragma_table_info('images')")?;
+        let known: rusqlite::Result<HashSet<String>> = columns.query_map([], |row| row.get(0))?.collect();
+        drop(columns);
+        let known = known?;
+        // New columns since the first version; everything else stays.
+        for (column, kind) in [("print", "BLOB"), ("sum", "BLOB"), ("seconds", "REAL")] {
+            if !known.is_empty() && !known.contains(column) {
+                db.execute(&format!("ALTER TABLE images ADD COLUMN {column} {kind}"), [])?;
+                if column == "seconds" {
+                    // Nothing was known about the videos: they are looked into once more.
+                    db.execute("UPDATE images SET done = 0 WHERE is_video(path)", [])?;
+                }
+            }
+        }
+        db.execute_batch(&format!(
+            "CREATE TABLE IF NOT EXISTS images (
+                 id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, dir TEXT NOT NULL, root TEXT NOT NULL,
+                 size INTEGER NOT NULL, modified INTEGER NOT NULL, width INTEGER, height INTEGER, taken TEXT,
+                 camera TEXT, lat REAL, lon REAL, title TEXT, description TEXT, tags TEXT,
+                 rating INTEGER NOT NULL DEFAULT 0, words TEXT NOT NULL DEFAULT '', done INTEGER NOT NULL DEFAULT 0,
+                 print BLOB, sum BLOB, seconds REAL
+             );
+             CREATE INDEX IF NOT EXISTS images_dir ON images (dir);
+             CREATE INDEX IF NOT EXISTS images_done ON images (done);
+             PRAGMA user_version = {VERSION};
+             COMMIT;"
+        ))?;
         Ok(db)
     }
 
@@ -334,7 +361,7 @@ impl Index {
                 };
             all.prepare_cached(
                 "UPDATE images SET width = ?2, height = ?3, taken = ?4, camera = ?5, lat = ?6, lon = ?7, title = ?8,
-                     description = ?9, tags = ?10, rating = ?11, words = ?12, done = 1 WHERE id = ?1",
+                     description = ?9, tags = ?10, rating = ?11, words = ?12, seconds = ?13, done = 1 WHERE id = ?1",
             )?
             .execute(params![
                 id,
@@ -348,7 +375,8 @@ impl Index {
                 known.description,
                 known.tags.join(";"),
                 known.rating,
-                name_words(Path::new(&root), Path::new(&path)) + &fold(&texts)
+                name_words(Path::new(&root), Path::new(&path)) + &fold(&texts),
+                known.seconds
             ])?;
         }
         all.commit()
@@ -604,7 +632,7 @@ impl Index {
     pub fn find(&self, search: &Search) -> rusqlite::Result<Found> {
         let (condition, values) = self.conditions(search.folder.as_deref(), &query::parse(&search.text));
         let sql = format!(
-            "SELECT i.path, i.size, i.modified, i.width, i.height, i.done {} WHERE {condition}",
+            "SELECT i.path, i.size, i.modified, i.width, i.height, i.done, i.seconds {} WHERE {condition}",
             self.from()
         );
         let mut rows = self.db.prepare(&sql)?;
@@ -614,6 +642,9 @@ impl Index {
             let file = entry(row, 0)?;
             if row.get(5)? {
                 let size: (Option<u32>, Option<u32>) = (row.get(3)?, row.get(4)?);
+                if let Some(seconds) = row.get(6)? {
+                    crate::video::remember(&file.path, file.modified, seconds, size.0.zip(size.1));
+                }
                 found.pixels.insert(file.path.clone(), size.0.zip(size.1));
             }
             found.files.push(file);
@@ -1219,6 +1250,35 @@ mod tests {
         let index = Index::open(&file, None).unwrap();
         assert_eq!((index.progress().unwrap(), index.printed().unwrap()), ((5, 5), 0));
         assert_eq!(index.to_print(0, 9).unwrap().len(), 5);
+    }
+
+    /// The window and the thread that fills the index open a new one, or one of an older version, at the same moment.
+    #[test]
+    fn many_open_it_at_once() {
+        let dir = Temp::new();
+        for round in 0..24 {
+            let file = dir.path(&format!("{round}.db"));
+            if round % 2 == 1 {
+                drop(Index::open(&file, None).unwrap());
+                let old = "ALTER TABLE images DROP COLUMN seconds; ALTER TABLE images DROP COLUMN sum;
+                    INSERT INTO images (path, dir, root, size, modified, done) VALUES
+                    ('/a/film.mp4', '/a', '/a', 1, 1, 1), ('/a/b.jpg', '/a', '/a', 1, 1, 1);";
+                Connection::open(&file).unwrap().execute_batch(old).unwrap();
+            }
+            std::thread::scope(|all| {
+                for _ in 0..6 {
+                    all.spawn(|| Index::open(&file, None).unwrap().progress().unwrap());
+                }
+            });
+            // The film is looked into again, and nothing was lost.
+            let kept = if round % 2 == 1 { (1, 2) } else { (0, 0) };
+            assert_eq!(Index::open(&file, None).unwrap().progress().unwrap(), kept);
+        }
+        let failure = |code| rusqlite::Error::SqliteFailure(rusqlite::ffi::Error::new(code), None);
+        assert!(
+            !is_useless(&failure(rusqlite::ffi::SQLITE_BUSY))
+                && is_useless(&failure(rusqlite::ffi::SQLITE_CORRUPT))
+        );
     }
 
     #[test]

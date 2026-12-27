@@ -13,6 +13,7 @@ legyen mentésed.
 - Mappafa a meghajtókkal; képek és egész mappák húzhatók rá, más programokból és más programokba is
 - Rács, masonry, kitöltött sorok vagy lista; a kis képek a háttérben készülnek, előbb az, amit látsz
 - JPEG, PNG, WebP, GIF, TIFF, HEIC, AVIF, JPEG XL, SVG, Photoshop, RAW; egy kép RAW és JPEG fájlja egy csempén
+- **Videók** kis képpel és hosszal: Linuxon és macOS-en az `ffmpeg`-től (vagy az `ffmpegthumbnailer`-től, ez csak képet ad), Windowson magától a rendszertől; nélkülük videójelet kapnak
 - **Gyors válogatás** (Ctrl+F3): egy kép nagyban, egy számbillentyű a tíz kedvenc mappa egyikébe küldi, és már jön a következő
 - **Keresés** (Ctrl+F) a háttérben készülő indexben: szavak, címkék, dátum, hely, fényképező, csillag (`év:2024 hely:"Lake Balaton" -tag:macska`);
   szűrők darabszámokkal, és a photo-describe leírásai, ha használod

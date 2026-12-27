@@ -428,6 +428,10 @@ impl<F: Fn(Status)> Keeper<F> {
     }
 
     fn print_of(&self, file: &Entry) -> Option<Print> {
+        // (One picture says too little about a whole video.)
+        if decode::is_video(&file.path) {
+            return None;
+        }
         let known = self.cache.as_ref().and_then(|cache| cache.read(file, PRINTED));
         // (A larger one may come from the store: sharpness is only compared at one size.)
         let known = known.map(|picture| {

@@ -14,7 +14,7 @@ export struct Tile {
     picture: image,
     // The longer side of the real picture: a tiny one is not blown up.
     most: length,
-    // 0 on its way, 1 there, 2 damaged, 3 a video.
+    // 0 on its way, 1 there, 2 damaged, 3 a video without a picture.
     state: int,
     selected: bool,
     current: bool,
@@ -30,6 +30,7 @@ export struct Tile {
     size: string,
     kind: string,
     date: string,
+    video: bool,
 }
 
 export struct Folder {
@@ -84,8 +85,8 @@ component Picture inherits Rectangle {
         font-size: min(28px, root.height * 0.6);
         horizontal-alignment: center;
     }
-    if tile.state == 3: Rectangle {
-        width: min(44px, root.height * 0.7);
+    if tile.video: Rectangle {
+        width: min(tile.state == 3 ? 44px : 34px, root.height * 0.7);
         height: self.width;
         border-radius: self.width / 2;
         background: #000000a0;

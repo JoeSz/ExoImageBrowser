@@ -18,3 +18,4 @@ pub mod settings;
 pub mod start;
 pub mod texts;
 pub mod thumbs;
+pub mod video;

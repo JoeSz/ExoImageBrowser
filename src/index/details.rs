@@ -16,6 +16,8 @@ pub struct Details {
     pub description: String,
     pub tags: Vec<String>,
     pub rating: u8,
+    /// How long a video is.
+    pub seconds: Option<f64>,
 }
 
 pub fn read(path: &Path) -> Details {
@@ -24,6 +26,22 @@ pub fn read(path: &Path) -> Details {
 }
 
 fn look(path: &Path) -> Details {
+    if crate::decode::is_video(path) {
+        let video = crate::video::facts(path).unwrap_or_default();
+        // (Tags and stars of KDE lie beside the file.)
+        let notes = read_notes(path);
+        return Details {
+            size: video.size,
+            taken: video.taken,
+            camera: video.camera,
+            gps: video.gps,
+            seconds: video.seconds,
+            title: notes.title,
+            description: notes.description,
+            tags: notes.tags,
+            rating: notes.rating,
+        };
+    }
     if !crate::decode::is_picture(path) {
         return Details::default();
     }

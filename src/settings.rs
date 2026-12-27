@@ -84,6 +84,8 @@ pub struct Settings {
     pub viewer: Option<String>,
     /// "Edit in another program".
     pub editor: Option<String>,
+    /// For small pictures of videos; None: it is looked for.
+    pub ffmpeg: Option<String>,
 }
 
 impl Default for Settings {
@@ -134,6 +136,7 @@ impl Default for Settings {
             recent: vec![],
             viewer: None,
             editor: None,
+            ffmpeg: None,
         }
     }
 }

@@ -620,6 +620,7 @@ impl App {
             text: described.text.into(),
             stars: i32::from(details.rating),
             smaller: smaller.unwrap_or_default(),
+            length: details.seconds.map(crate::video::length_text).unwrap_or_default().into(),
         });
     }
 

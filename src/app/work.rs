@@ -111,7 +111,7 @@ pub enum For {
     CleanCopies,
     /// The folder a copy of the index goes to.
     IndexCopy,
-    /// A field of the settings: 0 to 9 the favourite folders, 10 the viewer, 11 the editor, 20 a watched folder, 21 the
+    /// A field of the settings: 0 to 9 the favourite folders, 10 the viewer, 11 the editor, 12 ffmpeg, 20 a watched folder, 21 the
     /// folder of the index, 22 the database of photo-describe, 23 a protected folder.
     Setting(i32),
 }
@@ -120,7 +120,7 @@ pub enum For {
 pub fn choose(what: For, start: PathBuf, tell: Tell) {
     let show = move || {
         let dialog = rfd::FileDialog::new();
-        let program = matches!(what, For::Setting(10 | 11 | 22));
+        let program = matches!(what, For::Setting(10 | 11 | 12 | 22));
         let chosen = if program { dialog.pick_file() } else { dialog.set_directory(start).pick_folder() };
         if let Some(path) = chosen {
             tell.tell(News::Chosen(what, path));

@@ -119,6 +119,10 @@ impl App {
         window.set_show_info(settings.show_info);
         window.set_viewer(settings.viewer.clone().unwrap_or_default().into());
         window.set_editor(settings.editor.clone().unwrap_or_default().into());
+        window.set_ffmpeg(settings.ffmpeg.clone().unwrap_or_default().into());
+        let tools = crate::video::tools();
+        let found = tools.ffmpeg.or(tools.thumbnailer);
+        window.set_ffmpeg_found(found.as_deref().map(text_of).unwrap_or_default());
         window.set_place(text_of(&self.data));
         let favourites = settings.favourites.iter().map(|f| f.as_deref().map(text_of).unwrap_or_default());
         let favourites: ModelRc<SharedString> = model(favourites.collect());
@@ -131,6 +135,7 @@ impl App {
             match field {
                 10 => window.set_viewer(text_of(path)),
                 11 => window.set_editor(text_of(path)),
+                12 => window.set_ffmpeg(text_of(path)),
                 20 => {
                     let mut folders: Vec<SharedString> = window.get_watched().iter().collect();
                     folders.push(text_of(path));
@@ -196,6 +201,8 @@ impl App {
             settings.show_info = window.get_show_info();
             settings.viewer = filled(&window.get_viewer());
             settings.editor = filled(&window.get_editor());
+            settings.ffmpeg = filled(&window.get_ffmpeg());
+            crate::video::use_tools(settings.ffmpeg.as_deref());
             for (i, folder) in window.get_favourites().iter().enumerate().take(10) {
                 settings.favourites[i] = filled(&folder).map(PathBuf::from);
             }

@@ -103,19 +103,20 @@ impl App {
             ui.set_preview_place(format!("{} / {}", i + 1, st.grid.files.len()).into());
             let details = [
                 st.grid.pixels_text(i),
+                crate::video::length(&file.path).unwrap_or_default(),
                 texts::size(file.whole_size(), st.comma),
                 texts::date(file.modified),
             ];
             let details: Vec<String> = details.into_iter().filter(|text| !text.is_empty()).collect();
             ui.set_preview_details(details.join("  ·  ").into());
             ui.set_preview_picture(shown.unwrap_or_default());
-            ui.set_preview_broken(matches!(large, Some(None)) || !decode::is_picture(&file.path));
+            ui.set_preview_broken(matches!(large, Some(None)));
             ui.set_preview_ready(large.is_some());
             ui.set_preview_selected(st.grid.pick.is_selected(i));
             ui.set_preview_marked(st.marks.has(&file.path));
             let size = ui.window().size();
             let missing =
-                paths.into_iter().filter(|p| decode::is_picture(p) && !st.preview.pictures.contains_key(p));
+                paths.into_iter().filter(|p| decode::is_shown(p) && !st.preview.pictures.contains_key(p));
             Wish { paths: missing.collect(), width: size.width.max(200), height: size.height.max(200) }
         };
         if !wish.paths.is_empty() {

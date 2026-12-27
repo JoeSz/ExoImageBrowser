@@ -38,6 +38,8 @@ export struct About {
     // What can be read on the picture.
     text: string,
     stars: int,
+    // Of a video: "1:23".
+    length: string,
     // "without loss, 6 % smaller"
     smaller: string,
 }
@@ -1805,6 +1807,10 @@ export component MainWindow inherits Window {
                                             root.tag-clicked(tag);
                                         }
                                     }
+                                }
+                                if root.about.length != "": Fact {
+                                    name: @tr("Length");
+                                    value: root.about.length;
                                 }
                                 if root.about.taken != "": Fact {
                                     name: @tr("Taken");

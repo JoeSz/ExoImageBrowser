@@ -109,6 +109,9 @@ export component SettingsWindow inherits Window {
     in property <[string]> favourites;
     in-out property <string> viewer;
     in-out property <string> editor;
+    in-out property <string> ffmpeg;
+    // The one that is used now.
+    in property <string> ffmpeg-found;
     in property <string> place;
     // Pictures that are alike.
     in-out property <bool> describe-write;
@@ -491,6 +494,18 @@ export component SettingsWindow inherits Window {
                                     placeholder-text: "gimp";
                                     browse => {
                                         root.browse(11);
+                                    }
+                                }
+                                Text {
+                                    text: @tr("Small pictures and length of videos come from ffmpeg. Empty: it is looked for; without it, ffmpegthumbnailer or the system itself is used.");
+                                    color: Palette.foreground;
+                                    wrap: word-wrap;
+                                }
+                                BrowseField {
+                                    text <=> root.ffmpeg;
+                                    placeholder-text: root.ffmpeg-found == "" ? "ffmpeg" : root.ffmpeg-found;
+                                    browse => {
+                                        root.browse(12);
                                     }
                                 }
                                 Text {

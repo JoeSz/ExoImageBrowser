@@ -201,6 +201,7 @@ impl App {
         wake: Arc<dyn Fn() + Send + Sync>,
     ) -> Rc<App> {
         let settings = Settings::load(data);
+        crate::video::use_tools(settings.ffmpeg.as_deref());
         let language = language(settings.language.as_deref());
         if language != "en" {
             if let Err(error) = slint::select_bundled_translation(&language) {

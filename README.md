@@ -13,6 +13,7 @@ backup of photos that matter.
 - Folder tree with drives; pictures and whole folders can be dragged onto it, also from and into other programs
 - Grid, masonry, filled rows or a list; the small pictures are made in the background, only what you see comes first
 - JPEG, PNG, WebP, GIF, TIFF, HEIC, AVIF, JPEG XL, SVG, Photoshop, RAW; RAW + JPEG of the same picture as one
+- **Videos** with a small picture and their length: from `ffmpeg` (or `ffmpegthumbnailer`, picture only) on Linux and macOS, from the system itself on Windows; without them they have a sign
 - **Quick sorting** (Ctrl+F3): one picture large, a number key sends it to one of ten favourite folders, and the next one is there
 - **Search** (Ctrl+F) in an index that is made in the background: words, tags, dates, places, cameras, stars (`year:2024 place:"Lake Balaton" -tag:cat`);
   filters with numbers, and the descriptions of photo-describe if you use it
