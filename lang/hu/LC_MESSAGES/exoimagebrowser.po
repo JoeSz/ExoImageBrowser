@@ -13,8 +13,8 @@ msgstr "A videók kis képe és hossza az ffmpeg-től jön. Üresen: megkeresi; 
 msgid "Appearance"
 msgstr "Megjelenés"
 
-msgid "Skin: other colours"
-msgstr "Skin: más színek"
+msgid "Skin: other colours and icons"
+msgstr "Skin: más színek és ikonok"
 
 msgid "This skin is always light."
 msgstr "Ez a skin mindig világos."
@@ -22,8 +22,8 @@ msgstr "Ez a skin mindig világos."
 msgid "This skin is always dark."
 msgstr "Ez a skin mindig sötét."
 
-msgid "A skin is a folder or a zip file with a skin.toml. It belongs into this folder:"
-msgstr "A skin egy mappa vagy egy zip fájl, benne egy skin.toml. Ide kerül:"
+msgid "A skin is a folder or a zip file with a skin.toml and, if it has any, icons. It belongs into this folder:"
+msgstr "A skin egy mappa vagy egy zip fájl, benne egy skin.toml és ha vannak, az ikonok. Ide kerül:"
 
 msgid "Open folder"
 msgstr "Mappa megnyitása"
@@ -31,8 +31,11 @@ msgstr "Mappa megnyitása"
 msgid "Check again"
 msgstr "Újraellenőrzés"
 
-msgid "Without skin"
-msgstr "Skin nélkül"
+msgid "Szalon (usual)"
+msgstr "Szalon (alap)"
+
+msgid "System"
+msgstr "Rendszer"
 
 msgid "{} needs a newer version of the program."
 msgstr "A(z) {} skinhez a program újabb változata kell."

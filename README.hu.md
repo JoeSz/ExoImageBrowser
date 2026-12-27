@@ -22,7 +22,7 @@ legyen mentésed.
 - **Extra adatok törlése** (fényképező, hely, címkék), HEIC-ből is, a fájlokból vagy tiszta másolatba, és **minden mező szerkesztése**: EXIF, IPTC, XMP
 - **Átnevezés mintával** (F2, ha több kép van kijelölve) és **mappákba rendezés dátum szerint**, mindkettő előnézettel
 - **Hasonló képek** (Ctrl+F5): azonos fájlok, kisebb másolatok, sorozatfelvételek, csoportonként, elöl a legjobbal; te döntöd el, mi megy
-- **Skinek**: más színek mappából vagy zip fájlból (Beállítások → Megjelenés), ugyanaz a formátum, mint az ExoImageViewerben; három a programmal jön
+- **Skinek**: más színek és ikonok mappából vagy zip fájlból (Beállítások → Megjelenés), ugyanaz a formátum, mint az ExoImageViewerben; tizenöt a programmal jön (az ikonok licence mellettük van)
 - **Összehasonlítás** (F8): két-négy kép egymás mellett, közös nagyítással
 - **Két panel** (Ctrl+F4): két mappa egymás mellett, F5 átmásol, F6 áthelyez a másikba
 - Másolás, áthelyezés, átnevezés, Kuka, vágólap; napló az utolsó 50 műveletről, a Ctrl+Z visszavonja őket

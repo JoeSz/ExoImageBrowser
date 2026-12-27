@@ -13,8 +13,8 @@ msgstr "Vorschaubilder und Länge von Videos kommen von ffmpeg. Leer: Es wird ge
 msgid "Appearance"
 msgstr "Aussehen"
 
-msgid "Skin: other colours"
-msgstr "Skin: andere Farben"
+msgid "Skin: other colours and icons"
+msgstr "Skin: andere Farben und Symbole"
 
 msgid "This skin is always light."
 msgstr "Dieser Skin ist immer hell."
@@ -22,8 +22,8 @@ msgstr "Dieser Skin ist immer hell."
 msgid "This skin is always dark."
 msgstr "Dieser Skin ist immer dunkel."
 
-msgid "A skin is a folder or a zip file with a skin.toml. It belongs into this folder:"
-msgstr "Ein Skin ist ein Ordner oder eine Zip-Datei mit einer skin.toml. Er gehört in diesen Ordner:"
+msgid "A skin is a folder or a zip file with a skin.toml and, if it has any, icons. It belongs into this folder:"
+msgstr "Ein Skin ist ein Ordner oder eine Zip-Datei mit einer skin.toml und, falls vorhanden, mit Symbolen. Er gehört in diesen Ordner:"
 
 msgid "Open folder"
 msgstr "Ordner öffnen"
@@ -31,8 +31,11 @@ msgstr "Ordner öffnen"
 msgid "Check again"
 msgstr "Erneut prüfen"
 
-msgid "Without skin"
-msgstr "Ohne Skin"
+msgid "Szalon (usual)"
+msgstr "Salon (Standard)"
+
+msgid "System"
+msgstr "System"
 
 msgid "{} needs a newer version of the program."
 msgstr "{} braucht eine neuere Version des Programms."
