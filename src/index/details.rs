@@ -1,0 +1,110 @@
+// What is known about a picture from its own file: the day, the camera, the place, and what was written about it.
+
+use exif::{In, Tag, Value};
+use exoimage_core::image_io::{read_exif, read_notes};
+use std::path::Path;
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Details {
+    pub size: Option<(u32, u32)>,
+    /// "2024:07:15 14:03:22", as cameras and photo-describe write it.
+    pub taken: Option<String>,
+    pub camera: Option<String>,
+    /// Latitude and longitude; south and west are negative.
+    pub gps: Option<(f64, f64)>,
+    pub title: String,
+    pub description: String,
+    pub tags: Vec<String>,
+    pub rating: u8,
+}
+
+pub fn read(path: &Path) -> Details {
+    // A damaged file may trip a reader up.
+    std::panic::catch_unwind(|| look(path)).unwrap_or_default()
+}
+
+fn look(path: &Path) -> Details {
+    if !crate::decode::is_picture(path) {
+        return Details::default();
+    }
+    let notes = read_notes(path);
+    let mut details = Details {
+        size: crate::decode::size(path),
+        title: notes.title,
+        description: if notes.description.is_empty() { notes.comment } else { notes.description },
+        tags: notes.tags,
+        rating: notes.rating,
+        ..Details::default()
+    };
+    let Some(exif) = read_exif(path) else { return details };
+    let text = |tag: Tag| match &exif.get_field(tag, In::PRIMARY)?.value {
+        Value::Ascii(parts) => {
+            let text = parts.iter().map(|part| String::from_utf8_lossy(part)).collect::<Vec<_>>().join(" ");
+            Some(text.trim_matches(|c: char| c.is_whitespace() || c == '\0').to_string())
+                .filter(|t| !t.is_empty())
+        }
+        _ => None,
+    };
+    let date = |tag| text(tag).filter(|text| is_date(text));
+    details.taken = date(Tag::DateTimeOriginal).or_else(|| date(Tag::DateTimeDigitized));
+    details.camera = match (text(Tag::Make), text(Tag::Model)) {
+        // "Canon" + "Canon EOS R5"
+        (Some(make), Some(model)) if !model.to_lowercase().starts_with(&make.to_lowercase()) => {
+            Some(format!("{make} {model}"))
+        }
+        (make, model) => model.or(make),
+    };
+    let degrees = |tag, side, negative: &str| {
+        let Value::Rational(parts) = &exif.get_field(tag, In::PRIMARY)?.value else { return None };
+        let part = |i: usize| parts.get(i).map(exif::Rational::to_f64);
+        let value = part(0)? + part(1)? / 60.0 + part(2)? / 3600.0;
+        Some(if text(side).as_deref() == Some(negative) { -value } else { value }).filter(|v| v.is_finite())
+    };
+    let gps = degrees(Tag::GPSLatitude, Tag::GPSLatitudeRef, "S").zip(degrees(
+        Tag::GPSLongitude,
+        Tag::GPSLongitudeRef,
+        "W",
+    ));
+    // (0, 0 is what cameras write that do not know where they are.)
+    details.gps =
+        gps.filter(|(lat, lon)| lat.abs() <= 90.0 && lon.abs() <= 180.0 && (*lat, *lon) != (0.0, 0.0));
+    details
+}
+
+/// "2024:07:15 14:03:22"; cameras without a set clock write zeros or spaces.
+fn is_date(text: &str) -> bool {
+    text.len() >= 10
+        && !text.starts_with("0000")
+        && text.is_char_boundary(4)
+        && text[..4].bytes().all(|b| b.is_ascii_digit())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ops::testing::Temp;
+
+    #[test]
+    fn a_photo_of_a_camera() {
+        use exoimage_core::image_io::{write_notes, NotesEdit};
+        let dir = Temp::new();
+        let path = dir.path("a.jpg");
+        let photo = exoimage_core::test_fixtures::camera_file(image::ImageFormat::Jpeg, 1);
+        std::fs::write(&path, photo).unwrap();
+        let edit = NotesEdit {
+            title: Some("Kikötő".into()),
+            tags: Some(vec!["AI/kutya".into(), "Helyek/Siófok".into()]),
+            rating: Some(4),
+            ..Default::default()
+        };
+        write_notes(&path, &edit).unwrap();
+        let found = read(&path);
+        assert_eq!((found.title.as_str(), found.rating), ("Kikötő", 4));
+        assert_eq!(found.tags, ["AI/kutya", "Helyek/Siófok"]);
+        assert!(found.size.is_some() && found.taken.is_some_and(|t| is_date(&t)) && found.camera.is_some());
+        // Damaged, empty, no picture: nothing is known, nothing breaks.
+        assert_eq!(read(&dir.file("b.jpg", b"\xff\xd8 no picture")), Details::default());
+        assert_eq!(read(&dir.file("c.txt", b"text")), Details::default());
+        assert!(!is_date("0000:00:00 00:00:00") && !is_date("    :  :  ") && is_date("2024:07:15 14:03:22"));
+    }
+}

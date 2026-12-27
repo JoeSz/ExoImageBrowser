@@ -4,6 +4,207 @@ msgstr ""
 "Language: hu\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Search (Ctrl+F)"
+msgstr "Keresés (Ctrl+F)"
+
+msgid "End the search (Esc)"
+msgstr "Keresés vége (Esc)"
+
+msgid "Here"
+msgstr "Itt"
+
+msgid "Everywhere"
+msgstr "Mindenhol"
+
+msgid "Search only in this folder and below it, or everywhere"
+msgstr "Csak ebben a mappában és alatta keres, vagy mindenhol"
+
+msgid "With the folders inside"
+msgstr "Almappákkal is"
+
+msgid "Nothing was found"
+msgstr "Nincs találat"
+
+msgid "Nothing was found yet; the index is not complete"
+msgstr "Még nincs találat; az index nincs kész"
+
+msgid "This folder is not in the index, so nothing can be found in it"
+msgstr "Ez a mappa nincs az indexben, ezért nem lehet benne keresni"
+
+msgid "Take this folder into the index"
+msgstr "Mappa felvétele az indexbe"
+
+msgid "Take into the index"
+msgstr "Felvétel az indexbe"
+
+msgid "Take out of the index"
+msgstr "Kivétel az indexből"
+
+msgid "Is in the index"
+msgstr "Az indexben van"
+
+msgid "{} goes into the index"
+msgstr "{} bekerül az indexbe"
+
+msgid "{} is not in the index any more"
+msgstr "{} már nincs az indexben"
+
+msgid "Go to its folder"
+msgstr "Ugrás a mappájába"
+
+msgid "Filters"
+msgstr "Szűrők"
+
+msgid "Click: these too · Ctrl + click: without these · Shift + click on a tag: together with the other tags"
+msgstr "Kattintás: ezek is · Ctrl + kattintás: ezek nélkül · Shift + kattintás egy címkén: a többi címkével együtt"
+
+msgid "Remove all filters"
+msgstr "Minden szűrő törlése"
+
+msgid "Here you see what there is in the index: years, places, cameras, tags …"
+msgstr "Itt látszik, mi van az indexben: évek, helyek, fényképezők, címkék …"
+
+msgid "Tags"
+msgstr "Címkék"
+
+msgid "Category"
+msgstr "Kategória"
+
+msgid "Kind"
+msgstr "Fajta"
+
+msgid "Quality"
+msgstr "Minőség"
+
+msgid "Faults"
+msgstr "Hibák"
+
+msgid "Year"
+msgstr "Év"
+
+msgid "Month"
+msgstr "Hónap"
+
+msgid "Season"
+msgstr "Évszak"
+
+msgid "Place"
+msgstr "Hely"
+
+msgid "Country"
+msgstr "Ország"
+
+msgid "Text on it"
+msgstr "Szöveg a képen"
+
+msgid "Camera"
+msgstr "Fényképező"
+
+msgid "Description"
+msgstr "Leírás"
+
+msgid "Series and similar ones"
+msgstr "Sorozat és hasonlók"
+
+msgid "People"
+msgstr "Emberek"
+
+msgid "Pictures and videos"
+msgstr "Kép és videó"
+
+msgid "Stars"
+msgstr "Csillag"
+
+msgid "Taken"
+msgstr "Készült"
+
+msgid "Picture"
+msgstr "Kép"
+
+msgid "no faults"
+msgstr "nincs hiba"
+
+msgid "in a series"
+msgstr "sorozatfotó"
+
+msgid "in a group of similar ones"
+msgstr "hasonlók csoportjában"
+
+msgid "described"
+msgstr "leírva"
+
+msgid "not described yet"
+msgstr "még nincs leírva"
+
+msgid "Index"
+msgstr "Index"
+
+msgid "Index: {} / {}"
+msgstr "Index: {} / {}"
+
+msgid "Index: {} pictures"
+msgstr "Index: {} kép"
+
+msgid "{} % ready, {} of {} pictures, {}"
+msgstr "{} % kész, {} / {} kép, {}"
+
+msgid "Up to date"
+msgstr "Naprakész"
+
+msgid "Looks for pictures: {}"
+msgstr "Képeket keres: {}"
+
+msgid "Looks into the pictures: {}"
+msgstr "Képek adatait olvassa: {}"
+
+msgid "Paused"
+msgstr "Szünetel"
+
+msgid "Waits until the copying is done"
+msgstr "A másolás végére vár"
+
+msgid "Not there now, its pictures stay in the index: {}"
+msgstr "Most nem elérhető, a képei az indexben maradnak: {}"
+
+msgid "Copy of the index: {}"
+msgstr "Az index másolata: {}"
+
+msgid "The index could not be copied: {}"
+msgstr "Az index másolása nem sikerült: {}"
+
+msgid "Collect the pictures of these folders in the background, for searching and filters"
+msgstr "Ezeknek a mappáknak a képeit gyűjtse a háttérben, a kereséshez és a szűrőkhöz"
+
+msgid "Add a folder…"
+msgstr "Mappa hozzáadása…"
+
+msgid "Remove"
+msgstr "Kivétel"
+
+msgid "Leave out folders with these names"
+msgstr "Az ilyen nevű mappák kimaradnak"
+
+msgid "Pause"
+msgstr "Szünet"
+
+msgid "Go on"
+msgstr "Folytatás"
+
+msgid "Make it anew"
+msgstr "Újraépítés"
+
+msgid "Open the file"
+msgstr "Fájl megnyitása"
+
+msgid "Save a copy…"
+msgstr "Másolat mentése…"
+
+msgid "The index is in this folder (index.db, an SQLite database); it goes along when you change it:"
+msgstr "Az index ebben a mappában van (index.db, SQLite-adatbázis); ha átírod, a fájl is átkerül oda:"
+
+msgid "Database of photo-describe (is only read):"
+msgstr "A photo-describe adatbázisa (csak olvassa):"
+
 msgid "Two panes (Ctrl+F4)"
 msgstr "Két panel (Ctrl+F4)"
 

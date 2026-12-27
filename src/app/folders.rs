@@ -46,10 +46,14 @@ impl App {
         }
         let same = {
             let mut st = self.st.borrow_mut();
-            let same = st.folder == folder;
+            // Another folder ends the search; with everything below it goes on there.
+            let searched = !st.looking.text.is_empty();
+            st.looking.text.clear();
+            st.looking.everywhere = false;
+            let same = st.folder == folder && !searched;
             if !same {
                 let old = std::mem::replace(&mut st.folder, folder.to_path_buf());
-                if way == Way::New {
+                if way == Way::New && old != folder {
                     st.back.push(old);
                     st.forward.clear();
                 }
@@ -66,6 +70,7 @@ impl App {
         };
         let ui = self.ui();
         if !same {
+            self.show_looking();
             ui.set_folder(text_of(folder));
             ui.set_folder_name(title(folder).into());
             self.show_crumbs(folder);
@@ -110,8 +115,11 @@ impl App {
         ui.set_can_up(folder.parent().is_some());
     }
 
-    /// Reads the folder that is shown (again).
+    /// Reads the folder that is shown (again), or asks the index again.
     pub(super) fn read_again(&self) {
+        if self.st.borrow().looking.is_on() {
+            return self.find(true);
+        }
         let mut st = self.st.borrow_mut();
         st.reads += 1;
         let number = (st.round.load(Ordering::Relaxed), st.reads);
@@ -127,38 +135,63 @@ impl App {
         if !self.aside.get() {
             self.timers.slow.stop();
         }
+        if self.st.borrow().looking.is_on() {
+            return;
+        }
         let ui = self.ui();
         let folder = self.st.borrow().folder.clone();
+        if let Ok(listing) = &listing {
+            self.tell_index(&folder, &listing.files);
+        }
         let tr = ui.global::<Tr>();
         let (files, folders, message) = match listing {
-            Ok(Listing { mut files, folders }) => {
+            Ok(Listing { files, folders }) => {
                 let mut st = self.st.borrow_mut();
-                if st.settings.join_raw {
-                    dirs::join_raw(&mut files);
-                }
-                files.retain(|file| st.on_their_way.shows(&file.path, read));
                 st.on_their_way.listed(read);
-                st.counts.insert(folder.clone(), files.len());
-                let only_marked = st.only_marked;
-                files.retain(|file| !only_marked || st.marks.has(&file.path));
-                let message = match () {
-                    () if !files.is_empty() => "".into(),
-                    () if only_marked => tr.invoke_none_marked(),
-                    () => tr.invoke_empty(),
-                };
+                st.tree.fill(&folder, Ok(folders.clone()));
+                let message = if st.only_marked { tr.invoke_none_marked() } else { tr.invoke_empty() };
                 (files, folders, message)
             }
             Err(error) => {
                 (vec![], vec![], tr.invoke_not_readable(format!("{} ({error})", folder.display()).into()))
             }
         };
+        self.take_files(files, folders, message, &pixels);
+        self.find(false);
+    }
+
+    /// New pictures for the pane, from a folder or from the index. `message`: when there are none.
+    pub(super) fn take_files(
+        self: &Rc<App>,
+        mut files: Vec<dirs::Entry>,
+        folders: Vec<PathBuf>,
+        message: slint::SharedString,
+        pixels: &HashMap<PathBuf, grid::Pixels>,
+    ) {
+        let ui = self.ui();
+        {
+            let mut st = self.st.borrow_mut();
+            let st = &mut *st;
+            if st.settings.join_raw {
+                dirs::join_raw(&mut files);
+            }
+            let read = st.reads;
+            files.retain(|file| st.on_their_way.shows(&file.path, read));
+            if !st.looking.is_on() {
+                st.counts.insert(st.folder.clone(), files.len());
+            }
+            files.retain(|file| !st.only_marked || st.marks.has(&file.path));
+        }
+        let message = if files.is_empty() { message } else { "".into() };
+        ui.set_message_button(message == ui.global::<Tr>().invoke_not_in_index());
         self.keep_place(|st| {
             let (by, reversed) = (st.settings.sort, st.settings.reversed);
-            st.grid.set_files(files, &pixels, by, reversed);
-            st.tree.fill(&folder, Ok(folders.clone()));
+            st.grid.set_files(files, pixels, by, reversed);
             st.subfolders = folders;
             true
         });
+        // (Another picture may be below the mouse now.)
+        ui.set_hover(-1);
         ui.set_count(self.st.borrow().grid.files.len() as i32);
         ui.set_message(message);
         self.show_folders();

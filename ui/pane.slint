@@ -109,6 +109,8 @@ export component PaneView inherits Rectangle {
     in property <string> folder;
     in property <string> folder-name;
     in property <string> message;
+    in property <bool> message-button;
+    callback message-clicked();
     in property <length> box-x;
     in property <length> box-y;
     in property <length> box-width;
@@ -205,6 +207,11 @@ export component PaneView inherits Rectangle {
             folder: root.folder;
             folder-name: root.folder-name;
             message: root.message;
+            message-button: root.message-button;
+            message-clicked => {
+                root.activate();
+                root.message-clicked();
+            }
             box-x: root.box-x;
             box-y: root.box-y;
             box-width: root.box-width;

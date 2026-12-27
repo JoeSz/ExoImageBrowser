@@ -3,6 +3,7 @@
 use super::grid::{image_of, Pixels};
 use crate::decode;
 use crate::dirs::{self, Listing};
+use crate::index::{self, details::Details};
 use crate::ops::{self, Answer, Bin, Journal, Mode, NoBin, Outcome, Progress, Question, UndoOutcome};
 use std::collections::{HashMap, HashSet};
 use std::io;
@@ -61,6 +62,20 @@ pub enum News {
     },
     Done(Job, Outcome),
     Undone(Option<UndoOutcome>),
+    /// What the index has found for a search, or why it could not.
+    Found {
+        round: u64,
+        found: Result<index::Found, String>,
+    },
+    /// The numbers beside the filters.
+    Counts {
+        round: u64,
+        counts: Vec<index::Count>,
+    },
+    Index(index::keeper::Status),
+    IndexCopied(PathBuf, Result<(), String>),
+    /// What is written about a picture.
+    About(PathBuf, Box<About>),
     /// The viewer sent this picture.
     Jump(PathBuf),
     /// From the system's dialog.
@@ -73,7 +88,10 @@ pub enum For {
     Target,
     /// To become a favourite folder.
     Favourite,
-    /// A field of the settings: 0 to 9 the favourite folders, 10 the viewer, 11 the editor.
+    /// The folder a copy of the index goes to.
+    IndexCopy,
+    /// A field of the settings: 0 to 9 the favourite folders, 10 the viewer, 11 the editor, 20 a watched folder, 21 the
+    /// folder of the index, 22 the database of photo-describe.
     Setting(i32),
 }
 
@@ -81,7 +99,7 @@ pub enum For {
 pub fn choose(what: For, start: PathBuf, tell: Tell) {
     let show = move || {
         let dialog = rfd::FileDialog::new();
-        let program = matches!(what, For::Setting(10..));
+        let program = matches!(what, For::Setting(10 | 11 | 22));
         let chosen = if program { dialog.pick_file() } else { dialog.set_directory(start).pick_folder() };
         if let Some(path) = chosen {
             tell.tell(News::Chosen(what, path));
@@ -246,6 +264,27 @@ pub fn counter(join_raw: Arc<AtomicBool>, tell: Tell) -> Sender<PathBuf> {
     ask
 }
 
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct About {
+    pub details: Details,
+    /// From the database of photo-describe.
+    pub described: Option<index::Described>,
+}
+
+/// Looks up what is written about a picture; only the last one that was asked for counts.
+pub fn about(tell: Tell) -> Sender<(PathBuf, Option<PathBuf>)> {
+    let (ask, asked) = channel::<(PathBuf, Option<PathBuf>)>();
+    thread::spawn(move || {
+        while let Ok(first) = asked.recv() {
+            let (path, describe) = asked.try_iter().last().unwrap_or(first);
+            let details = index::details::read(&path);
+            let described = index::described(&path, describe.as_deref());
+            tell.tell(News::About(path, Box::new(About { details, described })));
+        }
+    });
+    ask
+}
+
 // ---------- large pictures ----------
 
 /// What the preview wants, the most important one first; a new wish takes the place of the old one.
@@ -300,7 +339,13 @@ pub struct Worker {
 }
 
 /// Does the jobs one after the other.
-pub fn worker(bin: Arc<dyn Bin + Send + Sync>, journal: Arc<Mutex<Journal>>, tell: Tell) -> Worker {
+/// `copying` is set as long as files are copied.
+pub fn worker(
+    bin: Arc<dyn Bin + Send + Sync>,
+    journal: Arc<Mutex<Journal>>,
+    copying: Arc<AtomicBool>,
+    tell: Tell,
+) -> Worker {
     let (jobs, todo) = channel::<Job>();
     let stop = Arc::new(AtomicBool::new(false));
     let stopped = stop.clone();
@@ -317,7 +362,10 @@ pub fn worker(bin: Arc<dyn Bin + Send + Sync>, journal: Arc<Mutex<Journal>>, tel
                         tell.tell(News::Question { question: question.clone(), coming, there, answer });
                         answered.recv().unwrap_or((Answer::Cancel, true))
                     };
-                    ops::run(files, dest, *mode, &*bin, ask, &stopped, progress)
+                    copying.store(index::keeper::is_copying(files, dest, *mode), Ordering::Relaxed);
+                    let outcome = ops::run(files, dest, *mode, &*bin, ask, &stopped, progress);
+                    copying.store(false, Ordering::Relaxed);
+                    outcome
                 }
                 Job::Bin(files) => ops::to_bin(files, &*bin, &stopped, progress),
                 Job::Erase(files) => ops::to_bin(files, &NoBin, &stopped, progress),

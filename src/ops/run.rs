@@ -347,14 +347,14 @@ pub(super) fn move_file(from: &Path, target: &Path) -> io::Result<()> {
 }
 
 #[cfg(unix)]
-fn same_disk(from: &Path, target: &Path) -> bool {
+pub fn same_disk(from: &Path, target: &Path) -> bool {
     use std::os::unix::fs::MetadataExt;
     let disk = |p: &Path| fs::metadata(p).ok().map(|m| m.dev());
     disk(from).is_some() && disk(from) == target.parent().and_then(disk)
 }
 
 #[cfg(not(unix))]
-fn same_disk(from: &Path, target: &Path) -> bool {
+pub fn same_disk(from: &Path, target: &Path) -> bool {
     let disk = |p: &Path| p.components().next().map(|c| c.as_os_str().to_ascii_lowercase());
     disk(from) == disk(target)
 }

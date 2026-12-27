@@ -139,4 +139,68 @@ export global Tr {
     public pure function last-folder() -> string {
         @tr("This was the last picture, no other folder with pictures follows")
     }
+    public pure function nothing-found() -> string {
+        @tr("Nothing was found")
+    }
+    public pure function not-in-index() -> string {
+        @tr("This folder is not in the index, so nothing can be found in it")
+    }
+    public pure function index-is-growing() -> string {
+        @tr("Nothing was found yet; the index is not complete")
+    }
+    public pure function watched-now(name: string) -> string {
+        @tr("{} goes into the index", name)
+    }
+    public pure function not-watched-now(name: string) -> string {
+        @tr("{} is not in the index any more", name)
+    }
+    public pure function no-filters() -> string {
+        @tr("Remove all filters")
+    }
+    // The fields of the search, in the order of src/index/query.rs.
+    public pure function field(n: int) -> string {
+        n == 0 ? @tr("Tags") : n == 1 ? @tr("Category") : n == 2 ? @tr("Kind") : n == 3 ? @tr("Quality") : n == 4 ? @tr("Faults") : n == 5 ? @tr("Year") : n == 6 ? @tr("Month") : n == 7 ? @tr("Season") : n == 8 ? @tr("Date") : n == 9 ? @tr("Place") : n == 10 ? @tr("Country") : n == 11 ? @tr("Text on it") : n == 12 ? @tr("Camera") : n == 13 ? @tr("Description") : n == 14 || n == 15 ? @tr("Series and similar ones") : n == 16 ? @tr("Folder") : n == 17 ? @tr("People") : n == 18 ? @tr("Type") : n == 19 ? @tr("Pictures and videos") : @tr("Stars")
+    }
+    public pure function no-issue() -> string {
+        @tr("no faults")
+    }
+    public pure function in-a-burst() -> string {
+        @tr("in a series")
+    }
+    public pure function in-a-group() -> string {
+        @tr("in a group of similar ones")
+    }
+    public pure function described() -> string {
+        @tr("described")
+    }
+    public pure function not-described() -> string {
+        @tr("not described yet")
+    }
+    public pure function index-state(percent: int, done: int, all: int, size: string) -> string {
+        @tr("{} % ready, {} of {} pictures, {}", percent, done, all, size)
+    }
+    public pure function index-idle() -> string {
+        @tr("Up to date")
+    }
+    public pure function index-looking(folder: string) -> string {
+        @tr("Looks for pictures: {}", folder)
+    }
+    public pure function index-reading(folder: string) -> string {
+        @tr("Looks into the pictures: {}", folder)
+    }
+    public pure function index-paused() -> string {
+        @tr("Paused")
+    }
+    public pure function index-waiting() -> string {
+        @tr("Waits until the copying is done")
+    }
+    public pure function index-missing(folders: string) -> string {
+        @tr("Not there now, its pictures stay in the index: {}", folders)
+    }
+    public pure function index-copied(file: string) -> string {
+        @tr("Copy of the index: {}", file)
+    }
+    public pure function index-not-copied(why: string) -> string {
+        @tr("The index could not be copied: {}", why)
+    }
 }

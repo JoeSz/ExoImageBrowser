@@ -48,6 +48,18 @@ pub struct Settings {
     pub other_sort: Sort,
     pub other_reversed: bool,
     pub right_active: bool,
+    /// Pictures are collected in the background, for searching.
+    pub index: bool,
+    /// The folders for that, with everything below; None: the folder for pictures of the user.
+    pub watched: Option<Vec<PathBuf>>,
+    /// Names of folders the index stays out of.
+    pub exclude: Vec<String>,
+    /// None: beside the settings.
+    pub index_file: Option<PathBuf>,
+    /// The database of photo-describe; None: where it usually is.
+    pub describe_file: Option<PathBuf>,
+    /// On the left the filters instead of the folders.
+    pub show_filters: bool,
     pub window: (f32, f32),
     pub last_folder: Option<PathBuf>,
     /// Like in the viewer: Ctrl + number copies there, Alt + number moves there; the last one is the 0.
@@ -89,6 +101,12 @@ impl Default for Settings {
             other_sort: Sort::Name,
             other_reversed: false,
             right_active: false,
+            index: true,
+            watched: None,
+            exclude: vec!["@eaDir".into()],
+            index_file: None,
+            describe_file: None,
+            show_filters: false,
             window: (1500.0, 900.0),
             last_folder: None,
             favourites: Default::default(),

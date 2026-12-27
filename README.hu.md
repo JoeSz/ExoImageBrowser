@@ -14,6 +14,8 @@ legyen mentésed.
 - Rács, masonry, kitöltött sorok vagy lista; a kis képek a háttérben készülnek, előbb az, amit látsz
 - JPEG, PNG, WebP, GIF, TIFF, HEIC, AVIF, JPEG XL, SVG, Photoshop, RAW; egy kép RAW és JPEG fájlja egy csempén
 - **Gyors válogatás** (Ctrl+F3): egy kép nagyban, egy számbillentyű a tíz kedvenc mappa egyikébe küldi, és már jön a következő
+- **Keresés** (Ctrl+F) a háttérben készülő indexben: szavak, címkék, dátum, hely, fényképező, csillag (`év:2024 hely:"Lake Balaton" -tag:macska`);
+  szűrők darabszámokkal, és a photo-describe leírásai, ha használod
 - **Két panel** (Ctrl+F4): két mappa egymás mellett, F5 átmásol, F6 áthelyez a másikba
 - Másolás, áthelyezés, átnevezés, Kuka, vágólap; napló az utolsó 50 műveletről, a Ctrl+Z visszavonja őket
 - Másik lemezre másolva ellenőriz, mielőtt az eredeti törlődne; foglalt névnél kérdez, a két képpel egymás mellett

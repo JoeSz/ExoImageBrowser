@@ -1,6 +1,6 @@
 // The pictures of a folder. Rust says where they lie (src/layout.rs) and gives only those that are on the screen.
 
-import { Look, Icon, Label, Scroller } from "theme.slint";
+import { Look, Icon, Label, Button, Scroller } from "theme.slint";
 import { DropPlace, Drops } from "drops.slint";
 
 export struct Tile {
@@ -362,6 +362,9 @@ export component Grid inherits Rectangle {
     in property <string> folder;
     in property <string> folder-name;
     in property <string> message;
+    // The folder is not in the index: a button takes it in.
+    in property <bool> message-button;
+    callback message-clicked();
     // The rectangle that is being drawn with the mouse.
     in property <length> box-x;
     in property <length> box-y;
@@ -629,12 +632,26 @@ export component Grid inherits Rectangle {
             }
         }
     }
-    if root.message != "": Label {
-        text: root.message;
-        color: Look.quiet;
-        horizontal-alignment: center;
+    if root.message != "": VerticalLayout {
         width: parent.width - 60px;
-        wrap: word-wrap;
+        height: self.preferred-height;
+        spacing: 12px;
+        Label {
+            text: root.message;
+            color: Look.quiet;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        if root.message-button: HorizontalLayout {
+            alignment: center;
+            Button {
+                text: @tr("Take this folder into the index");
+                main: true;
+                clicked => {
+                    root.message-clicked();
+                }
+            }
+        }
     }
     Scroller {
         x: parent.width - self.width;

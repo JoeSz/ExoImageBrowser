@@ -14,6 +14,8 @@ backup of photos that matter.
 - Grid, masonry, filled rows or a list; the small pictures are made in the background, only what you see comes first
 - JPEG, PNG, WebP, GIF, TIFF, HEIC, AVIF, JPEG XL, SVG, Photoshop, RAW; RAW + JPEG of the same picture as one
 - **Quick sorting** (Ctrl+F3): one picture large, a number key sends it to one of ten favourite folders, and the next one is there
+- **Search** (Ctrl+F) in an index that is made in the background: words, tags, dates, places, cameras, stars (`year:2024 place:"Lake Balaton" -tag:cat`);
+  filters with numbers, and the descriptions of photo-describe if you use it
 - **Two panes** (Ctrl+F4): two folders side by side, F5 copies and F6 moves to the other one
 - Copy, move, rename, trash, clipboard; a journal of the last 50 steps, Ctrl+Z takes them back
 - Checks every copy to another disk before the original goes; asks when a name is taken, with both pictures side by side
@@ -53,7 +55,7 @@ Windows and macOS: see [.github/workflows/build.yml](.github/workflows/build.yml
 
 - `ui/*.slint`: the window; `ui/tr.slint`: texts used from Rust.
 - `src/app/` connects the window with the rest; `src/dirs.rs` folders, `src/layout.rs` where the pictures lie, `src/pick.rs` the selection,
-  `src/ops/` copying, moving, the trash and the journal, `src/thumbs/` the small pictures.
+  `src/ops/` copying, moving, the trash and the journal, `src/thumbs/` the small pictures, `src/index/` searching.
 - `lang/LANGUAGE/LC_MESSAGES/exoimagebrowser.po`: translations, written by `tools/lang.py`.
 
 ## License

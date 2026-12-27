@@ -4,6 +4,7 @@ use super::folders::Way;
 use super::work::{self, For, Job, Side};
 use super::{text_of, App, SharedString, TargetRow, Tr};
 use crate::dirs::{self, name_of};
+use crate::index::keeper::Order;
 use crate::layout::Direction;
 use crate::ops::{Answer, Back, Entry, Mode, Outcome, Question, Reason, Skipped, UndoOutcome, What};
 use crate::{decode, start, texts};
@@ -76,6 +77,19 @@ impl App {
                 self.toggle_rejects(&files);
             }
             "bin-rejects" => self.bin_rejects(),
+            "search" => self.ui().invoke_focus_search(),
+            "watch" => {
+                let folder = self.st.borrow().folder.clone();
+                self.watch_folder(&folder, true);
+            }
+            // Out of a search, to where the picture is.
+            "its-folder" => {
+                let file = self.st.borrow().grid.pick.focus().map(|i| self.st.borrow().grid.paths(&[i]));
+                if let Some(file) = file.and_then(|file| file.into_iter().next()) {
+                    self.st.borrow_mut().looking.below = false;
+                    self.jump(&file);
+                }
+            }
             "mark" => {
                 let files = self.targets();
                 self.toggle_marks(&files);
@@ -128,6 +142,8 @@ impl App {
             "favourite" => self.make_favourite(folder),
             "root" => self.set_tree_root(Some(folder)),
             "all-roots" => self.set_tree_root(None),
+            "watch" => self.watch_folder(folder, true),
+            "unwatch" => self.watch_folder(folder, false),
             _ => eprintln!("exoimagebrowser: unknown action {what}"),
         }
     }
@@ -138,7 +154,7 @@ impl App {
         self.folders_touched(folders);
     }
 
-    fn started(&self, result: std::io::Result<()>, what: &str) {
+    pub(super) fn started(&self, result: std::io::Result<()>, what: &str) {
         if let Err(error) = result {
             let text = if what.is_empty() { error.to_string() } else { format!("{what} ({error})") };
             let message = self.ui().global::<Tr>().invoke_cannot_start(text.into());
@@ -298,6 +314,7 @@ impl App {
     pub(super) fn path_chosen(self: &Rc<App>, what: For, path: &Path) {
         match what {
             For::Target => self.target_chosen(&path.to_string_lossy()),
+            For::IndexCopy => self.copy_index(path),
             For::Favourite => {
                 self.make_favourite(path);
                 self.show();
@@ -594,6 +611,7 @@ impl App {
         }
         if let Some(entry) = &outcome.entry {
             self.marks_follow(&entry.steps, false);
+            let _ = self.orders.send(Order::Done(entry.steps.clone(), false));
         }
         if let Job::Erase(files) = job {
             let gone: Vec<PathBuf> = files.iter().filter(|file| !file.exists()).cloned().collect();
@@ -673,6 +691,7 @@ impl App {
         };
         self.toast(text, false);
         self.marks_follow(&outcome.entry.steps, true);
+        let _ = self.orders.send(Order::Done(outcome.entry.steps.clone(), true));
         // While sorting the picture that came back is the current one again.
         if self.is_sorting() {
             let folder = self.st.borrow().folder.clone();
@@ -720,6 +739,7 @@ impl App {
                 "a" => self.act("all"),
                 "z" => self.act(if shift { "previous" } else { "undo" }),
                 "l" => self.ui().invoke_type_path(),
+                "f" => self.act("search"),
                 "r" => {
                     let folder = self.st.borrow().folder.clone();
                     self.refresh(&[folder]);

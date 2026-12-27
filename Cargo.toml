@@ -1,6 +1,6 @@
 [package]
 name = "exoimagebrowser"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Image browser: look through, sort and tidy up pictures; works with ExoImageViewer or alone"
@@ -24,13 +24,15 @@ slint = { version = "1.19", default-features = false, features = ["std", "access
 # What ExoImageViewer and this program share: image files, their data, file types, small pictures. Built into both.
 # (Its source lies beside this folder, see README.md.)
 exoimage-core = { path = "../ExoImageViewer/crates/exoimage-core" }
+# Reads the camera's data (what the shared code gives is of this crate).
+kamadak-exif = "0.6"
 # Our own store of small pictures.
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 png = "0.18"
 # The file names in the shared store of small pictures (the standard wants MD5).
 md5 = "0.8"
 # SQLite, built in: our own store of small pictures, later the index.
-rusqlite = { version = "0.38", features = ["bundled"] }
+rusqlite = { version = "0.38", features = ["bundled", "functions"] }
 # Notices when another program changes the folder that is shown.
 notify = { version = "8", default-features = false, features = ["macos_fsevent"] }
 # Natural sort order: img2 before img10.
@@ -53,6 +55,8 @@ trash = "5"
 slint = { version = "1.19", default-features = false, features = ["backend-qt"] }
 # KDE puts the window in front when the viewer sends a picture (as in the viewer).
 zbus = "5"
+# The index works with a low priority.
+libc = "0.2"
 # Tags and rating that Dolphin keeps next to a file go with a copy.
 xattr = "1"
 
@@ -62,7 +66,7 @@ slint = { version = "1.19", default-features = false, features = ["backend-winit
 drag = "2"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [dev-dependencies]
 exoimage-core = { path = "../ExoImageViewer/crates/exoimage-core", features = ["fixtures"] }

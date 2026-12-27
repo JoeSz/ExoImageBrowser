@@ -147,7 +147,7 @@ impl Bench {
     /// The middle of a row of the tree.
     fn row(&self, name: &str) -> Option<(f32, f32)> {
         let i = self.app.tree_rows.iter().position(|row| row.name == name)?;
-        Some((200.0, 48.0 + 8.0 + i as f32 * 30.0 + 15.0))
+        Some((200.0, 48.0 + 34.0 + 4.0 + i as f32 * 30.0 + 15.0))
     }
 
     fn selected(&self) -> Vec<usize> {
@@ -849,6 +849,146 @@ fn the_running_window_jumps_to_the_picture() {
     b.app.act("sorting");
     b.app.tell.tell(News::Jump(b.dir.path("from/p1.png")));
     b.until("large", |b| b.large() == "p1.png");
+}
+
+/// "from" with these pictures, "to/deep/x.png"; both are in the index.
+fn indexed(pictures: usize) -> Bench {
+    let b = bench(pictures);
+    std::fs::copy(b.dir.path("from/p0.png"), b.dir.path("to/deep/x.png")).unwrap();
+    b.app.st.borrow_mut().settings.exclude = vec!["data".into()];
+    b.app.watch_folder(b.dir.root(), true);
+    b.until("the index", |b| {
+        let st = b.app.st.borrow();
+        st.index.phase == crate::index::keeper::Phase::Idle
+            && (st.index.done, st.index.all) == (pictures + 1, pictures + 1)
+    });
+    b
+}
+
+impl Bench {
+    fn write(&self, text: &str) {
+        text.chars().for_each(|c| self.text(&c.to_string()));
+    }
+}
+
+#[test]
+fn a_search_finds_below_and_everywhere() {
+    let b = indexed(3);
+    b.with(Key::Control, "f");
+    b.write("p1");
+    b.until("found", |b| b.names() == ["p1.png"]);
+    assert!(b.ui.get_searching() && b.ui.get_folder_name() == "from");
+    // The same field again: everything is selected, the new text takes its place.
+    b.with(Key::Control, "f");
+    b.write("x.png");
+    b.until("not here", |b| b.names().is_empty() && !b.ui.get_message().is_empty());
+    assert!(!b.ui.get_message_button(), "the folder is in the index");
+    b.ui.invoke_search_switch("here".into());
+    b.until("everywhere", |b| b.names() == ["x.png"]);
+    // Down goes to the pictures; from there to the folder of the picture.
+    b.key(Key::DownArrow);
+    b.key(Key::Home);
+    assert_eq!(b.app.st.borrow().grid.pick.focus(), Some(0));
+    b.app.act("its-folder");
+    b.until("its folder", |b| b.app.st.borrow().folder == b.dir.path("to/deep") && b.selected() == [0]);
+    assert!(!b.ui.get_searching() && b.ui.get_search_text().is_empty());
+    // Esc in the field ends the search.
+    b.app.open_folder(&b.dir.path("from"), folders::Way::New);
+    b.with(Key::Control, "f");
+    b.write("p2");
+    b.until("found", |b| b.names() == ["p2.png"]);
+    b.key(Key::Escape);
+    b.until("the folder", |b| b.names().len() == 3);
+    assert!(!b.ui.get_searching());
+}
+
+#[test]
+fn the_folder_with_all_below_follows_what_is_done() {
+    let b = indexed(3);
+    b.app.open_folder(b.dir.root(), folders::Way::New);
+    b.ui.invoke_search_switch("below".into());
+    b.until("all", |b| b.names() == ["p0.png", "p1.png", "p2.png", "x.png"]);
+    b.click(b.tile(0), LEFT);
+    b.key(Key::Delete);
+    b.until("without it", |b| b.names() == ["p1.png", "p2.png", "x.png"]);
+    b.app.act("undo");
+    b.until("back", |b| b.names().len() == 4);
+    b.app.send(vec![b.dir.path("from/p1.png")], &b.dir.path("to").to_string_lossy(), false);
+    b.until("at its new place", |b| {
+        b.app.st.borrow().grid.place_of(&b.dir.path("to/p1.png")).is_some() && b.names().len() == 4
+    });
+    // Into another folder: it stays that way.
+    b.app.open_folder(&b.dir.path("to"), folders::Way::New);
+    b.until("below there", |b| b.names() == ["p1.png", "x.png"]);
+    b.ui.invoke_search_switch("below".into());
+    b.until("only the folder", |b| b.names() == ["p1.png"] && !b.app.st.borrow().subfolders.is_empty());
+}
+
+#[test]
+fn a_folder_outside_is_taken_into_the_index() {
+    let b = bench(2);
+    b.app.search_for("p1");
+    b.until("told", |b| b.ui.get_message_button());
+    assert_eq!(b.app.watch_state(&b.dir.path("from")), 0);
+    b.app.act("watch");
+    b.until("found", |b| b.names() == ["p1.png"]);
+    assert!(!b.ui.get_message_button());
+    assert_eq!((b.app.watch_state(&b.dir.path("from")), b.app.watch_state(b.dir.root())), (1, 0));
+    let watched = Settings::load(&b.dir.path("data")).watched.unwrap();
+    assert!(watched.contains(&b.dir.path("from")));
+    b.app.folder_act("unwatch", &b.dir.path("from"));
+    b.until("gone", |b| b.app.st.borrow().index.all == 0 && b.names().is_empty());
+}
+
+#[test]
+fn filters_go_into_the_search() {
+    let b = indexed(3);
+    let notes = exoimage_core::image_io::NotesEdit { rating: Some(4), ..Default::default() };
+    exoimage_core::image_io::write_notes(&b.dir.path("from/p1.png"), &notes).unwrap();
+    b.app.show_filters(true);
+    let row =
+        |b: &Bench, name: &str| b.app.filter_rows.iter().position(|row| row.name == name).map(|i| i as i32);
+    b.until("counted", |b| row(b, "★★★★").is_some());
+    b.app.filter_clicked(row(&b, "★★★★").unwrap(), false, false);
+    assert_eq!(b.ui.get_search_text(), "stars:4");
+    b.until("found", |b| b.names() == ["p1.png"] && b.app.filter_rows.iter().any(|row| row.state == 1));
+    // Once more takes it out; with Ctrl it is left out.
+    b.app.filter_clicked(row(&b, "★★★★").unwrap(), false, false);
+    b.until("all", |b| b.names().len() == 3 && row(b, "★★★★").is_some());
+    b.app.filter_clicked(row(&b, "★★★★").unwrap(), true, false);
+    assert_eq!(b.ui.get_search_text(), "-stars:4");
+    b.until("the others", |b| {
+        b.names() == ["p0.png", "p2.png"] && b.app.filter_rows.iter().any(|row| row.kind == 2)
+    });
+    b.app.filter_clicked(0, false, false);
+    b.until("no filter", |b| b.ui.get_search_text().is_empty() && b.names().len() == 3);
+    // The sidebar tells what is written in the file.
+    b.click(b.tile(1), LEFT);
+    b.until("the stars", |b| b.ui.get_about().stars == 4);
+}
+
+#[test]
+fn each_pane_has_its_own_search() {
+    let b = indexed(3);
+    b.with_key(Key::Control, Key::F4);
+    b.until("both", |b| b.other_names().len() == 3);
+    b.app.search_for("p2");
+    b.until("found", |b| b.names() == ["p2.png"]);
+    assert_eq!(b.other_names().len(), 3);
+    b.key(Key::Tab);
+    assert!(b.ui.get_search_text().is_empty() && b.names().len() == 3);
+    b.key(Key::Tab);
+    assert_eq!((b.ui.get_search_text().as_str(), b.names().len()), ("p2", 1));
+}
+
+#[test]
+fn the_index_moves_with_its_file() {
+    let b = indexed(2);
+    std::fs::create_dir(b.dir.path("elsewhere")).unwrap();
+    b.app.move_index(&b.dir.path("elsewhere"));
+    b.until("moved", |b| b.app.st.borrow().settings.index_file == Some(b.dir.path("elsewhere/index.db")));
+    b.app.search_for("p1");
+    b.until("found", |b| b.names() == ["p1.png"]);
 }
 
 /// How long a folder takes. Not part of the normal run:

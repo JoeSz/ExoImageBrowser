@@ -2,6 +2,7 @@ import { Look, ProgramIcon, Icon, IconButton, Label, Button, Entry, Slide, Bar }
 import { Drops, DropPlace } from "drops.slint";
 import { FolderTree, TreeRow } from "tree.slint";
 import { Tile, Folder } from "grid.slint";
+import { Filters, FilterRow } from "filters.slint";
 import { PaneView, PathBar, KeyBar, Crumb } from "pane.slint";
 import { Prompt, Conflict, Side, Confirm, Targets, TargetRow, Journal, JournalRow } from "dialogs.slint";
 import { SettingsWindow } from "settings_window.slint";
@@ -21,6 +22,18 @@ export struct Facts {
     picture: image,
     // width / height
     ratio: float,
+}
+
+export struct About {
+    title: string,
+    description: string,
+    tags: [string],
+    taken: string,
+    camera: string,
+    place: string,
+    // What can be read on the picture.
+    text: string,
+    stars: int,
 }
 
 component Fact inherits HorizontalLayout {
@@ -183,6 +196,11 @@ export component MainWindow inherits Window {
     in-out property <bool> has-current;
     in-out property <int> reject-count;
     in-out property <Facts> facts;
+    in-out property <bool> message-button;
+    in-out property <string> search-text;
+    in-out property <bool> search-everywhere;
+    in-out property <bool> search-below;
+    in-out property <bool> searching;
     // The same of the other pane.
     in-out property <[Tile]> other-tiles;
     in-out property <[Folder]> other-folders;
@@ -211,6 +229,11 @@ export component MainWindow inherits Window {
     in-out property <bool> other-has-current;
     in-out property <int> other-reject-count;
     in-out property <Facts> other-facts;
+    in-out property <bool> other-message-button;
+    in-out property <string> other-search-text;
+    in-out property <bool> other-search-everywhere;
+    in-out property <bool> other-search-below;
+    in-out property <bool> other-searching;
     // Two panes are shown.
     in property <bool> panes;
     // The active pane is the right one.
@@ -302,12 +325,46 @@ export component MainWindow inherits Window {
         let facts = root.facts;
         root.facts = root.other-facts;
         root.other-facts = facts;
+        let message-button = root.message-button;
+        root.message-button = root.other-message-button;
+        root.other-message-button = message-button;
+        let search-text = root.search-text;
+        root.search-text = root.other-search-text;
+        root.other-search-text = search-text;
+        let search-everywhere = root.search-everywhere;
+        root.search-everywhere = root.other-search-everywhere;
+        root.other-search-everywhere = search-everywhere;
+        let search-below = root.search-below;
+        root.search-below = root.other-search-below;
+        root.other-search-below = search-below;
+        let searching = root.searching;
+        root.searching = root.other-searching;
+        root.other-searching = searching;
         root.right-active = !root.right-active;
     }
 
     // Folders
     in property <[TreeRow]> tree;
     in property <bool> tree-rooted;
+
+    // Search and index
+    callback search-typed(string);
+    callback search-now(string);
+    // "here" or "below"
+    callback search-switch(string);
+    in property <[FilterRow]> filters;
+    in property <bool> show-filters;
+    callback filters-shown(bool);
+    callback filter-clicked(index: int, ctrl: bool, shift: bool);
+    in property <About> about;
+    callback tag-clicked(string);
+    // 0 up to date, 1 looks for pictures, 2 looks into them, 3 paused, 4 waits for the copying.
+    in property <int> index-phase;
+    in property <int> index-done;
+    in property <int> index-all;
+    // 0 not in the index, 1 watched, 2 inside of a watched one.
+    pure callback folder-watch(string) -> int;
+    property <int> menu-folder-watch;
     in-out property <bool> show-tree: true;
     in-out property <bool> show-info: true;
     callback open-folder(string);
@@ -445,6 +502,10 @@ export component MainWindow inherits Window {
     // `y` as in `top`.
     public function show-menu(x: length, y: length) {
         menu.show({ x: (root.right-active ? right-pane.left-edge : left-pane.left-edge) + x, y: (root.right-active ? right-pane.upper-edge : left-pane.upper-edge) + y - root.top });
+    }
+    public function focus-search() {
+        search-input.focus();
+        search-input.select-all();
     }
     public function focus-keys() {
         keys.focus();
@@ -649,6 +710,13 @@ export component MainWindow inherits Window {
                     }
                 }
             }
+            if root.searching: MenuItem {
+                title: @tr("Go to its folder");
+                enabled: root.has-current;
+                activated => {
+                    root.act("its-folder");
+                }
+            }
             MenuItem {
                 title: @tr("Show in the file manager");
                 activated => {
@@ -756,6 +824,13 @@ export component MainWindow inherits Window {
                 }
             }
             MenuItem {
+                title: root.menu-folder-watch == 2 ? @tr("Is in the index") : root.menu-folder-watch == 1 ? @tr("Take out of the index") : @tr("Take into the index");
+                enabled: root.menu-folder-watch != 2;
+                activated => {
+                    root.folder-act(root.menu-folder-watch == 1 ? "unwatch" : "watch", root.menu-folder);
+                }
+            }
+            MenuItem {
                 title: @tr("Show only this folder in the tree");
                 activated => {
                     root.folder-act("root", root.menu-folder);
@@ -791,9 +866,17 @@ export component MainWindow inherits Window {
             reject
         }
         key-pressed(event) => {
-            if (root.dialog-open || root.path-open || size-box.has-focus) {
-                // (Esc leaves the field at the bottom.)
+            if (root.dialog-open || root.path-open || size-box.has-focus || search-input.has-focus) {
+                if (search-input.has-focus && event.modifiers.control && event.text == "f") {
+                    search-input.select-all();
+                    return accept;
+                }
+                // (Esc leaves the field, and ends the search.)
                 if (event.text == Key.Escape && !root.dialog-open) {
+                    if (search-input.has-focus && search-input.text != "") {
+                        search-input.text = "";
+                        root.search-now("");
+                    }
                     keys.focus();
                     return accept;
                 }
@@ -870,7 +953,132 @@ export component MainWindow inherits Window {
                         }
                     }
                 }
-                IconButton {
+                search-field := Rectangle {
+                    width: root.width < 820px ? 130px : root.width < 1040px ? 190px : 280px;
+                    border-radius: 9px;
+                    background: Look.panel;
+                    border-width: 1px;
+                    border-color: search-input.has-focus || root.searching ? Look.accent : transparent;
+                    clip: true;
+                    TouchArea {
+                        mouse-cursor: MouseCursor.text;
+                        clicked => {
+                            search-input.focus();
+                        }
+                    }
+                    HorizontalLayout {
+                        padding-left: 9px;
+                        padding-right: 5px;
+                        spacing: 6px;
+                        VerticalLayout {
+                            alignment: center;
+                            Icon {
+                                size: 15px;
+                                source: @image-url("icons/search.svg");
+                                colorize: Look.quiet;
+                            }
+                        }
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            min-width: 20px;
+                            clip: true;
+                            if search-input.text == "": Label {
+                                x: 0;
+                                text: @tr("Search (Ctrl+F)");
+                                color: Look.quiet;
+                                font-size: 12px;
+                            }
+                            search-input := TextInput {
+                                width: 100%;
+                                height: 100%;
+                                color: Look.text;
+                                font-size: 13px;
+                                single-line: true;
+                                vertical-alignment: center;
+                                selection-background-color: Look.accent;
+                                selection-foreground-color: Look.on-accent;
+                                accessible-role: text-input;
+                                accessible-label: @tr("Search (Ctrl+F)");
+                                // Down: from the search to what was found.
+                                key-pressed(event) => {
+                                    if (event.text == Key.DownArrow) {
+                                        keys.focus();
+                                        return accept;
+                                    }
+                                    reject
+                                }
+                                edited => {
+                                    root.search-typed(self.text);
+                                }
+                                accepted => {
+                                    root.search-now(self.text);
+                                    keys.focus();
+                                }
+                            }
+                        }
+                        if root.search-text != "" && root.width >= 820px: VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: scope.preferred-width + 12px;
+                                height: 21px;
+                                border-radius: 6px;
+                                background: scope-touch.has-hover ? Look.hover : Look.view;
+                                accessible-role: button;
+                                accessible-label: scope.text;
+                                accessible-action-default => {
+                                    root.search-switch("here");
+                                }
+                                scope := Label {
+                                    text: root.search-everywhere ? @tr("Everywhere") : @tr("Here");
+                                    font-size: 11px;
+                                    color: Look.accent;
+                                }
+                                scope-touch := TouchArea {
+                                    clicked => {
+                                        root.search-switch("here");
+                                    }
+                                    changed has-hover => {
+                                        Look.point(self.has-hover, @tr("Search only in this folder and below it, or everywhere"), @tr("Search only in this folder and below it, or everywhere"));
+                                    }
+                                }
+                            }
+                        }
+                        if root.search-text != "": VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 21px;
+                                height: 21px;
+                                border-radius: 6px;
+                                background: clear-touch.has-hover ? Look.hover : transparent;
+                                accessible-role: button;
+                                accessible-label: @tr("End the search (Esc)");
+                                accessible-action-default => {
+                                    root.search-now("");
+                                }
+                                Icon {
+                                    size: 12px;
+                                    source: @image-url("icons/x.svg");
+                                }
+                                clear-touch := TouchArea {
+                                    clicked => {
+                                        search-input.text = "";
+                                        root.search-now("");
+                                        keys.focus();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if root.width >= 760px: IconButton {
+                    icon: @image-url("icons/subs.svg");
+                    hint: @tr("With the folders inside");
+                    on: root.search-below;
+                    clicked => {
+                        root.search-switch("below");
+                    }
+                }
+                if root.width >= 760px: IconButton {
                     icon: @image-url("icons/mark.svg");
                     hint: @tr("Only the marked ones (Shift+Q)");
                     on: root.only-marked;
@@ -897,7 +1105,7 @@ export component MainWindow inherits Window {
                                 source: @image-url("icons/order.svg");
                             }
                         }
-                        Label {
+                        if root.width >= 760px: Label {
                             text: (root.sort == 0 ? @tr("Name") : root.sort == 1 ? @tr("Date") : root.sort == 2 ? @tr("Size") : @tr("Type"));
                         }
                         VerticalLayout {
@@ -1018,32 +1226,81 @@ export component MainWindow inherits Window {
                         }
                     }
                 }
-                folder-tree := FolderTree {
+                Rectangle {
                     width: root.show-tree ? (root.width < 1040px ? 200px : 248px) : 0px;
                     visible: root.show-tree;
-                    rows: root.tree;
-                    opened(path) => {
-                        root.toggle-folder(path);
-                    }
-                    chosen(path) => {
-                        root.open-folder(path);
-                    }
-                    menu(path, x, y) => {
-                        if (path != "+new" && path != "bin") {
-                            root.menu-folder = path;
-                            root.menu-folder-moves = root.folder-moves(path);
-                            folder-menu.show({ x: x, y: y });
+                    background: Look.panel;
+                    border-radius: Look.round + 3px;
+                    clip: true;
+                    HorizontalLayout {
+                        y: 0;
+                        height: 34px;
+                        padding: 4px;
+                        padding-left: 6px;
+                        padding-right: 6px;
+                        spacing: 4px;
+                        for name[index] in [@tr("Folders"), @tr("Filters")]: Rectangle {
+                            border-radius: 7px;
+                            property <bool> on: (index == 1) == root.show-filters;
+                            background: self.on ? Look.chosen : page-touch.has-hover ? Look.hover : transparent;
+                            accessible-role: tab;
+                            accessible-label: name;
+                            accessible-item-selected: self.on;
+                            accessible-action-default => {
+                                root.filters-shown(index == 1);
+                            }
+                            Label {
+                                text: name;
+                                font-size: 12px;
+                                font-weight: 600;
+                                color: parent.on ? Look.accent : Look.quiet;
+                            }
+                            page-touch := TouchArea {
+                                clicked => {
+                                    keys.focus();
+                                    root.filters-shown(index == 1);
+                                }
+                            }
                         }
                     }
-                    new-folder => {
-                        root.act("new-folder");
+                    if root.show-filters: Filters {
+                        y: 34px;
+                        height: parent.height - 34px;
+                        rows: root.filters;
+                        clicked(index, ctrl, shift) => {
+                            keys.focus();
+                            root.filter-clicked(index, ctrl, shift);
+                        }
                     }
-                    rooted: root.tree-rooted;
-                    all-roots => {
-                        root.folder-act("all-roots", "");
-                    }
-                    show-bin => {
-                        root.act("show-bin");
+                    folder-tree := FolderTree {
+                        visible: !root.show-filters;
+                        y: 34px;
+                        height: parent.height - 34px;
+                        rows: root.tree;
+                        opened(path) => {
+                            root.toggle-folder(path);
+                        }
+                        chosen(path) => {
+                            root.open-folder(path);
+                        }
+                        menu(path, x, y) => {
+                            if (path != "+new" && path != "bin") {
+                                root.menu-folder = path;
+                                root.menu-folder-moves = root.folder-moves(path);
+                                root.menu-folder-watch = root.folder-watch(path);
+                                folder-menu.show({ x: x, y: y });
+                            }
+                        }
+                        new-folder => {
+                            root.act("new-folder");
+                        }
+                        rooted: root.tree-rooted;
+                        all-roots => {
+                            root.folder-act("all-roots", "");
+                        }
+                        show-bin => {
+                            root.act("show-bin");
+                        }
                     }
                 }
                 Rectangle {
@@ -1072,6 +1329,10 @@ export component MainWindow inherits Window {
                         folder: root.right-active ? root.other-folder : root.folder;
                         folder-name: root.right-active ? root.other-folder-name : root.folder-name;
                         message: root.right-active ? root.other-message : root.message;
+                        message-button: root.right-active ? root.other-message-button : root.message-button;
+                        message-clicked => {
+                            root.act("watch");
+                        }
                         box-x: root.right-active ? root.other-box-x : root.box-x;
                         box-y: root.right-active ? root.other-box-y : root.box-y;
                         box-width: root.right-active ? root.other-box-width : root.box-width;
@@ -1115,6 +1376,7 @@ export component MainWindow inherits Window {
                         folder-menu(path, x, y) => {
                             root.menu-folder = path;
                             root.menu-folder-moves = root.folder-moves(path);
+                            root.menu-folder-watch = root.folder-watch(path);
                             folder-menu.show({ x: x, y: y });
                         }
                         left => {
@@ -1153,6 +1415,10 @@ export component MainWindow inherits Window {
                         folder: root.right-active ? root.folder : root.other-folder;
                         folder-name: root.right-active ? root.folder-name : root.other-folder-name;
                         message: root.right-active ? root.message : root.other-message;
+                        message-button: root.right-active ? root.message-button : root.other-message-button;
+                        message-clicked => {
+                            root.act("watch");
+                        }
                         box-x: root.right-active ? root.box-x : root.other-box-x;
                         box-y: root.right-active ? root.box-y : root.other-box-y;
                         box-width: root.right-active ? root.box-width : root.other-box-width;
@@ -1196,6 +1462,7 @@ export component MainWindow inherits Window {
                         folder-menu(path, x, y) => {
                             root.menu-folder = path;
                             root.menu-folder-moves = root.folder-moves(path);
+                            root.menu-folder-watch = root.folder-watch(path);
                             folder-menu.show({ x: x, y: y });
                         }
                         left => {
@@ -1286,6 +1553,61 @@ export component MainWindow inherits Window {
                                 }
                             }
                         }
+                        if root.has-current && (root.about.title != "" || root.about.description != "" || root.about.tags.length > 0 || root.about.taken != "" || root.about.camera != "" || root.about.place != "" || root.about.text != "" || root.about.stars > 0): Section {
+                            title: @tr("Picture");
+                            if self.open: VerticalLayout {
+                                padding-left: 8px;
+                                padding-right: 8px;
+                                spacing: 9px;
+                                if root.about.title != "": Label {
+                                    text: root.about.title;
+                                    font-weight: 600;
+                                    wrap: word-wrap;
+                                }
+                                if root.about.description != "": Label {
+                                    text: root.about.description;
+                                    font-size: 12px;
+                                    wrap: word-wrap;
+                                }
+                                for tag in root.about.tags: tag-line := Label {
+                                    text: "# " + tag;
+                                    font-size: 12px;
+                                    color: Look.accent;
+                                    overflow: elide;
+                                    accessible-role: button;
+                                    accessible-action-default => {
+                                        root.tag-clicked(tag);
+                                    }
+                                    TouchArea {
+                                        mouse-cursor: MouseCursor.pointer;
+                                        clicked => {
+                                            keys.focus();
+                                            root.tag-clicked(tag);
+                                        }
+                                    }
+                                }
+                                if root.about.stars > 0: Fact {
+                                    name: @tr("Stars");
+                                    value: root.about.stars + " / 5";
+                                }
+                                if root.about.taken != "": Fact {
+                                    name: @tr("Taken");
+                                    value: root.about.taken;
+                                }
+                                if root.about.camera != "": Fact {
+                                    name: @tr("Camera");
+                                    value: root.about.camera;
+                                }
+                                if root.about.place != "": Fact {
+                                    name: @tr("Place");
+                                    value: root.about.place;
+                                }
+                                if root.about.text != "": Fact {
+                                    name: @tr("Text on it");
+                                    value: root.about.text;
+                                }
+                            }
+                        }
                         if root.has-current: Section {
                             title: @tr("File");
                             if self.open: VerticalLayout {
@@ -1364,6 +1686,20 @@ export component MainWindow inherits Window {
                         }
                     }
                 }
+                if root.index-phase == 1 || root.index-phase == 2: HorizontalLayout {
+                    spacing: 8px;
+                    VerticalLayout {
+                        alignment: center;
+                        Bar {
+                            part: root.index-phase == 1 ? 0 : root.index-done / max(root.index-all, 1);
+                        }
+                    }
+                    Label {
+                        text: root.index-phase == 1 ? @tr("Index: {} pictures", root.index-all) : @tr("Index: {} / {}", root.index-done, root.index-all);
+                        font-size: 12px;
+                        color: Look.quiet;
+                    }
+                }
                 if root.loaded < root.to-load: HorizontalLayout {
                     spacing: 8px;
                     VerticalLayout {
@@ -1406,6 +1742,14 @@ export component MainWindow inherits Window {
                     }
                 }
             }
+        }
+    }
+    // (Also changed by the filters, and by the other pane.)
+    property <string> shown-search: root.search-text;
+    changed shown-search => {
+        // (Not while something is being typed: that is newer than what comes back here.)
+        if (!search-input.has-focus) {
+            search-input.text = root.search-text;
         }
     }
     property <float> shown-size: root.picture-size;

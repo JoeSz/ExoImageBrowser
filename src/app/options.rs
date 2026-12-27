@@ -31,6 +31,7 @@ impl App {
             },
         };
         self.fill_settings(&window);
+        self.show_index_state();
         window.invoke_show_page(page);
         if let Err(error) = window.show() {
             self.toast(error.to_string(), false);
@@ -56,6 +57,20 @@ impl App {
                 window.get_favourites().set_row_data(i as usize, text);
             }
         });
+        let own = window.as_weak();
+        window.on_watched_removed(move |i| {
+            if let Some(window) = own.upgrade() {
+                let all = window.get_watched();
+                let folders = all.iter().enumerate().filter(|(n, _)| *n != i as usize);
+                window.set_watched(model(folders.map(|(_, folder)| folder).collect()));
+            }
+        });
+        let weak = Rc::downgrade(self);
+        window.on_index_act(move |what| {
+            if let Some(app) = weak.upgrade() {
+                app.index_act(&what);
+            }
+        });
         let weak = Rc::downgrade(self);
         window.on_browse(move |field| {
             if let Some(app) = weak.upgrade() {
@@ -75,6 +90,14 @@ impl App {
         window.set_icon_index(settings.icon.clamp(0, 4));
         window.global::<ProgramIcon>().set_choice(settings.icon);
         window.set_drag_index(i32::from(settings.drag_copies));
+        window.set_index_on(settings.index);
+        let folders = super::search::watched(settings).iter().map(|folder| text_of(folder)).collect();
+        window.set_watched(model(folders));
+        window.set_exclude(settings.exclude.join(", ").into());
+        let place = super::search::index_file(settings, &self.data);
+        window.set_index_folder(text_of(place.parent().unwrap_or(&place)));
+        window
+            .set_describe(super::search::describe_file(settings).as_deref().map(text_of).unwrap_or_default());
         window.set_names(settings.names);
         window.set_whole(settings.whole);
         window.set_join_raw(settings.join_raw);
@@ -95,6 +118,13 @@ impl App {
             match field {
                 10 => window.set_viewer(text_of(path)),
                 11 => window.set_editor(text_of(path)),
+                20 => {
+                    let mut folders: Vec<SharedString> = window.get_watched().iter().collect();
+                    folders.push(text_of(path));
+                    window.set_watched(model(folders));
+                }
+                21 => window.set_index_folder(text_of(path)),
+                22 => window.set_describe(text_of(path)),
                 _ => window.get_favourites().set_row_data(field as usize, text_of(path)),
             }
         }
@@ -107,6 +137,7 @@ impl App {
         let choice = |index: i32, most: usize| (index.max(0) as usize).min(most);
         let ui = self.ui();
         let joined;
+        let before = self.st.borrow().settings.clone();
         let old_language = {
             let mut st = self.st.borrow_mut();
             let st = &mut *st;
@@ -117,6 +148,18 @@ impl App {
             settings.colours = window.get_theme_index().clamp(0, 2);
             settings.icon = window.get_icon_index().clamp(0, 4);
             settings.drag_copies = window.get_drag_index() == 1;
+            settings.index = window.get_index_on();
+            let folders: Vec<PathBuf> =
+                window.get_watched().iter().filter_map(|folder| filled(&folder)).map(PathBuf::from).collect();
+            // (Not changed: it may still follow the folder of the system.)
+            if folders != super::search::watched(settings) {
+                settings.watched = Some(folders);
+            }
+            settings.exclude = window.get_exclude().split(',').filter_map(filled).collect();
+            let describe = filled(&window.get_describe()).map(PathBuf::from);
+            if describe != super::search::describe_file(settings) {
+                settings.describe_file = describe;
+            }
             settings.names = window.get_names();
             settings.whole = window.get_whole();
             joined = settings.join_raw != window.get_join_raw();
@@ -153,6 +196,18 @@ impl App {
         }
         self.begin_sorting();
         self.save();
+        let now = self.st.borrow().settings.clone();
+        let index = |s: &crate::settings::Settings| {
+            (s.index, s.watched.clone(), s.exclude.clone(), s.describe_file.clone())
+        };
+        if index(&before) != index(&now) {
+            self.plan_index();
+        }
+        if let Some(folder) =
+            filled(&window.get_index_folder()).map(PathBuf::from).filter(|folder| folder.is_dir())
+        {
+            self.move_index(&folder);
+        }
     }
 
     /// The language of all texts, from now on.

@@ -5,6 +5,7 @@ pub mod app;
 pub mod decode;
 pub mod dirs;
 pub mod handover;
+pub mod index;
 pub mod layout;
 pub mod ops;
 pub mod pick;

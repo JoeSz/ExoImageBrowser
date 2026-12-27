@@ -6,6 +6,73 @@ import sys
 BASE = pathlib.Path(__file__).resolve().parent.parent
 # English | Hungarian | German; plurals: the forms are separated by " || ".
 TEXTS = """
+Search (Ctrl+F) | Keresés (Ctrl+F) | Suchen (Strg+F)
+End the search (Esc) | Keresés vége (Esc) | Suche beenden (Esc)
+Here | Itt | Hier
+Everywhere | Mindenhol | Überall
+Search only in this folder and below it, or everywhere | Csak ebben a mappában és alatta keres, vagy mindenhol | Nur in diesem Ordner und darunter suchen, oder überall
+With the folders inside | Almappákkal is | Mit den Unterordnern
+Nothing was found | Nincs találat | Nichts gefunden
+Nothing was found yet; the index is not complete | Még nincs találat; az index nincs kész | Noch nichts gefunden; der Index ist nicht fertig
+This folder is not in the index, so nothing can be found in it | Ez a mappa nincs az indexben, ezért nem lehet benne keresni | Dieser Ordner ist nicht im Index, deshalb kann darin nichts gefunden werden
+Take this folder into the index | Mappa felvétele az indexbe | Diesen Ordner in den Index aufnehmen
+Take into the index | Felvétel az indexbe | In den Index aufnehmen
+Take out of the index | Kivétel az indexből | Aus dem Index nehmen
+Is in the index | Az indexben van | Ist im Index
+{} goes into the index | {} bekerül az indexbe | {} kommt in den Index
+{} is not in the index any more | {} már nincs az indexben | {} ist nicht mehr im Index
+Go to its folder | Ugrás a mappájába | Zu seinem Ordner
+Filters | Szűrők | Filter
+Click: these too · Ctrl + click: without these · Shift + click on a tag: together with the other tags | Kattintás: ezek is · Ctrl + kattintás: ezek nélkül · Shift + kattintás egy címkén: a többi címkével együtt | Klick: auch diese · Strg + Klick: ohne diese · Umschalt + Klick auf ein Schlagwort: zusammen mit den anderen
+Remove all filters | Minden szűrő törlése | Alle Filter entfernen
+Here you see what there is in the index: years, places, cameras, tags … | Itt látszik, mi van az indexben: évek, helyek, fényképezők, címkék … | Hier sehen Sie, was im Index ist: Jahre, Orte, Kameras, Schlagwörter …
+Tags | Címkék | Schlagwörter
+Category | Kategória | Kategorie
+Kind | Fajta | Art
+Quality | Minőség | Qualität
+Faults | Hibák | Fehler
+Year | Év | Jahr
+Month | Hónap | Monat
+Season | Évszak | Jahreszeit
+Place | Hely | Ort
+Country | Ország | Land
+Text on it | Szöveg a képen | Text auf dem Bild
+Camera | Fényképező | Kamera
+Description | Leírás | Beschreibung
+Series and similar ones | Sorozat és hasonlók | Serien und ähnliche
+People | Emberek | Personen
+Pictures and videos | Kép és videó | Bilder und Videos
+Stars | Csillag | Sterne
+Taken | Készült | Aufgenommen
+Picture | Kép | Bild
+no faults | nincs hiba | keine Fehler
+in a series | sorozatfotó | in einer Serie
+in a group of similar ones | hasonlók csoportjában | in einer Gruppe ähnlicher
+described | leírva | beschrieben
+not described yet | még nincs leírva | noch nicht beschrieben
+Index | Index | Index
+Index: {} / {} | Index: {} / {} | Index: {} / {}
+Index: {} pictures | Index: {} kép | Index: {} Bilder
+{} % ready, {} of {} pictures, {} | {} % kész, {} / {} kép, {} | {} % fertig, {} von {} Bildern, {}
+Up to date | Naprakész | Aktuell
+Looks for pictures: {} | Képeket keres: {} | Sucht nach Bildern: {}
+Looks into the pictures: {} | Képek adatait olvassa: {} | Liest die Bilder: {}
+Paused | Szünetel | Angehalten
+Waits until the copying is done | A másolás végére vár | Wartet auf das Ende des Kopierens
+Not there now, its pictures stay in the index: {} | Most nem elérhető, a képei az indexben maradnak: {} | Gerade nicht erreichbar, die Bilder bleiben im Index: {}
+Copy of the index: {} | Az index másolata: {} | Kopie des Index: {}
+The index could not be copied: {} | Az index másolása nem sikerült: {} | Der Index konnte nicht kopiert werden: {}
+Collect the pictures of these folders in the background, for searching and filters | Ezeknek a mappáknak a képeit gyűjtse a háttérben, a kereséshez és a szűrőkhöz | Die Bilder dieser Ordner im Hintergrund erfassen, für die Suche und die Filter
+Add a folder… | Mappa hozzáadása… | Ordner hinzufügen…
+Remove | Kivétel | Entfernen
+Leave out folders with these names | Az ilyen nevű mappák kimaradnak | Ordner mit diesen Namen auslassen
+Pause | Szünet | Anhalten
+Go on | Folytatás | Fortsetzen
+Make it anew | Újraépítés | Neu aufbauen
+Open the file | Fájl megnyitása | Datei öffnen
+Save a copy… | Másolat mentése… | Kopie speichern…
+The index is in this folder (index.db, an SQLite database); it goes along when you change it: | Az index ebben a mappában van (index.db, SQLite-adatbázis); ha átírod, a fájl is átkerül oda: | Der Index liegt in diesem Ordner (index.db, eine SQLite-Datenbank); wenn Sie ihn ändern, zieht die Datei mit um:
+Database of photo-describe (is only read): | A photo-describe adatbázisa (csak olvassa): | Datenbank von photo-describe (wird nur gelesen):
 Two panes (Ctrl+F4) | Két panel (Ctrl+F4) | Zwei Fenster (Strg+F4)
 Other pane | Másik panel | Andere Seite
 Copy | Másolás | Kopieren

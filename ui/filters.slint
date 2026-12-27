@@ -1,0 +1,90 @@
+// The second page of the left side: what the found pictures have, with their number. A click puts it into the search.
+
+import { ListView } from "std-widgets.slint";
+import { Look, Icon, Label } from "theme.slint";
+
+export struct FilterRow {
+    // 0 a heading, 1 a value, 2 "remove all filters".
+    kind: int,
+    name: string,
+    field: int,
+    value: string,
+    // -1: not counted
+    count: int,
+    // 1 in the search, 2 left out by the search.
+    state: int,
+}
+
+component Line inherits Rectangle {
+    in property <FilterRow> entry;
+    // With Ctrl: without these; with Shift: a tag together with the ones that are chosen.
+    callback clicked(ctrl: bool, shift: bool);
+    height: entry.kind == 0 ? 32px : 27px;
+    accessible-role: button;
+    accessible-label: entry.name;
+    accessible-action-default => {
+        root.clicked(false, false);
+    }
+    Rectangle {
+        x: 6px;
+        width: parent.width - 12px;
+        border-radius: 7px;
+        background: entry.kind == 0 ? transparent : entry.state > 0 ? Look.chosen : touch.has-hover ? Look.hover : transparent;
+    }
+    HorizontalLayout {
+        padding-left: entry.kind == 0 ? 14px : 18px;
+        padding-right: 14px;
+        padding-top: entry.kind == 0 ? 8px : 0px;
+        spacing: 7px;
+        Label {
+            text: (entry.state == 2 ? "− " : "") + entry.name;
+            font-size: entry.kind == 0 ? 12px : 13px;
+            font-weight: entry.kind == 0 || entry.state > 0 ? 600 : 400;
+            color: entry.kind == 0 ? Look.quiet : entry.state == 1 || entry.kind == 2 ? Look.accent : Look.text;
+            overflow: elide;
+            horizontal-stretch: 1;
+            min-width: 0px;
+        }
+        if entry.kind == 1 && entry.count >= 0: Label {
+            text: entry.count;
+            font-size: 12px;
+            color: Look.quiet;
+        }
+    }
+    touch := TouchArea {
+        enabled: entry.kind != 0;
+        property <string> help: @tr("Click: these too · Ctrl + click: without these · Shift + click on a tag: together with the other tags");
+        changed has-hover => {
+            Look.point(self.has-hover && entry.kind == 1, self.help, self.help);
+        }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left && self.has-hover) {
+                root.clicked(event.modifiers.control, event.modifiers.shift);
+            }
+        }
+    }
+}
+
+export component Filters inherits Rectangle {
+    in property <[FilterRow]> rows;
+    in property <bool> index-works;
+    callback clicked(index: int, ctrl: bool, shift: bool);
+    accessible-role: list;
+    accessible-label: @tr("Filters");
+    ListView {
+        horizontal-scrollbar-policy: always-off;
+        for row[index] in root.rows: Line {
+            entry: row;
+            clicked(ctrl, shift) => {
+                root.clicked(index, ctrl, shift);
+            }
+        }
+    }
+    if root.rows.length == 0: Label {
+        width: parent.width - 28px;
+        text: @tr("Here you see what there is in the index: years, places, cameras, tags …");
+        color: Look.quiet;
+        wrap: word-wrap;
+        horizontal-alignment: center;
+    }
+}

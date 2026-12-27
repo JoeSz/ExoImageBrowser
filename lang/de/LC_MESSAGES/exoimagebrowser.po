@@ -4,6 +4,207 @@ msgstr ""
 "Language: de\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Search (Ctrl+F)"
+msgstr "Suchen (Strg+F)"
+
+msgid "End the search (Esc)"
+msgstr "Suche beenden (Esc)"
+
+msgid "Here"
+msgstr "Hier"
+
+msgid "Everywhere"
+msgstr "Überall"
+
+msgid "Search only in this folder and below it, or everywhere"
+msgstr "Nur in diesem Ordner und darunter suchen, oder überall"
+
+msgid "With the folders inside"
+msgstr "Mit den Unterordnern"
+
+msgid "Nothing was found"
+msgstr "Nichts gefunden"
+
+msgid "Nothing was found yet; the index is not complete"
+msgstr "Noch nichts gefunden; der Index ist nicht fertig"
+
+msgid "This folder is not in the index, so nothing can be found in it"
+msgstr "Dieser Ordner ist nicht im Index, deshalb kann darin nichts gefunden werden"
+
+msgid "Take this folder into the index"
+msgstr "Diesen Ordner in den Index aufnehmen"
+
+msgid "Take into the index"
+msgstr "In den Index aufnehmen"
+
+msgid "Take out of the index"
+msgstr "Aus dem Index nehmen"
+
+msgid "Is in the index"
+msgstr "Ist im Index"
+
+msgid "{} goes into the index"
+msgstr "{} kommt in den Index"
+
+msgid "{} is not in the index any more"
+msgstr "{} ist nicht mehr im Index"
+
+msgid "Go to its folder"
+msgstr "Zu seinem Ordner"
+
+msgid "Filters"
+msgstr "Filter"
+
+msgid "Click: these too · Ctrl + click: without these · Shift + click on a tag: together with the other tags"
+msgstr "Klick: auch diese · Strg + Klick: ohne diese · Umschalt + Klick auf ein Schlagwort: zusammen mit den anderen"
+
+msgid "Remove all filters"
+msgstr "Alle Filter entfernen"
+
+msgid "Here you see what there is in the index: years, places, cameras, tags …"
+msgstr "Hier sehen Sie, was im Index ist: Jahre, Orte, Kameras, Schlagwörter …"
+
+msgid "Tags"
+msgstr "Schlagwörter"
+
+msgid "Category"
+msgstr "Kategorie"
+
+msgid "Kind"
+msgstr "Art"
+
+msgid "Quality"
+msgstr "Qualität"
+
+msgid "Faults"
+msgstr "Fehler"
+
+msgid "Year"
+msgstr "Jahr"
+
+msgid "Month"
+msgstr "Monat"
+
+msgid "Season"
+msgstr "Jahreszeit"
+
+msgid "Place"
+msgstr "Ort"
+
+msgid "Country"
+msgstr "Land"
+
+msgid "Text on it"
+msgstr "Text auf dem Bild"
+
+msgid "Camera"
+msgstr "Kamera"
+
+msgid "Description"
+msgstr "Beschreibung"
+
+msgid "Series and similar ones"
+msgstr "Serien und ähnliche"
+
+msgid "People"
+msgstr "Personen"
+
+msgid "Pictures and videos"
+msgstr "Bilder und Videos"
+
+msgid "Stars"
+msgstr "Sterne"
+
+msgid "Taken"
+msgstr "Aufgenommen"
+
+msgid "Picture"
+msgstr "Bild"
+
+msgid "no faults"
+msgstr "keine Fehler"
+
+msgid "in a series"
+msgstr "in einer Serie"
+
+msgid "in a group of similar ones"
+msgstr "in einer Gruppe ähnlicher"
+
+msgid "described"
+msgstr "beschrieben"
+
+msgid "not described yet"
+msgstr "noch nicht beschrieben"
+
+msgid "Index"
+msgstr "Index"
+
+msgid "Index: {} / {}"
+msgstr "Index: {} / {}"
+
+msgid "Index: {} pictures"
+msgstr "Index: {} Bilder"
+
+msgid "{} % ready, {} of {} pictures, {}"
+msgstr "{} % fertig, {} von {} Bildern, {}"
+
+msgid "Up to date"
+msgstr "Aktuell"
+
+msgid "Looks for pictures: {}"
+msgstr "Sucht nach Bildern: {}"
+
+msgid "Looks into the pictures: {}"
+msgstr "Liest die Bilder: {}"
+
+msgid "Paused"
+msgstr "Angehalten"
+
+msgid "Waits until the copying is done"
+msgstr "Wartet auf das Ende des Kopierens"
+
+msgid "Not there now, its pictures stay in the index: {}"
+msgstr "Gerade nicht erreichbar, die Bilder bleiben im Index: {}"
+
+msgid "Copy of the index: {}"
+msgstr "Kopie des Index: {}"
+
+msgid "The index could not be copied: {}"
+msgstr "Der Index konnte nicht kopiert werden: {}"
+
+msgid "Collect the pictures of these folders in the background, for searching and filters"
+msgstr "Die Bilder dieser Ordner im Hintergrund erfassen, für die Suche und die Filter"
+
+msgid "Add a folder…"
+msgstr "Ordner hinzufügen…"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "Leave out folders with these names"
+msgstr "Ordner mit diesen Namen auslassen"
+
+msgid "Pause"
+msgstr "Anhalten"
+
+msgid "Go on"
+msgstr "Fortsetzen"
+
+msgid "Make it anew"
+msgstr "Neu aufbauen"
+
+msgid "Open the file"
+msgstr "Datei öffnen"
+
+msgid "Save a copy…"
+msgstr "Kopie speichern…"
+
+msgid "The index is in this folder (index.db, an SQLite database); it goes along when you change it:"
+msgstr "Der Index liegt in diesem Ordner (index.db, eine SQLite-Datenbank); wenn Sie ihn ändern, zieht die Datei mit um:"
+
+msgid "Database of photo-describe (is only read):"
+msgstr "Datenbank von photo-describe (wird nur gelesen):"
+
 msgid "Two panes (Ctrl+F4)"
 msgstr "Zwei Fenster (Strg+F4)"
 

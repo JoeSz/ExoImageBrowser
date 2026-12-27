@@ -1,0 +1,600 @@
+// Searching in the index and the filters: the field at the top, the second page of the left side, and what the program
+// tells the keeper of the index. A search takes the place of the folder in the pane; the folder stays where it looks.
+
+use super::work::{self, News, Tell};
+use super::{language, text_of, App, FilterRow, Tr};
+use crate::dirs::{self, Entry};
+use crate::index::keeper::{root_of, Order, Phase, Plan, Status};
+use crate::index::query::{self, Click, Field};
+use crate::index::words::{self, Language};
+use crate::index::{Count, Found, Index, Search};
+use crate::settings::Settings;
+use slint::{ComponentHandle, Model, SharedString};
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::sync::atomic::Ordering;
+use std::sync::mpsc::{channel, Sender};
+
+/// What a pane looks for.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Looking {
+    pub text: String,
+    /// Not only in the folder that is open.
+    pub everywhere: bool,
+    /// Also without a text: the folder with everything below.
+    pub below: bool,
+}
+
+impl Looking {
+    /// The pane shows what the index has found, not a folder.
+    pub fn is_on(&self) -> bool {
+        self.below || !self.text.trim().is_empty()
+    }
+}
+
+/// For the thread that asks the index; a new wish of a pane takes the place of the one before.
+pub struct Ask {
+    /// Comes back with the answer.
+    pub round: u64,
+    pub search: Search,
+    pub pictures: bool,
+    pub filters: bool,
+}
+
+pub enum Wish {
+    /// The file of the index, and the database of photo-describe.
+    Open(PathBuf, Option<PathBuf>),
+    Ask(Ask),
+}
+
+pub fn finder(tell: Tell) -> Sender<Wish> {
+    let (sender, wishes) = channel::<Wish>();
+    std::thread::spawn(move || {
+        let mut index: Result<Index, String> = Err("index".into());
+        while let Ok(first) = wishes.recv() {
+            let mut asked: Vec<Ask> = Vec::new();
+            for wish in std::iter::once(first).chain(wishes.try_iter()) {
+                match wish {
+                    Wish::Open(file, describe) => {
+                        index = Index::open(&file, describe.as_deref())
+                            .map_err(|error| format!("{}: {error}", file.display()));
+                    }
+                    Wish::Ask(mut ask) => {
+                        if let Some(old) = asked.iter().position(|old| old.round == ask.round) {
+                            let old = asked.remove(old);
+                            (ask.pictures, ask.filters) =
+                                (ask.pictures || old.pictures, ask.filters || old.filters);
+                        }
+                        asked.push(ask);
+                    }
+                }
+            }
+            // (Two panes may ask at the same time; what came before that is old.)
+            let old = asked.len().saturating_sub(2);
+            for ask in asked.into_iter().skip(old) {
+                let index = match &index {
+                    Ok(index) => index,
+                    Err(error) => {
+                        tell.tell(News::Found { round: ask.round, found: Err(error.clone()) });
+                        continue;
+                    }
+                };
+                if ask.pictures {
+                    let found = index.find(&ask.search).map_err(|error| error.to_string());
+                    tell.tell(News::Found { round: ask.round, found });
+                }
+                if ask.filters {
+                    let counts = index.counts(&ask.search).unwrap_or_default();
+                    tell.tell(News::Counts { round: ask.round, counts });
+                }
+            }
+        }
+    });
+    sender
+}
+
+/// The folder for pictures of this user, where the index begins.
+fn pictures_folder() -> Option<PathBuf> {
+    let home = std::env::home_dir()?;
+    #[cfg(target_os = "linux")]
+    {
+        // XDG_PICTURES_DIR="$HOME/Képek"
+        let config = std::env::var_os("XDG_CONFIG_HOME").map_or_else(|| home.join(".config"), PathBuf::from);
+        let dirs = std::fs::read_to_string(config.join("user-dirs.dirs")).unwrap_or_default();
+        let line = dirs.lines().find_map(|line| line.trim().strip_prefix("XDG_PICTURES_DIR="));
+        let named =
+            line.map(|value| value.trim_matches('"')).map(|value| match value.strip_prefix("$HOME") {
+                Some(rest) => home.join(rest.trim_start_matches('/')),
+                None => PathBuf::from(value),
+            });
+        // (The whole home folder stands for "none".)
+        if let Some(named) = named.filter(|named| *named != home && named.is_dir()) {
+            return Some(named);
+        }
+    }
+    Some(home.join("Pictures")).filter(|folder| folder.is_dir())
+}
+
+/// Where photo-describe keeps its database if nobody has moved it.
+fn usual_describe() -> Option<PathBuf> {
+    let home = std::env::home_dir()?;
+    let data = std::env::var_os("XDG_DATA_HOME").map_or_else(|| home.join(".local/share"), PathBuf::from);
+    ["joe/photo_describe/photos.db", "photo_describe/photos.db"]
+        .iter()
+        .map(|p| data.join(p))
+        .find(|p| p.is_file())
+}
+
+/// As the system writes it, without links: photo-describe knows the pictures under these names.
+fn real(folder: &Path) -> PathBuf {
+    if cfg!(windows) {
+        return folder.to_path_buf();
+    }
+    folder.canonicalize().unwrap_or_else(|_| folder.to_path_buf())
+}
+
+pub fn index_file(settings: &Settings, data: &Path) -> PathBuf {
+    settings.index_file.clone().unwrap_or_else(|| data.join("index.db"))
+}
+
+pub fn describe_file(settings: &Settings) -> Option<PathBuf> {
+    settings.describe_file.clone().or_else(usual_describe)
+}
+
+pub fn watched(settings: &Settings) -> Vec<PathBuf> {
+    settings.watched.clone().unwrap_or_else(|| pictures_folder().into_iter().collect())
+}
+
+impl App {
+    /// The index as the settings want it.
+    pub(super) fn plan_index(&self) {
+        let st = self.st.borrow();
+        let file = index_file(&st.settings, &self.data);
+        let folders = if st.settings.index { watched(&st.settings) } else { vec![] };
+        // (Switched off: what is there stays, it is only not looked after.)
+        if st.settings.index {
+            let folders = folders.iter().map(|folder| real(folder)).collect();
+            let _ = self.orders.send(Order::Plan(Plan {
+                file: file.clone(),
+                folders,
+                exclude: st.settings.exclude.clone(),
+            }));
+        }
+        let _ = self.finder.send(Wish::Open(file, describe_file(&st.settings)));
+    }
+
+    pub(super) fn index_told(self: &Rc<App>, status: Status) {
+        let ui = self.ui();
+        let changed = {
+            let mut st = self.st.borrow_mut();
+            let changed = st.index.changes != status.changes;
+            st.index = status;
+            changed
+        };
+        let st = self.st.borrow();
+        ui.set_index_phase(match st.index.phase {
+            Phase::Idle => 0,
+            Phase::Looking => 1,
+            Phase::Reading => 2,
+            Phase::Paused => 3,
+            Phase::Waiting => 4,
+        });
+        ui.set_index_done(st.index.done as i32);
+        ui.set_index_all(st.index.all as i32);
+        drop(st);
+        self.show_index_state();
+        // What is shown may be different now; but not all the time.
+        if changed && !self.timers.found.running() {
+            self.later(&self.timers.found, 1200, |app| {
+                app.in_both(|app| {
+                    let on = app.st.borrow().looking.is_on();
+                    app.find(on);
+                })
+            });
+        }
+    }
+
+    // ---------- the search ----------
+
+    /// Typed into the field; a moment later it is looked for.
+    pub(super) fn search_typed(self: &Rc<App>, text: &str) {
+        let text = text.to_string();
+        self.later(&self.timers.typing, 220, move |app| app.search_for(&text));
+    }
+
+    pub(super) fn search_for(self: &Rc<App>, text: &str) {
+        self.timers.typing.stop();
+        let same = {
+            let mut st = self.st.borrow_mut();
+            std::mem::replace(&mut st.looking.text, text.to_string()) == text
+        };
+        if !same {
+            self.look();
+        }
+    }
+
+    /// "here" (or everywhere), "below" (with the folders inside).
+    pub(super) fn search_switch(self: &Rc<App>, what: &str) {
+        {
+            let looking = &mut self.st.borrow_mut().looking;
+            match what {
+                "below" => looking.below = !looking.below,
+                _ => looking.everywhere = !looking.everywhere,
+            }
+        }
+        self.look();
+    }
+
+    /// The search is another one, or it is over: then the folder is there again.
+    pub(super) fn look(self: &Rc<App>) {
+        let ui = self.ui();
+        {
+            let mut st = self.st.borrow_mut();
+            // Answers to older questions are not wanted any more.
+            st.rounds += 1;
+            st.round.store(st.rounds, Ordering::Relaxed);
+        }
+        self.show_looking();
+        ui.invoke_to_start();
+        self.read_again();
+    }
+
+    pub(super) fn show_looking(&self) {
+        let (ui, st) = (self.ui(), self.st.borrow());
+        ui.set_search_text(st.looking.text.as_str().into());
+        ui.set_search_everywhere(st.looking.everywhere);
+        ui.set_search_below(st.looking.below);
+        ui.set_searching(st.looking.is_on());
+    }
+
+    /// Asks the index: for the pictures, and for the filters when they are to be seen.
+    pub(super) fn find(&self, pictures: bool) {
+        let st = self.st.borrow();
+        let filters = st.settings.show_filters && !self.aside.get();
+        if !pictures && !filters {
+            return;
+        }
+        let folder = (!st.looking.everywhere).then(|| real(&st.folder));
+        let search = Search { folder, text: st.looking.text.clone() };
+        let ask = Ask { round: st.round.load(Ordering::Relaxed), search, pictures, filters };
+        let _ = self.finder.send(Wish::Ask(ask));
+    }
+
+    pub(super) fn found(self: &Rc<App>, found: Result<Found, String>) {
+        if !self.st.borrow().looking.is_on() {
+            return;
+        }
+        let ui = self.ui();
+        let tr = ui.global::<Tr>();
+        let (files, pixels, message) = match found {
+            Ok(found) => {
+                let message = if found.files.is_empty() { self.why_nothing() } else { "".into() };
+                (found.files, found.pixels, message)
+            }
+            Err(error) => (vec![], Default::default(), tr.invoke_not_readable(error.into())),
+        };
+        self.take_files(files, vec![], message, &pixels);
+    }
+
+    /// Nothing was found: perhaps the folder is not in the index at all.
+    fn why_nothing(&self) -> SharedString {
+        let ui = self.ui();
+        let tr = ui.global::<Tr>();
+        let st = self.st.borrow();
+        match () {
+            () if !st.looking.everywhere && !self.is_watched(&st.folder, &st.settings) => {
+                tr.invoke_not_in_index()
+            }
+            () if st.index.phase != Phase::Idle => tr.invoke_index_is_growing(),
+            () => tr.invoke_nothing_found(),
+        }
+    }
+
+    fn is_watched(&self, folder: &Path, settings: &Settings) -> bool {
+        let folders: Vec<PathBuf> = watched(settings).iter().map(|folder| real(folder)).collect();
+        settings.index && root_of(&real(folder), &folders).is_some()
+    }
+
+    /// Takes a folder into the index, or out of it.
+    pub(super) fn watch_folder(self: &Rc<App>, folder: &Path, on: bool) {
+        let ui = self.ui();
+        let tr = ui.global::<Tr>();
+        {
+            let mut st = self.st.borrow_mut();
+            let mut folders = watched(&st.settings);
+            // One that lies in the new one is part of it.
+            folders.retain(|known| if on { !known.starts_with(folder) } else { known != folder });
+            if on {
+                folders.push(folder.to_path_buf());
+                st.settings.index = true;
+            }
+            st.settings.watched = Some(folders);
+        }
+        self.save();
+        self.plan_index();
+        let name = dirs::name_of(folder).into();
+        self.toast(if on { tr.invoke_watched_now(name) } else { tr.invoke_not_watched_now(name) }, false);
+        self.show_watched(folder);
+    }
+
+    /// For the menu of a folder: 0 not in the index, 1 watched, 2 inside of a watched one.
+    pub(super) fn watch_state(&self, folder: &Path) -> i32 {
+        let st = self.st.borrow();
+        let folders = watched(&st.settings);
+        match () {
+            () if !st.settings.index => 0,
+            () if folders.iter().any(|known| known == folder) => 1,
+            () => 2 * i32::from(self.is_watched(folder, &st.settings)),
+        }
+    }
+
+    fn show_watched(&self, folder: &Path) {
+        // (The grid may say that the folder is not in the index.)
+        if self.st.borrow().looking.is_on() && self.st.borrow().folder.starts_with(folder) {
+            self.find(true);
+        }
+    }
+
+    // ---------- what the program does itself ----------
+
+    /// A folder was read: the index need not do that again.
+    pub(super) fn tell_index(&self, folder: &Path, files: &[Entry]) {
+        // (Behind a link: it is known under its real name.)
+        if self.st.borrow().settings.index && real(folder) == folder {
+            let _ = self.orders.send(Order::Folder(folder.to_path_buf(), files.to_vec()));
+        }
+    }
+
+    // ---------- the filters ----------
+
+    fn language(&self) -> Language {
+        Language::of(&language(self.st.borrow().settings.language.as_deref()))
+    }
+
+    pub(super) fn show_filters(&self, on: bool) {
+        self.st.borrow_mut().settings.show_filters = on;
+        self.ui().set_show_filters(on);
+        self.save();
+        self.find(false);
+    }
+
+    pub(super) fn counted_filters(&self, counts: Vec<Count>) {
+        let (ui, language) = (self.ui(), self.language());
+        let tr = ui.global::<Tr>();
+        let terms = query::parse(&self.st.borrow().looking.text);
+        let mut rows = Vec::new();
+        let mut field = None;
+        // What is in the search, but on none of the pictures: it must be possible to take it out.
+        let known = |term: &query::Term, field: Field| {
+            let term = std::slice::from_ref(term);
+            counts
+                .iter()
+                .any(|count| count.field == field && query::state(term, field, &count.value).is_some())
+        };
+        let lost: Vec<Count> = terms
+            .iter()
+            .filter_map(|term| Some((term, term.field?)))
+            .filter(|(term, field)| !known(term, *field))
+            .map(|(term, field)| Count { field, value: term.value.clone(), count: 0 })
+            .collect();
+        if terms.iter().any(|term| term.field.is_some()) {
+            rows.push(FilterRow { kind: 2, name: tr.invoke_no_filters(), ..Default::default() });
+        }
+        for count in lost.iter().chain(&counts) {
+            if field != Some(count.field) {
+                field = Some(count.field);
+                rows.push(FilterRow { name: tr.invoke_field(count.field as i32), ..Default::default() });
+            }
+            let name = match count.field {
+                Field::Issue if count.value == words::NO_ISSUE.0 => tr.invoke_no_issue(),
+                Field::Stars => "★".repeat(count.value.parse().unwrap_or(0)).into(),
+                Field::Burst => tr.invoke_in_a_burst(),
+                Field::Similar => tr.invoke_in_a_group(),
+                Field::Described if count.value == "yes" => tr.invoke_described(),
+                Field::Described => tr.invoke_not_described(),
+                field => words::name(&count.value, query::codes_of(field), language).into(),
+            };
+            rows.push(FilterRow {
+                kind: 1,
+                name,
+                field: count.field as i32,
+                value: count.value.as_str().into(),
+                // (What is not counted has no number: the list of what is in the search begins with it.)
+                count: if count.count == 0 { -1 } else { count.count as i32 },
+                state: match query::state(&terms, count.field, &count.value) {
+                    None => 0,
+                    Some(false) => 1,
+                    Some(true) => 2,
+                },
+            });
+        }
+        super::update(&self.filter_rows, rows);
+    }
+
+    /// A click on a line of the filters; with Ctrl: without these, with Shift: a tag together with the others.
+    pub(super) fn filter_clicked(self: &Rc<App>, row: i32, ctrl: bool, shift: bool) {
+        let Some(row) = self.filter_rows.row_data(row.max(0) as usize) else { return };
+        let text = self.st.borrow().looking.text.clone();
+        let text = if row.kind == 2 {
+            query::text_of(&query::without(&query::parse(&text), None))
+        } else {
+            let Some(field) = Field::ALL.into_iter().find(|field| *field as i32 == row.field) else { return };
+            let click = match (ctrl, shift) {
+                (true, _) => Click::Not,
+                (_, true) => Click::Both,
+                _ => Click::Add,
+            };
+            query::toggle(&text, field, &row.value, click, self.language())
+        };
+        self.search_for(&text);
+    }
+
+    // ---------- the settings of the index ----------
+
+    pub(super) fn show_index_state(&self) {
+        let options = self.options.borrow();
+        let Some(window) = options.as_ref() else { return };
+        let st = self.st.borrow();
+        let tr = window.global::<Tr>();
+        let status = &st.index;
+        let percent = (status.done * 100).checked_div(status.all).unwrap_or(100);
+        window.set_index_part(percent as f32 / 100.0);
+        window.set_index_paused(status.phase == Phase::Paused);
+        // (What was written last waits in a second file.)
+        let file = index_file(&st.settings, &self.data);
+        let sizes = [file.clone(), file.with_extension("db-wal")]
+            .map(|f| std::fs::metadata(f).map_or(0, |m| m.len()));
+        let size = sizes.iter().sum();
+        window.set_index_state(tr.invoke_index_state(
+            percent as i32,
+            status.done as i32,
+            status.all as i32,
+            crate::texts::size(size, st.comma).into(),
+        ));
+        window.set_index_doing(match status.phase {
+            _ if !status.error.is_empty() => status.error.as_str().into(),
+            Phase::Idle if !status.missing.is_empty() => {
+                let missing: Vec<String> = status.missing.iter().map(|p| p.display().to_string()).collect();
+                tr.invoke_index_missing(missing.join(", ").into())
+            }
+            Phase::Idle => tr.invoke_index_idle(),
+            Phase::Looking => tr.invoke_index_looking(text_of(&status.folder)),
+            Phase::Reading => tr.invoke_index_reading(text_of(&status.folder)),
+            Phase::Paused => tr.invoke_index_paused(),
+            Phase::Waiting => tr.invoke_index_waiting(),
+        });
+    }
+
+    /// The buttons of the settings page.
+    pub(super) fn index_act(self: &Rc<App>, what: &str) {
+        match what {
+            "pause" => {
+                let paused = self.st.borrow().index.phase == Phase::Paused;
+                let _ = self.orders.send(Order::Pause(!paused));
+            }
+            "rebuild" => {
+                let _ = self.orders.send(Order::Rebuild);
+            }
+            "open" => {
+                let file = index_file(&self.st.borrow().settings, &self.data);
+                self.started(crate::start::open(&file), "");
+            }
+            "copy" => {
+                let start = self.data.clone();
+                work::choose(work::For::IndexCopy, start, self.tell.clone());
+            }
+            _ => eprintln!("exoimagebrowser: unknown action {what}"),
+        }
+    }
+
+    /// A copy of the index into this folder, with the day in its name.
+    pub(super) fn copy_index(self: &Rc<App>, folder: &Path) {
+        let name = format!("exoimagebrowser-index-{}.db", chrono::Local::now().format("%Y-%m-%d-%H%M%S"));
+        let to = folder.join(name);
+        let (answer, answered) = channel();
+        let _ = self.orders.send(Order::Copy(to.clone(), answer));
+        let tell = self.tell.clone();
+        std::thread::spawn(move || {
+            if let Ok(result) = answered.recv() {
+                tell.tell(News::IndexCopied(to, result));
+            }
+        });
+    }
+
+    pub(super) fn index_copied(self: &Rc<App>, to: &Path, result: Result<(), String>) {
+        let ui = self.ui();
+        let tr = ui.global::<Tr>();
+        if let Err(error) = result {
+            self.st.borrow_mut().index_goes = None;
+            return self.toast(tr.invoke_index_not_copied(error.into()), false);
+        }
+        let goes = self.st.borrow_mut().index_goes.take_if(|(_, new)| new == to);
+        let Some((old, new)) = goes else {
+            return self.toast(tr.invoke_index_copied(text_of(to)), false);
+        };
+        // It has a new place: from now on that one counts, the old one goes when nobody uses it any more.
+        self.st.borrow_mut().settings.index_file = Some(new);
+        self.save();
+        self.plan_index();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(3));
+            for ending in ["", "-wal", "-shm"] {
+                let mut name = old.clone().into_os_string();
+                name.push(ending);
+                let _ = std::fs::remove_file(PathBuf::from(name));
+            }
+        });
+    }
+
+    /// The index goes to another folder.
+    pub(super) fn move_index(self: &Rc<App>, folder: &Path) {
+        let old = index_file(&self.st.borrow().settings, &self.data);
+        let new = folder.join("index.db");
+        if old == new {
+            return;
+        }
+        if new.exists() || !old.exists() {
+            // There is one already (perhaps the same, from before): it is used.
+            self.st.borrow_mut().settings.index_file = Some(new);
+            self.save();
+            return self.plan_index();
+        }
+        let (answer, answered) = channel();
+        self.st.borrow_mut().index_goes = Some((old, new.clone()));
+        let _ = self.orders.send(Order::Copy(new.clone(), answer));
+        let tell = self.tell.clone();
+        std::thread::spawn(move || {
+            if let Ok(result) = answered.recv() {
+                tell.tell(News::IndexCopied(new, result));
+            }
+        });
+    }
+
+    // ---------- what is written about a picture ----------
+
+    pub(super) fn ask_about(&self, path: Option<PathBuf>) {
+        if self.aside.get() || self.st.borrow().about == path {
+            return;
+        }
+        let describe = describe_file(&self.st.borrow().settings);
+        self.st.borrow_mut().about.clone_from(&path);
+        // (What belongs to another picture must not stay there.)
+        self.ui().set_about(Default::default());
+        if let Some(path) = path {
+            let _ = self.about.send((path, describe));
+        }
+    }
+
+    pub(super) fn about_ready(&self, path: &Path, about: work::About) {
+        if self.st.borrow().about.as_deref() != Some(path) {
+            return;
+        }
+        let (details, described) = (about.details, about.described.unwrap_or_default());
+        let first = |a: String, b: String| if a.is_empty() { b } else { a };
+        // The tags of both, each once.
+        let mut tags: Vec<SharedString> = Vec::new();
+        for tag in details.tags.iter().chain(&described.tags) {
+            let tag = tag.strip_prefix("AI/").unwrap_or(tag);
+            if !tags.iter().any(|known| words::fold(known) == words::fold(tag)) {
+                tags.push(tag.into());
+            }
+        }
+        let place = details.gps.map(|(lat, lon)| format!("{lat:.5}, {lon:.5}")).unwrap_or_default();
+        self.ui().set_about(super::About {
+            title: first(details.title, described.title).into(),
+            description: first(details.description, described.description).into(),
+            tags: super::model(tags),
+            taken: details.taken.unwrap_or(described.taken).replacen(':', "-", 2).into(),
+            camera: details.camera.unwrap_or_default().into(),
+            place: first(described.place, place).into(),
+            text: described.text.into(),
+            stars: i32::from(details.rating),
+        });
+    }
+
+    /// A tag of the sidebar: all pictures that have it.
+    pub(super) fn tag_clicked(self: &Rc<App>, tag: &str) {
+        self.st.borrow_mut().looking.everywhere = true;
+        self.search_for(&query::toggle("", Field::Tag, tag, Click::Add, self.language()));
+    }
+}

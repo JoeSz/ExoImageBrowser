@@ -140,8 +140,7 @@ export component FolderTree inherits Rectangle {
     callback new-folder();
     callback show-bin();
     callback all-roots();
-    background: Look.panel;
-    border-radius: Look.round + 3px;
+    // (Its background is the one of the whole left side.)
     clip: true;
     accessible-role: tree;
     accessible-label: @tr("Folders");
@@ -184,7 +183,7 @@ export component FolderTree inherits Rectangle {
     }
 
     VerticalLayout {
-        padding-top: 8px;
+        padding-top: 4px;
         padding-bottom: 8px;
         spacing: 2px;
         if root.rooted: Row {

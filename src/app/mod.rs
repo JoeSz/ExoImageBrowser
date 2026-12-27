@@ -10,6 +10,7 @@ mod mouse;
 mod options;
 mod panes;
 mod preview;
+mod search;
 mod sorting;
 #[cfg(not(target_os = "linux"))]
 mod system_drag;
@@ -56,6 +57,11 @@ pub struct App {
     join_raw: Arc<AtomicBool>,
     large: Sender<Wish>,
     journal: Arc<Mutex<Journal>>,
+    /// For the one that keeps the index, and for the one that searches in it.
+    orders: Sender<crate::index::keeper::Order>,
+    finder: Sender<search::Wish>,
+    about: Sender<(PathBuf, Option<PathBuf>)>,
+    filter_rows: Rc<VecModel<FilterRow>>,
     watchers: [RefCell<Option<notify::RecommendedWatcher>>; 2],
     /// In which pane the folder has changed.
     changed: Cell<[bool; 2]>,
@@ -78,6 +84,8 @@ struct Timers {
     changed: Timer,
     toast: Timer,
     slow: Timer,
+    typing: Timer,
+    found: Timer,
 }
 
 struct State {
@@ -97,10 +105,18 @@ struct State {
     counts: HashMap<PathBuf, usize>,
     asked: HashSet<PathBuf>,
     subfolders: Vec<PathBuf>,
+    /// The search of the pane.
+    looking: search::Looking,
     folder_rows: Rc<VecModel<Folder>>,
     /// The pane that is not active.
     other: panes::Pane,
     mouse: mouse::Mouse,
+    /// What the keeper of the index has told last.
+    index: crate::index::keeper::Status,
+    /// The picture the sidebar tells about.
+    about: Option<PathBuf>,
+    /// The index is being moved: from here, to there.
+    index_goes: Option<(PathBuf, PathBuf)>,
     /// What is being dragged: pictures out of the grid, or a folder of the tree.
     dragged: Vec<PathBuf>,
     /// What F5 or F6 sends, while the window asks where to; true: a copy.
@@ -212,6 +228,11 @@ impl App {
         waiting.set_plain_text(" ".into());
         ui.global::<Drops>().set_load(waiting);
 
+        let copying = Arc::new(AtomicBool::new(false));
+        let keeper = tell.clone();
+        let orders =
+            crate::index::keeper::start(copying.clone(), move |status| keeper.tell(News::Index(status)));
+        ui.set_show_filters(settings.show_filters);
         let join_raw = Arc::new(AtomicBool::new(settings.join_raw));
         ui.set_tree_rooted(settings.tree_root.is_some());
         let roots = folders::roots(&settings);
@@ -231,6 +252,10 @@ impl App {
                 counts: HashMap::new(),
                 asked: HashSet::new(),
                 subfolders: vec![],
+                looking: Default::default(),
+                index: Default::default(),
+                about: None,
+                index_goes: None,
                 folder_rows,
                 other,
                 mouse: mouse::Mouse::None,
@@ -253,7 +278,11 @@ impl App {
             loaders,
             right: Cell::new(right),
             aside: Cell::new(false),
-            worker: work::worker(bin, journal.clone(), tell.clone()),
+            worker: work::worker(bin, journal.clone(), copying, tell.clone()),
+            orders,
+            finder: search::finder(tell.clone()),
+            about: work::about(tell.clone()),
+            filter_rows: Rc::default(),
             count: work::counter(join_raw.clone(), tell.clone()),
             join_raw,
             large: work::large_pictures(tell.clone()),
@@ -274,7 +303,9 @@ impl App {
         ui.set_tree(app.tree_rows.clone().into());
         ui.set_strip(app.strip.clone().into());
         ui.set_sort_targets(app.sort_targets.clone().into());
+        ui.set_filters(app.filter_rows.clone().into());
         app.connect(ui);
+        app.plan_index();
         app.shape();
         app.open_folder(&folder, folders::Way::Start);
         app.mode_changed();
@@ -326,6 +357,13 @@ impl App {
         on!(ui.on_target_digit, |app, key| app.target_digit(&key));
         on!(ui.on_sort_clicked, |app, path, copy| app.sort_clicked(&path, copy));
         on!(ui.on_sort_go, |app, i| app.sort_go(i));
+        on!(ui.on_search_typed, |app, text| app.search_typed(&text));
+        on!(ui.on_search_now, |app, text| app.search_for(&text));
+        on!(ui.on_search_switch, |app, what| app.search_switch(&what));
+        on!(ui.on_filter_clicked, |app, row, ctrl, shift| app.filter_clicked(row, ctrl, shift));
+        on!(ui.on_filters_shown, |app, on| app.show_filters(on));
+        on!(ui.on_folder_watch, |app, path| app.watch_state(Path::new(path.as_str())));
+        on!(ui.on_tag_clicked, |app, tag| app.tag_clicked(&tag));
         on!(ui.on_preview_step, |app, by| app.preview_step(by));
         let drops = ui.global::<Drops>();
         on!(drops.on_dropped, |app, target, data, copy| app.dropped(&target, &data, copy));
@@ -361,6 +399,16 @@ impl App {
                 News::Done(job, outcome) => self.job_done(&job, &outcome),
                 News::Undone(outcome) => self.undone(outcome),
                 News::NextFolder { after, next } => self.next_folder_found(&after, next),
+                News::Found { round, found } => self.in_round(round, |app| app.found(found)),
+                News::Counts { round, counts } => {
+                    // (Only of the active pane: there is one list.)
+                    if self.st.borrow().round.load(std::sync::atomic::Ordering::Relaxed) == round {
+                        self.counted_filters(counts);
+                    }
+                }
+                News::Index(status) => self.index_told(status),
+                News::IndexCopied(to, result) => self.index_copied(&to, result),
+                News::About(path, about) => self.about_ready(&path, *about),
                 News::Jump(picture) => self.jump(&picture),
                 News::Chosen(what, path) => self.path_chosen(what, &path),
             }
@@ -486,8 +534,10 @@ impl App {
                 ratio: st.grid.ratio(i),
             });
         }
+        let path = current.map(|i| st.grid.files[i].path.clone());
         let sorting = st.sorting;
         drop(guard);
+        self.ask_about(path);
         if sorting {
             self.show_sorting();
         }
