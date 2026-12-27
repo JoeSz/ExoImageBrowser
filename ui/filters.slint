@@ -1,7 +1,7 @@
 // The second page of the left side: what the found pictures have, with their number. A click puts it into the search.
 
 import { ListView } from "std-widgets.slint";
-import { Look, Icon, Label } from "theme.slint";
+import { Icon, Label, Look } from "theme.slint";
 
 export struct FilterRow {
     // 0 a heading, 1 a value, 2 "remove all filters".
@@ -40,7 +40,7 @@ component Line inherits Rectangle {
             text: (entry.state == 2 ? "− " : "") + entry.name;
             font-size: entry.kind == 0 ? 12px : 13px;
             font-weight: entry.kind == 0 || entry.state > 0 ? 600 : 400;
-            color: entry.kind == 0 ? Look.quiet : entry.state == 1 || entry.kind == 2 ? Look.accent : Look.text;
+            color: entry.kind == 0 ? Look.quiet : entry.state == 1 || entry.kind == 2 ? Look.accent-ink : Look.text;
             overflow: elide;
             horizontal-stretch: 1;
             min-width: 0px;

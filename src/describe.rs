@@ -64,7 +64,7 @@ fn reading(file: &Path) -> rusqlite::Result<Connection> {
     Ok(db)
 }
 
-fn columns(db: &Connection) -> rusqlite::Result<Vec<String>> {
+pub(crate) fn columns(db: &Connection) -> rusqlite::Result<Vec<String>> {
     let mut names = db.prepare("SELECT name FROM pragma_table_info('photos')")?;
     let names = names.query_map([], |row| row.get(0))?;
     names.collect()
@@ -208,7 +208,7 @@ pub fn edited(old: &Row, wanted: &Values, into_file: bool) -> Row {
 }
 
 /// The words the script makes of a date: year, month, season.
-fn day_words(date: &str, south: bool, language: &str) -> Vec<String> {
+pub(crate) fn day_words(date: &str, south: bool, language: &str) -> Vec<String> {
     const MONTHS: [[&str; 12]; 3] = [
         [
             "január",
@@ -271,11 +271,22 @@ fn day_words(date: &str, south: bool, language: &str) -> Vec<String> {
 
 // ---------- writing ----------
 
+/// Nobody else writes as long as this is there.
+pub(crate) struct Alone(File);
+
+impl Drop for Alone {
+    fn drop(&mut self) {
+        // (Closing alone is not enough: a program that is just being started, ffmpeg for example, has the file open for
+        // a moment, too, and would go on holding the lock.)
+        let _ = self.0.unlock();
+    }
+}
+
 /// None: the script is running.
-fn lock(file: &Path) -> std::io::Result<Option<File>> {
+pub(crate) fn lock(file: &Path) -> std::io::Result<Option<Alone>> {
     let place = file.with_file_name("run.lock");
     let lock = File::options().create(true).truncate(false).write(true).open(place)?;
-    Ok(lock.try_lock().is_ok().then_some(lock))
+    Ok(if lock.try_lock().is_ok() { Some(Alone(lock)) } else { None })
 }
 
 fn writing(file: &Path) -> Result<Connection, Error> {
@@ -379,7 +390,7 @@ fn has_table(db: &Connection, name: &str) -> bool {
 }
 
 /// The texts for searching, as the script makes them (fts_sql).
-fn find_again(db: &Connection, known: &[String], path: &str) -> rusqlite::Result<()> {
+pub(crate) fn find_again(db: &Connection, known: &[String], path: &str) -> rusqlite::Result<()> {
     if !has_table(db, "photos_fts") {
         return Ok(());
     }
@@ -541,6 +552,11 @@ fn one_after_the_other(ways: Vec<(Way, String, String)>) -> Vec<(Way, String, St
         (*way, old, new.clone())
     });
     first.chain(then).collect()
+}
+
+/// What is known about `old` belongs to `new` now, or to both.
+pub(crate) fn relate(db: &mut Connection, old: &str, new: &str, moved: bool) -> rusqlite::Result<()> {
+    go(db, &[(if moved { Way::Move } else { Way::Copy }, old.to_string(), new.to_string())])
 }
 
 fn go(db: &mut Connection, ways: &[(Way, String, String)]) -> rusqlite::Result<()> {

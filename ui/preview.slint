@@ -1,6 +1,6 @@
 // One picture, as large as the window (F3).
 
-import { Look, Label, Icon } from "theme.slint";
+import { Icon, Icons, Label, Look } from "theme.slint";
 
 export component Preview inherits Rectangle {
     in property <string> name;
@@ -38,8 +38,8 @@ export component Preview inherits Rectangle {
                 alignment: center;
                 Icon {
                     size: 16px;
-                    source: @image-url("icons/mark.svg");
-                    colorize: Look.mark;
+                    symbol: Icons.marked;
+                    ink: Look.mark;
                     accessible-role: image;
                     accessible-label: @tr("marked");
                 }

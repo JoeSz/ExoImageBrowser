@@ -76,7 +76,12 @@ impl Bench {
                 return;
             }
             let index = || self.app.st.borrow().index.clone();
-            assert!(start.elapsed() < Duration::from_secs(10), "never came: {what}; {:?}", index());
+            assert!(
+                start.elapsed() < Duration::from_secs(10),
+                "never came: {what}; {:?} {:?}",
+                index(),
+                self.files()
+            );
             std::thread::sleep(Duration::from_millis(5));
         }
     }
@@ -502,23 +507,63 @@ fn a_skin_is_tried_and_kept() {
     let look = b.ui.global::<Look>();
     let usual = look.get_back();
     let window = open();
-    assert_eq!((window.get_skins().row_count(), window.get_skin_problems().row_count()), (2, 1));
+    assert_eq!((window.get_skins().row_count(), window.get_skin_problems().row_count()), (3, 1));
     // Seen at once, also in the settings; always light, although the setting says dark.
-    window.invoke_skin_chosen(1);
-    assert_eq!((look.get_back(), look.get_dark(), window.get_skin_index()), (colour(16, 32, 48), false, 1));
+    window.invoke_skin_chosen(2);
+    assert_eq!((look.get_back(), look.get_dark(), window.get_skin_index()), (colour(16, 32, 48), false, 2));
     assert_eq!(window.global::<Look>().get_back(), colour(16, 32, 48));
     // What is not in the skin is as usual, and the texts of the preview can be read on its canvas.
     assert_eq!((look.get_accent(), look.get_canvas_text()), (colour(0x45, 0x6d, 0xa7), colour(0, 0, 0)));
     window.invoke_cancel();
     assert_eq!((look.get_back(), look.get_dark()), (usual, true));
     let window = open();
+    // The colours of the system: others than ours, light and dark as it is set.
     window.invoke_skin_chosen(1);
+    assert!(look.get_back() != usual && look.get_dark());
+    window.invoke_skin_chosen(2);
     window.invoke_ok();
     assert_eq!(Settings::load(&b.dir.path("data")).skin, "sea");
     // Gone from the disk: as without.
     std::fs::remove_dir_all(skins.join("sea")).unwrap();
     let window = open();
     assert_eq!((look.get_back(), window.get_skin_index()), (usual, 0));
+}
+
+#[test]
+fn a_folder_is_described_by_a_model() {
+    use crate::ai::server::tests::serve;
+    let b = bench(0);
+    for n in 0..2u32 {
+        let noise = |x: u32, y: u32| ((x * 7919 + y * 104_729 + n * 31) % 251) as u8;
+        let picture = image::RgbImage::from_fn(200, 200, |x, y| image::Rgb([noise(x, y), noise(y, x), 90]));
+        picture.save(b.dir.path(&format!("from/{n}.png"))).unwrap();
+    }
+    b.until("the pictures", |b| b.names().len() == 2);
+    let list = r#"{"models":[{"name":"eyes:1b","capabilities":["vision"]},{"name":"blind:1b","capabilities":["completion"]}]}"#;
+    let said = r#"{"message":{"content":"{\"title\":\"A dog\",\"description\":\"It runs.\",\"tags\":[\"dog\"]}"},"done":true}"#;
+    let (url, _) = serve(vec![("/api/tags", list.into()), ("/api/chat", said.into())]);
+    {
+        let settings = &mut b.app.st.borrow_mut().settings;
+        settings.describe_server = url;
+        settings.describe_file = Some(b.dir.path("data/pd/photos.db"));
+    }
+    b.app.folder_act("describe", &b.dir.path("from"));
+    b.until("counted", |b| b.ui.get_describe_state().todo == 2);
+    b.until("the model", |b| b.ui.get_describe_models().iter().any(|name| name.starts_with("eyes:1b")));
+    assert!(b.ui.get_describe_models().iter().all(|name| !name.starts_with("blind")));
+    let first = b.ui.get_describe_models().iter().position(|name| name.starts_with("eyes:1b")).unwrap();
+    b.ui.set_describe_form(DescribeForm { scope: 2, model: first as i32, ..DescribeForm::default() });
+    b.ui.invoke_describe_start();
+    b.until("described", |b| b.ui.get_describe_state().ended);
+    let state = b.ui.get_describe_state();
+    assert_eq!((state.done, state.failed, state.title.as_str(), state.error.as_str()), (2, 0, "A dog", ""));
+    // Finished: there is nothing to go on with.
+    let kept = Settings::load(&b.dir.path("data"));
+    assert_eq!((kept.describe_model.as_str(), kept.describe_left), ("eyes:1b", None));
+    assert_eq!(b.ui.get_describe_left(), "");
+    b.ui.invoke_describe_closed();
+    b.app.folder_act("describe", &b.dir.path("from"));
+    b.until("nothing left", |b| b.ui.get_describe_state().todo == 0);
 }
 
 #[test]
@@ -824,7 +869,8 @@ fn raw_and_jpeg_are_one_tile_and_go_together() {
     b.key(Key::Delete);
     b.until("both gone", |b| b.files() == ["from/p0.png", "from/p1.png"]);
     b.app.act("undo");
-    b.until("back", |b| b.names().len() == 3);
+    // (The two files come back one after the other.)
+    b.until("back", |b| b.names().len() == 3 && kind(b) == "JPG + NEF");
     // While sorting, too; and the RAW file does not come up alone in between.
     b.app.st.borrow_mut().settings.favourites[0] = Some(b.dir.path("to"));
     b.app.act("sorting");
@@ -1422,7 +1468,9 @@ fn smaller_files_and_the_originals_for_good() {
     b.ui.set_report_open(false);
     b.app.act("undo");
     b.until("undone", |b| size(b, "from/x.jpg") == old && size(b, "from/y.jpg") == old);
-    // Once more, and the originals go for good.
+    // Once more, and the originals go for good. (When the window has heard of it, too.)
+    b.until("told", |b| !b.ui.get_can_undo() && b.names().len() == 3);
+    b.click(b.tile(1), LEFT);
     b.app.act("shrink");
     b.until("counted", |b| b.ui.get_shrink_state().starts_with('1'));
     b.ui.invoke_shrink_done();

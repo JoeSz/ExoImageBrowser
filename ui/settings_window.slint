@@ -82,7 +82,7 @@ component IconChoice inherits HorizontalLayout {
     }
 }
 
-// A skin in the list: its name and its colours (without gaps).
+// A skin in the list: its name, its colours (without gaps) and some of its icons, if it has any.
 export struct SkinRow {
     name: string,
     window: color,
@@ -92,6 +92,7 @@ export struct SkinRow {
     accent: color,
     border: color,
     canvas: color,
+    icons: [image],
 }
 
 // A small picture of the program in the colours of the skin, with the name below it.
@@ -130,7 +131,14 @@ component SkinCard inherits Rectangle {
             border-width: 1px;
             border-color: root.shown.border;
             background: root.shown.button;
-            for line in 4: Rectangle {
+            for picture[i] in root.shown.icons: Image {
+                x: 9px;
+                y: 5px + i * 18px;
+                width: 15px;
+                height: 15px;
+                source: picture;
+            }
+            for line in root.shown.icons.length > 0 ? 0 : 4: Rectangle {
                 x: 5px;
                 y: 8px + line * 9px;
                 width: line == 1 ? 21px : 17px;
@@ -213,6 +221,19 @@ export component SettingsWindow inherits Window {
     in-out property <bool> keep-one;
     in property <[string]> protected;
     callback protected-removed(int);
+    // Descriptions by AI.
+    in-out property <string> ai-server;
+    in-out property <bool> ai-network;
+    in-out property <bool> ai-kde;
+    in-out property <string> ai-copyright;
+    in-out property <string> ai-creator;
+    in property <bool> ai-kde-shown;
+    // The database with the names of places; "" = there is none.
+    in property <string> ai-places;
+    // 1024, 2048, 4096, the whole picture.
+    in-out property <int> ai-side;
+    in-out property <string> ai-question;
+    in-out property <string> ai-system;
     // The index for searching.
     in-out property <bool> index-on;
     in property <[string]> watched;
@@ -242,7 +263,10 @@ export component SettingsWindow inherits Window {
     callback open-skin-folder();
     callback look-for-skins();
     public pure function without-skin() -> string {
-        @tr("Without skin")
+        @tr("Szalon (usual)")
+    }
+    public pure function system-look() -> string {
+        @tr("System")
     }
     public pure function skin-problem(name: string, too-new: bool, why: string) -> string {
         too-new ? @tr("{} needs a newer version of the program.", name) : @tr("{} cannot be used: {}", name, why)
@@ -255,7 +279,7 @@ export component SettingsWindow inherits Window {
         Look.apply();
     }
     pure function page-title(page: int) -> string {
-        page == 0 ? @tr("General") : page == 1 ? @tr("View") : page == 2 ? @tr("Index") : page == 3 ? @tr("Pictures that are alike") : page == 4 ? @tr("Programs") : page == 5 ? @tr("Appearance") : @tr("Favourite folders")
+        page == 0 ? @tr("General") : page == 1 ? @tr("View") : page == 2 ? @tr("Index") : page == 3 ? @tr("Pictures that are alike") : page == 4 ? @tr("Programs") : page == 5 ? @tr("Appearance") : page == 6 ? @tr("Descriptions by AI") : @tr("Favourite folders")
     }
 
     keys := FocusScope {
@@ -276,7 +300,7 @@ export component SettingsWindow inherits Window {
                 list := PageList {
                     entries: [
                         { title: @tr("Program"), page: -1 }, { title: root.page-title(0), page: 0 },
-                        { title: root.page-title(1), page: 1 }, { title: root.page-title(5), page: 5 }, { title: @tr("Files"), page: -1 }, { title: root.page-title(2), page: 2 }, { title: root.page-title(3), page: 3 },
+                        { title: root.page-title(1), page: 1 }, { title: root.page-title(5), page: 5 }, { title: @tr("Files"), page: -1 }, { title: root.page-title(2), page: 2 }, { title: root.page-title(3), page: 3 }, { title: root.page-title(6), page: 6 },
                         { title: root.page-title(8), page: 8 }, { title: root.page-title(4), page: 4 },
                     ];
                 }
@@ -384,7 +408,7 @@ export component SettingsWindow inherits Window {
                                     }
                                 }
                                 Text {
-                                    text: @tr("Skin: other colours");
+                                    text: @tr("Skin: other colours and icons");
                                     color: Plain.foreground;
                                     font-weight: 700;
                                 }
@@ -420,7 +444,7 @@ export component SettingsWindow inherits Window {
                                     wrap: word-wrap;
                                 }
                                 Text {
-                                    text: @tr("A skin is a folder or a zip file with a skin.toml. It belongs into this folder:");
+                                    text: @tr("A skin is a folder or a zip file with a skin.toml and, if it has any, icons. It belongs into this folder:");
                                     color: Plain.foreground;
                                     wrap: word-wrap;
                                 }
@@ -443,6 +467,100 @@ export component SettingsWindow inherits Window {
                                             root.look-for-skins();
                                         }
                                     }
+                                }
+                            }
+                        }
+
+                        Page {
+                            number: 6;
+                            shown: list.page;
+                            VerticalLayout {
+                                padding: 12px;
+                                spacing: 8px;
+                                alignment: start;
+                                Text {
+                                    text: @tr("Ollama, LM Studio and Lemonade on this computer are found by themselves. Another address, if there is one:");
+                                    color: Plain.foreground;
+                                    wrap: word-wrap;
+                                }
+                                Field {
+                                    text <=> root.ai-server;
+                                    placeholder-text: "http://192.168.1.20:11434";
+                                }
+                                CheckBox {
+                                    text: @tr("Also a server in my own network (the pictures go there)");
+                                    checked <=> root.ai-network;
+                                }
+                                SettingRow {
+                                    label: @tr("The longer side of the picture for the model");
+                                    ComboBox {
+                                        model: ["1024", "2048", "4096", @tr("The whole picture")];
+                                        current-index <=> root.ai-side;
+                                    }
+                                }
+                                Text {
+                                    text: @tr("Larger pictures show small things and texts better, but take longer.");
+                                    color: Plain.foreground;
+                                    opacity: 0.7;
+                                    wrap: word-wrap;
+                                }
+                                Text {
+                                    text: @tr("Own question (a text file as for photo-describe --prompt). Empty: the usual one.");
+                                    color: Plain.foreground;
+                                    wrap: word-wrap;
+                                }
+                                BrowseField {
+                                    text <=> root.ai-question;
+                                    placeholder-text: "prompt.txt";
+                                    browse => {
+                                        root.browse(24);
+                                    }
+                                }
+                                Text {
+                                    text: @tr("Own system prompt (as for photo-describe --system). Empty: none.");
+                                    color: Plain.foreground;
+                                    wrap: word-wrap;
+                                }
+                                BrowseField {
+                                    text <=> root.ai-system;
+                                    placeholder-text: "system.txt";
+                                    browse => {
+                                        root.browse(25);
+                                    }
+                                }
+                                Text {
+                                    text: @tr("When the texts are written into the pictures: copyright and author for photos of a camera or a phone that have none ({{year}} is the year of the picture). Empty: nothing.");
+                                    color: Plain.foreground;
+                                    wrap: word-wrap;
+                                }
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    Field {
+                                        horizontal-stretch: 2;
+                                        text <=> root.ai-copyright;
+                                        placeholder-text: "Copyright (c) {year} …";
+                                    }
+                                    Field {
+                                        horizontal-stretch: 1;
+                                        text <=> root.ai-creator;
+                                        placeholder-text: @tr("Author");
+                                    }
+                                }
+                                if root.ai-kde-shown: CheckBox {
+                                    text: @tr("Tags and descriptions also for Dolphin (your own ones stay)");
+                                    checked <=> root.ai-kde;
+                                }
+                                Text {
+                                    text: root.ai-places != "" ? @tr("Names of places from the coordinates: {} (GeoNames, CC BY 4.0)", root.ai-places) : @tr("Names of places from the coordinates: the data is missing. photo-describe --geo-setup fetches it.");
+                                    color: Plain.foreground;
+                                    opacity: 0.7;
+                                    wrap: word-wrap;
+                                }
+                                Text {
+                                    text: @tr("Models in the internet are not used: no picture leaves your computer or your network.");
+                                    color: Plain.foreground;
+                                    opacity: 0.7;
+                                    wrap: word-wrap;
                                 }
                             }
                         }

@@ -1,0 +1,298 @@
+// Descriptions by a language model: what is described and by which model, and how far it is (src/app/describing.rs).
+
+import { Look, Label, Button, Check, Bar } from "theme.slint";
+import { Shade, Card } from "dialogs.slint";
+import { Choice } from "names.slint";
+import { ComboBox } from "controls.slint";
+
+export struct DescribeForm {
+    // 0 the selected pictures, 1 the folder, 2 with everything below.
+    scope: int,
+    model: int,
+    // The translation: 0 none, 1 Hungarian, 2 German; and the model for it.
+    language: int,
+    translator: int,
+    // The texts are written into the pictures, too.
+    files: bool,
+    // Also those that have a description.
+    again: bool,
+}
+
+export struct DescribeState {
+    // Pictures there, and how many of them are to be described; -1: still counting.
+    total: int,
+    todo: int,
+    // English descriptions that are not translated yet.
+    texts: int,
+    // "2 h 10 min"; "" = not known yet.
+    time: string,
+    // The models are being looked for; why there is none.
+    looking: bool,
+    // The model runs on another computer of the own network.
+    network: bool,
+    problem: string,
+    // A run: how far it is.
+    running: bool,
+    paused: bool,
+    waiting: bool,
+    ended: bool,
+    // Nothing was left out.
+    whole: bool,
+    // What the numbers are about: 0 describing, 1 translating, 2 beside the files for KDE, 3 into the files.
+    phase: int,
+    done: int,
+    failed: int,
+    all: int,
+    left: string,
+    // "12-29 14:05"
+    end: string,
+    file: string,
+    title: string,
+    text: string,
+    error: string,
+}
+
+component Small inherits Label {
+    font-size: 12px;
+    color: Look.quiet;
+    wrap: word-wrap;
+}
+
+export component Describe inherits Shade {
+    in-out property <DescribeForm> form;
+    in property <DescribeState> state;
+    in property <string> folder;
+    in property <int> selected;
+    in property <[string]> models;
+    in property <[string]> translators;
+    property <bool> to-translate: root.form.language > 0 && root.state.texts > 0;
+    callback scoped();
+    callback model-chosen();
+    callback look-again();
+    callback begin();
+    callback pause();
+    callback stop();
+    callback settings();
+    callback closed();
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.closed();
+            }
+            accept
+        }
+        Card {
+            width: min(620px, parent.width - 30px);
+            height: box.preferred-height;
+            box := VerticalLayout {
+                padding: 18px;
+                spacing: 12px;
+                Label {
+                    text: @tr("Descriptions by AI");
+                    font-size: 15px;
+                    font-weight: 600;
+                }
+                if !root.state.running && !root.state.ended: VerticalLayout {
+                    spacing: 12px;
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        if root.selected > 0: Choice {
+                            text: @tr("{n} selected picture" | "{n} selected pictures" % root.selected);
+                            on: root.form.scope == 0;
+                            clicked => {
+                                root.form.scope = 0;
+                                root.scoped();
+                            }
+                        }
+                        Choice {
+                            text: root.folder;
+                            on: root.form.scope == 1;
+                            clicked => {
+                                root.form.scope = 1;
+                                root.scoped();
+                            }
+                        }
+                        Choice {
+                            text: @tr("with everything below");
+                            on: root.form.scope == 2;
+                            clicked => {
+                                root.form.scope = 2;
+                                root.scoped();
+                            }
+                        }
+                    }
+                    Label {
+                        text: root.state.todo < 0 ? @tr("Counting…") : @tr("{} pictures, {} of them to be described", root.state.total, root.state.todo);
+                    }
+                    if root.to-translate && root.state.todo >= 0: Small {
+                        text: @tr("{n} description is only in English and will be translated." | "{n} descriptions are only in English and will be translated." % root.state.texts);
+                    }
+                    if root.state.todo > 0: Small {
+                        text: root.state.time == "" ? @tr("How long it takes is known after the first pictures.") : @tr("About {}, as fast as the last time with this model.", root.state.time);
+                    }
+                    Rectangle {
+                        height: 1px;
+                        background: Look.line;
+                    }
+                    if root.models.length > 0: HorizontalLayout {
+                        spacing: 9px;
+                        Label {
+                            text: @tr("Model");
+                            color: Look.quiet;
+                            horizontal-stretch: 0;
+                        }
+                        ComboBox {
+                            model: root.models;
+                            current-index <=> root.form.model;
+                            changed current-index => {
+                                root.model-chosen();
+                            }
+                        }
+                    }
+                    if root.models.length > 0: HorizontalLayout {
+                        spacing: 9px;
+                        Label {
+                            text: @tr("Translation");
+                            color: Look.quiet;
+                            horizontal-stretch: 0;
+                        }
+                        ComboBox {
+                            min-width: 120px;
+                            horizontal-stretch: 0;
+                            model: [@tr("None"), "Magyar", "Deutsch"];
+                            current-index <=> root.form.language;
+                        }
+                        if root.form.language > 0: ComboBox {
+                            model: root.translators;
+                            current-index <=> root.form.translator;
+                        }
+                    }
+                    if root.models.length == 0: HorizontalLayout {
+                        spacing: 9px;
+                        Small {
+                            horizontal-stretch: 1;
+                            min-width: 0px;
+                            text: root.state.looking ? @tr("Looking for models…") : @tr("No model that sees pictures was found. Start Ollama, LM Studio or Lemonade, or enter an address in the settings. {}", root.state.problem);
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Button {
+                                text: @tr("Check again");
+                                clicked => {
+                                    root.look-again();
+                                }
+                            }
+                        }
+                    }
+                    Check {
+                        text: @tr("Also those that have a description (what was written by hand stays)");
+                        on <=> root.form.again;
+                        changed on => {
+                            root.scoped();
+                        }
+                    }
+                    Check {
+                        text: @tr("Write title, description and tags into the pictures, too (what you have written there stays)");
+                        on <=> root.form.files;
+                    }
+                    Small {
+                        text: (root.state.network ? @tr("The model runs on another computer in your network: small copies of the pictures go there.") : @tr("The model runs on your computer, no picture leaves it.")) + " " + @tr("Title, description and tags are written into the database of photo-describe, first in English, because the models see better in it. You can stop at any time and go on later.");
+                    }
+                }
+                if root.state.running || root.state.ended: VerticalLayout {
+                    spacing: 10px;
+                    HorizontalLayout {
+                        spacing: 10px;
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+                            Bar {
+                                width: 380px;
+                                height: 6px;
+                                part: (root.state.done + root.state.failed) / max(root.state.all, 1);
+                            }
+                        }
+                        Label {
+                            text: (root.state.phase == 1 ? @tr("Translation:") + " " : root.state.phase == 2 ? @tr("Tags for KDE:") + " " : root.state.phase == 3 ? @tr("Into the files:") + " " : "") + (root.state.done + root.state.failed) + " / " + root.state.all;
+                        }
+                    }
+                    Label {
+                        text: root.state.ended ? (root.state.error != "" ? @tr("Stopped: {}", root.state.error) : !root.state.whole ? @tr("Stopped. It goes on from here the next time.") : @tr("Done."))
+                            : root.state.paused ? @tr("Paused")
+                            : root.state.waiting ? @tr("photo-describe is writing just now: waiting for it")
+                            : root.state.left == "" ? @tr("The model is being loaded…") : @tr("Still about {}, until {}", root.state.left, root.state.end);
+                        wrap: word-wrap;
+                    }
+                    if root.state.failed > 0: Small {
+                        text: @tr("{n} picture could not be described; it comes again the next time." | "{n} pictures could not be described; they come again the next time." % root.state.failed);
+                    }
+                    if root.state.file != "": Rectangle {
+                        border-radius: 9px;
+                        background: Look.view;
+                        VerticalLayout {
+                            padding: 11px;
+                            spacing: 5px;
+                            Small {
+                                text: root.state.file;
+                                wrap: no-wrap;
+                                overflow: elide;
+                            }
+                            Label {
+                                text: root.state.title;
+                                font-weight: 600;
+                                wrap: word-wrap;
+                            }
+                            Label {
+                                text: root.state.text;
+                                font-size: 12px;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    if !root.state.running && !root.state.ended: Button {
+                        text: @tr("Settings");
+                        clicked => {
+                            root.settings();
+                        }
+                    }
+                    if root.state.running: Button {
+                        text: root.state.paused ? @tr("Go on") : @tr("Pause");
+                        clicked => {
+                            root.pause();
+                        }
+                    }
+                    if root.state.running: Button {
+                        text: @tr("Stop");
+                        clicked => {
+                            root.stop();
+                        }
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                    }
+                    Button {
+                        text: root.state.running ? @tr("In the background") : root.state.ended ? @tr("Close") : @tr("Cancel");
+                        main: root.state.running || root.state.ended;
+                        clicked => {
+                            root.closed();
+                        }
+                    }
+                    if !root.state.running && !root.state.ended && (root.state.todo > 0 || (root.to-translate && root.state.todo == 0)) && root.models.length > 0: Button {
+                        text: root.state.todo > 0 ? @tr("Describe") : @tr("Translate");
+                        main: true;
+                        clicked => {
+                            root.begin();
+                        }
+                    }
+                }
+            }
+        }
+    }
+    init => {
+        keys.focus();
+    }
+}

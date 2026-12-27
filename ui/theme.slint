@@ -12,6 +12,8 @@ export struct SkinColors {
     line: color,
     hover: color,
     accent: color,
+    // The accent as the colour of a text.
+    accent-ink: color,
     on-accent: color,
     // The large preview and comparing.
     canvas: color,
@@ -49,6 +51,7 @@ export global Look {
     out property <color> line: root.or(root.skin.line, root.dark ? #30343f : #dadfe7);
     out property <color> hover: root.or(root.skin.hover, root.dark ? #2a2e37 : #eceff4);
     out property <color> accent: root.or(root.skin.accent, root.dark ? #6aa6ff : #456da7);
+    out property <color> accent-ink: root.or(root.skin.accent-ink, root.dark ? #6aa6ff : #456da7);
     out property <color> chosen: root.accent.mix(root.panel, 0.18);
     out property <color> on-accent: root.or(root.skin.on-accent, root.dark ? #111111 : #ffffff);
     // The large preview and comparing are always dark without a skin.
@@ -74,24 +77,76 @@ export global Look {
     }
 }
 
-// The settings: the colours of the skin, or those of the style. (They have the names of Slint's Palette.)
+// The settings and their controls: the same colours as in the main window. (They have the names of Slint's Palette.)
 export global Plain {
-    out property <brush> background: Look.skin.back.alpha > 0 ? Look.skin.back : Palette.background;
-    out property <brush> foreground: Look.skin.text.alpha > 0 ? Look.skin.text : Palette.foreground;
-    out property <brush> control-background: Look.skin.panel.alpha > 0 ? Look.skin.panel : Palette.control-background;
-    out property <brush> control-foreground: Look.skin.text.alpha > 0 ? Look.skin.text : Palette.control-foreground;
-    out property <brush> accent-background: Look.skin.accent.alpha > 0 ? Look.skin.accent : Palette.accent-background;
-    out property <brush> selection-background: Look.skin.accent.alpha > 0 ? Look.skin.accent : Palette.selection-background;
-    out property <brush> selection-foreground: Look.skin.on-accent.alpha > 0 ? Look.skin.on-accent : Palette.selection-foreground;
-    out property <brush> border: Look.skin.line.alpha > 0 ? Look.skin.line : Palette.border;
-    // For our own controls (ui/controls.slint); without a skin about the colours of the style.
-    out property <brush> accent-foreground: Look.skin.on-accent.alpha > 0 ? Look.skin.on-accent : Palette.accent-foreground;
-    out property <brush> quiet: Look.skin.quiet.alpha > 0 ? Look.skin.quiet : Look.dark ? #ffffff99 : #00000099;
-    out property <brush> hover: Look.skin.hover.alpha > 0 ? Look.skin.hover : Look.dark ? #ffffff1c : #f0f0f0;
-    out property <brush> edge: Look.skin.line.alpha > 0 ? Look.skin.line : Look.dark ? #ffffff17 : #00000024;
-    out property <brush> edge-hover: Look.skin.accent.alpha > 0 ? Look.skin.accent : Look.dark ? #ffffff30 : #00000040;
-    out property <brush> popup: Look.skin.panel.alpha > 0 ? Look.skin.panel : Look.dark ? #2c2c2c : #ffffff;
-    out property <brush> popup-hover: Look.skin.hover.alpha > 0 ? Look.skin.hover : Look.dark ? #3a3a3a : #f0f0f0;
+    out property <brush> background: Look.back;
+    out property <brush> foreground: Look.text;
+    out property <brush> control-background: Look.panel;
+    out property <brush> control-foreground: Look.text;
+    out property <brush> accent-background: Look.accent;
+    out property <brush> selection-background: Look.accent;
+    out property <brush> selection-foreground: Look.on-accent;
+    out property <brush> border: Look.line;
+    // For our own controls (ui/controls.slint).
+    out property <brush> accent-foreground: Look.on-accent;
+    out property <brush> quiet: Look.quiet;
+    out property <brush> hover: Look.hover;
+    out property <brush> edge: Look.line;
+    out property <brush> edge-hover: Look.accent;
+    out property <brush> popup: Look.panel;
+    out property <brush> popup-hover: Look.hover;
+}
+
+// A picture for a button. One of a skin keeps its colours, our own are drawn in the colour of the text.
+export struct Symbol {
+    picture: image,
+    coloured: bool,
+}
+
+// The icons of the program. A skin may bring its own; the numbers are the places in ICONS (src/app/skins.rs).
+export global Icons {
+    // An empty picture, or none: our own one.
+    in property <[image]> skin-light;
+    in property <[image]> skin-dark;
+    pure function other(place: int) -> image {
+        Look.dark ? root.skin-dark[place] : root.skin-light[place]
+    }
+    pure function pick(place: int, own: image) -> Symbol {
+        root.other(place).width > 0 ? { picture: root.other(place), coloured: true } : { picture: own, coloured: false }
+    }
+    // These two are never those of a skin.
+    out property <Symbol> check: { picture: @image-url("icons/check.svg"), coloured: false };
+    out property <Symbol> tw: { picture: @image-url("icons/tw.svg"), coloured: false };
+    out property <Symbol> folder-tree: root.pick(0, @image-url("icons/left.svg"));
+    out property <Symbol> go-previous: root.pick(1, @image-url("icons/back.svg"));
+    out property <Symbol> go-next: root.pick(2, @image-url("icons/fwd.svg"));
+    out property <Symbol> go-up: root.pick(3, @image-url("icons/up.svg"));
+    out property <Symbol> edit-find: root.pick(4, @image-url("icons/search.svg"));
+    out property <Symbol> window-close: root.pick(5, @image-url("icons/x.svg"));
+    out property <Symbol> folder-subfolders: root.pick(6, @image-url("icons/subs.svg"));
+    out property <Symbol> marked: root.pick(7, @image-url("icons/mark.svg"));
+    out property <Symbol> view-sort: root.pick(8, @image-url("icons/order.svg"));
+    out property <Symbol> view-columns: root.pick(9, @image-url("icons/columns.svg"));
+    out property <Symbol> view-rows: root.pick(10, @image-url("icons/rows.svg"));
+    out property <Symbol> view-grid: root.pick(11, @image-url("icons/grid.svg"));
+    out property <Symbol> view-list: root.pick(12, @image-url("icons/list.svg"));
+    out property <Symbol> theme-light: root.pick(13, @image-url("icons/sun.svg"));
+    out property <Symbol> theme-dark: root.pick(14, @image-url("icons/moon.svg"));
+    out property <Symbol> view-more: root.pick(15, @image-url("icons/dots.svg"));
+    out property <Symbol> sidebar: root.pick(16, @image-url("icons/info.svg"));
+    out property <Symbol> quick-sort: root.pick(17, @image-url("icons/sort.svg"));
+    out property <Symbol> view-panes: root.pick(18, @image-url("icons/panes.svg"));
+    out property <Symbol> similar-pictures: root.pick(19, @image-url("icons/alike.svg"));
+    out property <Symbol> journal: root.pick(20, @image-url("icons/undo.svg"));
+    out property <Symbol> settings: root.pick(21, @image-url("icons/gear.svg"));
+    out property <Symbol> pencil: root.pick(22, @image-url("icons/pen.svg"));
+    out property <Symbol> rating: root.pick(23, @image-url("icons/star.svg"));
+    out property <Symbol> rating-empty: root.pick(24, @image-url("icons/star-empty.svg"));
+    out property <Symbol> folder-home: root.pick(25, @image-url("icons/home.svg"));
+    out property <Symbol> drive: root.pick(26, @image-url("icons/disk.svg"));
+    out property <Symbol> folder: root.pick(27, @image-url("icons/folder.svg"));
+    out property <Symbol> folder-new: root.pick(28, @image-url("icons/plus.svg"));
+    out property <Symbol> edit-delete: root.pick(29, @image-url("icons/trash.svg"));
 }
 
 // The icon of the program: one of five, chosen in the settings.
@@ -102,14 +157,18 @@ export global ProgramIcon {
 }
 
 export component Icon inherits Image {
+    in property <Symbol> symbol;
+    // The colour of our own ones.
+    in property <color> ink: Look.text;
     in property <length> size: 18px;
     width: root.size;
     height: root.size;
-    colorize: Look.text;
+    source: root.symbol.picture;
+    colorize: root.symbol.coloured ? transparent : root.ink;
 }
 
 export component IconButton inherits Rectangle {
-    in property <image> icon;
+    in property <Symbol> icon;
     in property <string> hint;
     in property <bool> on;
     in property <bool> enabled: true;
@@ -117,7 +176,8 @@ export component IconButton inherits Rectangle {
     width: 32px;
     height: 32px;
     border-radius: 9px;
-    background: touch.has-hover && root.enabled ? Look.hover : transparent;
+    // (A coloured icon cannot show with its colour that something is on.)
+    background: touch.has-hover && root.enabled ? Look.hover : root.on && root.icon.coloured ? Look.chosen : transparent;
     opacity: root.enabled ? 1 : 0.32;
     accessible-role: button;
     accessible-label: root.hint;
@@ -126,8 +186,8 @@ export component IconButton inherits Rectangle {
         root.clicked();
     }
     Icon {
-        source: root.icon;
-        colorize: root.on ? Look.accent : Look.text;
+        symbol: root.icon;
+        ink: root.on ? Look.accent-ink : Look.text;
     }
     touch := TouchArea {
         enabled: root.enabled;
@@ -369,8 +429,8 @@ export component Check inherits Rectangle {
         background: root.on ? Look.accent : transparent;
         if root.on: Icon {
             size: 13px;
-            source: @image-url("icons/check.svg");
-            colorize: Look.on-accent;
+            symbol: Icons.check;
+            ink: Look.on-accent;
         }
     }
     label := Label {
@@ -403,8 +463,8 @@ export component Stars inherits Rectangle {
     for i in 5: Icon {
         x: i * 24px + 2px;
         size: 20px;
-        source: i < root.value ? @image-url("icons/star.svg") : @image-url("icons/star-empty.svg");
-        colorize: i < (root.above > 0 ? root.above : root.value) ? Look.mark : Look.quiet;
+        symbol: i < root.value ? Icons.rating : Icons.rating-empty;
+        ink: i < (root.above > 0 ? root.above : root.value) ? Look.mark : Look.quiet;
     }
     touch := TouchArea {
         mouse-cursor: MouseCursor.pointer;

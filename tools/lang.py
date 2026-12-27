@@ -9,15 +9,67 @@ TEXTS = """
 Length | Hossz | Länge
 Small pictures and length of videos come from ffmpeg. Empty: it is looked for; without it, ffmpegthumbnailer or the system itself is used. | A videók kis képe és hossza az ffmpeg-től jön. Üresen: megkeresi; ha nincs, az ffmpegthumbnailer vagy maga a rendszer adja. | Vorschaubilder und Länge von Videos kommen von ffmpeg. Leer: Es wird gesucht; fehlt es, liefern ffmpegthumbnailer oder das System selbst die Bilder.
 Appearance | Megjelenés | Aussehen
-Skin: other colours | Skin: más színek | Skin: andere Farben
+Skin: other colours and icons | Skin: más színek és ikonok | Skin: andere Farben und Symbole
 This skin is always light. | Ez a skin mindig világos. | Dieser Skin ist immer hell.
 This skin is always dark. | Ez a skin mindig sötét. | Dieser Skin ist immer dunkel.
-A skin is a folder or a zip file with a skin.toml. It belongs into this folder: | A skin egy mappa vagy egy zip fájl, benne egy skin.toml. Ide kerül: | Ein Skin ist ein Ordner oder eine Zip-Datei mit einer skin.toml. Er gehört in diesen Ordner:
+A skin is a folder or a zip file with a skin.toml and, if it has any, icons. It belongs into this folder: | A skin egy mappa vagy egy zip fájl, benne egy skin.toml és ha vannak, az ikonok. Ide kerül: | Ein Skin ist ein Ordner oder eine Zip-Datei mit einer skin.toml und, falls vorhanden, mit Symbolen. Er gehört in diesen Ordner:
 Open folder | Mappa megnyitása | Ordner öffnen
 Check again | Újraellenőrzés | Erneut prüfen
-Without skin | Skin nélkül | Ohne Skin
+Szalon (usual) | Szalon (alap) | Salon (Standard)
+System | Rendszer | System
 {} needs a newer version of the program. | A(z) {} skinhez a program újabb változata kell. | {} braucht eine neuere Version des Programms.
 {} cannot be used: {} | A(z) {} nem használható: {} | {} kann nicht verwendet werden: {}
+Descriptions by AI… | AI-leírás… | KI-Beschreibungen…
+Descriptions by AI | AI-leírás | KI-Beschreibungen
+{} pictures, {} of them to be described | {} kép, ebből {} vár leírásra | {} Bilder, davon {} noch zu beschreiben
+How long it takes is known after the first pictures. | Hogy meddig tart, az első képek után derül ki. | Wie lange es dauert, ist nach den ersten Bildern bekannt.
+About {}, as fast as the last time with this model. | Kb. {}, ha olyan gyors, mint legutóbb ezzel a modellel. | Etwa {}, so schnell wie zuletzt mit diesem Modell.
+Model | Modell | Modell
+Looking for models… | Modellek keresése… | Modelle werden gesucht…
+No model that sees pictures was found. Start Ollama, LM Studio or Lemonade, or enter an address in the settings. {} | Nem találtam képet látó modellt. Indítsd el az Ollamát, az LM Studiót vagy a Lemonade-et, vagy adj meg egy címet a beállításokban. {} | Es wurde kein Modell gefunden, das Bilder sieht. Starten Sie Ollama, LM Studio oder Lemonade, oder geben Sie in den Einstellungen eine Adresse an. {}
+Also those that have a description (what was written by hand stays) | Azokat is, amiknek már van leírása (amit kézzel írtál, megmarad) | Auch die mit Beschreibung (von Hand Geschriebenes bleibt)
+The model runs on your computer, no picture leaves it. | A modell a gépeden fut, a képek nem hagyják el. | Das Modell läuft auf Ihrem Rechner, kein Bild verlässt ihn.
+The model runs on another computer in your network: small copies of the pictures go there. | A modell egy másik gépen fut a hálózatodon, a képek kicsinyített másolata oda megy. | Das Modell läuft auf einem anderen Rechner in Ihrem Netzwerk: Verkleinerte Kopien der Bilder gehen dorthin.
+Translation | Fordítás | Übersetzung
+Translation: | Fordítás: | Übersetzung:
+None | Nincs | Keine
+Translate | Fordítás indítása | Übersetzen
+{n} description is only in English and will be translated. || {n} descriptions are only in English and will be translated. | {n} leírás még csak angolul van meg, ezt lefordítja. || {n} leírás még csak angolul van meg, ezeket lefordítja. | {n} Beschreibung gibt es nur auf Englisch, sie wird übersetzt. || {n} Beschreibungen gibt es nur auf Englisch, sie werden übersetzt.
+Title, description and tags are written into the database of photo-describe, first in English, because the models see better in it. You can stop at any time and go on later. | A cím, a leírás és a címkék a photo-describe adatbázisába kerülnek, először angolul, mert a modellek így pontosabbak. Bármikor leállíthatod, és később onnan megy tovább. | Titel, Beschreibung und Tags kommen in die Datenbank von photo-describe, zuerst auf Englisch, weil die Modelle so genauer sind. Sie können jederzeit anhalten und später weitermachen.
+Stopped: {} | Leállt: {} | Angehalten: {}
+Stopped. It goes on from here the next time. | Leállítva. Legközelebb innen megy tovább. | Angehalten. Beim nächsten Mal geht es hier weiter.
+Done. | Kész. | Fertig.
+Paused | Szünetel | Pausiert
+photo-describe is writing just now: waiting for it | Épp a photo-describe ír, megvárom | photo-describe schreibt gerade: es wird gewartet
+The model is being loaded… | A modell betöltése… | Das Modell wird geladen…
+Still about {}, until {} | Még kb. {}, várhatóan eddig: {} | Noch etwa {}, bis {}
+{n} picture could not be described; it comes again the next time. || {n} pictures could not be described; they come again the next time. | {n} képet nem sikerült leírni, legközelebb újra sorra kerül. || {n} képet nem sikerült leírni, legközelebb újra sorra kerülnek. | {n} Bild konnte nicht beschrieben werden; es kommt beim nächsten Mal wieder dran. || {n} Bilder konnten nicht beschrieben werden; sie kommen beim nächsten Mal wieder dran.
+In the background | Háttérben | Im Hintergrund
+Describe | Leírás indítása | Beschreiben
+Show | Mutasd | Anzeigen
+Descriptions are not finished: {} | Befejezetlen AI-leírás: {} | Beschreibungen nicht fertig: {}
+Leave it | Hagyjuk | Nicht weitermachen
+{n} day {} h || {n} days {} h | {n} nap {} óra || {n} nap {} óra | {n} Tag {} Std. || {n} Tage {} Std.
+{} h {} min | {} óra {} perc | {} Std. {} Min.
+{} min | {} perc | {} Min.
+{} s | {} mp | {} Sek.
+Descriptions stopped: {} | Az AI-leírás leállt: {} | Beschreibungen angehalten: {}
+{n} picture described || {n} pictures described | {n} kép leírva || {n} kép leírva | {n} Bild beschrieben || {n} Bilder beschrieben
+Ollama, LM Studio and Lemonade on this computer are found by themselves. Another address, if there is one: | Az Ollamát, az LM Studiót és a Lemonade-et ezen a gépen magától megtalálja. Más cím, ha van: | Ollama, LM Studio und Lemonade auf diesem Rechner werden von selbst gefunden. Eine andere Adresse, falls vorhanden:
+Also a server in my own network (the pictures go there) | A saját hálózatom szervere is lehet (a képek oda mennek) | Auch ein Server in meinem Netzwerk (die Bilder gehen dorthin)
+The longer side of the picture for the model | A modellnek küldött kép hosszabb oldala | Längere Seite des Bildes für das Modell
+The whole picture | Az eredeti méret | Das ganze Bild
+Larger pictures show small things and texts better, but take longer. | A nagyobb képen jobban látszanak az apró részletek és feliratok, de tovább tart. | Größere Bilder zeigen Kleines und Texte besser, dauern aber länger.
+Own question (a text file as for photo-describe --prompt). Empty: the usual one. | Saját kérés (szövegfájl, mint a photo-describe --prompt kapcsolójánál). Üresen: a szokásos. | Eigene Frage (Textdatei wie bei photo-describe --prompt). Leer: die übliche.
+Own system prompt (as for photo-describe --system). Empty: none. | Saját system prompt (mint a photo-describe --system kapcsolójánál). Üresen: nincs. | Eigener System-Prompt (wie bei photo-describe --system). Leer: keiner.
+Models in the internet are not used: no picture leaves your computer or your network. | Internetes modellt nem használ: a képek nem hagyják el a gépedet, illetve a hálózatodat. | Modelle im Internet werden nicht verwendet: Kein Bild verlässt Ihren Rechner oder Ihr Netzwerk.
+Tags for KDE: | KDE-címkék: | Tags für KDE:
+Into the files: | A képfájlokba: | In die Dateien:
+Write title, description and tags into the pictures, too (what you have written there stays) | A cím, a leírás és a címkék a képfájlokba is (amit te írtál bele, megmarad) | Titel, Beschreibung und Tags auch in die Bilder schreiben (was Sie dort geschrieben haben, bleibt)
+Tags and descriptions also for Dolphin (your own ones stay) | Címkék és leírás a Dolphinnak is (a sajátjaid megmaradnak) | Tags und Beschreibungen auch für Dolphin (Ihre eigenen bleiben)
+Names of places from the coordinates: {} (GeoNames, CC BY 4.0) | Helynevek a koordinátákból: {} (GeoNames, CC BY 4.0) | Ortsnamen aus den Koordinaten: {} (GeoNames, CC BY 4.0)
+Names of places from the coordinates: the data is missing. photo-describe --geo-setup fetches it. | Helynevek a koordinátákból: hiányzik hozzá az adat, a photo-describe --geo-setup letölti. | Ortsnamen aus den Koordinaten: Die Daten fehlen, photo-describe --geo-setup lädt sie herunter.
+When the texts are written into the pictures: copyright and author for photos of a camera or a phone that have none ({{year}} is the year of the picture). Empty: nothing. | Ha a szövegek a képfájlokba is kerülnek: copyright és szerző azokba a fényképezővel vagy telefonnal készült képekbe, amelyekben nincs ilyen ({{year}} a kép éve). Üresen: semmi. | Wenn die Texte auch in die Bilder kommen: Copyright und Autor für Fotos einer Kamera oder eines Telefons, die keine haben ({{year}} ist das Jahr des Bildes). Leer: nichts.
 New field: | Új mező: | Neues Feld:
 Add | Hozzáadás | Hinzufügen
 HEIC files, too (what they know about depth is lost) | HEIC is (a mélységadat elvész) | Auch HEIC (Tiefendaten gehen verloren)

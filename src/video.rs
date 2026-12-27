@@ -145,7 +145,7 @@ impl Drop for Turn {
 }
 
 /// What the program writes; None: it failed, or took too long.
-fn run(command: &mut Command, longest: Duration) -> Option<Vec<u8>> {
+pub(crate) fn run(command: &mut Command, longest: Duration) -> Option<Vec<u8>> {
     #[cfg(windows)]
     {
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;

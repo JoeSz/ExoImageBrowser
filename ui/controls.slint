@@ -2,7 +2,7 @@
 // cannot do.
 
 import { LineEdit } from "std-widgets.slint";
-import { Icon, Look, Plain } from "theme.slint";
+import { Icon, Icons, Look, Plain } from "theme.slint";
 
 // Around what the keys go to.
 component FocusFrame inherits Rectangle {
@@ -107,8 +107,8 @@ export component CheckBox inherits Rectangle {
                 background: root.checked ? Plain.accent-background : transparent;
                 if root.checked: Icon {
                     size: 13px;
-                    source: @image-url("icons/check.svg");
-                    colorize: Plain.accent-foreground;
+                    symbol: Icons.check;
+                    ink: Plain.accent-foreground;
                 }
             }
         }
@@ -198,8 +198,8 @@ export component ComboBox inherits Rectangle {
             alignment: center;
             Icon {
                 size: 15px;
-                source: @image-url("icons/tw.svg");
-                colorize: Plain.quiet;
+                symbol: Icons.tw;
+                ink: Plain.quiet;
                 transform-rotation: 90deg;
             }
         }
@@ -282,11 +282,10 @@ export component Field inherits Rectangle {
     in property <string> placeholder-text <=> line.placeholder-text;
     in property <bool> read-only <=> line.read-only;
     callback edited(string);
-    property <bool> skinned: Look.skin.view.alpha > 0;
     horizontal-stretch: 1;
     vertical-stretch: 0;
     border-radius: 4px;
-    background: root.skinned ? Look.skin.view : transparent;
+    background: Look.view;
     forward-focus: line;
     VerticalLayout {
         line := LineEdit {
@@ -295,7 +294,7 @@ export component Field inherits Rectangle {
             }
         }
     }
-    if root.skinned: Rectangle {
+    Rectangle {
         border-radius: 4px;
         border-width: line.has-focus ? 2px : 1px;
         border-color: line.has-focus ? Look.accent : Look.line;

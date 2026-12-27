@@ -136,7 +136,7 @@ fn usual_describe() -> Option<PathBuf> {
 }
 
 /// As the system writes it, without links: photo-describe knows the pictures under these names.
-fn real(folder: &Path) -> PathBuf {
+pub(super) fn real(folder: &Path) -> PathBuf {
     if cfg!(windows) {
         return folder.to_path_buf();
     }

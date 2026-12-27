@@ -1,12 +1,49 @@
 // The chosen skin on all windows, and the "Appearance" page of the settings. What a skin is: src/skin.rs, the same file
 // as in ExoImageViewer, whose docs/skins.md describes the format.
 
-use super::{language, model, App, Look, SettingsWindow, SkinColors, SkinRow};
+use super::{language, model, App, Icons, Look, SettingsWindow, SkinColors, SkinRow};
 use crate::skin::{self, Colors, Problem, Rgb, Skin};
-use slint::{Color, ComponentHandle, Global};
+use crate::system_colours;
+use slint::{Color, ComponentHandle, Global, Image};
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+
+/// The look of the system in the settings and in the list. (No folder can have this name on Windows, and nobody gives it one.)
+const SYSTEM: &str = "*system";
+
+/// What the windows wear.
+enum Dress {
+    /// Our own look.
+    Usual,
+    System([Colors; 2]),
+    Skin(Skin),
+}
+
+impl Dress {
+    fn colors(&self, dark: bool) -> Colors {
+        match self {
+            Dress::Usual => Colors::default(),
+            Dress::System(both) => both[usize::from(dark)].clone(),
+            Dress::Skin(skin) => skin.colors(dark),
+        }
+    }
+
+    fn icons(&self, dark: bool) -> Vec<Image> {
+        match self {
+            Dress::Skin(skin) => icons(skin, &ICONS, dark),
+            _ => vec![],
+        }
+    }
+
+    /// 1 always light, 2 always dark.
+    fn always(&self) -> i32 {
+        match self {
+            Dress::Skin(skin) => skin.always_dark().map_or(0, |dark| 1 + i32::from(dark)),
+            _ => 0,
+        }
+    }
+}
 
 #[derive(Default)]
 pub struct State {
@@ -22,6 +59,73 @@ const USUAL: [[u32; 7]; 2] = [
     [0xe6e9ee, 0x1e2229, 0xfafbfc, 0xffffff, 0x456da7, 0xdadfe7, 0x0b0c0e],
     [0x14161b, 0xe6e8ec, 0x1a1c22, 0x1e2128, 0x6aa6ff, 0x30343f, 0x0b0c0e],
 ];
+
+/// The names of the icons that a skin can bring, in the order of `Icons` in ui/theme.slint. They are the same in all three
+/// programs (docs/skins.md of the viewer).
+const ICONS: [&str; 30] = [
+    "folder-tree",
+    "go-previous",
+    "go-next",
+    "go-up",
+    "edit-find",
+    "window-close",
+    "folder-subfolders",
+    "marked",
+    "view-sort",
+    "view-columns",
+    "view-rows",
+    "view-grid",
+    "view-list",
+    "theme-light",
+    "theme-dark",
+    "view-more",
+    "sidebar",
+    "quick-sort",
+    "view-panes",
+    "similar-pictures",
+    "journal",
+    "settings",
+    "pencil",
+    "rating",
+    "rating-empty",
+    "folder-home",
+    "drive",
+    "folder",
+    "folder-new",
+    "edit-delete",
+];
+
+/// What the icon sets of Linux call them, where that is another name; the first one that is there is taken.
+const ALSO: [(&str, &[&str]); 25] = [
+    ("folder-tree", &["view-list-tree", "view-sidetree"]),
+    ("edit-find", &["system-search", "search"]),
+    ("window-close", &["dialog-close", "gtk-close"]),
+    ("folder-subfolders", &["view-list-tree", "folder-open"]),
+    ("marked", &["emblem-favorite", "bookmark-new", "bookmarks"]),
+    ("view-sort", &["view-sort-ascending", "view-sort-descending"]),
+    ("view-columns", &["view-column", "view-dual", "view-split-left-right"]),
+    ("view-rows", &["view-list-compact", "view-split-top-bottom"]),
+    ("view-grid", &["view-list-icons", "view-app-grid"]),
+    ("view-list", &["view-list-details", "view-list-text"]),
+    ("theme-light", &["weather-clear"]),
+    ("theme-dark", &["weather-clear-night"]),
+    ("view-more", &["overflow-menu", "view-more-horizontal", "open-menu"]),
+    ("sidebar", &["sidebar-show-right", "view-right-pane"]),
+    ("quick-sort", &["view-task", "mail-move", "document-send"]),
+    ("view-panes", &["view-split-left-right", "view-dual"]),
+    ("similar-pictures", &["edit-copy", "edit-duplicate"]),
+    ("journal", &["view-history", "document-open-recent"]),
+    ("settings", &["settings-configure", "configure", "preferences-system"]),
+    ("pencil", &["edit-rename"]),
+    ("rating", &["starred", "emblem-favorite", "rating-full"]),
+    ("rating-empty", &["non-starred", "rating-unrated"]),
+    ("folder-home", &["user-home", "go-home"]),
+    ("drive", &["drive-harddisk"]),
+    ("folder-new", &["folder-add"]),
+];
+
+/// For the small picture of a skin in the list.
+const SAMPLES: [&str; 3] = ["folder", "similar-pictures", "settings"];
 
 /// The user's own ones first, then those that came with the program (for the AppImage: beside its file and in it).
 fn folders(data: &Path) -> Vec<PathBuf> {
@@ -49,6 +153,32 @@ fn faint(text: Rgb, below: Rgb) -> Rgb {
     parts.into_iter().map(|part| text.mix(below, part)).find(|c| c.contrast(below) >= 4.5).unwrap_or(text)
 }
 
+/// The accent as the colour of a text: it goes towards the colour of the texts until it can be read on all of these.
+fn readable(accent: Rgb, ink: Rgb, below: &[Rgb]) -> Rgb {
+    let mut steps = (0..=10).map(|step| accent.mix(ink, step as f32 / 10.0));
+    steps.find(|color| below.iter().all(|other| color.contrast(*other) >= 4.5)).unwrap_or(ink)
+}
+
+/// The colour of our own texts, also for icons that have only one colour.
+fn ink_of(colors: &Colors, dark: bool) -> Rgb {
+    colors.text.unwrap_or(Rgb::from_u32(USUAL[usize::from(dark)][1]))
+}
+
+/// An empty image where the skin has none that can be used.
+fn icons(skin: &Skin, names: &[&str], dark: bool) -> Vec<Image> {
+    let ink = ink_of(&skin.colors(dark), dark);
+    let load = |name: &&str| {
+        let also = ALSO.iter().find(|(own, _)| own == name).map_or(&[] as &[&str], |(_, also)| also);
+        let all: Vec<&str> = std::iter::once(*name).chain(also.iter().copied()).collect();
+        let image = Image::load_from_svg_data(&skin.icon(&all, ink)?);
+        if image.is_err() {
+            eprintln!("exoimagebrowser: the icon {name} of the skin is damaged");
+        }
+        image.ok()
+    };
+    names.iter().map(|name| load(name).unwrap_or_default()).collect()
+}
+
 /// The colours of the skin, and those between them that the windows need.
 fn for_slint(colors: &Colors) -> SkinColors {
     // (The usual colour of Slint is transparent: as without a skin.)
@@ -57,7 +187,13 @@ fn for_slint(colors: &Colors) -> SkinColors {
     let ink = colors.canvas.map(|c| colors.text.filter(|text| text.contrast(c) >= 4.5).unwrap_or(c.ink()));
     let on_canvas = colors.canvas.zip(ink);
     let mixed = |part: f32| on_canvas.map(|(canvas, ink)| canvas.mix(ink, part));
-    let bright = on_canvas.map(|(c, ink)| colors.accent.filter(|a| a.contrast(c) >= 3.0).unwrap_or(ink));
+    let bright = on_canvas.map(|(c, ink)| colors.accent.map_or(ink, |accent| readable(accent, ink, &[c])));
+    // On the window, on the panels, and on what is chosen there (`Look.chosen`).
+    let accent_ink = colors.accent.zip(colors.text).map(|(accent, text)| {
+        let chosen = colors.button.map(|button| button.mix(accent, 0.18));
+        let below: Vec<Rgb> = [colors.window, colors.button, chosen].into_iter().flatten().collect();
+        readable(accent, text, &below)
+    });
     // Panels that nobody would see without a line around them.
     let flat =
         colors.button.zip(colors.window).is_some_and(|(button, window)| button.contrast(window) < 1.05);
@@ -70,6 +206,7 @@ fn for_slint(colors: &Colors) -> SkinColors {
         line: shown(colors.border),
         hover: shown(colors.button.zip(colors.text).map(|(button, text)| button.mix(text, 0.1))),
         accent: shown(colors.accent),
+        accent_ink: shown(accent_ink.or(colors.accent)),
         on_accent: shown(colors.accent.map(Rgb::ink)),
         canvas: shown(colors.canvas),
         canvas_panel: shown(mixed(0.05)),
@@ -81,23 +218,18 @@ fn for_slint(colors: &Colors) -> SkinColors {
     }
 }
 
-fn always(skin: Option<&Skin>) -> i32 {
-    skin.and_then(Skin::always_dark).map_or(0, |dark| 1 + i32::from(dark))
-}
-
-fn dress<W>(window: &W, skin: Option<&Skin>)
+fn dress<W>(window: &W, dress: &Dress)
 where
     W: ComponentHandle,
     for<'a> Look<'a>: Global<'a, W>,
 {
-    let colors = |dark: bool| for_slint(&skin.map(|skin| skin.colors(dark)).unwrap_or_default());
     let look = window.global::<Look>();
-    look.set_skin_light(colors(false));
-    look.set_skin_dark(colors(true));
-    look.set_always(always(skin));
+    look.set_skin_light(for_slint(&dress.colors(false)));
+    look.set_skin_dark(for_slint(&dress.colors(true)));
+    look.set_always(dress.always());
 }
 
-fn row(name: &str, colors: &Colors, dark: bool) -> SkinRow {
+fn row(name: &str, colors: &Colors, dark: bool, icons: Vec<Image>) -> SkinRow {
     let usual = USUAL[usize::from(dark)].map(Rgb::from_u32);
     let or = |given: Option<Rgb>, place: usize| color(given.unwrap_or(usual[place]));
     SkinRow {
@@ -109,6 +241,7 @@ fn row(name: &str, colors: &Colors, dark: bool) -> SkinRow {
         accent: or(colors.accent, 4),
         border: or(colors.border, 5),
         canvas: or(colors.canvas, 6),
+        icons: model(icons),
     }
 }
 
@@ -119,11 +252,19 @@ impl App {
 
     /// The skin on all windows. (One that is no longer there: as without.)
     pub(super) fn show_skin(&self) {
-        let skin = skin::open(&folders(&self.data), &self.chosen_skin());
-        dress(&self.ui(), skin.as_ref());
+        let id = self.chosen_skin();
+        let chosen = match id.as_str() {
+            SYSTEM => Dress::System(system_colours::colours()),
+            _ => skin::open(&folders(&self.data), &id).map_or(Dress::Usual, Dress::Skin),
+        };
+        let ui = self.ui();
+        dress(&ui, &chosen);
+        // (Both: those with only one colour are not the same in light and dark.)
+        ui.global::<Icons>().set_skin_light(model(chosen.icons(false)));
+        ui.global::<Icons>().set_skin_dark(model(chosen.icons(true)));
         if let Some(window) = self.options.borrow().as_ref() {
             window.global::<Look>().set_choice(self.st.borrow().settings.colours);
-            dress(window, skin.as_ref());
+            dress(window, &chosen);
             window.invoke_colours();
         }
     }
@@ -190,13 +331,17 @@ impl App {
                 choice == 2
             }
         };
-        let mut rows = vec![row(&window.invoke_without_skin(), &Colors::default(), without)];
-        let (mut ids, mut problems) = (vec![String::new()], vec![]);
+        let mut rows = vec![row(&window.invoke_without_skin(), &Colors::default(), without, vec![])];
+        let system = &system_colours::colours()[usize::from(without)];
+        rows.push(row(&window.invoke_system_look(), system, without, vec![]));
+        let (mut ids, mut problems) = (vec![String::new(), SYSTEM.to_string()], vec![]);
         for found in skin::find(&folders(&self.data)) {
             match found.skin {
                 Ok(skin) => {
                     let dark = skin.always_dark().unwrap_or(without);
-                    rows.push(row(skin.name(&language), &skin.colors(dark), dark));
+                    let mut samples = icons(&skin, &SAMPLES, dark);
+                    samples.retain(|image| image.size().width > 0);
+                    rows.push(row(skin.name(&language), &skin.colors(dark), dark, samples));
                     ids.push(found.id);
                 }
                 Err(problem) => {
@@ -233,24 +378,57 @@ mod tests {
     #[test]
     fn our_own_skins_are_right() {
         let found = skin::find(&[Path::new(env!("CARGO_MANIFEST_DIR")).join("skins")]);
-        assert_eq!(found.len(), 3);
+        assert_eq!(found.len(), 15);
         for found in found {
             let skin = found.skin.unwrap_or_else(|problem| panic!("{}: {problem:?}", found.id));
-            assert!(skin.name("hu") != skin.name("en") && skin.name("de") != skin.name("en"), "{}", found.id);
-            for dark in [false, true] {
+            // (The icon sets keep the names they have.)
+            if ["midnight", "paper", "high-contrast", "line-icons"].contains(&found.id.as_str()) {
+                assert!(
+                    skin.name("hu") != skin.name("en") && skin.name("de") != skin.name("en"),
+                    "{}",
+                    found.id
+                );
+            }
+            let own_colours = skin.colors(false).window.or(skin.colors(true).window).is_some();
+            for dark in [false, true].into_iter().filter(|_| own_colours) {
                 let c = skin.colors(dark);
-                let (text, window) = (c.text.unwrap(), c.window.unwrap());
+                let (text, window, button) = (c.text.unwrap(), c.window.unwrap(), c.button.unwrap());
                 for below in [c.window, c.field, c.button, c.canvas] {
                     assert!(text.contrast(below.unwrap()) >= 7.0, "{}: {below:?}", found.id);
                 }
-                assert_eq!(for_slint(&c).edge.alpha() > 0, found.id == "high-contrast");
                 assert!(faint(text, window).contrast(window) >= 4.5);
-                assert_eq!(for_slint(&c).canvas_text, color(text));
+                let shown = for_slint(&c);
+                let ink = Rgb([shown.accent_ink.red(), shown.accent_ink.green(), shown.accent_ink.blue()]);
+                assert!(ink.contrast(window) >= 4.5 && ink.contrast(button) >= 4.5, "{}: {ink:?}", found.id);
+                assert_eq!(shown.canvas_text, color(text));
+                assert!(shown.edge.alpha() > 0 || found.id != "high-contrast");
+            }
+            // All icons or none, and the licence with them.
+            let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("skins").join(&found.id);
+            if folder.join("icons").is_dir() {
+                assert!(folder.join("LICENSE.txt").is_file(), "{}", found.id);
+                let all = icons(&skin, &ICONS, true);
+                let missing = all.iter().zip(ICONS).find(|(icon, _)| icon.size().width == 0);
+                assert!(missing.is_none(), "{}: {}", found.id, missing.unwrap().1);
             }
         }
         // Only a canvas: what stands on it can be read.
         let light = Colors { canvas: Some(Rgb([250; 3])), ..Colors::default() };
         let shown = for_slint(&light);
         assert_eq!((shown.canvas_text, shown.back), (color(Rgb([0; 3])), Color::default()));
+    }
+
+    /// The number of an icon in ui/theme.slint is its place in the list here.
+    #[test]
+    fn the_two_lists_of_icons_agree() {
+        let ui = include_str!("../../ui/theme.slint");
+        for (place, name) in ICONS.iter().enumerate() {
+            assert!(ui.contains(&format!("<Symbol> {name}: root.pick({place}, ")), "{place} {name}");
+        }
+        assert_eq!(ui.matches("root.pick(").count(), ICONS.len());
+        assert!(
+            ALSO.iter().all(|(own, _)| ICONS.contains(own))
+                && SAMPLES.iter().all(|name| ICONS.contains(name))
+        );
     }
 }

@@ -4,6 +4,7 @@
 mod actions;
 mod alike;
 mod compare;
+mod describing;
 mod folders;
 mod front;
 mod grid;
@@ -140,6 +141,7 @@ struct State {
     editing: Option<notes::Editing>,
     naming: naming::Naming,
     tidy: tidy::Tidy,
+    describing: describing::Describing,
     typed: (String, Option<Instant>),
     sorting: bool,
     on_their_way: sorting::OnTheirWay,
@@ -285,6 +287,7 @@ impl App {
                 editing: None,
                 naming: Default::default(),
                 tidy: Default::default(),
+                describing: Default::default(),
                 typed: (String::new(), None),
                 sorting: false,
                 on_their_way: Default::default(),
@@ -327,6 +330,7 @@ impl App {
         ui.set_filters(app.filter_rows.clone().into());
         app.connect(ui);
         app.show_skin();
+        app.show_left();
         app.plan_index();
         app.plan_describe();
         app.shape();
@@ -399,6 +403,11 @@ impl App {
         on!(ui.on_shrink_scoped, |app| app.shrink_scoped());
         on!(ui.on_shrink_trial, |app| app.shrink_trial());
         on!(ui.on_shrink_done, |app| app.shrink_done());
+        on!(ui.on_describe_scoped, |app| app.describe_scoped());
+        on!(ui.on_describe_model_chosen, |app| app.describe_model_chosen());
+        on!(ui.on_describe_look_again, |app| app.look_for_models());
+        on!(ui.on_describe_start, |app| app.describe_start());
+        on!(ui.on_describe_closed, |app| app.close_describe());
         on!(ui.on_purge, |app| app.ask_purge());
         on!(ui.on_names_edited, |app| app.names_edited());
         on!(ui.on_names_done, |app| app.names_done());
@@ -455,6 +464,9 @@ impl App {
                 News::IndexCopied(to, result) => self.index_copied(&to, result),
                 News::About(path, about) => self.about_ready(&path, *about),
                 News::Jpegs { asked, files, bytes, done } => self.jpegs_found(asked, files, bytes, done),
+                News::Models(found, why) => self.models_found(found, why),
+                News::ToDescribe { asked, all, todo, texts } => self.to_describe(asked, all, todo, texts),
+                News::Describing(progress) => self.described(&progress),
                 News::Trial(original, made) => self.trial_ready(original, made),
                 News::Purged(count) => self.purged(count),
                 News::CommonTags(tags) => self.common_tags_ready(&tags),

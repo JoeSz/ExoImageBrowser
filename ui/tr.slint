@@ -303,6 +303,13 @@ export global Tr {
     public pure function cleaned(n: int) -> string {
         @tr("{n} picture without extra data" | "{n} pictures without extra data" % n)
     }
+    // "2 h 10 min"
+    public pure function duration(days: int, hours: int, minutes: int, seconds: int) -> string {
+        days > 0 ? @tr("{n} day {} h" | "{n} days {} h" % days, hours) : hours > 0 ? @tr("{} h {} min", hours, minutes) : minutes > 0 ? @tr("{} min", minutes) : @tr("{} s", seconds)
+    }
+    public pure function descriptions-ended(n: int, why: string) -> string {
+        why != "" ? @tr("Descriptions stopped: {}", why) : @tr("{n} picture described" | "{n} pictures described" % n)
+    }
     public pure function counting() -> string {
         @tr("Counting…")
     }

@@ -8,6 +8,8 @@ use std::rc::Rc;
 use std::sync::atomic::Ordering;
 
 const LANGUAGES: [Option<&str>; 4] = [None, Some("en"), Some("hu"), Some("de")];
+/// The longer side of the pictures for the AI, in the order of the list.
+const SIDES: [u32; 4] = [1024, 2048, 4096, 0];
 /// In the order of the list: a grid, columns, filled rows.
 const PICTURES: [i32; 3] = [1, 3, 0];
 
@@ -118,6 +120,21 @@ impl App {
         window
             .set_describe(super::search::describe_file(settings).as_deref().map(text_of).unwrap_or_default());
         window.set_describe_write(settings.describe_write);
+        window.set_ai_server(settings.describe_server.as_str().into());
+        window.set_ai_network(settings.describe_network);
+        window.set_ai_kde(settings.describe_kde);
+        window.set_ai_copyright(settings.describe_copyright.as_str().into());
+        window.set_ai_creator(settings.describe_creator.as_str().into());
+        window.set_ai_kde_shown(cfg!(target_os = "linux"));
+        let geo = crate::describing::geo::usual(&self.data);
+        window.set_ai_places(
+            geo.iter().find(|file| file.is_file()).map(|file| text_of(file)).unwrap_or_default(),
+        );
+        let side = SIDES.iter().position(|side| *side == settings.describe_side).unwrap_or(1);
+        window.set_ai_side(side as i32);
+        let file = |file: &Option<PathBuf>| file.as_deref().map(text_of).unwrap_or_default();
+        window.set_ai_question(file(&settings.describe_question));
+        window.set_ai_system(file(&settings.describe_system));
         window.set_names(settings.names);
         window.set_whole(settings.whole);
         window.set_join_raw(settings.join_raw);
@@ -153,6 +170,8 @@ impl App {
                     window.set_protected(model(folders));
                 }
                 21 => window.set_index_folder(text_of(path)),
+                24 => window.set_ai_question(text_of(path)),
+                25 => window.set_ai_system(text_of(path)),
                 22 => window.set_describe(text_of(path)),
                 _ => window.get_favourites().set_row_data(field as usize, text_of(path)),
             }
@@ -197,6 +216,14 @@ impl App {
                 .filter_map(|folder| filled(&folder))
                 .map(PathBuf::from)
                 .collect();
+            settings.describe_server = window.get_ai_server().trim().to_string();
+            settings.describe_network = window.get_ai_network();
+            settings.describe_kde = window.get_ai_kde();
+            settings.describe_copyright = window.get_ai_copyright().trim().to_string();
+            settings.describe_creator = window.get_ai_creator().trim().to_string();
+            settings.describe_side = SIDES[choice(window.get_ai_side(), 3)];
+            settings.describe_question = filled(&window.get_ai_question()).map(PathBuf::from);
+            settings.describe_system = filled(&window.get_ai_system()).map(PathBuf::from);
             settings.names = window.get_names();
             settings.whole = window.get_whole();
             joined = settings.join_raw != window.get_join_raw();

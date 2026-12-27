@@ -54,6 +54,12 @@ impl App {
             "fields" => self.open_fields(),
             "clean" => self.open_clean(),
             "shrink" => self.open_shrink(None),
+            "describe" => self.open_describe(None),
+            "describe-pause" => self.describe_pause(),
+            "describe-stop" => self.describe_stop(),
+            "describe-go-on" => self.describe_go_on(),
+            "describe-forget" => self.describe_forget(),
+            "describe-settings" => self.open_settings(6),
             "copy-to" => self.ask_target(self.targets(), true),
             "move-to" => self.ask_target(self.targets(), false),
             "browse-target" => {
@@ -152,6 +158,7 @@ impl App {
             }
             "move-to" => self.ask_target(vec![folder.to_path_buf()], false),
             "shrink" => self.open_folder_shrink(folder),
+            "describe" => self.open_describe(Some(folder)),
             "bin" => self.send(vec![folder.to_path_buf()], "bin", false),
             "favourite" => self.make_favourite(folder),
             "root" => self.set_tree_root(Some(folder)),

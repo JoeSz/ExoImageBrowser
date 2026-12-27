@@ -1,4 +1,4 @@
-import { Look, ProgramIcon, Icon, IconButton, Label, Button, Entry, Slide, Bar, Stars } from "theme.slint";
+import { Bar, Button, Entry, Icon, IconButton, Icons, Label, Look, ProgramIcon, Slide, Stars, Symbol } from "theme.slint";
 import { Drops, DropPlace } from "drops.slint";
 import { FolderTree, TreeRow } from "tree.slint";
 import { Tile, Folder } from "grid.slint";
@@ -8,13 +8,14 @@ import { Prompt, Conflict, Side, Confirm, Targets, TargetRow, Journal, JournalRo
 import { Notes, NotesForm } from "notes.slint";
 import { Names, NamesForm, NameRow, ByDate } from "names.slint";
 import { Fields, FieldRow, CleanUp, Shrink, ShrinkForm, Report } from "tidy.slint";
+import { Describe, DescribeForm, DescribeState } from "describe.slint";
 import { SettingsWindow } from "settings_window.slint";
 import { Preview } from "preview.slint";
 import { Compare, ComparePicture } from "compare.slint";
 import { Sorting, StripPicture, SortTarget } from "sorting.slint";
 import { Tr } from "tr.slint";
 
-export { Look, ProgramIcon, Drops, Tr, SettingsWindow }
+export { Look, Icons, ProgramIcon, Drops, Tr, SettingsWindow }
 
 export struct Facts {
     name: string,
@@ -66,7 +67,7 @@ component Fact inherits HorizontalLayout {
 }
 
 component RailButton inherits Rectangle {
-    in property <image> icon;
+    in property <Symbol> icon;
     in property <string> hint;
     in property <bool> on;
     callback clicked();
@@ -81,8 +82,8 @@ component RailButton inherits Rectangle {
     }
     Icon {
         size: 21px;
-        source: root.icon;
-        colorize: root.on ? Look.accent : Look.quiet;
+        symbol: root.icon;
+        ink: root.on ? Look.accent-ink : Look.quiet;
     }
     touch := TouchArea {
         clicked => {
@@ -117,8 +118,8 @@ component Section inherits VerticalLayout {
                 alignment: center;
                 Icon {
                     size: 11px;
-                    source: @image-url("icons/tw.svg");
-                    colorize: Look.quiet;
+                    symbol: Icons.tw;
+                    ink: Look.quiet;
                     transform-rotation: root.open ? 90deg : 0deg;
                 }
             }
@@ -138,14 +139,14 @@ component Section inherits VerticalLayout {
 }
 
 component Segment inherits Rectangle {
-    in property <image> icon;
+    in property <Symbol> icon;
     in property <string> hint;
     in property <bool> on;
     callback clicked();
     width: 34px;
     height: 26px;
     border-radius: 7px;
-    background: root.on ? Look.accent : transparent;
+    background: !root.on ? transparent : root.icon.coloured ? Look.chosen : Look.accent;
     accessible-role: button;
     accessible-label: root.hint;
     accessible-action-default => {
@@ -153,8 +154,8 @@ component Segment inherits Rectangle {
     }
     Icon {
         size: 16px;
-        source: root.icon;
-        colorize: root.on ? Look.on-accent : touch.has-hover ? Look.text : Look.quiet;
+        symbol: root.icon;
+        ink: root.on ? Look.on-accent : touch.has-hover ? Look.text : Look.quiet;
     }
     touch := TouchArea {
         clicked => {
@@ -404,6 +405,20 @@ export component MainWindow inherits Window {
     in-out property <bool> clean-open;
     in property <string> clean-title;
     callback clean-done(bool, bool);
+    in-out property <bool> describe-open;
+    in-out property <DescribeForm> describe-form;
+    in property <DescribeState> describe-state;
+    in property <string> describe-folder;
+    in property <int> describe-selected;
+    in property <[string]> describe-models;
+    in property <[string]> describe-translators;
+    // A folder that was begun and is not finished.
+    in property <string> describe-left;
+    callback describe-scoped();
+    callback describe-model-chosen();
+    callback describe-look-again();
+    callback describe-start();
+    callback describe-closed();
     in-out property <bool> shrink-open;
     in-out property <ShrinkForm> shrink-form;
     in property <string> shrink-folder;
@@ -549,7 +564,7 @@ export component MainWindow inherits Window {
     callback target-digit(string) -> bool;
     in-out property <bool> journal-open;
     in property <[JournalRow]> journal;
-    property <bool> dialog-open: root.prompt-open || root.conflict-open || root.confirm-open || root.targets-open || root.journal-open || root.notes-open || root.names-open || root.by-date-open || root.fields-open || root.clean-open || root.shrink-open || root.report-open;
+    property <bool> dialog-open: root.prompt-open || root.conflict-open || root.confirm-open || root.targets-open || root.journal-open || root.notes-open || root.names-open || root.by-date-open || root.fields-open || root.clean-open || root.shrink-open || root.describe-open || root.report-open;
 
     // Large preview
     in-out property <bool> preview-open;
@@ -769,6 +784,12 @@ export component MainWindow inherits Window {
                         root.act("shrink");
                     }
                 }
+                MenuItem {
+                    title: @tr("Descriptions by AI…");
+                    activated => {
+                        root.act("describe");
+                    }
+                }
             }
             Menu {
                 title: @tr("Stars");
@@ -977,6 +998,12 @@ export component MainWindow inherits Window {
                 }
             }
             MenuItem {
+                title: @tr("Descriptions by AI…");
+                activated => {
+                    root.folder-act("describe", root.menu-folder);
+                }
+            }
+            MenuItem {
                 title: @tr("Move to a folder…");
                 enabled: root.menu-folder-moves;
                 activated => {
@@ -1072,7 +1099,7 @@ export component MainWindow inherits Window {
                 padding-right: 10px;
                 spacing: 4px;
                 IconButton {
-                    icon: @image-url("icons/left.svg");
+                    icon: Icons.folder-tree;
                     hint: @tr("Folder tree (F9)");
                     on: root.show-tree;
                     clicked => {
@@ -1081,7 +1108,7 @@ export component MainWindow inherits Window {
                     }
                 }
                 IconButton {
-                    icon: @image-url("icons/back.svg");
+                    icon: Icons.go-previous;
                     hint: @tr("Back (Alt+Left)");
                     enabled: root.can-back;
                     clicked => {
@@ -1089,7 +1116,7 @@ export component MainWindow inherits Window {
                     }
                 }
                 IconButton {
-                    icon: @image-url("icons/fwd.svg");
+                    icon: Icons.go-next;
                     hint: @tr("Forward (Alt+Right)");
                     enabled: root.can-forward;
                     clicked => {
@@ -1097,7 +1124,7 @@ export component MainWindow inherits Window {
                     }
                 }
                 IconButton {
-                    icon: @image-url("icons/up.svg");
+                    icon: Icons.go-up;
                     hint: @tr("One folder up (Backspace)");
                     enabled: root.can-up;
                     clicked => {
@@ -1148,8 +1175,8 @@ export component MainWindow inherits Window {
                             alignment: center;
                             Icon {
                                 size: 15px;
-                                source: @image-url("icons/search.svg");
-                                colorize: Look.quiet;
+                                symbol: Icons.edit-find;
+                                ink: Look.quiet;
                             }
                         }
                         Rectangle {
@@ -1207,7 +1234,7 @@ export component MainWindow inherits Window {
                                 scope := Label {
                                     text: root.search-everywhere ? @tr("Everywhere") : @tr("Here");
                                     font-size: 11px;
-                                    color: Look.accent;
+                                    color: Look.accent-ink;
                                 }
                                 scope-touch := TouchArea {
                                     clicked => {
@@ -1233,7 +1260,7 @@ export component MainWindow inherits Window {
                                 }
                                 Icon {
                                     size: 12px;
-                                    source: @image-url("icons/x.svg");
+                                    symbol: Icons.window-close;
                                 }
                                 clear-touch := TouchArea {
                                     clicked => {
@@ -1247,7 +1274,7 @@ export component MainWindow inherits Window {
                     }
                 }
                 if root.width >= 760px: IconButton {
-                    icon: @image-url("icons/subs.svg");
+                    icon: Icons.folder-subfolders;
                     hint: @tr("With the folders inside");
                     on: root.search-below;
                     clicked => {
@@ -1255,7 +1282,7 @@ export component MainWindow inherits Window {
                     }
                 }
                 if root.width >= 760px: IconButton {
-                    icon: @image-url("icons/mark.svg");
+                    icon: Icons.marked;
                     hint: @tr("Only the marked ones (Shift+Q)");
                     on: root.only-marked;
                     clicked => {
@@ -1278,7 +1305,7 @@ export component MainWindow inherits Window {
                         VerticalLayout {
                             alignment: center;
                             Icon {
-                                source: @image-url("icons/order.svg");
+                                symbol: Icons.view-sort;
                             }
                         }
                         if root.width >= 760px: Label {
@@ -1288,7 +1315,7 @@ export component MainWindow inherits Window {
                             alignment: center;
                             Icon {
                                 size: 11px;
-                                source: @image-url("icons/tw.svg");
+                                symbol: Icons.tw;
                                 transform-rotation: root.reversed ? 90deg : -90deg;
                             }
                         }
@@ -1309,7 +1336,7 @@ export component MainWindow inherits Window {
                         padding: 2px;
                         spacing: 1px;
                         Segment {
-                            icon: root.pictures == 3 ? @image-url("icons/columns.svg") : root.pictures == 0 ? @image-url("icons/rows.svg") : @image-url("icons/grid.svg");
+                            icon: root.pictures == 3 ? Icons.view-columns : root.pictures == 0 ? Icons.view-rows : Icons.view-grid;
                             hint: @tr("Pictures (Ctrl+F1)");
                             on: root.view != 2 && !root.sorting;
                             clicked => {
@@ -1317,7 +1344,7 @@ export component MainWindow inherits Window {
                             }
                         }
                         Segment {
-                            icon: @image-url("icons/list.svg");
+                            icon: Icons.view-list;
                             hint: @tr("List (Ctrl+F2)");
                             on: root.view == 2 && !root.sorting;
                             clicked => {
@@ -1327,7 +1354,7 @@ export component MainWindow inherits Window {
                     }
                 }
                 IconButton {
-                    icon: Look.dark ? @image-url("icons/sun.svg") : @image-url("icons/moon.svg");
+                    icon: Look.dark ? Icons.theme-light : Icons.theme-dark;
                     hint: Look.dark ? @tr("Light colours") : @tr("Dark colours");
                     // (The skin may have only one of them.)
                     enabled: Look.always == 0;
@@ -1337,14 +1364,14 @@ export component MainWindow inherits Window {
                     }
                 }
                 more := IconButton {
-                    icon: @image-url("icons/dots.svg");
+                    icon: Icons.view-more;
                     hint: @tr("Menu (Shift+F10)");
                     clicked => {
                         menu.show({ x: more.absolute-position.x - 180px, y: more.absolute-position.y + 36px });
                     }
                 }
                 IconButton {
-                    icon: @image-url("icons/info.svg");
+                    icon: Icons.sidebar;
                     hint: @tr("Sidebar (Alt+Enter)");
                     on: root.show-info;
                     clicked => {
@@ -1363,7 +1390,7 @@ export component MainWindow inherits Window {
                     padding-bottom: 4px;
                     spacing: 4px;
                     RailButton {
-                        icon: @image-url("icons/grid.svg");
+                        icon: Icons.view-grid;
                         hint: @tr("Browse");
                         on: !root.sorting && !root.panes && root.alike == 0;
                         clicked => {
@@ -1372,7 +1399,7 @@ export component MainWindow inherits Window {
                         }
                     }
                     RailButton {
-                        icon: @image-url("icons/sort.svg");
+                        icon: Icons.quick-sort;
                         hint: @tr("Quick sorting (Ctrl+F3)");
                         on: root.sorting;
                         clicked => {
@@ -1380,7 +1407,7 @@ export component MainWindow inherits Window {
                         }
                     }
                     RailButton {
-                        icon: @image-url("icons/panes.svg");
+                        icon: Icons.view-panes;
                         hint: @tr("Two panes (Ctrl+F4)");
                         on: root.panes;
                         clicked => {
@@ -1389,7 +1416,7 @@ export component MainWindow inherits Window {
                         }
                     }
                     RailButton {
-                        icon: @image-url("icons/alike.svg");
+                        icon: Icons.similar-pictures;
                         hint: @tr("Pictures that are alike (Ctrl+F5)");
                         on: root.alike > 0 && !root.sorting;
                         clicked => {
@@ -1401,14 +1428,14 @@ export component MainWindow inherits Window {
                         vertical-stretch: 1;
                     }
                     RailButton {
-                        icon: @image-url("icons/undo.svg");
+                        icon: Icons.journal;
                         hint: @tr("Journal");
                         clicked => {
                             root.act("journal");
                         }
                     }
                     RailButton {
-                        icon: @image-url("icons/gear.svg");
+                        icon: Icons.settings;
                         hint: @tr("Settings (Ctrl+,)");
                         clicked => {
                             root.act("settings");
@@ -1444,7 +1471,7 @@ export component MainWindow inherits Window {
                                 text: name;
                                 font-size: 12px;
                                 font-weight: 600;
-                                color: parent.on ? Look.accent : Look.quiet;
+                                color: parent.on ? Look.accent-ink : Look.quiet;
                             }
                             page-touch := TouchArea {
                                 clicked => {
@@ -1784,7 +1811,7 @@ export component MainWindow inherits Window {
                                     }
                                     Rectangle { }
                                     IconButton {
-                                        icon: @image-url("icons/pen.svg");
+                                        icon: Icons.pencil;
                                         hint: @tr("Title, tags, day, place… (Ctrl+I)");
                                         clicked => {
                                             root.act("notes");
@@ -1804,7 +1831,7 @@ export component MainWindow inherits Window {
                                 for tag in root.about.tags: tag-line := Label {
                                     text: "# " + tag;
                                     font-size: 12px;
-                                    color: Look.accent;
+                                    color: Look.accent-ink;
                                     overflow: elide;
                                     accessible-role: button;
                                     accessible-action-default => {
@@ -1918,6 +1945,70 @@ export component MainWindow inherits Window {
                                 clicked => {
                                     root.act("stop");
                                 }
+                            }
+                        }
+                    }
+                }
+                if root.describe-state.running: HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    horizontal-stretch: 0;
+                    VerticalLayout {
+                        alignment: center;
+                        Bar {
+                            part: (root.describe-state.done + root.describe-state.failed) / max(root.describe-state.all, 1);
+                        }
+                    }
+                    Label {
+                        text: (root.describe-state.phase == 1 ? @tr("Translation:") + " " : root.describe-state.phase == 2 ? @tr("Tags for KDE:") + " " : root.describe-state.phase == 3 ? @tr("Into the files:") + " " : "AI: ") + (root.describe-state.done + root.describe-state.failed) + " / " + root.describe-state.all + (root.describe-state.paused ? "  ·  " + @tr("Paused") : root.describe-state.left != "" ? "  ·  " + root.describe-state.left : "");
+                        font-size: 12px;
+                        color: Look.quiet;
+                    }
+                    Rectangle {
+                        width: show-run.preferred-width + 20px;
+                        VerticalLayout {
+                            alignment: center;
+                            show-run := Button {
+                                height: 24px;
+                                text: @tr("Show");
+                                clicked => {
+                                    root.act("describe");
+                                }
+                            }
+                        }
+                    }
+                }
+                if root.describe-left != "" && !root.describe-state.running: HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    horizontal-stretch: 0;
+                    Label {
+                        text: @tr("Descriptions are not finished: {}", root.describe-left);
+                        font-size: 12px;
+                        color: Look.quiet;
+                    }
+                    Rectangle {
+                        width: go-on.preferred-width + 20px;
+                        VerticalLayout {
+                            alignment: center;
+                            go-on := Button {
+                                height: 24px;
+                                text: @tr("Go on");
+                                clicked => {
+                                    root.act("describe-go-on");
+                                }
+                            }
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        IconButton {
+                            width: 24px;
+                            height: 24px;
+                            icon: Icons.window-close;
+                            hint: @tr("Leave it");
+                            clicked => {
+                                root.act("describe-forget");
                             }
                         }
                     }
@@ -2192,6 +2283,39 @@ export component MainWindow inherits Window {
         }
         cancelled => {
             root.clean-open = false;
+        }
+    }
+    if root.describe-open: Describe {
+        form <=> root.describe-form;
+        state: root.describe-state;
+        folder: root.describe-folder;
+        selected: root.describe-selected;
+        models: root.describe-models;
+        translators: root.describe-translators;
+        scoped => {
+            root.describe-scoped();
+        }
+        model-chosen => {
+            root.describe-model-chosen();
+        }
+        look-again => {
+            root.describe-look-again();
+        }
+        begin => {
+            root.describe-start();
+        }
+        pause => {
+            root.act("describe-pause");
+        }
+        stop => {
+            root.act("describe-stop");
+        }
+        settings => {
+            root.describe-closed();
+            root.act("describe-settings");
+        }
+        closed => {
+            root.describe-closed();
         }
     }
     if root.shrink-open: Shrink {

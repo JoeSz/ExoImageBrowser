@@ -1,6 +1,6 @@
 // The pictures of a folder. Rust says where they lie (src/layout.rs) and gives only those that are on the screen.
 
-import { Look, Icon, Label, Button, Scroller } from "theme.slint";
+import { Button, Icon, Icons, Label, Look, Scroller } from "theme.slint";
 import { DropPlace, Drops } from "drops.slint";
 
 export struct Tile {
@@ -75,8 +75,8 @@ component Picture inherits Rectangle {
         background: #000000a0;
         Icon {
             size: 15px;
-            source: @image-url("icons/mark.svg");
-            colorize: #f2b84b;
+            symbol: Icons.marked;
+            ink: #f2b84b;
         }
     }
     if tile.state == 2: Label {
@@ -167,8 +167,8 @@ component RowTile inherits Rectangle {
         background: Look.accent;
         Icon {
             size: 13px;
-            source: @image-url("icons/check.svg");
-            colorize: Look.on-accent;
+            symbol: Icons.check;
+            ink: Look.on-accent;
         }
     }
     if root.label > 0: Label {
@@ -178,7 +178,7 @@ component RowTile inherits Rectangle {
         height: root.label;
         text: tile.note != "" ? tile.note + " · " + tile.name : tile.name;
         font-size: 12px;
-        color: tile.selected ? Look.accent : Look.quiet;
+        color: tile.selected ? Look.accent-ink : Look.quiet;
         font-weight: tile.selected ? 600 : 400;
         overflow: elide;
     }
@@ -229,8 +229,8 @@ component Card inherits Rectangle {
         background: Look.accent;
         Icon {
             size: 13px;
-            source: @image-url("icons/check.svg");
-            colorize: Look.on-accent;
+            symbol: Icons.check;
+            ink: Look.on-accent;
         }
     }
     if root.label > 0: Label {
@@ -241,7 +241,7 @@ component Card inherits Rectangle {
         text: tile.short-name;
         font-size: 12px;
         horizontal-alignment: center;
-        color: tile.selected ? Look.accent : Look.text;
+        color: tile.selected ? Look.accent-ink : Look.text;
         overflow: elide;
     }
     if root.label > 0: Label {
@@ -252,7 +252,7 @@ component Card inherits Rectangle {
         text: tile.note != "" ? tile.note + " · " + tile.pixels : tile.pixels;
         font-size: 11px;
         horizontal-alignment: center;
-        color: tile.selected || tile.note != "" ? Look.accent : Look.quiet;
+        color: tile.selected || tile.note != "" ? Look.accent-ink : Look.quiet;
         overflow: elide;
     }
 }
@@ -285,15 +285,15 @@ component ListTile inherits Rectangle {
             min-width: 60px;
             preferred-width: 60px;
             overflow: elide;
-            color: tile.selected ? Look.accent : Look.text;
+            color: tile.selected ? Look.accent-ink : Look.text;
             font-weight: tile.selected ? 600 : 400;
         }
         if tile.marked: VerticalLayout {
             alignment: center;
             Icon {
                 size: 14px;
-                source: @image-url("icons/mark.svg");
-                colorize: Look.mark;
+                symbol: Icons.marked;
+                ink: Look.mark;
             }
         }
         if root.dates: Label {
@@ -332,8 +332,8 @@ component Column inherits Rectangle {
     if root.mark > 0: Icon {
         x: root.align == TextHorizontalAlignment.right ? root.width - text.preferred-width - 15px : text.preferred-width + 4px;
         size: 10px;
-        source: @image-url("icons/tw.svg");
-        colorize: Look.quiet;
+        symbol: Icons.tw;
+        ink: Look.quiet;
         transform-rotation: root.mark == 2 ? 90deg : -90deg;
     }
     text := Label {
@@ -598,8 +598,8 @@ export component Grid inherits Rectangle {
                         VerticalLayout {
                             alignment: center;
                             Icon {
-                                source: @image-url("icons/folder.svg");
-                                colorize: drop.has-drag ? Look.on-accent : Look.accent;
+                                symbol: Icons.folder;
+                                ink: drop.has-drag ? Look.on-accent : Look.accent-ink;
                             }
                         }
                         Label {

@@ -1,6 +1,6 @@
 // One folder with its pictures; two of them lie side by side in the view with two panes.
 
-import { Look, Icon, IconButton, Label, Entry, Slide, Button } from "theme.slint";
+import { Button, Entry, Icon, IconButton, Icons, Label, Look, Slide } from "theme.slint";
 import { DropPlace } from "drops.slint";
 import { Grid, Tile, Folder } from "grid.slint";
 
@@ -62,7 +62,7 @@ export component PathBar inherits Rectangle {
             }
         }
         IconButton {
-            icon: @image-url("icons/pen.svg");
+            icon: Icons.pencil;
             hint: @tr("Type the path (Ctrl+L)");
             clicked => {
                 root.type();
@@ -164,8 +164,8 @@ component AlikeBar inherits Rectangle {
                 background: root.exact ? Look.accent : transparent;
                 if root.exact: Icon {
                     size: 12px;
-                    source: @image-url("icons/check.svg");
-                    colorize: Look.on-accent;
+                    symbol: Icons.check;
+                    ink: Look.on-accent;
                 }
             }
             exact-text := Label {
@@ -207,7 +207,7 @@ component AlikeBar inherits Rectangle {
         VerticalLayout {
             alignment: center;
             IconButton {
-                icon: @image-url("icons/x.svg");
+                icon: Icons.window-close;
                 hint: @tr("Back to the folder");
                 clicked => {
                     root.act("alike-end");
@@ -456,7 +456,7 @@ component KeyButton inherits Rectangle {
             text: root.key;
             font-size: 12px;
             font-weight: 700;
-            color: Look.accent;
+            color: Look.accent-ink;
         }
         // (In a narrow window only the key; the status bar says the rest.)
         if root.width > 104px: Label {

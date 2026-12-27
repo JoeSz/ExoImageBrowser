@@ -18,7 +18,7 @@ main() {
     mkdir -p "$OUTPUT" "$folder/exoimagebrowser"
     install -m 755 "$BUILT/exoimagebrowser" "$folder/exoimagebrowser/"
     install -m 644 LICENSE "$folder/exoimagebrowser/"
-    cp -r --no-preserve=all skins "$folder/exoimagebrowser/"
+    bash tools/pack-skins.sh "$folder/exoimagebrowser"
     tar --create --format=ustar --owner=0 --group=0 --numeric-owner -C "$folder" exoimagebrowser | gzip -9 > "$archive.new"
     mv -f "$archive.new" "$archive"
     ls -l "$archive"

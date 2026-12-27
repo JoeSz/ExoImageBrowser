@@ -1,7 +1,7 @@
 // The folders of the computer, on the left.
 
 import { ListView } from "std-widgets.slint";
-import { Look, Icon, Label } from "theme.slint";
+import { Icon, Icons, Label, Look, Symbol } from "theme.slint";
 import { DropPlace, Drops } from "drops.slint";
 
 export struct TreeRow {
@@ -20,13 +20,13 @@ export struct TreeRow {
 
 component Row inherits Rectangle {
     in property <TreeRow> entry;
-    in property <image> icon;
+    in property <Symbol> icon;
     callback opened();
     callback chosen();
     callback menu(length, length);
     out property <bool> has-drag: drop.has-drag;
     height: 30px;
-    property <color> ink: drop.has-drag ? Look.on-accent : entry.chosen ? Look.accent : entry.unreadable ? Look.quiet : Look.text;
+    property <color> ink: drop.has-drag ? Look.on-accent : entry.chosen ? Look.accent-ink : entry.unreadable ? Look.quiet : Look.text;
     accessible-role: list-item;
     accessible-label: entry.name;
     accessible-item-selected: entry.chosen;
@@ -89,8 +89,8 @@ component Row inherits Rectangle {
             width: 16px;
             if entry.arrow: Icon {
                 size: 12px;
-                source: @image-url("icons/tw.svg");
-                colorize: drop.has-drag ? Look.on-accent : Look.quiet;
+                symbol: Icons.tw;
+                ink: drop.has-drag ? Look.on-accent : Look.quiet;
                 transform-rotation: entry.open ? 90deg : 0deg;
             }
             arrow := TouchArea {
@@ -105,8 +105,8 @@ component Row inherits Rectangle {
         VerticalLayout {
             alignment: center;
             Icon {
-                source: root.icon;
-                colorize: root.ink;
+                symbol: root.icon;
+                ink: root.ink;
             }
         }
         Label {
@@ -188,7 +188,7 @@ export component FolderTree inherits Rectangle {
         spacing: 2px;
         if root.rooted: Row {
             entry: { path: "", name: @tr("Show all folders") };
-            icon: @image-url("icons/up.svg");
+            icon: Icons.go-up;
             chosen => {
                 root.all-roots();
             }
@@ -198,7 +198,7 @@ export component FolderTree inherits Rectangle {
             horizontal-scrollbar-policy: always-off;
             for row[index] in root.rows: Row {
                 entry: row;
-                icon: row.kind == 1 ? @image-url("icons/home.svg") : row.kind == 2 ? @image-url("icons/disk.svg") : @image-url("icons/folder.svg");
+                icon: row.kind == 1 ? Icons.folder-home : row.kind == 2 ? Icons.drive : Icons.folder;
                 opened => {
                     root.opened(row.path);
                 }
@@ -223,14 +223,14 @@ export component FolderTree inherits Rectangle {
         }
         Row {
             entry: { path: "+new", name: @tr("New folder") };
-            icon: @image-url("icons/plus.svg");
+            icon: Icons.folder-new;
             chosen => {
                 root.new-folder();
             }
         }
         Row {
             entry: { path: "bin", name: @tr("Bin") };
-            icon: @image-url("icons/trash.svg");
+            icon: Icons.edit-delete;
             chosen => {
                 root.show-bin();
             }

@@ -62,6 +62,28 @@ pub struct Settings {
     pub describe_file: Option<PathBuf>,
     /// What is typed about a picture goes into it, too, and it follows moved pictures.
     pub describe_write: bool,
+    /// Descriptions by a language model. The address of an own server; "" = those that are usual on this computer.
+    pub describe_server: String,
+    /// Also a server in the own network.
+    pub describe_network: bool,
+    pub describe_model: String,
+    /// "hu", "de", "" = no translation; None: the language of the program.
+    pub describe_translate: Option<String>,
+    pub describe_translator: String,
+    /// The texts go beside the files, too, where Dolphin finds them.
+    pub describe_kde: bool,
+    /// And into the pictures themselves.
+    pub describe_files: bool,
+    /// Into photos that say nothing about it: "Copyright (c) {year} Name", and the author; "" = nothing.
+    pub describe_copyright: String,
+    pub describe_creator: String,
+    /// The longer side of what the model gets; 0: the whole picture.
+    pub describe_side: u32,
+    /// Text files instead of the usual question, and with a system prompt.
+    pub describe_question: Option<PathBuf>,
+    pub describe_system: Option<PathBuf>,
+    /// A folder that was begun; true: with everything below.
+    pub describe_left: Option<(PathBuf, bool)>,
     /// The last pattern for new names; empty: the one of the program.
     pub rename_pattern: String,
     /// How the folders are made when sorting by date, see names::FOLDERS.
@@ -126,6 +148,19 @@ impl Default for Settings {
             index_file: None,
             describe_file: None,
             describe_write: true,
+            describe_server: String::new(),
+            describe_network: false,
+            describe_model: String::new(),
+            describe_translate: None,
+            describe_translator: String::new(),
+            describe_kde: true,
+            describe_files: false,
+            describe_copyright: String::new(),
+            describe_creator: String::new(),
+            describe_side: 2048,
+            describe_question: None,
+            describe_system: None,
+            describe_left: None,
             rename_pattern: String::new(),
             date_folders: 0,
             shrink_quality: 0,

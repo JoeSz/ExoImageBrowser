@@ -1,6 +1,6 @@
 // Quick sorting: one picture large, below it what comes next, and the folders with their numbers.
 
-import { Look, Icon, Label, Button } from "theme.slint";
+import { Button, Icon, Icons, Label, Look } from "theme.slint";
 
 export struct StripPicture {
     index: int,
@@ -141,8 +141,8 @@ export component Sorting inherits Rectangle {
                 alignment: center;
                 Icon {
                     size: 16px;
-                    source: @image-url("icons/mark.svg");
-                    colorize: Look.mark;
+                    symbol: Icons.marked;
+                    ink: Look.mark;
                 }
             }
             Label {

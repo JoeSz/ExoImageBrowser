@@ -85,6 +85,17 @@ pub enum News {
         bytes: u64,
         done: usize,
     },
+    /// Models that see pictures, and why there are none.
+    Models(Vec<super::describing::Offered>, String),
+    /// Pictures there, and those that are still to be described.
+    ToDescribe {
+        asked: u64,
+        all: usize,
+        todo: Vec<PathBuf>,
+        /// English texts that are not translated yet.
+        texts: usize,
+    },
+    Describing(Box<crate::describing::run::Progress>),
     /// The current picture and a smaller one of it.
     Trial(PathBuf, Result<PathBuf, ops::Reason>),
     /// So many originals are gone for good.
@@ -112,7 +123,7 @@ pub enum For {
     /// The folder a copy of the index goes to.
     IndexCopy,
     /// A field of the settings: 0 to 9 the favourite folders, 10 the viewer, 11 the editor, 12 ffmpeg, 20 a watched folder, 21 the
-    /// folder of the index, 22 the database of photo-describe, 23 a protected folder.
+    /// folder of the index, 22 the database of photo-describe, 23 a protected folder, 24 a question and 25 a system prompt for the AI.
     Setting(i32),
 }
 
@@ -120,7 +131,7 @@ pub enum For {
 pub fn choose(what: For, start: PathBuf, tell: Tell) {
     let show = move || {
         let dialog = rfd::FileDialog::new();
-        let program = matches!(what, For::Setting(10 | 11 | 12 | 22));
+        let program = matches!(what, For::Setting(10 | 11 | 12 | 22 | 24 | 25));
         let chosen = if program { dialog.pick_file() } else { dialog.set_directory(start).pick_folder() };
         if let Some(path) = chosen {
             tell.tell(News::Chosen(what, path));

@@ -1,5 +1,5 @@
 import { ListView } from "std-widgets.slint";
-import { Look, Label, Button, Entry, Icon } from "theme.slint";
+import { Button, Entry, Icon, Icons, Label, Look } from "theme.slint";
 
 export component Shade inherits Rectangle {
     background: #00000080;
@@ -205,8 +205,8 @@ export component Conflict inherits Shade {
                                 background: root.for-all ? Look.accent : transparent;
                                 if root.for-all: Icon {
                                     size: 13px;
-                                    source: @image-url("icons/check.svg");
-                                    colorize: Look.on-accent;
+                                    symbol: Icons.check;
+                                    ink: Look.on-accent;
                                 }
                             }
                         }
@@ -395,8 +395,8 @@ export component Targets inherits Shade {
                                             horizontal-alignment: center;
                                         }
                                         if row.key == "": Icon {
-                                            source: @image-url("icons/folder.svg");
-                                            colorize: Look.quiet;
+                                            symbol: Icons.folder;
+                                            ink: Look.quiet;
                                         }
                                     }
                                 }

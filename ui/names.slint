@@ -2,7 +2,7 @@
 // happen (src/app/naming.rs).
 
 import { ListView } from "std-widgets.slint";
-import { Look, Label, Button, Entry } from "theme.slint";
+import { Button, Entry, Label, Look } from "theme.slint";
 import { Shade, Card } from "dialogs.slint";
 
 export struct NamesForm {
@@ -41,7 +41,7 @@ export component Choice inherits Rectangle {
         text: root.text;
         font-size: 12px;
         horizontal-alignment: center;
-        color: root.on ? Look.accent : Look.text;
+        color: root.on ? Look.accent-ink : Look.text;
     }
     touch := TouchArea {
         clicked => {
