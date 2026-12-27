@@ -110,6 +110,8 @@ pub enum News {
     NameFacts(Vec<(PathBuf, Facts)>),
     /// The viewer sent this picture.
     Jump(PathBuf),
+    /// A search from the command line.
+    Search(crate::index::Search),
     /// From the system's dialog.
     Chosen(For, PathBuf),
 }

@@ -21,7 +21,9 @@ use details::Details;
 use query::{Field, Term};
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::Value;
-use rusqlite::{params, params_from_iter, Connection, ErrorCode, Transaction, TransactionBehavior};
+use rusqlite::{
+    params, params_from_iter, Connection, ErrorCode, OptionalExtension, Transaction, TransactionBehavior,
+};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf, MAIN_SEPARATOR};
 use std::sync::Mutex;
@@ -79,6 +81,8 @@ pub struct Like {
     pub first: bool,
     /// None: the same file, byte for byte.
     pub percent: Option<u8>,
+    /// It is the same picture, but it lies another way.
+    pub turned: bool,
 }
 
 /// A line of the filters: a field, one of its values (perhaps a code) and how many pictures have it.
@@ -388,11 +392,14 @@ impl Index {
         all.commit()
     }
 
-    /// The next pictures without a print, after the one with this number.
+    /// The next pictures without a print, after the one with this number; also those with one of an older version (it is
+    /// used until the new one is there).
     pub fn to_print(&self, after: i64, most: usize) -> rusqlite::Result<Vec<(i64, Entry)>> {
-        let mut rows = self.db.prepare_cached(
-            "SELECT id, path, size, modified FROM images WHERE done = 1 AND print IS NULL AND id > ?1 ORDER BY id LIMIT ?2",
-        )?;
+        let mut rows = self.db.prepare_cached(&format!(
+            "SELECT id, path, size, modified FROM images
+             WHERE done = 1 AND coalesce(length(print), 1) NOT IN (0, {}) AND id > ?1 ORDER BY id LIMIT ?2",
+            alike::BYTES
+        ))?;
         let rows = rows.query_map(params![after, most as i64], |row| Ok((row.get(0)?, entry(row, 1)?)))?;
         rows.collect()
     }
@@ -408,7 +415,11 @@ impl Index {
     }
 
     pub fn printed(&self) -> rusqlite::Result<usize> {
-        self.db.query_row("SELECT count(print) FROM images", [], |row| Ok(row.get::<_, i64>(0)? as usize))
+        let sql = format!(
+            "SELECT count(*) FROM images WHERE print IS NOT NULL AND length(print) IN (0, {})",
+            alike::BYTES
+        );
+        self.db.query_row(&sql, [], |row| Ok(row.get::<_, i64>(0)? as usize))
     }
 
     /// Looked into, all.
@@ -658,6 +669,20 @@ impl Index {
         Ok(found)
     }
 
+    /// What is known about a picture in words: the description of photo-describe, or what is in the file.
+    pub fn description(&self, path: &Path) -> rusqlite::Result<Option<String>> {
+        let sql = format!(
+            "SELECT coalesce(nullif({}, ''), nullif(i.description, ''), nullif(i.title, '')) {} WHERE i.path = ?1",
+            self.pd("description"),
+            self.from()
+        );
+        self.db
+            .prepare_cached(&sql)?
+            .query_row([text(path)], |row| row.get(0))
+            .optional()
+            .map(Option::flatten)
+    }
+
     // ---------- pictures that are alike ----------
 
     /// The found pictures that have others like them, group after group; or those like one of them.
@@ -723,8 +748,9 @@ impl Index {
                 // Is it even the same file? Only then "the same" is said.
                 let same = *i == best
                     || (files[*i].size == files[best].size && self.is_same(&files, &mut sums, best, *i));
-                let percent = if same { None } else { Some(all[best].percent(&all[*i]).unwrap_or(0)) };
-                let like = Like { group: number, first: *i == best, percent };
+                let (percent, turns) = all[best].compared(&all[*i]).unwrap_or((0, 0));
+                let percent = if same { None } else { Some(percent) };
+                let like = Like { group: number, first: *i == best, percent, turned: !same && turns > 0 };
                 found.alike.insert(files[*i].path.clone(), like);
                 found.pixels.insert(files[*i].path.clone(), all[*i].pixels);
                 found.files.push(files[*i].clone());
@@ -1225,7 +1251,10 @@ mod tests {
         let names = |found: &Found| found.files.iter().map(Entry::name).collect::<Vec<_>>();
         let found = index.find_alike(&Search::default(), &wish(None)).unwrap();
         assert_eq!(names(&found), ["a.jpg", "copy.jpg"]);
-        assert_eq!(found.alike[&root.join("b/copy.jpg")], Like { group: 0, first: false, percent: None });
+        assert_eq!(
+            found.alike[&root.join("b/copy.jpg")],
+            Like { group: 0, first: false, percent: None, turned: false }
+        );
         // Like one of them: that one comes first, and alone when there is no other.
         assert_eq!(
             names(&index.find_alike(&Search::default(), &wish(Some("b/copy.jpg"))).unwrap()),
@@ -1256,6 +1285,22 @@ mod tests {
         let index = Index::open(&file, None).unwrap();
         assert_eq!((index.progress().unwrap(), index.printed().unwrap()), ((5, 5), 0));
         assert_eq!(index.to_print(0, 9).unwrap().len(), 5);
+    }
+
+    #[test]
+    fn older_prints_are_made_again_and_used_until_then() {
+        let dir = Temp::new();
+        let mut index = index(&dir, None);
+        let print = Print::of(&image::RgbaImage::from_pixel(90, 60, image::Rgba([9, 9, 9, 255])));
+        let ids: Vec<i64> = index.to_print(0, 9).unwrap().iter().map(|(id, _)| *id).collect();
+        index
+            .set_prints(&ids.iter().map(|id| (*id, (*id != ids[0]).then_some(print))).collect::<Vec<_>>())
+            .unwrap();
+        assert_eq!((index.printed().unwrap(), index.to_print(0, 9).unwrap().len()), (5, 0));
+        index.db.execute("UPDATE images SET print = substr(print, 1, 48) WHERE id > ?1", [ids[2]]).unwrap();
+        assert_eq!((index.printed().unwrap(), index.to_print(0, 9).unwrap().len()), (3, 2));
+        let wish = Likeness { to: None, percent: 90, exact: false, join_raw: false };
+        assert_eq!(index.find_alike(&Search::default(), &wish).unwrap().files.len(), 4);
     }
 
     /// While somebody else writes, too, nothing fails.

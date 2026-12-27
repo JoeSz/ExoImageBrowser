@@ -22,7 +22,7 @@ backup of photos that matter.
 - **Taking the extra data out** (camera, place, tags), also of HEIC, from the files or into clean copies, and **every field to edit**: EXIF, IPTC, XMP
 - **New names from a pattern** (F2 with several selected) and **sorting into folders by date**, both with a preview
 - **Descriptions by AI** for whole folders: title, description, tags, category, quality and readable text from a model on your computer (Ollama, LM Studio, Lemonade), with the time it will take, and translated into Hungarian or German by a dictionary that you can change; can be stopped and goes on later. The database is that of photo-describe
-- **Similar pictures** (Ctrl+F5): the same file twice, smaller copies, photos taken in one go, group by group with the best one first; you decide what goes
+- **Similar pictures** (Ctrl+F5): the same file twice, smaller copies, turned ones, photos taken in one go, group by group with the best one first; you decide what goes
 - **Skins**: other colours and icons from a folder or a zip file (Settings → Appearance), the same format as in ExoImageViewer; fifteen come with the program (the licences of the icons lie beside them)
 - **Compare** (F8) two to four pictures side by side with one zoom
 - **Two panes** (Ctrl+F4): two folders side by side, F5 copies and F6 moves to the other one
@@ -30,6 +30,7 @@ backup of photos that matter.
 - Checks every copy to another disk before the original goes; asks when a name is taken, with both pictures side by side
 - Marks (Q) that go along with the picture, rejects that go into the trash together
 - Large preview (F3); double click opens the picture in the viewer, and Ctrl+Shift+B there leads back to it
+- **Command line**: `--search` prints the pictures the index knows, `--open` shows them in the window, `--index-only` brings the index up to date (see below)
 - English, German, Hungarian; light and dark
 
 ## Download
@@ -45,6 +46,19 @@ On the [releases page](https://github.com/JoeSz/ExoImageBrowser/releases/latest)
 - **Linux:** needs glibc 2.41 or newer (Debian 13, Fedora 42, Ubuntu 25.04, Arch …) and Qt 6 with its SVG part.
 - **Windows, macOS:** the files are not signed. The system may ask at the first start; Windows with Smart App Control may refuse to start
   it. The macOS version is built automatically and nobody has tried it yet.
+
+## Command line
+
+```bash
+exoimagebrowser --search dog year:2024 place:"Lake Balaton" -tag:sea   # as in the search field; every argument is a condition
+exoimagebrowser --search dog --in ~/Pictures/2024 --limit 20           # only below this folder, at most 20
+exoimagebrowser --search dog --open                                    # in the window; in the one that runs already, if there is one
+exoimagebrowser --search dog --null | xargs -0 cp -t /tmp/dogs         # to another program: only the paths, all of them
+exoimagebrowser --index-only                                           # goes through the watched folders and ends
+```
+
+On a screen it shows at most 50 pictures with their descriptions (`--limit 0`: all). The exit code is 0 when something was found, 1 when
+not, 2 after an error. On Windows `cmd` and PowerShell do not wait for a program with a window: `start /wait`, or `| more`.
 
 ## Building
 

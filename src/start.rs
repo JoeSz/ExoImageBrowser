@@ -18,16 +18,29 @@ pub enum Command {
     Run(Target),
     /// Go to this picture, if possible in the window that is open.
     Select(PathBuf),
+    /// Without a window, or in it (`open`).
+    Search(crate::command::Wish),
+    /// Only brings the index up to date.
+    Index,
+    /// This option does not exist, or something is missing behind it.
+    Wrong(String),
     Version,
     Help,
 }
 
-pub fn parse(mut args: impl Iterator<Item = OsString>) -> Command {
+pub fn parse(args: impl Iterator<Item = OsString>) -> Command {
+    let args: Vec<OsString> = args.collect();
+    let has = |option: &str| args.iter().take_while(|arg| *arg != "--").any(|arg| arg == option);
+    if has("--search") && !has("--help") {
+        return crate::command::wish(args.into_iter()).map_or_else(Command::Wrong, Command::Search);
+    }
+    let mut args = args.into_iter();
     let mut target = Target::default();
     while let Some(arg) = args.next() {
         match arg.to_str() {
             Some("--version" | "-V") => return Command::Version,
             Some("--help" | "-h") => return Command::Help,
+            Some("--index-only") => return Command::Index,
             Some("--select") => {
                 if let Some(path) = args.next().map(PathBuf::from) {
                     return Command::Select(std::path::absolute(&path).unwrap_or(path));
@@ -182,5 +195,11 @@ mod tests {
         assert_eq!(run(&[dir.root()]), Command::Run(folder));
         assert_eq!(run(&[]), Command::Run(Target::default()));
         assert_eq!(run(&[Path::new("--version")]), Command::Version);
+        assert_eq!(run(&[Path::new("--index-only")]), Command::Index);
+        assert!(
+            matches!(run(&["--search", "x"].map(Path::new)), Command::Search(wish) if wish.search.text == "x")
+        );
+        assert_eq!(run(&["--search", "--nothing"].map(Path::new)), Command::Wrong("--nothing".into()));
+        assert_eq!(run(&["--search", "--help"].map(Path::new)), Command::Help);
     }
 }

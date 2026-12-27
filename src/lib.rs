@@ -4,6 +4,7 @@
 pub mod ai;
 pub mod app;
 pub mod blocks;
+pub mod command;
 pub mod decode;
 pub mod describe;
 pub mod describing;

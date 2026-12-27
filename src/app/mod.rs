@@ -29,6 +29,8 @@ mod work;
 
 use crate::dirs::name_of;
 use crate::dirs::Tree;
+use crate::handover::Wanted;
+use crate::index::Search;
 use crate::layout::Shape;
 use crate::ops::{Answer, Bin, Journal, SystemBin};
 use crate::settings::{self, Settings};
@@ -36,6 +38,7 @@ use crate::start::Target;
 use crate::thumbs::{shared::SharedStore, store::OwnStore, Cache, Loader};
 use crate::{decode, dirs, texts};
 use grid::{image_of, view_of, Grid, CARD_TEXT, NAME};
+pub use search::{describe_file, index_file, real, watched};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
@@ -161,13 +164,14 @@ struct State {
 }
 
 /// Languages that write a decimal comma; the window is in one of them, or in English.
-fn language(chosen: Option<&str>) -> String {
+pub fn language(chosen: Option<&str>) -> String {
     let system = || sys_locale::get_locale().unwrap_or_default();
     let code = chosen.map_or_else(system, str::to_string).to_lowercase();
     ["hu", "de"].into_iter().find(|known| code.starts_with(known)).unwrap_or("en").to_string()
 }
 
-pub fn run(target: Target) -> Result<(), slint::PlatformError> {
+/// `search`: the window begins with this one.
+pub fn run(target: Target, search: Option<Search>) -> Result<(), slint::PlatformError> {
     let data = settings::data_folder();
     let ui = MainWindow::new()?;
     let weak = ui.as_weak();
@@ -179,14 +183,22 @@ pub fn run(target: Target) -> Result<(), slint::PlatformError> {
     #[cfg(not(target_os = "linux"))]
     system_drag::install(&ui, &app);
     let tell = app.tell.clone();
-    crate::handover::listen(move |picture| tell.tell(News::Jump(picture)));
+    crate::handover::listen(move |wanted| {
+        tell.tell(match wanted {
+            Wanted::Picture(picture) => News::Jump(picture),
+            Wanted::Search(search) => News::Search(search),
+        })
+    });
+    if let Some(search) = search {
+        app.search_wanted(&search);
+    }
     ui.run()?;
     app.remember_window();
     Ok(())
 }
 
 /// The small pictures: on Linux in the store all programs share, elsewhere in our own.
-fn store(data: &Path) -> Option<Arc<dyn Cache>> {
+pub fn store(data: &Path) -> Option<Arc<dyn Cache>> {
     if cfg!(target_os = "linux") {
         return SharedStore::open().map(|store| Arc::new(store) as Arc<dyn Cache>);
     }
@@ -486,6 +498,10 @@ impl App {
                 News::CommonTags(tags) => self.common_tags_ready(&tags),
                 News::NameFacts(facts) => self.name_facts_ready(facts),
                 News::Jump(picture) => self.jump(&picture),
+                News::Search(search) => {
+                    self.search_wanted(&search);
+                    front::bring(&self.ui());
+                }
                 News::Chosen(what, path) => self.path_chosen(what, &path),
             }
         }

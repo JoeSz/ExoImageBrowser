@@ -696,6 +696,9 @@ msgstr "Gleiche Datei"
 msgid "This one"
 msgstr "Dieses"
 
+msgid "{} %, turned"
+msgstr "{} %, gedreht"
+
 msgid "There are no others to select"
 msgstr "Es gibt keine anderen zum Auswählen"
 

@@ -1198,6 +1198,36 @@ fn pictures_that_are_alike_come_in_groups() {
 }
 
 #[test]
+fn a_turned_copy_and_a_search_from_outside() {
+    let b = similar();
+    let copy = image::DynamicImage::ImageRgb8(drawing(2, 200)).rotate90();
+    copy.save(b.dir.path("from/b turned.jpg")).unwrap();
+    b.app.plan_index();
+    b.until("one more", |b| b.app.st.borrow().index.printed == 7);
+    b.with_key(Key::Control, Key::F5);
+    b.until("groups", |b| b.names().len() == 5);
+    let notes = b.notes();
+    let note = |name: &str| notes.iter().find(|(known, _)| known == name).unwrap().1.clone();
+    assert!(note("b turned.jpg").ends_with(" %, turned"), "{notes:?}");
+    assert!(note("b small.jpg").ends_with(" %"), "{notes:?}");
+    // From the command line, in one folder and everywhere.
+    let search = |folder: Option<&str>, text: &str| {
+        let folder = folder.map(|folder| b.dir.path(folder));
+        b.app.tell.tell(News::Search(Search { folder, text: text.into() }));
+    };
+    search(Some("to"), "again");
+    b.until("in this folder", |b| b.names() == ["a again.png"]);
+    assert_eq!((b.ui.get_search_text().as_str(), b.ui.get_alike()), ("again", 0));
+    assert_eq!(b.app.st.borrow().folder, b.dir.path("to"));
+    // (After a moment "Reading the folder" would come.)
+    let start = std::time::Instant::now();
+    b.until("a moment", |_| start.elapsed().as_millis() > 400);
+    assert_eq!(b.ui.get_message(), "");
+    search(None, "small");
+    b.until("everywhere", |b| b.names().len() == 2 && b.ui.get_search_everywhere());
+}
+
+#[test]
 fn like_this_one_and_what_the_settings_keep() {
     let b = similar();
     b.app.open_folder(b.dir.root(), folders::Way::New);

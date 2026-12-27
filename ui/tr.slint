@@ -224,6 +224,9 @@ export global Tr {
     public pure function same-file() -> string {
         @tr("Same file")
     }
+    public pure function turned(percent: int) -> string {
+        @tr("{} %, turned", percent)
+    }
     public pure function this-one() -> string {
         @tr("This one")
     }

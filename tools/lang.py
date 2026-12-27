@@ -224,6 +224,7 @@ There are no pictures that are alike here | Itt nincsenek hasonló képek | Hier
 Best | Legjobb | Bestes
 Same file | Azonos fájl | Gleiche Datei
 This one | Ez az | Dieses
+{} %, turned | {} %, elforgatva | {} %, gedreht
 There are no others to select | Nincs mit kijelölni | Es gibt keine anderen zum Auswählen
 {n} picture stays, because of the settings || {n} pictures stay, because of the settings | {n} kép marad, a beállítások miatt || {n} kép marad, a beállítások miatt | {n} Bild bleibt, wegen der Einstellungen || {n} Bilder bleiben, wegen der Einstellungen
 Select two to four pictures to compare them | Jelölj ki két-négy képet az összehasonlításhoz | Wählen Sie zwei bis vier Bilder zum Vergleichen aus

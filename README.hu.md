@@ -21,7 +21,7 @@ legyen mentésed.
 - **JPEG és HEIC képek tömörítése** a helyükön: a JPEG veszteségmentesen is, vagy mindkettő választott minőséggel (a JPEG a jpegli Rust-változatával), előbb egymás melletti próbával; az eredetik a Kukába kerülnek
 - **Extra adatok törlése** (fényképező, hely, címkék), HEIC-ből is, a fájlokból vagy tiszta másolatba, és **minden mező szerkesztése**: EXIF, IPTC, XMP
 - **Átnevezés mintával** (F2, ha több kép van kijelölve) és **mappákba rendezés dátum szerint**, mindkettő előnézettel
-- **Hasonló képek** (Ctrl+F5): azonos fájlok, kisebb másolatok, sorozatfelvételek, csoportonként, elöl a legjobbal; te döntöd el, mi megy
+- **Hasonló képek** (Ctrl+F5): azonos fájlok, kisebb és elforgatott másolatok, sorozatfelvételek, csoportonként, elöl a legjobbal; te döntöd el, mi megy
 - **AI-leírás** egész mappákhoz: cím, leírás, címkék, kategória, minőség és olvasható szöveg egy, a gépeden futó modelltől (Ollama, LM Studio, Lemonade), előre becsült idővel, a végén magyar vagy német fordítással, szerkeszthető szótárral; leállítható, és később onnan megy tovább. Az adatbázis a photo-describe-é
 - **Skinek**: más színek és ikonok mappából vagy zip fájlból (Beállítások → Megjelenés), ugyanaz a formátum, mint az ExoImageViewerben; tizenöt a programmal jön (az ikonok licence mellettük van)
 - **Összehasonlítás** (F8): két-négy kép egymás mellett, közös nagyítással
@@ -30,6 +30,7 @@ legyen mentésed.
 - Másik lemezre másolva ellenőriz, mielőtt az eredeti törlődne; foglalt névnél kérdez, a két képpel egymás mellett
 - Jelölés (Q), ami a képpel megy; selejtek, amik egyszerre mennek a Kukába
 - Nagy előnézet (F3); dupla kattintásra a nézőben nyílik a kép, onnan a Ctrl+Shift+B visszavisz hozzá
+- **Parancssor**: a `--search` kiírja az indexben talált képeket, az `--open` az ablakban mutatja őket, az `--index-only` frissíti az indexet (lásd lent)
 - Magyar, német, angol; világos és sötét
 
 ## Letöltés
@@ -45,6 +46,19 @@ A [kiadások oldalán](https://github.com/JoeSz/ExoImageBrowser/releases/latest)
 - **Linux:** glibc 2.41 vagy újabb kell hozzá (Debian 13, Fedora 42, Ubuntu 25.04, Arch …), és a Qt 6 az SVG részével.
 - **Windows, macOS:** a fájlok nincsenek aláírva. A rendszer az első indításkor rákérdezhet; a Smart App Control a Windowson megtagadhatja az
   indítást. A macOS-változat magától készül, még senki nem próbálta ki.
+
+## Parancssor
+
+```bash
+exoimagebrowser --search kutya év:2024 hely:"Lake Balaton" -tag:tenger   # mint a keresőmezőben; minden szó egy feltétel
+exoimagebrowser --search kutya --in ~/Képek/2024 --limit 20              # csak ebben a mappában és az almappáiban, legfeljebb 20
+exoimagebrowser --search kutya --open                                    # az ablakban; ha már fut a program, akkor abban
+exoimagebrowser --search kutya --null | xargs -0 cp -t /tmp/kutyak       # más programnak: csak az útvonalak, mind
+exoimagebrowser --index-only                                             # végigmegy a figyelt mappákon, aztán kilép
+```
+
+Képernyőre legfeljebb 50 képet ír ki, a leírásukkal együtt (`--limit 0`: mind). A kilépési kód 0, ha van találat, 1, ha nincs, 2 hiba esetén.
+Windowson a `cmd` és a PowerShell nem várja meg az ablakos programokat: `start /wait` vagy `| more` segít.
 
 ## Fordítás
 

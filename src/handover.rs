@@ -1,8 +1,10 @@
-// "--select PICTURE" goes to the window that already runs: the first program listens, a later one hands the picture over
-// and ends. Linux and Mac: a socket in a folder only the user can reach. Windows: a port on 127.0.0.1, and a random
+// "--select PICTURE" and "--search ... --open" go to the window that already runs: the first program listens, a later one
+// hands over what is wanted and ends. Linux and Mac: a socket in a folder only the user can reach. Windows: a port on 127.0.0.1, and a random
 // word in a file of the user, so that nobody else is listened to.
-// A message is the word, a zero, and the path (nothing: only "are you there?"); the answer is "ok".
+// A message is the word, a zero, and the path (nothing: only "are you there?"); the answer is "ok". For a search there is
+// a question mark, its text, a zero and the folder (nothing: everywhere) instead of the path.
 
+use crate::index::Search;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -10,14 +12,44 @@ use std::time::Duration;
 const LONGEST: u64 = 64 * 1024;
 const PATIENCE: Duration = Duration::from_secs(2);
 
-/// True: a running window has taken the picture.
-pub fn hand_over(picture: &Path) -> bool {
-    hand_over_in(&place(), picture)
+/// What the window shall show.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Wanted {
+    Picture(PathBuf),
+    Search(Search),
 }
 
-/// `on_picture` is called from the background. When another window listens already, this one does not.
-pub fn listen(on_picture: impl Fn(PathBuf) + Send + 'static) {
-    listen_in(&place(), on_picture);
+impl Wanted {
+    fn message(&self) -> Vec<u8> {
+        match self {
+            Wanted::Picture(picture) => picture.as_os_str().as_encoded_bytes().to_vec(),
+            Wanted::Search(search) => {
+                let folder = search.folder.as_deref().map_or(&[][..], |f| f.as_os_str().as_encoded_bytes());
+                [b"?", search.text.replace('\0', "").as_bytes(), &[0], folder].concat()
+            }
+        }
+    }
+
+    /// (A path that is not whole is nothing: it would depend on the folder this program was started in.)
+    fn read(message: &[u8]) -> Option<Wanted> {
+        let path = |bytes: &[u8]| imp::path_of(bytes).filter(|path| path.is_absolute());
+        let Some(search) = message.strip_prefix(b"?") else { return path(message).map(Wanted::Picture) };
+        let zero = search.iter().position(|byte| *byte == 0)?;
+        let text = String::from_utf8(search[..zero].to_vec()).ok()?;
+        let folder = &search[zero + 1..];
+        let folder = if folder.is_empty() { None } else { Some(path(folder)?) };
+        Some(Wanted::Search(Search { folder, text }))
+    }
+}
+
+/// True: a running window has taken it.
+pub fn hand_over(wanted: &Wanted) -> bool {
+    hand_over_in(&place(), &wanted.message())
+}
+
+/// `on_wanted` is called from the background. When another window listens already, this one does not.
+pub fn listen(on_wanted: impl Fn(Wanted) + Send + 'static) {
+    listen_in(&place(), on_wanted);
 }
 
 fn place() -> PathBuf {
@@ -27,17 +59,16 @@ fn place() -> PathBuf {
         .unwrap_or_else(crate::settings::user_folder)
 }
 
-fn hand_over_in(dir: &Path, picture: &Path) -> bool {
+fn hand_over_in(dir: &Path, message: &[u8]) -> bool {
     let Some((mut stream, word)) = imp::connect(dir) else { return false };
-    let path = picture.as_os_str().as_encoded_bytes();
-    let message = [word.as_bytes(), &[0], path].concat();
+    let message = [word.as_bytes(), &[0], message].concat();
     let mut answer = String::new();
     let sent = stream.write_all(&message).and_then(|()| imp::end_of_message(&stream));
     sent.is_ok() && (&mut stream).take(2).read_to_string(&mut answer).is_ok() && answer == "ok"
 }
 
-fn listen_in(dir: &Path, on_picture: impl Fn(PathBuf) + Send + 'static) {
-    if hand_over_in(dir, Path::new("")) {
+fn listen_in(dir: &Path, on_wanted: impl Fn(Wanted) + Send + 'static) {
+    if hand_over_in(dir, b"") {
         return;
     }
     let Some((listener, word)) = imp::bind(dir) else { return };
@@ -48,13 +79,13 @@ fn listen_in(dir: &Path, on_picture: impl Fn(PathBuf) + Send + 'static) {
             if (&mut stream).take(LONGEST).read_to_end(&mut message).is_err() {
                 continue;
             }
-            let Some(path) = message.strip_prefix(word.as_bytes()).and_then(|rest| rest.strip_prefix(&[0]))
+            let Some(rest) = message.strip_prefix(word.as_bytes()).and_then(|rest| rest.strip_prefix(&[0]))
             else {
                 continue;
             };
             let _ = stream.write_all(b"ok");
-            if let Some(path) = imp::path_of(path).filter(|path| path.is_absolute()) {
-                on_picture(path);
+            if let Some(wanted) = Wanted::read(rest) {
+                on_wanted(wanted);
             }
         }
     });
@@ -145,17 +176,22 @@ mod tests {
     fn a_running_window_takes_the_picture() {
         // (A short path: the one of a socket may only have about 100 characters.)
         let dir = std::env::temp_dir().join(format!("exo-hand-{}", std::process::id()));
-        let picture = std::env::temp_dir().join("Képek és más\u{a0}.jpg");
-        assert!(!hand_over_in(&dir, &picture), "nobody is there");
+        let picture = Wanted::Picture(std::env::temp_dir().join("Képek és más\u{a0}.jpg"));
+        assert!(!hand_over_in(&dir, &picture.message()), "nobody is there");
         let (tell, told) = channel();
-        listen_in(&dir, move |path| tell.send(path).unwrap());
-        assert!(hand_over_in(&dir, &picture));
+        listen_in(&dir, move |wanted| tell.send(wanted).unwrap());
+        assert!(hand_over_in(&dir, &picture.message()));
         assert_eq!(told.recv_timeout(PATIENCE).unwrap(), picture);
         // A second window does not take the place of the first, and its question is no picture.
         listen_in(&dir, |_| panic!("the first one listens"));
-        assert!(hand_over_in(&dir, &picture));
+        assert!(hand_over_in(&dir, &picture.message()));
         assert_eq!(told.recv_timeout(PATIENCE).unwrap(), picture);
         assert!(told.try_recv().is_err());
+        for folder in [None, Some(std::env::temp_dir())] {
+            let search = Wanted::Search(Search { folder, text: "év:2024 \"hűvös reggel\"".into() });
+            assert!(hand_over_in(&dir, &search.message()));
+            assert_eq!(told.recv_timeout(PATIENCE).unwrap(), search);
+        }
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

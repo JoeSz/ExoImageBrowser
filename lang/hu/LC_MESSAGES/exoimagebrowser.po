@@ -696,6 +696,9 @@ msgstr "Azonos fájl"
 msgid "This one"
 msgstr "Ez az"
 
+msgid "{} %, turned"
+msgstr "{} %, elforgatva"
+
 msgid "There are no others to select"
 msgstr "Nincs mit kijelölni"
 

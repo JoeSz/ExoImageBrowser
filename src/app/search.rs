@@ -136,7 +136,7 @@ fn usual_describe() -> Option<PathBuf> {
 }
 
 /// As the system writes it, without links: photo-describe knows the pictures under these names.
-pub(super) fn real(folder: &Path) -> PathBuf {
+pub fn real(folder: &Path) -> PathBuf {
     if cfg!(windows) {
         return folder.to_path_buf();
     }
@@ -209,6 +209,34 @@ impl App {
 
     // ---------- the search ----------
 
+    /// One from the command line (--search ... --open): in this folder, or everywhere.
+    pub(super) fn search_wanted(self: &Rc<App>, search: &Search) {
+        self.cancelled();
+        if self.preview_is_open() {
+            self.close_preview();
+        }
+        if self.is_sorting() {
+            self.set_sorting(false);
+        }
+        if self.st.borrow().only_marked {
+            self.set_only_marked(false);
+        }
+        if let Some(folder) = &search.folder {
+            self.open_folder(folder, super::folders::Way::New);
+        }
+        {
+            let looking = &mut self.st.borrow_mut().looking;
+            *looking = Looking {
+                text: search.text.clone(),
+                everywhere: search.folder.is_none(),
+                // (Without a text it is the folder with everything below.)
+                below: looking.below || search.text.is_empty(),
+                alike: None,
+            };
+        }
+        self.look();
+    }
+
     /// Typed into the field; a moment later it is looked for.
     pub(super) fn search_typed(self: &Rc<App>, text: &str) {
         let text = text.to_string();
@@ -279,6 +307,10 @@ impl App {
     pub(super) fn found(self: &Rc<App>, found: Result<Found, String>) {
         if !self.st.borrow().looking.is_on() {
             return;
+        }
+        if !self.aside.get() {
+            // (The folder was not read at all: nothing else would stop the word about it.)
+            self.timers.slow.stop();
         }
         let ui = self.ui();
         let tr = ui.global::<Tr>();

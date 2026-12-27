@@ -16,7 +16,7 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   # The state of ExoImageViewer whose shared code (crates/exoimage-core) is built in.
-  VIEWER: "709e2ea8dd861a95c4036726d7a031b15aec5149"
+  VIEWER: "1766abd2b45a7d3257afdf1981beb8658e822ac3"
 
 # The two projects lie beside each other, as Cargo.toml expects it.
 defaults:

@@ -2,21 +2,65 @@
 // asked: is it brighter here than right beside it? Size, format and compression do not matter any more then. How many
 // answers of two pictures are the same is how much they are alike; pictures that have nothing in common still share
 // about half of them by chance. The colours and the shape have to fit, too.
+// A copy that was turned is found as well: every picture also has the answers it would give when it is turned. Then both
+// ways of comparing have to fit (this one turned, the other one turned), which are different questions: chance is rarer.
 
-use image::imageops::{resize, FilterType};
-use image::RgbaImage;
+use image::imageops::{resize, rotate180, rotate270, rotate90, FilterType};
+use image::{GrayImage, RgbaImage};
 
 const ACROSS: u32 = 16;
 /// Differences of brightness up to this are noise.
 const NOISE: i16 = 1;
+/// A print as it is kept. (Up to 0.13.0 it had only the first 48 bytes, without the turned ones.)
+pub const BYTES: usize = 48 + 3 * 32;
+
+type Bits = [u64; 4];
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Print {
-    bits: [u64; 4],
-    /// The colours of the four quarters.
+    bits: Bits,
+    /// The same picture turned to the right by 90, 180 and 270 degrees; None: an older print, they are not known yet.
+    turned: Option<[Bits; 3]>,
+    /// The colours of the four quarters: above left and right, below left and right.
     colours: [u8; 12],
     /// How much detail there is; only good for comparing pictures that look the same.
     pub sharp: f32,
+}
+
+fn bits_of(grey: &GrayImage) -> Bits {
+    let tiny = resize(grey, ACROSS + 1, ACROSS, FilterType::Triangle);
+    let mut bits = [0; 4];
+    for y in 0..ACROSS {
+        for x in 0..ACROSS {
+            let brightness = |x: u32| i16::from(tiny.get_pixel(x, y).0[0]);
+            if brightness(x) > brightness(x + 1) + NOISE {
+                let place = (y * ACROSS + x) as usize;
+                bits[place / 64] |= 1 << (place % 64);
+            }
+        }
+    }
+    bits
+}
+
+/// How many of the 256 answers are different; None: more than `most`.
+fn apart(one: &Bits, other: &Bits, most: u32) -> Option<u32> {
+    let mut sum = 0;
+    for (a, b) in one.iter().zip(other) {
+        sum += (a ^ b).count_ones();
+        if sum > most {
+            return None;
+        }
+    }
+    Some(sum)
+}
+
+/// Only 100 is 100: what is nearly the same is 99.
+fn in_percent(apart: u32) -> u8 {
+    if apart == 0 {
+        100
+    } else {
+        (((256 - apart) as f32 / 2.56).round() as u8).min(99)
+    }
 }
 
 impl Print {
@@ -31,77 +75,70 @@ impl Print {
             }
         }
         let grey = image::imageops::grayscale(&flat);
-        let tiny = resize(&grey, ACROSS + 1, ACROSS, FilterType::Triangle);
-        let mut bits = [0; 4];
-        for y in 0..ACROSS {
-            for x in 0..ACROSS {
-                let brightness = |x: u32| i16::from(tiny.get_pixel(x, y).0[0]);
-                if brightness(x) > brightness(x + 1) + NOISE {
-                    let place = (y * ACROSS + x) as usize;
-                    bits[place / 64] |= 1 << (place % 64);
-                }
-            }
-        }
+        let turned = [rotate90(&grey), rotate180(&grey), rotate270(&grey)].map(|grey| bits_of(&grey));
         let quarters = resize(&flat, 2, 2, FilterType::Triangle);
         let mut colours = [0; 12];
         colours.copy_from_slice(quarters.as_raw());
+        // (Across and down: a turned copy is as sharp as the other one.)
         let (mut steps, mut count) = (0u64, 0u64);
-        for y in 0..grey.height() {
-            for x in 1..grey.width() {
-                let step = i64::from(grey.get_pixel(x, y).0[0]) - i64::from(grey.get_pixel(x - 1, y).0[0]);
+        for (x, y, here) in grey.enumerate_pixels() {
+            let before = [(x > 0).then(|| (x - 1, y)), (y > 0).then(|| (x, y - 1))];
+            for (x, y) in before.into_iter().flatten() {
+                let step = i64::from(here.0[0]) - i64::from(grey.get_pixel(x, y).0[0]);
                 (steps, count) = (steps + (step * step) as u64, count + 1);
             }
         }
-        Print { bits, colours, sharp: (steps as f64 / count.max(1) as f64).sqrt() as f32 }
+        let sharp = (steps as f64 / count.max(1) as f64).sqrt() as f32;
+        Print { bits: bits_of(&grey), turned: Some(turned), colours, sharp }
     }
 
     pub fn to_bytes(self) -> Vec<u8> {
-        let mut out = Vec::with_capacity(48);
+        let mut out = Vec::with_capacity(BYTES);
         self.bits.iter().for_each(|part| out.extend(part.to_le_bytes()));
         out.extend(self.colours);
         out.extend(self.sharp.to_le_bytes());
+        // (At the end: an older program still reads what is before.)
+        self.turned.iter().flatten().flatten().for_each(|part| out.extend(part.to_le_bytes()));
         out
     }
 
     pub fn from_bytes(bytes: &[u8]) -> Option<Print> {
-        let part = |i: usize| Some(u64::from_le_bytes(bytes.get(i * 8..i * 8 + 8)?.try_into().ok()?));
+        let part = |at: usize| Some(u64::from_le_bytes(bytes.get(at..at + 8)?.try_into().ok()?));
+        let bits = |at: usize| Some([part(at)?, part(at + 8)?, part(at + 16)?, part(at + 24)?]);
+        let turned = || Some([bits(48)?, bits(80)?, bits(112)?]);
         Some(Print {
-            bits: [part(0)?, part(1)?, part(2)?, part(3)?],
+            bits: bits(0)?,
+            turned: turned(),
             colours: bytes.get(32..44)?.try_into().ok()?,
             sharp: f32::from_le_bytes(bytes.get(44..48)?.try_into().ok()?),
         })
     }
 
-    /// How many of the 256 answers are different; None: more than `most`.
-    fn apart(&self, other: &Print, most: u32) -> Option<u32> {
-        let mut sum = 0;
-        for (a, b) in self.bits.iter().zip(&other.bits) {
-            sum += (a ^ b).count_ones();
-            if sum > most {
-                return None;
-            }
+    /// How many answers are different when the other one is turned so many times by 90 degrees to the right. Turned, the
+    /// worse one of the two ways counts.
+    fn apart(&self, other: &Print, turns: usize, most: u32) -> Option<u32> {
+        if turns == 0 {
+            return apart(&self.bits, &other.bits, most);
         }
-        Some(sum)
+        let there = apart(&self.bits, &other.turned.as_ref()?[turns - 1], most)?;
+        let back = apart(&self.turned.as_ref()?[3 - turns], &other.bits, most)?;
+        Some(there.max(back))
     }
 
-    /// In percent. Only 100 is 100: what is nearly the same is 99.
-    pub fn percent(&self, other: &Print) -> u8 {
-        let apart = self.apart(other, 256).unwrap_or(256);
-        if apart == 0 {
-            100
-        } else {
-            (((256 - apart) as f32 / 2.56).round() as u8).min(99)
-        }
-    }
-
-    fn is_alike(&self, other: &Print, percent: u8) -> bool {
-        let missing = u32::from(100 - percent.min(100));
-        if self.apart(other, missing * 256 / 100).is_none() {
-            return false;
-        }
-        // The same drawing in other colours is another picture; a little is allowed for light and compression.
-        let far: u32 = self.colours.iter().zip(&other.colours).map(|(a, b)| u32::from(a.abs_diff(*b))).sum();
+    /// The colours have to be the same, too: the same drawing in other ones is another picture. A little is allowed for
+    /// light and compression.
+    fn has_colours_of(&self, other: &Print, turns: usize, missing: u32) -> bool {
+        // Where the quarters of the other one come from.
+        let from = [[0, 1, 2, 3], [2, 0, 3, 1], [3, 2, 1, 0], [1, 3, 0, 2]][turns];
+        let quarter = |i: usize| self.colours[i * 3..].iter().zip(&other.colours[from[i] * 3..]).take(3);
+        let far: u32 = (0..4).flat_map(quarter).map(|(a, b)| u32::from(a.abs_diff(*b))).sum();
         far / 12 <= 9 + missing * 2
+    }
+
+    fn is_alike(&self, other: &Print, turns: usize, percent: u8) -> Option<u32> {
+        let missing = u32::from(100 - percent.min(100));
+        let apart = self.apart(other, turns, missing * 256 / 100)?;
+        self.has_colours_of(other, turns, missing).then_some(apart)
     }
 }
 
@@ -128,17 +165,79 @@ impl Candidate {
         (i64::from(self.quality) * 10 - self.faults as i64, pixels, sharp, self.size)
     }
 
-    fn fits(&self, other: &Candidate, percent: u8) -> bool {
-        // Upright is not across; what was cut off a little may be there.
-        let ratio = |c: &Candidate| c.pixels.map_or(1.0, |(w, h)| w as f32 / h.max(1) as f32);
-        let (a, b) = (ratio(self), ratio(other));
-        let shape = (a / b).max(b / a) < 1.12;
-        shape && matches!((&self.print, &other.print), (Some(a), Some(b)) if a.is_alike(b, percent))
+    fn ratio(&self) -> f32 {
+        self.pixels.map_or(1.0, |(w, h)| w.max(1) as f32 / h.max(1) as f32)
     }
 
-    pub fn percent(&self, other: &Candidate) -> Option<u8> {
-        Some(self.print?.percent(&other.print?))
+    /// Whether they are alike, and how the other one is turned then (times 90 degrees). As they are counts first.
+    fn fits(&self, other: &Candidate, percent: u8) -> Option<usize> {
+        let (Some(one), Some(two)) = (&self.print, &other.print) else { return None };
+        let (straight, across) = shapes(self.ratio(), other.ratio());
+        [0, 2, 1, 3]
+            .into_iter()
+            .filter(|turns| if turns % 2 == 0 { straight } else { across })
+            .find(|turns| one.is_alike(two, *turns, percent).is_some())
     }
+
+    /// How much alike, and how the other one is turned (times 90 degrees to the right), so that they are the most alike.
+    /// In a group two may not be much alike themselves: then as they are.
+    pub fn compared(&self, other: &Candidate) -> Option<(u8, usize)> {
+        let (one, two) = (self.print?, other.print?);
+        let straight = one.apart(&two, 0, 256).unwrap_or(256);
+        let turned = (1..4).filter_map(|turns| Some((one.is_alike(&two, turns, 80)?, turns)));
+        // (Something without a direction is not turned: a little better is not enough.)
+        let best = turned.min().filter(|(apart, _)| apart + 8 < straight);
+        let (apart, turns) = best.unwrap_or((straight, 0));
+        Some((in_percent(apart), turns))
+    }
+}
+
+/// Whether two shapes are the same, and whether they are when one is turned: upright is only then like across. What was cut
+/// off a little may be there.
+#[inline(always)]
+fn shapes(one: f32, other: f32) -> (bool, bool) {
+    let same = |ratio: f32| ratio < 1.12 && ratio > 1.0 / 1.12;
+    (same(one / other), same(one * other))
+}
+
+/// Half of the answers, close together in memory: with them nearly all of the pairs are out already.
+struct Quick {
+    /// No number: there is no print, nothing fits.
+    ratio: f32,
+    /// As it is, and turned three times.
+    bits: [[u64; 2]; 4],
+}
+
+impl Quick {
+    fn of(one: &Candidate) -> Quick {
+        let half = |bits: Bits| [bits[1], bits[2]];
+        let Some(print) = &one.print else { return Quick { ratio: f32::NAN, bits: [[0; 2]; 4] } };
+        let [a, b, c] = print.turned.unwrap_or([print.bits; 3]);
+        Quick { ratio: one.ratio(), bits: [print.bits, a, b, c].map(half) }
+    }
+}
+
+/// Which of those behind this one may be like it.
+#[inline(always)]
+fn near(all: &[Quick], i: usize, most: u32, found: &mut Vec<usize>) {
+    let one = &all[i];
+    for (j, other) in all.iter().enumerate().skip(i + 1) {
+        let (straight, across) = shapes(one.ratio, other.ratio);
+        let close = |turns: usize| {
+            let [a, b] = other.bits[turns];
+            (one.bits[0][0] ^ a).count_ones() + (one.bits[0][1] ^ b).count_ones() <= most
+        };
+        if (straight && (close(0) || close(2))) || (across && (close(1) || close(3))) {
+            found.push(j);
+        }
+    }
+}
+
+/// The same with the instruction that counts bits (every processor since about 2008 has it).
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "popcnt")]
+unsafe fn near_popcnt(all: &[Quick], i: usize, most: u32, found: &mut Vec<usize>) {
+    near(all, i, most, found);
 }
 
 /// Groups of at least two, as places in `all`: in each the best one first, then the ones most like it. A group grows like
@@ -150,20 +249,30 @@ pub fn groups(all: &[Candidate], percent: u8) -> Vec<Vec<usize>> {
         chain.join(i, *bursts.entry(one.burst).or_insert(i));
     }
     // Every one with every one: that is quick enough for 100 000 when all cores help.
+    let quick: Vec<Quick> = all.iter().map(Quick::of).collect();
+    let most = u32::from(100 - percent.min(100)) * 256 / 100;
+    #[allow(unused_mut)]
+    let mut look: fn(&[Quick], usize, u32, &mut Vec<usize>) = near;
+    #[cfg(target_arch = "x86_64")]
+    if std::arch::is_x86_feature_detected!("popcnt") {
+        // SAFETY: this processor has the instruction.
+        look = |all, i, most, found| unsafe { near_popcnt(all, i, most, found) };
+    }
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
     let next = std::sync::atomic::AtomicUsize::new(0);
     let pairs = std::thread::scope(|scope| {
         let work = || {
-            let mut found = Vec::new();
+            let (mut found, mut maybe) = (Vec::new(), Vec::new());
             loop {
                 let start = next.fetch_add(64, std::sync::atomic::Ordering::Relaxed);
                 if start >= all.len() {
                     return found;
                 }
                 for i in start..(start + 64).min(all.len()) {
-                    let one = &all[i];
-                    let others = all.iter().enumerate().skip(i + 1);
-                    found.extend(others.filter(|(_, other)| one.fits(other, percent)).map(|(j, _)| (i, j)));
+                    maybe.clear();
+                    look(&quick, i, most, &mut maybe);
+                    let fits = |j: &usize| all[i].fits(&all[*j], percent).is_some();
+                    found.extend(maybe.iter().copied().filter(fits).map(|j| (i, j)));
                 }
             }
         };
@@ -181,15 +290,17 @@ pub fn ordered(all: &[Candidate], mut members: Vec<usize>) -> Vec<usize> {
     let Some(best) = members.iter().copied().max_by_key(|i| (all[*i].worth(), std::cmp::Reverse(*i))) else {
         return members;
     };
-    members.sort_by_key(|i| (*i != best, std::cmp::Reverse(all[best].percent(&all[*i]).unwrap_or(0)), *i));
+    let percent = |i: usize| all[best].compared(&all[i]).map_or(0, |(percent, _)| percent);
+    members.sort_by_cached_key(|i| (*i != best, std::cmp::Reverse(percent(*i)), *i));
     members
 }
 
 /// Which pictures are like this one, the most similar first.
 pub fn like(all: &[Candidate], one: usize, percent: u8) -> Vec<usize> {
     let mut found: Vec<usize> =
-        (0..all.len()).filter(|i| *i != one && all[one].fits(&all[*i], percent)).collect();
-    found.sort_by_key(|i| (std::cmp::Reverse(all[one].percent(&all[*i])), *i));
+        (0..all.len()).filter(|i| *i != one && all[one].fits(&all[*i], percent).is_some()).collect();
+    let percent = |i: usize| all[one].compared(&all[i]).map_or(0, |(percent, _)| percent);
+    found.sort_by_cached_key(|i| (std::cmp::Reverse(percent(*i)), *i));
     found
 }
 
@@ -254,16 +365,65 @@ mod tests {
         for number in 1..12 {
             let original = Print::of(&photo(number, 256, 0.0));
             assert_eq!(Print::from_bytes(&original.to_bytes()), Some(original));
-            assert_eq!(original.percent(&original), 100);
+            assert_eq!(percent(&original, &original), 100);
             let copy = Print::of(&as_jpeg(&photo(number, 150, 0.0), 40));
-            assert!(original.percent(&copy) >= 95, "{number}: {}", original.percent(&copy));
-            assert!(original.is_alike(&copy, 93), "{number}");
+            assert!(percent(&original, &copy) >= 95, "{number}: {}", percent(&original, &copy));
+            assert!(original.is_alike(&copy, 0, 93).is_some(), "{number}");
             for other in number + 1..12 {
-                let percent = original.percent(&Print::of(&photo(other, 256, 0.0)));
+                let percent = percent(&original, &Print::of(&photo(other, 256, 0.0)));
                 assert!(percent < 88, "{number} and {other}: {percent}");
             }
         }
         assert_eq!(Print::from_bytes(&[]), None);
+    }
+
+    fn percent(one: &Print, other: &Print) -> u8 {
+        in_percent(one.apart(other, 0, 256).unwrap())
+    }
+
+    /// A smaller copy, turned so many times to the right and saved again.
+    fn turned(number: u32, turns: usize) -> Candidate {
+        let picture = as_jpeg(&photo(number, 200, 0.0), 60);
+        let picture = match turns {
+            1 => rotate90(&picture),
+            2 => rotate180(&picture),
+            3 => rotate270(&picture),
+            _ => picture,
+        };
+        let pixels = Some((picture.width() * 10, picture.height() * 10));
+        Candidate { print: Some(Print::of(&picture)), pixels, quality: 2, ..Candidate::default() }
+    }
+
+    #[test]
+    fn turned_copies_are_found() {
+        for number in 1..12 {
+            let original = candidate(number, 0.0, (3000, 2000), 900);
+            for turns in 0..4 {
+                let copy = turned(number, turns);
+                // Turned to the right means: the other way round it is back again.
+                let back = (4 - turns) % 4;
+                assert_eq!(original.fits(&copy, 92), Some(back), "{number}, {turns}");
+                assert_eq!(copy.fits(&original, 92), Some(turns), "{number}, {turns}");
+                let (percent, how) = original.compared(&copy).unwrap();
+                assert!(percent >= 94 && how == back, "{number}, {turns}: {percent} {how}");
+                assert_eq!(copy.compared(&original), Some((percent, turns)));
+                for other in (1..12).filter(|other| *other != number) {
+                    assert_eq!(original.fits(&turned(other, turns), 88), None, "{number}, {other}, {turns}");
+                }
+            }
+        }
+        // One of a group, whatever way it lies.
+        let all: Vec<Candidate> = (0..4).map(|turns| turned(3, turns)).chain([turned(4, 1)]).collect();
+        assert_eq!(groups(&all, 92).iter().map(Vec::len).collect::<Vec<_>>(), [4]);
+        // A print of an older version: as before, only not turned.
+        let old = Print::from_bytes(&turned(3, 0).print.unwrap().to_bytes()[..48]).unwrap();
+        let old = Candidate { print: Some(old), ..turned(3, 0) };
+        assert_eq!((old.fits(&all[0], 92), old.fits(&all[2], 92)), (Some(0), None));
+        assert_eq!(old.compared(&all[0]).map(|(_, turns)| turns), Some(0));
+        // Nothing on it: it lies as it lies.
+        let plain = DynamicImage::ImageRgb8(RgbImage::from_pixel(90, 90, Rgb([250; 3]))).into_rgba8();
+        let plain = Candidate { print: Some(Print::of(&plain)), ..Candidate::default() };
+        assert_eq!((plain.fits(&plain, 95), plain.compared(&plain)), (Some(0), Some((100, 0))));
     }
 
     #[test]
@@ -276,11 +436,11 @@ mod tests {
             blue.pixels_mut().for_each(|p| p.0 = [p.0[0] / 3, p.0[0] / 3, p.0[0], 255]);
             blue
         };
-        assert!(!Print::of(&red).is_alike(&Print::of(&blue), 90));
+        assert_eq!(Print::of(&red).is_alike(&Print::of(&blue), 0, 90), None);
         // Nothing on it, but not the same colour.
         let plain =
             |c| Print::of(&DynamicImage::ImageRgb8(RgbImage::from_pixel(90, 60, Rgb(c))).into_rgba8());
-        assert!(!plain([250, 250, 250]).is_alike(&plain([20, 20, 20]), 80));
+        assert_eq!(plain([250, 250, 250]).is_alike(&plain([20, 20, 20]), 0, 80), None);
     }
 
     fn candidate(number: u32, shift: f32, pixels: (u32, u32), size: u64) -> Candidate {
@@ -325,7 +485,9 @@ mod tests {
         };
         let mut all = Vec::new();
         for _ in 0..50_000 {
-            let mut print = Print { bits: [next(), next(), next(), next()], colours: [100; 12], sharp: 1.0 };
+            let mut bits = || [next(), next(), next(), next()];
+            let turned = Some([bits(), bits(), bits()]);
+            let mut print = Print { bits: bits(), turned, colours: [100; 12], sharp: 1.0 };
             for _ in 0..2 {
                 all.push(Candidate {
                     print: Some(print),

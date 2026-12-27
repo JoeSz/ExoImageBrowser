@@ -20,12 +20,13 @@ pub struct State {
     pub pictures: HashMap<PathBuf, Option<Image>>,
 }
 
-/// "best", "same file", "97 %"; `one`: they are measured with the picture that was asked for.
+/// "best", "same file", "97 %", "97 %, turned"; `one`: they are measured with the picture that was asked for.
 pub fn note(tr: &Tr, like: &crate::index::Like, one: bool) -> slint::SharedString {
     match like.percent {
         _ if like.first && one => tr.invoke_this_one(),
         _ if like.first => tr.invoke_best(),
         None => tr.invoke_same_file(),
+        Some(percent) if like.turned => tr.invoke_turned(i32::from(percent)),
         Some(percent) => format!("{percent} %").into(),
     }
 }
