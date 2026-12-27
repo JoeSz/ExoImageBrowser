@@ -75,7 +75,8 @@ impl Bench {
             if done(self) {
                 return;
             }
-            assert!(start.elapsed() < Duration::from_secs(10), "never came: {what}");
+            let index = || self.app.st.borrow().index.clone();
+            assert!(start.elapsed() < Duration::from_secs(10), "never came: {what}; {:?}", index());
             std::thread::sleep(Duration::from_millis(5));
         }
     }

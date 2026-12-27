@@ -104,6 +104,8 @@ component AlikeBar inherits Rectangle {
     height: root.narrow ? 76px : 42px;
     border-radius: 9px;
     background: Look.panel;
+    border-width: Look.edge-width;
+    border-color: Look.edge;
     clip: true;
     Label {
         x: 12px;
@@ -284,6 +286,8 @@ export component PaneView inherits Rectangle {
     clip: true;
     border-radius: root.framed ? Look.round : 0px;
     background: root.framed ? Look.view : transparent;
+    border-width: root.framed ? Look.edge-width : 0px;
+    border-color: Look.edge;
 
     VerticalLayout {
         x: 0;
@@ -438,6 +442,8 @@ component KeyButton inherits Rectangle {
     clip: true;
     border-radius: 7px;
     background: touch.has-hover ? Look.hover : Look.panel;
+    border-width: Look.edge-width;
+    border-color: Look.edge;
     accessible-role: button;
     accessible-label: root.text;
     accessible-action-default => {

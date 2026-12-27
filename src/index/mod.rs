@@ -21,7 +21,7 @@ use details::Details;
 use query::{Field, Term};
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::Value;
-use rusqlite::{params, params_from_iter, Connection, ErrorCode};
+use rusqlite::{params, params_from_iter, Connection, ErrorCode, Transaction, TransactionBehavior};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf, MAIN_SEPARATOR};
 use std::sync::Mutex;
@@ -247,7 +247,7 @@ impl Index {
         if news.is_empty() && known.is_empty() {
             return Ok(false);
         }
-        let all = self.db.transaction()?;
+        let all = self.writing()?;
         for (path, file) in news {
             all.prepare_cached(
                 "INSERT INTO images (path, dir, root, size, modified, words) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
@@ -268,6 +268,12 @@ impl Index {
         }
         all.commit()?;
         Ok(true)
+    }
+
+    /// All or nothing. It is the only one that writes from the start on: one that reads first and writes then fails at once
+    /// when somebody else has written in between.
+    fn writing(&mut self) -> rusqlite::Result<Transaction<'_>> {
+        self.db.transaction_with_behavior(TransactionBehavior::Immediate)
     }
 
     /// Folders of this root the index has pictures of.
@@ -322,7 +328,7 @@ impl Index {
             let rows = rows.query_map(params![old, below(old)], |row| Ok((row.get(0)?, row.get(1)?)))?;
             rows.collect::<rusqlite::Result<_>>()?
         };
-        let all = self.db.transaction()?;
+        let all = self.writing()?;
         for (id, path) in rows {
             let path = PathBuf::from(format!("{new}{}", &path[old.len()..]));
             all.execute("DELETE FROM images WHERE path = ?1 AND id <> ?2", params![text(&path), id])?;
@@ -347,7 +353,7 @@ impl Index {
     }
 
     pub fn set_details(&mut self, details: &[(i64, Details)]) -> rusqlite::Result<()> {
-        let all = self.db.transaction()?;
+        let all = self.writing()?;
         for (id, known) in details {
             let texts = format!(" {} {} {}", known.title, known.description, known.tags.join(" "));
             let (root, path): (String, String) =
@@ -393,7 +399,7 @@ impl Index {
 
     /// None: it has none (a video, a damaged file).
     pub fn set_prints(&mut self, prints: &[(i64, Option<Print>)]) -> rusqlite::Result<()> {
-        let all = self.db.transaction()?;
+        let all = self.writing()?;
         for (id, print) in prints {
             let bytes = print.map(Print::to_bytes).unwrap_or_default();
             all.prepare_cached("UPDATE images SET print = ?2 WHERE id = ?1")?.execute(params![id, bytes])?;
@@ -901,7 +907,7 @@ pub fn described(picture: &Path, usual: Option<&Path>) -> Option<Described> {
     let db = Connection::open_with_flags(&file, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
     let _ = db.busy_timeout(Duration::from_secs(1));
     let mut question = db.prepare("SELECT * FROM photos WHERE path = ?1").ok()?;
-    let columns: Vec<String> = question.column_names().iter().map(|name| name.to_string()).collect();
+    let columns: Vec<String> = question.column_names().map(|name| name.to_string()).collect();
     let mut rows = question.query([text(picture)?]).ok()?;
     let row = rows.next().ok()??;
     let get = |name: &str| {
@@ -1250,6 +1256,32 @@ mod tests {
         let index = Index::open(&file, None).unwrap();
         assert_eq!((index.progress().unwrap(), index.printed().unwrap()), ((5, 5), 0));
         assert_eq!(index.to_print(0, 9).unwrap().len(), 5);
+    }
+
+    /// While somebody else writes, too, nothing fails.
+    #[test]
+    fn two_write_at_the_same_time() {
+        let dir = Temp::new();
+        let file = dir.path("index.db");
+        let mut index = Index::open(&file, None).unwrap();
+        for n in 0..20 {
+            dir.file(&format!("{n}.jpg"), b"picture");
+        }
+        let files = dirs::list(dir.root(), decode::is_shown).unwrap().files;
+        index.set_folder(dir.root(), dir.root(), &files).unwrap();
+        let stop = std::sync::atomic::AtomicBool::new(false);
+        std::thread::scope(|both| {
+            both.spawn(|| {
+                let other = Index::open(&file, None).unwrap();
+                while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+                    other.look_again(&dir.path("1.jpg")).unwrap();
+                }
+            });
+            let details: Vec<(i64, Details)> = (1..=20).map(|id| (id, Details::default())).collect();
+            let results: Vec<_> = (0..60).map(|_| index.set_details(&details)).collect();
+            stop.store(true, std::sync::atomic::Ordering::Relaxed);
+            assert!(results.iter().all(Result::is_ok), "{:?}", results.iter().find(|r| r.is_err()));
+        });
     }
 
     /// The window and the thread that fills the index open a new one, or one of an older version, at the same moment.

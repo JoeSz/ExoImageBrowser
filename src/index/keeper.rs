@@ -17,6 +17,8 @@ use std::time::{Duration, Instant};
 
 /// The size of the small pictures the prints are made from.
 const PRINTED: u32 = 256;
+/// After a failure.
+const AGAIN: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Plan {
@@ -84,6 +86,8 @@ struct Keeper<F: Fn(Status)> {
     paused: bool,
     /// The folders have to be gone through (again).
     look: bool,
+    /// Something failed: once more a little later.
+    again: bool,
 }
 
 /// What an order means for the work that is going on.
@@ -116,6 +120,7 @@ pub fn start(
             told: None,
             paused: false,
             look: false,
+            again: false,
         };
         keeper.run();
     });
@@ -150,9 +155,14 @@ impl<F: Fn(Status)> Keeper<F> {
             // Nothing to do: until somebody wants something.
             if !self.look || self.paused || self.index.is_none() {
                 self.say(if self.paused { Phase::Paused } else { Phase::Idle }, true);
-                match self.orders.recv() {
-                    Ok(order) => self.take(order),
-                    Err(_) => return,
+                // (After a failure once more by itself: the disk may be there again, or the file no longer in use.)
+                let next = if self.again { AGAIN } else { Duration::MAX };
+                match self.orders.recv_timeout(next) {
+                    Ok(order) => {
+                        self.take(order);
+                    }
+                    Err(RecvTimeoutError::Timeout) => (self.again, self.look) = (false, true),
+                    Err(RecvTimeoutError::Disconnected) => return,
                 };
                 continue;
             }
@@ -164,7 +174,10 @@ impl<F: Fn(Status)> Keeper<F> {
                 Ok(Go::On) => {}
                 Ok(Go::Anew) => self.look = true,
                 Ok(Go::End) => return,
-                Err(error) => self.status.error = error.to_string(),
+                Err(error) => {
+                    self.status.error = error.to_string();
+                    self.again = true;
+                }
             }
         }
     }

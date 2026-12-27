@@ -20,6 +20,8 @@ export struct SkinColors {
     canvas-text: color,
     canvas-quiet: color,
     canvas-accent: color,
+    // Around the panels, where they have the colour of the window.
+    edge: color,
 }
 
 export global Look {
@@ -56,6 +58,8 @@ export global Look {
     out property <color> canvas-text: root.or(root.skin.canvas-text, #e8e8e8);
     out property <color> canvas-quiet: root.or(root.skin.canvas-quiet, #9aa0a8);
     out property <color> canvas-accent: root.or(root.skin.canvas-accent, #6aa6ff);
+    out property <color> edge: root.skin.edge;
+    out property <length> edge-width: root.edge.alpha > 0 ? 1px : 0px;
     // The star of the marked ones.
     out property <color> mark: root.dark ? #f2b84b : #c98a12;
     out property <length> round: 10px;
@@ -80,6 +84,14 @@ export global Plain {
     out property <brush> selection-background: Look.skin.accent.alpha > 0 ? Look.skin.accent : Palette.selection-background;
     out property <brush> selection-foreground: Look.skin.on-accent.alpha > 0 ? Look.skin.on-accent : Palette.selection-foreground;
     out property <brush> border: Look.skin.line.alpha > 0 ? Look.skin.line : Palette.border;
+    // For our own controls (ui/controls.slint); without a skin about the colours of the style.
+    out property <brush> accent-foreground: Look.skin.on-accent.alpha > 0 ? Look.skin.on-accent : Palette.accent-foreground;
+    out property <brush> quiet: Look.skin.quiet.alpha > 0 ? Look.skin.quiet : Look.dark ? #ffffff99 : #00000099;
+    out property <brush> hover: Look.skin.hover.alpha > 0 ? Look.skin.hover : Look.dark ? #ffffff1c : #f0f0f0;
+    out property <brush> edge: Look.skin.line.alpha > 0 ? Look.skin.line : Look.dark ? #ffffff17 : #00000024;
+    out property <brush> edge-hover: Look.skin.accent.alpha > 0 ? Look.skin.accent : Look.dark ? #ffffff30 : #00000040;
+    out property <brush> popup: Look.skin.panel.alpha > 0 ? Look.skin.panel : Look.dark ? #2c2c2c : #ffffff;
+    out property <brush> popup-hover: Look.skin.hover.alpha > 0 ? Look.skin.hover : Look.dark ? #3a3a3a : #f0f0f0;
 }
 
 // The icon of the program: one of five, chosen in the settings.

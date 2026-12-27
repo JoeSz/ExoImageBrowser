@@ -58,6 +58,9 @@ fn for_slint(colors: &Colors) -> SkinColors {
     let on_canvas = colors.canvas.zip(ink);
     let mixed = |part: f32| on_canvas.map(|(canvas, ink)| canvas.mix(ink, part));
     let bright = on_canvas.map(|(c, ink)| colors.accent.filter(|a| a.contrast(c) >= 3.0).unwrap_or(ink));
+    // Panels that nobody would see without a line around them.
+    let flat =
+        colors.button.zip(colors.window).is_some_and(|(button, window)| button.contrast(window) < 1.05);
     SkinColors {
         back: shown(colors.window),
         panel: shown(colors.button),
@@ -74,6 +77,7 @@ fn for_slint(colors: &Colors) -> SkinColors {
         canvas_text: shown(ink),
         canvas_quiet: shown(on_canvas.map(|(canvas, ink)| faint(ink, canvas))),
         canvas_accent: shown(bright),
+        edge: shown(colors.border.filter(|_| flat)),
     }
 }
 
@@ -239,6 +243,7 @@ mod tests {
                 for below in [c.window, c.field, c.button, c.canvas] {
                     assert!(text.contrast(below.unwrap()) >= 7.0, "{}: {below:?}", found.id);
                 }
+                assert_eq!(for_slint(&c).edge.alpha() > 0, found.id == "high-contrast");
                 assert!(faint(text, window).contrast(window) >= 4.5);
                 assert_eq!(for_slint(&c).canvas_text, color(text));
             }

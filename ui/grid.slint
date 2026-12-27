@@ -584,7 +584,7 @@ export component Grid inherits Rectangle {
                     height: 40px;
                     border-radius: Look.round;
                     background: drop.has-drag ? Look.accent : folder-touch.has-hover ? Look.hover : Look.panel;
-                    border-width: Drops.own && !drop.has-drag ? 1px : 0px;
+                    border-width: Drops.own && !drop.has-drag ? 1px : Look.edge-width;
                     border-color: Look.line;
                     accessible-role: button;
                     accessible-label: folder.name;

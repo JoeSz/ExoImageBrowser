@@ -1,0 +1,322 @@
+// The controls of the settings window. They look like the ones of the style, but take the colours of a skin, which those
+// cannot do.
+
+import { LineEdit } from "std-widgets.slint";
+import { Icon, Look, Plain } from "theme.slint";
+
+// Around what the keys go to.
+component FocusFrame inherits Rectangle {
+    border-width: 2px;
+    border-color: Plain.foreground;
+    border-radius: 5px;
+}
+
+export component Button inherits Rectangle {
+    in property <string> text;
+    in property <bool> primary;
+    in property <bool> enabled: true;
+    callback clicked();
+    min-width: max(32px, label.preferred-width + 24px);
+    min-height: 32px;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: root.primary ? transparent : touch.has-hover ? Plain.edge-hover : Plain.edge;
+    background: root.primary ? Plain.accent-background : touch.has-hover ? Plain.hover : Plain.control-background;
+    opacity: !root.enabled ? 0.45 : touch.pressed || (root.primary && touch.has-hover) ? 0.85 : 1;
+    accessible-role: button;
+    accessible-enabled: root.enabled;
+    accessible-label: root.text;
+    accessible-action-default => {
+        if (root.enabled) {
+            root.clicked();
+        }
+    }
+    forward-focus: focus;
+    focus := FocusScope {
+        x: 0;
+        width: 0;
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.Space || event.text == Key.Return) {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    label := Text {
+        text: root.text;
+        color: root.primary ? Plain.accent-foreground : Plain.control-foreground;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            root.clicked();
+        }
+    }
+    if focus.has-focus: FocusFrame { }
+}
+
+export component CheckBox inherits Rectangle {
+    in property <string> text;
+    in property <bool> enabled: true;
+    in-out property <bool> checked;
+    min-height: max(18px, layout.min-height);
+    opacity: root.enabled ? 1 : 0.45;
+    accessible-role: checkbox;
+    accessible-enabled: root.enabled;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => {
+        root.turn();
+    }
+    function turn() {
+        if (root.enabled) {
+            root.checked = !root.checked;
+        }
+    }
+    forward-focus: focus;
+    focus := FocusScope {
+        x: 0;
+        width: 0;
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.Space || event.text == Key.Return) {
+                root.turn();
+                return accept;
+            }
+            reject
+        }
+    }
+    layout := HorizontalLayout {
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                border-radius: 3px;
+                border-width: root.checked ? 0px : 1px;
+                border-color: touch.has-hover ? Plain.accent-background : Plain.quiet;
+                background: root.checked ? Plain.accent-background : transparent;
+                if root.checked: Icon {
+                    size: 13px;
+                    source: @image-url("icons/check.svg");
+                    colorize: Plain.accent-foreground;
+                }
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.text;
+            color: Plain.foreground;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            root.turn();
+        }
+    }
+    if focus.has-focus: FocusFrame {
+        x: -4px;
+        width: parent.width + 8px;
+        y: -2px;
+        height: parent.height + 4px;
+    }
+}
+
+export component ComboBox inherits Rectangle {
+    in property <[string]> model;
+    in-out property <int> current-index;
+    in property <bool> enabled: true;
+    // The row in the open list that Return takes.
+    property <int> at;
+    min-width: max(160px, layout.min-width);
+    min-height: 32px;
+    horizontal-stretch: 1;
+    vertical-stretch: 0;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: touch.has-hover ? Plain.edge-hover : Plain.edge;
+    background: touch.has-hover ? Plain.hover : Plain.control-background;
+    opacity: root.enabled ? 1 : 0.45;
+    accessible-role: combobox;
+    accessible-enabled: root.enabled;
+    accessible-value: root.model[root.current-index];
+    accessible-expandable: true;
+    accessible-action-expand => {
+        root.open();
+    }
+    function open() {
+        if (root.enabled) {
+            root.at = root.current-index;
+            popup.show();
+        }
+    }
+    function step(by: int) {
+        root.current-index = clamp(root.current-index + by, 0, root.model.length - 1);
+    }
+    forward-focus: focus;
+    focus := FocusScope {
+        x: 0;
+        width: 0;
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.Space || event.text == Key.Return) {
+                root.open();
+                return accept;
+            }
+            if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
+                root.step(event.text == Key.UpArrow ? -1 : 1);
+                return accept;
+            }
+            reject
+        }
+    }
+    layout := HorizontalLayout {
+        padding-left: 11px;
+        padding-right: 9px;
+        spacing: 8px;
+        Text {
+            horizontal-stretch: 1;
+            text: root.model[root.current-index];
+            color: Plain.control-foreground;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: none;
+        }
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                size: 15px;
+                source: @image-url("icons/tw.svg");
+                colorize: Plain.quiet;
+                transform-rotation: 90deg;
+            }
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            focus.focus();
+            root.open();
+        }
+        scroll-event(event) => {
+            // (Only the one that was chosen: the wheel is for the page.)
+            if (focus.has-focus && event.delta-y != 0) {
+                root.step(event.delta-y > 0 ? -1 : 1);
+                return accept;
+            }
+            reject
+        }
+    }
+    if focus.has-focus: FocusFrame { }
+    popup := PopupWindow {
+        x: 0;
+        y: root.height + 2px;
+        width: root.width;
+        height: root.model.length * 34px + 8px;
+        close-policy: close-on-click-outside;
+        forward-focus: keys;
+        Rectangle {
+            border-radius: 6px;
+            border-width: 1px;
+            border-color: Plain.border;
+            background: Plain.popup;
+            keys := FocusScope {
+                key-pressed(event) => {
+                    if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
+                        root.at = clamp(root.at + (event.text == Key.UpArrow ? -1 : 1), 0, root.model.length - 1);
+                    } else if (event.text == Key.Return || event.text == Key.Space) {
+                        root.current-index = root.at;
+                        popup.close();
+                    } else if (event.text == Key.Escape) {
+                        popup.close();
+                    }
+                    accept
+                }
+            }
+            for value[index] in root.model: Rectangle {
+                x: 4px;
+                y: 4px + index * 34px;
+                width: parent.width - 8px;
+                height: 34px;
+                border-radius: 4px;
+                background: index == root.current-index ? Plain.selection-background
+                    : row.has-hover || index == root.at ? Plain.popup-hover : transparent;
+                accessible-role: list-item;
+                accessible-label: value;
+                accessible-item-selected: index == root.current-index;
+                Text {
+                    x: 9px;
+                    width: parent.width - 18px;
+                    height: 100%;
+                    text: value;
+                    color: index == root.current-index ? Plain.selection-foreground : Plain.control-foreground;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                row := TouchArea {
+                    clicked => {
+                        root.current-index = index;
+                        popup.close();
+                    }
+                }
+            }
+        }
+    }
+}
+
+// The one of the style, for its menu, its clearing and its scrolling: only what is around it is the skin's.
+export component Field inherits Rectangle {
+    in-out property <string> text <=> line.text;
+    in property <string> placeholder-text <=> line.placeholder-text;
+    in property <bool> read-only <=> line.read-only;
+    callback edited(string);
+    property <bool> skinned: Look.skin.view.alpha > 0;
+    horizontal-stretch: 1;
+    vertical-stretch: 0;
+    border-radius: 4px;
+    background: root.skinned ? Look.skin.view : transparent;
+    forward-focus: line;
+    VerticalLayout {
+        line := LineEdit {
+            edited(text) => {
+                root.edited(text);
+            }
+        }
+    }
+    if root.skinned: Rectangle {
+        border-radius: 4px;
+        border-width: line.has-focus ? 2px : 1px;
+        border-color: line.has-focus ? Look.accent : Look.line;
+    }
+}
+
+export component ProgressIndicator inherits Rectangle {
+    in property <float> progress;
+    min-height: 6px;
+    max-height: 6px;
+    border-radius: 3px;
+    background: Plain.border;
+    clip: true;
+    accessible-role: progress-indicator;
+    accessible-value: root.progress;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 1;
+    Rectangle {
+        x: 0;
+        width: parent.width * clamp(root.progress, 0, 1);
+        border-radius: 3px;
+        background: Plain.accent-background;
+    }
+}

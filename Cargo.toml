@@ -1,6 +1,6 @@
 [package]
 name = "exoimagebrowser"
-version = "0.8.0"
+version = "0.8.1"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Image browser: look through, sort and tidy up pictures; works with ExoImageViewer or alone"
@@ -32,7 +32,8 @@ png = "0.18"
 # The file names in the shared store of small pictures (the standard wants MD5).
 md5 = "0.8"
 # SQLite, built in: our own store of small pictures, later the index.
-rusqlite = { version = "0.38", features = ["bundled", "functions"] }
+# (Not older than 0.44: SQLite 3.51.1 could stop for ever when one thread closed a file and another one opened it.)
+rusqlite = { version = "0.44", features = ["bundled", "functions"] }
 # Notices when another program changes the folder that is shown.
 notify = { version = "8", default-features = false, features = ["macos_fsevent"] }
 # JPEG with a lower quality: jpegli in Rust, finer pictures than libjpeg at the same size. (AGPL-3.0: this program may contain

@@ -1,7 +1,8 @@
 // The settings, built like the ones of ExoImageViewer: the pages at the left, OK saves, Cancel and Esc drop them.
 // Rust fills the values in and reads them back (src/app/options.rs).
 
-import { Button, CheckBox, ComboBox, LineEdit, ProgressIndicator, ScrollView } from "std-widgets.slint";
+import { ScrollView } from "std-widgets.slint";
+import { Button, CheckBox, ComboBox, Field, ProgressIndicator } from "controls.slint";
 import { Page, PageList } from "page_list.slint";
 import { Look, Plain, ProgramIcon } from "theme.slint";
 import { Tr } from "tr.slint";
@@ -29,7 +30,7 @@ component BrowseField inherits HorizontalLayout {
     callback browse();
     callback edited(string);
     spacing: 4px;
-    field := LineEdit {
+    field := Field {
         horizontal-stretch: 1;
         edited(text) => {
             root.edited(text);
@@ -425,7 +426,7 @@ export component SettingsWindow inherits Window {
                                 }
                                 HorizontalLayout {
                                     spacing: 6px;
-                                    LineEdit {
+                                    Field {
                                         read-only: true;
                                         horizontal-stretch: 1;
                                         text: root.skin-folder;
@@ -486,7 +487,7 @@ export component SettingsWindow inherits Window {
                                 }
                                 SettingRow {
                                     label: @tr("Leave out folders with these names");
-                                    LineEdit {
+                                    Field {
                                         text <=> root.exclude;
                                     }
                                 }

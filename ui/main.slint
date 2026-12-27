@@ -1132,7 +1132,7 @@ export component MainWindow inherits Window {
                     border-radius: 9px;
                     background: Look.panel;
                     border-width: 1px;
-                    border-color: search-input.has-focus || (root.searching && search-input.text != "") ? Look.accent : transparent;
+                    border-color: search-input.has-focus || (root.searching && search-input.text != "") ? Look.accent : Look.edge;
                     clip: true;
                     TouchArea {
                         mouse-cursor: MouseCursor.text;
@@ -1197,6 +1197,8 @@ export component MainWindow inherits Window {
                                 height: 21px;
                                 border-radius: 6px;
                                 background: scope-touch.has-hover ? Look.hover : Look.view;
+                                border-width: Look.edge-width;
+                                border-color: Look.edge;
                                 accessible-role: button;
                                 accessible-label: scope.text;
                                 accessible-action-default => {
@@ -1300,6 +1302,8 @@ export component MainWindow inherits Window {
                 Rectangle {
                     width: 73px;
                     background: Look.panel;
+                    border-width: Look.edge-width;
+                    border-color: Look.edge;
                     border-radius: 9px;
                     HorizontalLayout {
                         padding: 2px;
@@ -1416,6 +1420,8 @@ export component MainWindow inherits Window {
                     visible: root.show-tree;
                     background: Look.panel;
                     border-radius: Look.round + 3px;
+                    border-width: Look.edge-width;
+                    border-color: Look.edge;
                     clip: true;
                     HorizontalLayout {
                         y: 0;
@@ -1729,6 +1735,8 @@ export component MainWindow inherits Window {
                     width: root.width < 1040px ? 220px : 272px;
                     background: Look.panel;
                     border-radius: Look.round + 3px;
+                    border-width: Look.edge-width;
+                    border-color: Look.edge;
                     clip: true;
                     VerticalLayout {
                         padding: 12px;
