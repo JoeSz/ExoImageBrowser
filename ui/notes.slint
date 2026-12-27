@@ -1,0 +1,362 @@
+// What people write about pictures: of one picture everything, of many what they have in common to get. Nothing is
+// written before one of the buttons; what would change stands above them (src/app/notes.rs).
+
+import { ScrollView, TextEdit } from "std-widgets.slint";
+import { Look, Label, Button, Entry, Check, Stars } from "theme.slint";
+import { Shade, Card } from "dialogs.slint";
+
+export struct NotesForm {
+    title: string,
+    description: string,
+    tags: string,
+    taken: string,
+    place: string,
+    artist: string,
+    copyright: string,
+    rating: int,
+    // Only for many.
+    add: string,
+    remove: string,
+    days: string,
+    hours: string,
+    minutes: string,
+    set-place: bool,
+    set-artist: bool,
+    set-copyright: bool,
+    set-rating: bool,
+    file-time: bool,
+}
+
+component Line inherits HorizontalLayout {
+    in property <string> name;
+    in property <bool> high;
+    spacing: 11px;
+    VerticalLayout {
+        width: 118px;
+        padding-top: root.high ? 7px : 0px;
+        alignment: root.high ? LayoutAlignment.start : LayoutAlignment.center;
+        Label {
+            text: root.name;
+            color: Look.quiet;
+            wrap: word-wrap;
+        }
+    }
+    @children
+}
+
+component Hint inherits Label {
+    color: Look.quiet;
+    font-size: 12px;
+    wrap: word-wrap;
+}
+
+export component Notes inherits Shade {
+    in-out property <NotesForm> form;
+    in property <string> title;
+    in property <image> picture;
+    // How many pictures; one has other fields.
+    in property <int> count: 1;
+    // Tags many of them have.
+    in property <string> common;
+    // There is a database of photo-describe.
+    in property <bool> database;
+    // The picture itself says something else than the database.
+    in property <bool> differs;
+    in property <string> changes;
+    in property <string> problem;
+    callback edited();
+    // 0 everywhere, 1 only into the database, 2 only into the picture
+    callback save(int);
+    callback from-file();
+    callback cancelled();
+    function enter() {
+        if (root.problem == "") {
+            root.save(0);
+        }
+    }
+    changed form => {
+        root.edited();
+    }
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.cancelled();
+            }
+            accept
+        }
+        // (Before the description makes a new line of it.)
+        capture-key-pressed(event) => {
+            if (event.text == Key.Return && event.modifiers.control) {
+                root.enter();
+                return accept;
+            }
+            reject
+        }
+        Card {
+            width: min(660px, parent.width - 30px);
+            height: min(parent.height - 24px, head.preferred-height + fields.preferred-height + foot.preferred-height + 62px);
+            VerticalLayout {
+                padding: 18px;
+                spacing: 13px;
+                head := HorizontalLayout {
+                    vertical-stretch: 0;
+                    spacing: 12px;
+                    if root.count == 1: Rectangle {
+                        width: 66px;
+                        height: 48px;
+                        border-radius: 6px;
+                        background: Look.view;
+                        clip: true;
+                        Image {
+                            width: 100%;
+                            height: 100%;
+                            source: root.picture;
+                            image-fit: contain;
+                        }
+                    }
+                    Label {
+                        text: root.title;
+                        font-size: 15px;
+                        font-weight: 600;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                    }
+                }
+                ScrollView {
+                    vertical-stretch: 1;
+                    content-width: self.visible-width;
+                    content-height: fields.preferred-height;
+                    fields := VerticalLayout {
+                        width: parent.visible-width;
+                        padding-right: 10px;
+                        spacing: 8px;
+                        alignment: start;
+                        if root.count == 1: Line {
+                            name: @tr("Title");
+                            first := Entry {
+                                text <=> root.form.title;
+                                accepted => {
+                                    root.enter();
+                                }
+                            }
+                            init => {
+                                first.focus();
+                                first.to-end();
+                            }
+                        }
+                        if root.count == 1: Line {
+                            name: @tr("Description");
+                            high: true;
+                            TextEdit {
+                                height: 92px;
+                                wrap: word-wrap;
+                                text <=> root.form.description;
+                                accessible-label: @tr("Description");
+                            }
+                        }
+                        if root.count == 1: Line {
+                            name: @tr("Tags");
+                            Entry {
+                                text <=> root.form.tags;
+                                accepted => {
+                                    root.enter();
+                                }
+                            }
+                        }
+                        if root.count == 1: Hint {
+                            text: @tr("Tags are parted by commas.");
+                        }
+                        if root.count > 1: Line {
+                            name: @tr("Add tags");
+                            add := Entry {
+                                text <=> root.form.add;
+                                accepted => {
+                                    root.enter();
+                                }
+                            }
+                            init => {
+                                add.focus();
+                            }
+                        }
+                        if root.count > 1: Line {
+                            name: @tr("Take tags away");
+                            Entry {
+                                text <=> root.form.remove;
+                                accepted => {
+                                    root.enter();
+                                }
+                            }
+                        }
+                        if root.count > 1: Hint {
+                            text: root.common == "" ? @tr("Tags are parted by commas.") : @tr("Tags are parted by commas. Many of them have: {}", root.common);
+                        }
+                        Line {
+                            name: @tr("Stars");
+                            if root.count > 1: Check {
+                                text: @tr("Set");
+                                on <=> root.form.set-rating;
+                            }
+                            Stars {
+                                value: root.form.rating;
+                                enabled: root.count == 1 || root.form.set-rating;
+                                chosen(stars) => {
+                                    root.form.rating = stars;
+                                    root.form.set-rating = true;
+                                }
+                            }
+                            Rectangle { }
+                        }
+                        if root.count == 1: Line {
+                            name: @tr("Taken");
+                            Entry {
+                                text <=> root.form.taken;
+                                accepted => {
+                                    root.enter();
+                                }
+                            }
+                        }
+                        if root.count > 1: Line {
+                            name: @tr("Move the day it was taken");
+                            Entry {
+                                width: 52px;
+                                text <=> root.form.days;
+                                accepted => {
+                                    root.enter();
+                                }
+                            }
+                            Label {
+                                text: @tr("days");
+                            }
+                            Entry {
+                                width: 52px;
+                                text <=> root.form.hours;
+                                accepted => {
+                                    root.enter();
+                                }
+                            }
+                            Label {
+                                text: @tr("hours");
+                            }
+                            Entry {
+                                width: 52px;
+                                text <=> root.form.minutes;
+                                accepted => {
+                                    root.enter();
+                                }
+                            }
+                            Label {
+                                text: @tr("minutes");
+                            }
+                            Rectangle { }
+                        }
+                        Line {
+                            name: @tr("Place (GPS)");
+                            if root.count > 1: Check {
+                                text: @tr("Set");
+                                on <=> root.form.set-place;
+                            }
+                            Entry {
+                                text <=> root.form.place;
+                                accepted => {
+                                    root.enter();
+                                }
+                            }
+                        }
+                        Hint {
+                            text: root.count == 1 ? @tr("Day: 2024-07-15 14:03. Place: 46.9076, 18.0465 (copied from a map).") : @tr("For a camera with a wrong clock: +1 or -1 hours. Place: 46.9076, 18.0465; empty takes it away.");
+                        }
+                        Line {
+                            name: @tr("Author");
+                            if root.count > 1: Check {
+                                text: @tr("Set");
+                                on <=> root.form.set-artist;
+                            }
+                            Entry {
+                                text <=> root.form.artist;
+                                accepted => {
+                                    root.enter();
+                                }
+                            }
+                        }
+                        Line {
+                            name: @tr("Copyright");
+                            if root.count > 1: Check {
+                                text: @tr("Set");
+                                on <=> root.form.set-copyright;
+                            }
+                            Entry {
+                                text <=> root.form.copyright;
+                                accepted => {
+                                    root.enter();
+                                }
+                            }
+                        }
+                        Check {
+                            text: @tr("The date of the file becomes the day the picture was taken");
+                            on <=> root.form.file-time;
+                        }
+                    }
+                }
+                foot := VerticalLayout {
+                    vertical-stretch: 0;
+                    spacing: 11px;
+                    Rectangle {
+                        height: 1px;
+                        background: Look.line;
+                    }
+                    Label {
+                        text: root.problem != "" ? root.problem : root.changes;
+                        color: root.problem != "" ? #e0737b : Look.text;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+                    if root.differs: HorizontalLayout {
+                        spacing: 9px;
+                        Hint {
+                            text: @tr("The picture and the database of photo-describe say different things; the fields show the database.");
+                            horizontal-stretch: 1;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Button {
+                                text: @tr("Take from the picture");
+                                clicked => {
+                                    root.from-file();
+                                }
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        if root.database: Button {
+                            text: @tr("Only into the database");
+                            clicked => {
+                                root.save(1);
+                            }
+                        }
+                        if root.database: Button {
+                            text: @tr("Only into the picture");
+                            clicked => {
+                                root.save(2);
+                            }
+                        }
+                        Rectangle { }
+                        Button {
+                            text: @tr("Cancel");
+                            clicked => {
+                                root.cancelled();
+                            }
+                        }
+                        Button {
+                            text: @tr("Save");
+                            main: true;
+                            clicked => {
+                                root.save(0);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

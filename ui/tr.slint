@@ -239,4 +239,48 @@ export global Tr {
     public pure function index-printing(folder: string) -> string {
         @tr("Looks at the pictures, to find those that are alike: {}", folder)
     }
+    // What can be written about a picture, see src/app/notes.rs.
+    public pure function field-name(field: int) -> string {
+        field == 0 ? @tr("Title") : field == 1 ? @tr("Description") : field == 2 ? @tr("Tags") : field == 3 ? @tr("Taken") : field == 4 ? @tr("Place (GPS)") : field == 5 ? @tr("Author") : field == 6 ? @tr("Copyright") : field == 7 ? @tr("Stars") : @tr("Date of the file: the day the picture was taken")
+    }
+    public pure function noted(n: int) -> string {
+        @tr("{n} picture: what is written about it was changed" | "{n} pictures: what is written about them was changed" % n)
+    }
+    public pure function nothing-changes() -> string {
+        @tr("Nothing changes")
+    }
+    public pure function into-picture-too(fields: string) -> string {
+        @tr("Into the picture, too, where it says something else: {}", fields)
+    }
+    public pure function into-database-too(fields: string) -> string {
+        @tr("Into the database, too, where it says something else: {}", fields)
+    }
+    public pure function no-day(text: string) -> string {
+        @tr("This is no day: {}", text)
+    }
+    public pure function no-place(text: string) -> string {
+        @tr("This is no place: {}", text)
+    }
+    public pure function no-number(text: string) -> string {
+        @tr("This is no number: {}", text)
+    }
+    public pure function describe-waits() -> string {
+        @tr("photo-describe is running, its database gets it later")
+    }
+    public pure function rename-many(n: int) -> string {
+        @tr("New name for {n} picture" | "New names for {n} pictures" % n)
+    }
+    public pure function renamed-many(n: int) -> string {
+        @tr("{n} picture has a new name" | "{n} pictures have new names" % n)
+    }
+    // The fields of the pattern for names, see src/names.rs.
+    public pure function name-field(field: int) -> string {
+        field == 0 ? @tr("date") : field == 1 ? @tr("time") : field == 2 ? @tr("year") : field == 3 ? @tr("month") : field == 4 ? @tr("day") : field == 5 ? @tr("place") : field == 6 ? @tr("title") : field == 7 ? @tr("name") : @tr("number")
+    }
+    public pure function by-date(n: int) -> string {
+        @tr("{n} picture into a folder by its date" | "{n} pictures into folders by their dates" % n)
+    }
+    public pure function reading-dates(done: int, all: int) -> string {
+        @tr("Reads the dates: {} / {}", done, all)
+    }
 }

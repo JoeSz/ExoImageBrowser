@@ -1,6 +1,6 @@
 // The index: one SQLite file (index.db) with what is known about every picture in the watched folders. It is only for
 // searching and can be made anew at any time; what counts is in the files themselves. The database of photo-describe is
-// read, never written, through the same connection.
+// only read through the same connection; describe.rs writes into it.
 //
 // Table `images`: `path`, `dir` (its folder), `root` (the watched folder), `size`, `modified` (nanoseconds since 1970),
 // `width`, `height`, `taken` ("2024:07:15 14:03:22"), `camera`, `lat`, `lon`, `title`, `description`, `tags` (parted by
@@ -263,6 +263,18 @@ impl Index {
             "DELETE FROM images WHERE path = ?1 OR dir = ?1 OR substr(dir, 1, length(?2)) = ?2",
             params![path, below(path)],
         )
+    }
+
+    /// Something was written into this file, but not into its picture.
+    pub fn look_again(&self, path: &Path) -> rusqlite::Result<()> {
+        let (Some(path), Ok(meta)) = (text(path), std::fs::metadata(path)) else { return Ok(()) };
+        let modified = meta.modified().map_or(0, nanoseconds);
+        self.db
+            .execute(
+                "UPDATE images SET done = 0, sum = NULL, size = ?2, modified = ?3 WHERE path = ?1",
+                params![path, meta.len() as i64, modified],
+            )
+            .map(|_| ())
     }
 
     pub fn clear(&self) -> rusqlite::Result<()> {
@@ -852,12 +864,9 @@ pub struct Described {
     pub taken: String,
 }
 
-/// A folder may have a database of its own (`.photo_describe/photos.db`, also in a folder above): then only that one
-/// counts for its pictures, otherwise the usual one.
+/// From the database that counts for this picture (see describe.rs).
 pub fn described(picture: &Path, usual: Option<&Path>) -> Option<Described> {
-    let own = picture.ancestors().skip(1).map(|above| above.join(".photo_describe"));
-    let own = own.filter(|folder| folder.is_dir()).map(|folder| folder.join("photos.db")).next();
-    let file = own.or_else(|| usual.map(Path::to_path_buf)).filter(|file| file.is_file())?;
+    let file = crate::describe::file_for(picture, usual)?;
     let db = Connection::open_with_flags(&file, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
     let _ = db.busy_timeout(Duration::from_secs(1));
     let mut question = db.prepare("SELECT * FROM photos WHERE path = ?1").ok()?;

@@ -4,6 +4,179 @@ msgstr ""
 "Language: hu\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Write into it, too: what I type about pictures, and where they went"
+msgstr "Írjon is bele: amit a képekről beírok, és hogy hová kerültek"
+
+msgid "Title"
+msgstr "Cím"
+
+msgid "Tags are parted by commas."
+msgstr "A címkéket vessző választja el."
+
+msgid "Tags are parted by commas. Many of them have: {}"
+msgstr "A címkéket vessző választja el. Sok képen van: {}"
+
+msgid "Add tags"
+msgstr "Címkék hozzá"
+
+msgid "Take tags away"
+msgstr "Címkék el"
+
+msgid "Set"
+msgstr "Beállítás"
+
+msgid "Move the day it was taken"
+msgstr "Felvétel ideje eltolva"
+
+msgid "days"
+msgstr "nap"
+
+msgid "hours"
+msgstr "óra"
+
+msgid "minutes"
+msgstr "perc"
+
+msgid "Place (GPS)"
+msgstr "Hely (GPS)"
+
+msgid "Day: 2024-07-15 14:03. Place: 46.9076, 18.0465 (copied from a map)."
+msgstr "Idő: 2024-07-15 14:03. Hely: 46.9076, 18.0465 (térképről bemásolva)."
+
+msgid "For a camera with a wrong clock: +1 or -1 hours. Place: 46.9076, 18.0465; empty takes it away."
+msgstr "Rossz órájú fényképezőnél: +1 vagy -1 óra. Hely: 46.9076, 18.0465; üresen törli."
+
+msgid "Author"
+msgstr "Szerző"
+
+msgid "Copyright"
+msgstr "Copyright"
+
+msgid "The date of the file becomes the day the picture was taken"
+msgstr "A fájl dátuma legyen a felvétel ideje"
+
+msgid "The picture and the database of photo-describe say different things; the fields show the database."
+msgstr "A képfájlban más áll, mint a photo-describe adatbázisában; a mezőkben az adatbázisé látszik."
+
+msgid "Take from the picture"
+msgstr "Átvétel a képfájlból"
+
+msgid "Only into the database"
+msgstr "Csak az adatbázisba"
+
+msgid "Only into the picture"
+msgstr "Csak a képfájlba"
+
+msgid "Save"
+msgstr "Mentés"
+
+msgid "First number"
+msgstr "Első sorszám"
+
+msgid "with"
+msgstr "erre"
+
+msgid "Letters as they are"
+msgstr "Betűk maradnak"
+
+msgid "small letters"
+msgstr "kisbetűk"
+
+msgid "CAPITAL LETTERS"
+msgstr "NAGYBETŰK"
+
+msgid "In this folder:"
+msgstr "Ebbe a mappába:"
+
+msgid "The date is the day the picture was taken; without one, the date of the file."
+msgstr "A dátum a felvétel ideje; ha nincs, a fájlé."
+
+msgid "Writing"
+msgstr "Írás"
+
+msgid "Into folders by date…"
+msgstr "Mappákba dátum szerint…"
+
+msgid "Title, tags, day, place… (Ctrl+I)"
+msgstr "Cím, címkék, idő, hely… (Ctrl+I)"
+
+msgid "No stars"
+msgstr "Nincs csillag"
+
+msgid "Date of the file: the day the picture was taken"
+msgstr "A fájl dátuma: a felvétel ideje"
+
+msgid "{n} picture: what is written about it was changed"
+msgid_plural "{n} pictures: what is written about them was changed"
+msgstr[0] "{n} kép adatai mentve"
+msgstr[1] "{n} kép adatai mentve"
+
+msgid "Nothing changes"
+msgstr "Nem változik semmi"
+
+msgid "Into the picture, too, where it says something else: {}"
+msgstr "A képfájlba is bekerül, mert ott más áll: {}"
+
+msgid "Into the database, too, where it says something else: {}"
+msgstr "Az adatbázisba is bekerül, mert ott más áll: {}"
+
+msgid "This is no day: {}"
+msgstr "Ez nem dátum: {}"
+
+msgid "This is no place: {}"
+msgstr "Ez nem hely: {}"
+
+msgid "This is no number: {}"
+msgstr "Ez nem szám: {}"
+
+msgid "photo-describe is running, its database gets it later"
+msgstr "a photo-describe épp fut, az adatbázisa később kapja meg"
+
+msgid "New name for {n} picture"
+msgid_plural "New names for {n} pictures"
+msgstr[0] "{n} kép átnevezése"
+msgstr[1] "{n} kép átnevezése"
+
+msgid "{n} picture has a new name"
+msgid_plural "{n} pictures have new names"
+msgstr[0] "{n} kép átnevezve"
+msgstr[1] "{n} kép átnevezve"
+
+msgid "date"
+msgstr "dátum"
+
+msgid "time"
+msgstr "idő"
+
+msgid "year"
+msgstr "év"
+
+msgid "month"
+msgstr "hónap"
+
+msgid "day"
+msgstr "nap"
+
+msgid "place"
+msgstr "hely"
+
+msgid "title"
+msgstr "cím"
+
+msgid "name"
+msgstr "név"
+
+msgid "number"
+msgstr "sorszám"
+
+msgid "{n} picture into a folder by its date"
+msgid_plural "{n} pictures into folders by their dates"
+msgstr[0] "{n} kép mappába a dátuma szerint"
+msgstr[1] "{n} kép mappákba a dátumuk szerint"
+
+msgid "Reads the dates: {} / {}"
+msgstr "Dátumok olvasása: {} / {}"
+
 msgid "{n} group with {} pictures"
 msgid_plural "{n} groups with {} pictures"
 msgstr[0] "{n} csoport, {} kép"
@@ -283,8 +456,8 @@ msgstr "Másolat mentése…"
 msgid "The index is in this folder (index.db, an SQLite database); it goes along when you change it:"
 msgstr "Az index ebben a mappában van (index.db, SQLite-adatbázis); ha átírod, a fájl is átkerül oda:"
 
-msgid "Database of photo-describe (is only read):"
-msgstr "A photo-describe adatbázisa (csak olvassa):"
+msgid "Database of photo-describe:"
+msgstr "A photo-describe adatbázisa:"
 
 msgid "Two panes (Ctrl+F4)"
 msgstr "Két panel (Ctrl+F4)"

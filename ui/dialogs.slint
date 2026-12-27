@@ -1,7 +1,7 @@
 import { ListView } from "std-widgets.slint";
 import { Look, Label, Button, Entry, Icon } from "theme.slint";
 
-component Shade inherits Rectangle {
+export component Shade inherits Rectangle {
     background: #00000080;
     // Nothing behind it can be clicked.
     TouchArea {
@@ -11,7 +11,7 @@ component Shade inherits Rectangle {
     }
 }
 
-component Card inherits Rectangle {
+export component Card inherits Rectangle {
     background: Look.panel;
     border-radius: 14px;
     border-width: 1px;

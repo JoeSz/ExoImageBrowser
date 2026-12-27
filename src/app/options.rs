@@ -110,6 +110,7 @@ impl App {
         window.set_index_folder(text_of(place.parent().unwrap_or(&place)));
         window
             .set_describe(super::search::describe_file(settings).as_deref().map(text_of).unwrap_or_default());
+        window.set_describe_write(settings.describe_write);
         window.set_names(settings.names);
         window.set_whole(settings.whole);
         window.set_join_raw(settings.join_raw);
@@ -177,6 +178,7 @@ impl App {
             if describe != super::search::describe_file(settings) {
                 settings.describe_file = describe;
             }
+            settings.describe_write = window.get_describe_write();
             settings.keep_one = window.get_keep_one();
             settings.protected = window
                 .get_protected()
@@ -220,6 +222,7 @@ impl App {
         }
         self.begin_sorting();
         self.save();
+        self.plan_describe();
         let now = self.st.borrow().settings.clone();
         let index = |s: &crate::settings::Settings| {
             (s.index, s.watched.clone(), s.exclude.clone(), s.describe_file.clone())

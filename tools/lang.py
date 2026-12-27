@@ -6,6 +6,61 @@ import sys
 BASE = pathlib.Path(__file__).resolve().parent.parent
 # English | Hungarian | German; plurals: the forms are separated by " || ".
 TEXTS = """
+Write into it, too: what I type about pictures, and where they went | Írjon is bele: amit a képekről beírok, és hogy hová kerültek | Auch hineinschreiben: was ich zu Bildern eingebe und wohin sie gekommen sind
+Title | Cím | Titel
+Tags are parted by commas. | A címkéket vessző választja el. | Schlagwörter werden durch Kommas getrennt.
+Tags are parted by commas. Many of them have: {} | A címkéket vessző választja el. Sok képen van: {} | Schlagwörter werden durch Kommas getrennt. Viele haben: {}
+Add tags | Címkék hozzá | Schlagwörter dazu
+Take tags away | Címkék el | Schlagwörter weg
+Set | Beállítás | Setzen
+Move the day it was taken | Felvétel ideje eltolva | Aufnahmezeit verschieben
+days | nap | Tage
+hours | óra | Stunden
+minutes | perc | Minuten
+Place (GPS) | Hely (GPS) | Ort (GPS)
+Day: 2024-07-15 14:03. Place: 46.9076, 18.0465 (copied from a map). | Idő: 2024-07-15 14:03. Hely: 46.9076, 18.0465 (térképről bemásolva). | Zeit: 2024-07-15 14:03. Ort: 46.9076, 18.0465 (aus einer Karte kopiert).
+For a camera with a wrong clock: +1 or -1 hours. Place: 46.9076, 18.0465; empty takes it away. | Rossz órájú fényképezőnél: +1 vagy -1 óra. Hely: 46.9076, 18.0465; üresen törli. | Bei falsch gestellter Kamera: +1 oder -1 Stunden. Ort: 46.9076, 18.0465; leer entfernt ihn.
+Author | Szerző | Autor
+Copyright | Copyright | Copyright
+The date of the file becomes the day the picture was taken | A fájl dátuma legyen a felvétel ideje | Das Dateidatum wird die Aufnahmezeit
+The picture and the database of photo-describe say different things; the fields show the database. | A képfájlban más áll, mint a photo-describe adatbázisában; a mezőkben az adatbázisé látszik. | Im Bild steht etwas anderes als in der Datenbank von photo-describe; die Felder zeigen die Datenbank.
+Take from the picture | Átvétel a képfájlból | Aus dem Bild übernehmen
+Only into the database | Csak az adatbázisba | Nur in die Datenbank
+Only into the picture | Csak a képfájlba | Nur ins Bild
+Save | Mentés | Speichern
+First number | Első sorszám | Erste Nummer
+with | erre | durch
+Letters as they are | Betűk maradnak | Schreibweise bleibt
+small letters | kisbetűk | kleinbuchstaben
+CAPITAL LETTERS | NAGYBETŰK | GROSSBUCHSTABEN
+In this folder: | Ebbe a mappába: | In diesen Ordner:
+The date is the day the picture was taken; without one, the date of the file. | A dátum a felvétel ideje; ha nincs, a fájlé. | Es zählt die Aufnahmezeit, sonst das Dateidatum.
+Writing | Írás | Schreiben
+Into folders by date… | Mappákba dátum szerint… | In Ordner nach Datum…
+Title, tags, day, place… (Ctrl+I) | Cím, címkék, idő, hely… (Ctrl+I) | Titel, Schlagwörter, Zeit, Ort… (Strg+I)
+No stars | Nincs csillag | Keine Sterne
+Date of the file: the day the picture was taken | A fájl dátuma: a felvétel ideje | Dateidatum: die Aufnahmezeit
+{n} picture: what is written about it was changed || {n} pictures: what is written about them was changed | {n} kép adatai mentve || {n} kép adatai mentve | Daten von {n} Bild gespeichert || Daten von {n} Bildern gespeichert
+Nothing changes | Nem változik semmi | Nichts ändert sich
+Into the picture, too, where it says something else: {} | A képfájlba is bekerül, mert ott más áll: {} | Kommt auch ins Bild, dort steht etwas anderes: {}
+Into the database, too, where it says something else: {} | Az adatbázisba is bekerül, mert ott más áll: {} | Kommt auch in die Datenbank, dort steht etwas anderes: {}
+This is no day: {} | Ez nem dátum: {} | Das ist kein Datum: {}
+This is no place: {} | Ez nem hely: {} | Das ist kein Ort: {}
+This is no number: {} | Ez nem szám: {} | Das ist keine Zahl: {}
+photo-describe is running, its database gets it later | a photo-describe épp fut, az adatbázisa később kapja meg | photo-describe läuft gerade, seine Datenbank bekommt es später
+New name for {n} picture || New names for {n} pictures | {n} kép átnevezése || {n} kép átnevezése | {n} Bild umbenennen || {n} Bilder umbenennen
+{n} picture has a new name || {n} pictures have new names | {n} kép átnevezve || {n} kép átnevezve | {n} Bild umbenannt || {n} Bilder umbenannt
+date | dátum | Datum
+time | idő | Zeit
+year | év | Jahr
+month | hónap | Monat
+day | nap | Tag
+place | hely | Ort
+title | cím | Titel
+name | név | Name
+number | sorszám | Nummer
+{n} picture into a folder by its date || {n} pictures into folders by their dates | {n} kép mappába a dátuma szerint || {n} kép mappákba a dátumuk szerint | {n} Bild in einen Ordner nach Datum || {n} Bilder in Ordner nach Datum
+Reads the dates: {} / {} | Dátumok olvasása: {} / {} | Liest die Daten: {} / {}
 {n} group with {} pictures || {n} groups with {} pictures | {n} csoport, {} kép || {n} csoport, {} kép | {n} Gruppe mit {} Bildern || {n} Gruppen mit {} Bildern
 {n} picture like this one || {n} pictures like this one | {n} hasonló kép || {n} hasonló kép | {n} ähnliches Bild || {n} ähnliche Bilder
 Looks at the pictures: {} / {} | Képek megnézése: {} / {} | Bilder werden angesehen: {} / {}
@@ -97,7 +152,7 @@ Make it anew | Újraépítés | Neu aufbauen
 Open the file | Fájl megnyitása | Datei öffnen
 Save a copy… | Másolat mentése… | Kopie speichern…
 The index is in this folder (index.db, an SQLite database); it goes along when you change it: | Az index ebben a mappában van (index.db, SQLite-adatbázis); ha átírod, a fájl is átkerül oda: | Der Index liegt in diesem Ordner (index.db, eine SQLite-Datenbank); wenn Sie ihn ändern, zieht die Datei mit um:
-Database of photo-describe (is only read): | A photo-describe adatbázisa (csak olvassa): | Datenbank von photo-describe (wird nur gelesen):
+Database of photo-describe: | A photo-describe adatbázisa: | Datenbank von photo-describe:
 Two panes (Ctrl+F4) | Két panel (Ctrl+F4) | Zwei Fenster (Strg+F4)
 Other pane | Másik panel | Andere Seite
 Copy | Másolás | Kopieren

@@ -346,6 +346,13 @@ impl<F: Fn(Status)> Keeper<F> {
                     known?;
                     None
                 }
+                Back::Made(_) => None,
+                // Written into: what is in it has to be read again, the picture is the same.
+                Back::Edit { path, .. } => {
+                    index.look_again(path)?;
+                    self.look = true;
+                    None
+                }
                 Back::Copy { path, .. } if back => index.forget(path).map(|_| None)?,
                 Back::Copy { path, .. } => Some(path),
                 Back::FromBin(token) if back => Some(&token.original),
@@ -556,7 +563,7 @@ mod tests {
         let copy = b.dir.path("Képek/new/n.png");
         std::fs::create_dir(b.dir.path("Képek/new")).unwrap();
         std::fs::copy(b.dir.path("else/c.png"), &copy).unwrap();
-        b.send(Order::Done(vec![Back::Copy { path: copy, size: 1 }], false));
+        b.send(Order::Done(vec![Back::Copy { path: copy, size: 1, from: None }], false));
         b.until("the copy", all(3));
         // No folder is watched any more.
         b.send(Order::Plan(Plan { folders: vec![], ..b.plan.clone() }));

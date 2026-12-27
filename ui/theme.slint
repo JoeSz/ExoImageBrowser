@@ -139,6 +139,7 @@ export component Entry inherits Rectangle {
     in-out property <string> text <=> input.text;
     out property <bool> has-focus: input.has-focus;
     callback accepted();
+    horizontal-stretch: 1;
     height: 32px;
     border-radius: 7px;
     border-width: 1px;
@@ -148,6 +149,9 @@ export component Entry inherits Rectangle {
     forward-focus: input;
     public function all() {
         input.select-all();
+    }
+    public function to-end() {
+        input.set-selection-offsets(1000000, 1000000);
     }
     public function choose(from: int, to: int) {
         input.set-selection-offsets(from, to);
@@ -263,6 +267,86 @@ export component Scroller inherits Rectangle {
         }
         moved => {
             root.moved(clamp((self.mouse-y - root.grabbed) / root.way, 0, 1) * root.most);
+        }
+    }
+}
+
+// A box to tick.
+export component Check inherits Rectangle {
+    in property <string> text;
+    in-out property <bool> on;
+    width: label.preferred-width + 30px;
+    height: 28px;
+    accessible-role: checkbox;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => {
+        root.on = !root.on;
+    }
+    forward-focus: focus;
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == " ") {
+                root.on = !root.on;
+                return accept;
+            }
+            reject
+        }
+    }
+    Rectangle {
+        x: 0;
+        width: 18px;
+        height: 18px;
+        border-radius: 5px;
+        border-width: 1px;
+        border-color: root.on || touch.has-hover || focus.has-focus ? Look.accent : Look.quiet;
+        background: root.on ? Look.accent : transparent;
+        if root.on: Icon {
+            size: 13px;
+            source: @image-url("icons/check.svg");
+            colorize: Look.on-accent;
+        }
+    }
+    label := Label {
+        x: 26px;
+        text: root.text;
+    }
+    touch := TouchArea {
+        clicked => {
+            root.on = !root.on;
+        }
+    }
+}
+
+// Five stars; a click on the last one that is lit takes them away.
+export component Stars inherits Rectangle {
+    in property <int> value;
+    in property <bool> enabled: true;
+    callback chosen(int);
+    property <int> above: touch.has-hover && root.enabled ? floor(touch.mouse-x / 24px) + 1 : 0;
+    width: 120px;
+    height: 28px;
+    opacity: root.enabled ? 1 : 0.6;
+    accessible-role: slider;
+    accessible-label: @tr("Stars");
+    accessible-value: root.value;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 5;
+    accessible-value-step: 1;
+    // (Drawn: not every font has the sign.)
+    for i in 5: Icon {
+        x: i * 24px + 2px;
+        size: 20px;
+        source: i < root.value ? @image-url("icons/star.svg") : @image-url("icons/star-empty.svg");
+        colorize: i < (root.above > 0 ? root.above : root.value) ? Look.mark : Look.quiet;
+    }
+    touch := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => {
+            let star = clamp(floor(self.mouse-x / 24px) + 1, 1, 5);
+            root.chosen(star == root.value ? 0 : star);
         }
     }
 }

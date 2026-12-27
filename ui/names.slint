@@ -1,0 +1,308 @@
+// New names for many pictures from a pattern, and sorting pictures into folders by their date. Both show first what will
+// happen (src/app/naming.rs).
+
+import { ListView } from "std-widgets.slint";
+import { Look, Label, Button, Entry } from "theme.slint";
+import { Shade, Card } from "dialogs.slint";
+
+export struct NamesForm {
+    pattern: string,
+    // The number of the first one.
+    first: string,
+    find: string,
+    replace: string,
+    // 0 as they are, 1 small, 2 capital letters
+    letters: int,
+}
+
+export struct NameRow {
+    old: string,
+    new: string,
+}
+
+component Choice inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    callback clicked();
+    height: 28px;
+    min-width: label.preferred-width + 20px;
+    horizontal-stretch: 0;
+    border-radius: 7px;
+    border-width: 1px;
+    border-color: root.on || touch.has-hover ? Look.accent : Look.line;
+    background: root.on ? Look.chosen : Look.panel;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-checked: root.on;
+    accessible-action-default => {
+        root.clicked();
+    }
+    label := Label {
+        text: root.text;
+        font-size: 12px;
+        horizontal-alignment: center;
+        color: root.on ? Look.accent : Look.text;
+    }
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+component Rows inherits Rectangle {
+    in property <[NameRow]> rows;
+    vertical-stretch: 1;
+    min-height: 90px;
+    background: Look.view;
+    border-radius: 8px;
+    clip: true;
+    ListView {
+        width: 100%;
+        height: 100%;
+        for row in root.rows: HorizontalLayout {
+            height: 24px;
+            padding-left: 10px;
+            padding-right: 14px;
+            spacing: 10px;
+            Label {
+                width: 45%;
+                text: row.old;
+                font-size: 12px;
+                color: Look.quiet;
+                overflow: elide;
+            }
+            Label {
+                text: row.new;
+                font-size: 12px;
+                color: row.new == row.old ? Look.quiet : Look.text;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+        }
+    }
+}
+
+export component Names inherits Shade {
+    in-out property <NamesForm> form;
+    in property <string> title;
+    // "{date}", "{place}" ...
+    in property <[string]> fields;
+    in property <[NameRow]> rows;
+    in property <string> state;
+    callback edited();
+    callback done();
+    callback cancelled();
+    changed form => {
+        root.edited();
+    }
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.cancelled();
+            }
+            accept
+        }
+        Card {
+            width: min(700px, parent.width - 30px);
+            height: min(620px, parent.height - 24px);
+            VerticalLayout {
+                padding: 18px;
+                spacing: 11px;
+                Label {
+                    text: root.title;
+                    font-size: 15px;
+                    font-weight: 600;
+                }
+                pattern := Entry {
+                    text <=> root.form.pattern;
+                    accepted => {
+                        root.done();
+                    }
+                }
+                for part in 2: HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    for i in part == 0 ? 5 : 4: Choice {
+                        text: root.fields[part * 5 + i];
+                        clicked => {
+                            root.form.pattern += self.text;
+                            pattern.focus();
+                            pattern.to-end();
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 9px;
+                    Label {
+                        text: @tr("First number");
+                        color: Look.quiet;
+                    }
+                    Entry {
+                        width: 70px;
+                        text <=> root.form.first;
+                    }
+                    Label {
+                        text: @tr("Replace");
+                        color: Look.quiet;
+                    }
+                    Entry {
+                        text <=> root.form.find;
+                    }
+                    Label {
+                        text: @tr("with");
+                        color: Look.quiet;
+                    }
+                    Entry {
+                        text <=> root.form.replace;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    for name[index] in [@tr("Letters as they are"), @tr("small letters"), @tr("CAPITAL LETTERS")]: Choice {
+                        text: name;
+                        on: root.form.letters == index;
+                        clicked => {
+                            root.form.letters = index;
+                        }
+                    }
+                }
+                Rows {
+                    rows: root.rows;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Label {
+                        text: root.state;
+                        font-size: 12px;
+                        color: Look.quiet;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                    }
+                    Button {
+                        text: @tr("Cancel");
+                        clicked => {
+                            root.cancelled();
+                        }
+                    }
+                    Button {
+                        text: @tr("Rename");
+                        main: true;
+                        clicked => {
+                            root.done();
+                        }
+                    }
+                }
+            }
+        }
+    }
+    init => {
+        pattern.focus();
+    }
+}
+
+export component ByDate inherits Shade {
+    in property <string> title;
+    in-out property <string> folder;
+    // Examples of the ways, made with the date of the first picture.
+    in property <[string]> ways;
+    in-out property <int> way;
+    in property <[NameRow]> rows;
+    in property <string> state;
+    callback edited();
+    callback browse();
+    // True: copies.
+    callback done(bool);
+    callback cancelled();
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.cancelled();
+            }
+            accept
+        }
+        Card {
+            width: min(640px, parent.width - 30px);
+            height: min(560px, parent.height - 24px);
+            VerticalLayout {
+                padding: 18px;
+                spacing: 11px;
+                Label {
+                    text: root.title;
+                    font-size: 15px;
+                    font-weight: 600;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Label {
+                        text: @tr("In this folder:");
+                        color: Look.quiet;
+                    }
+                    Entry {
+                        text <=> root.folder;
+                    }
+                    Button {
+                        text: "…";
+                        clicked => {
+                            root.browse();
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    for name[index] in root.ways: Choice {
+                        text: name;
+                        on: root.way == index;
+                        clicked => {
+                            root.way = index;
+                            root.edited();
+                        }
+                    }
+                }
+                Rows {
+                    rows: root.rows;
+                }
+                Label {
+                    text: @tr("The date is the day the picture was taken; without one, the date of the file.");
+                    font-size: 12px;
+                    color: Look.quiet;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Label {
+                        text: root.state;
+                        font-size: 12px;
+                        color: Look.quiet;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                    }
+                    Button {
+                        text: @tr("Cancel");
+                        clicked => {
+                            root.cancelled();
+                        }
+                    }
+                    Button {
+                        text: @tr("Copy");
+                        clicked => {
+                            root.done(true);
+                        }
+                    }
+                    Button {
+                        text: @tr("Move");
+                        main: true;
+                        clicked => {
+                            root.done(false);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    init => {
+        keys.focus();
+    }
+}

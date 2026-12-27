@@ -111,6 +111,7 @@ export component SettingsWindow inherits Window {
     in-out property <string> editor;
     in property <string> place;
     // Pictures that are alike.
+    in-out property <bool> describe-write;
     in-out property <bool> keep-one;
     in property <[string]> protected;
     callback protected-removed(int);
@@ -360,7 +361,7 @@ export component SettingsWindow inherits Window {
                                     }
                                 }
                                 Text {
-                                    text: @tr("Database of photo-describe (is only read):");
+                                    text: @tr("Database of photo-describe:");
                                     color: Palette.foreground;
                                     wrap: word-wrap;
                                 }
@@ -370,6 +371,10 @@ export component SettingsWindow inherits Window {
                                     browse => {
                                         root.browse(22);
                                     }
+                                }
+                                CheckBox {
+                                    text: @tr("Write into it, too: what I type about pictures, and where they went");
+                                    checked <=> root.describe-write;
                                 }
                             }
                         }

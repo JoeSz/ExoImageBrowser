@@ -61,6 +61,8 @@ pub struct Outcome {
     pub done: usize,
     pub skipped: Vec<Skipped>,
     pub stopped: bool,
+    /// photo-describe is running: its database gets a part of it later.
+    pub waiting: bool,
     /// For the journal; None: nothing happened.
     pub entry: Option<Entry>,
 }
@@ -179,6 +181,69 @@ pub fn run(
         Mode::Move => What::Move,
     };
     out.entry = (!undo.is_empty()).then(|| Entry::new(what, out.done, Some(dest), undo));
+    out
+}
+
+/// Copies or moves files into folders below `base`, which are made; all together are one step for the journal.
+pub fn into_folders(
+    folders: &[(String, Vec<PathBuf>)],
+    base: &Path,
+    mode: Mode,
+    bin: &dyn Bin,
+    mut ask: impl FnMut(&Question) -> (Answer, bool),
+    stop: &AtomicBool,
+    mut news: impl FnMut(Progress),
+) -> Outcome {
+    let mut out = Outcome::default();
+    let mut undo = Vec::new();
+    let all = folders.iter().map(|(_, files)| files.len()).sum();
+    let mut before = 0;
+    let mut always = None;
+    for (name, files) in folders {
+        let dest = base.join(name);
+        // From the top: each one that was not there.
+        let missing: Vec<&Path> = dest.ancestors().take_while(|above| !above.exists()).collect();
+        for folder in missing.into_iter().rev() {
+            if fs::create_dir(folder).is_ok() {
+                undo.push(Back::Made(folder.to_path_buf()));
+            }
+        }
+        // (Who lies there already has nowhere to go; a copy beside itself is not what was wanted.)
+        let there = |file: &&PathBuf| file.parent() == Some(&dest);
+        out.skipped.extend(
+            files.iter().filter(there).map(|path| Skipped { path: path.clone(), reason: Reason::Itself }),
+        );
+        let files: Vec<PathBuf> = files.iter().filter(|file| !there(file)).cloned().collect();
+        let once = |question: &Question| {
+            let (answer, for_all) = always.unwrap_or_else(|| ask(question));
+            if for_all {
+                always = Some((answer, true));
+            }
+            (answer, for_all)
+        };
+        let part =
+            run(&files, &dest, mode, bin, once, stop, |p| news(Progress { done: before + p.done, all }));
+        before += files.len();
+        out.done += part.done;
+        out.skipped.extend(part.skipped);
+        undo.extend(part.entry.into_iter().flat_map(|entry| entry.steps));
+        if part.stopped {
+            out.stopped = true;
+            break;
+        }
+    }
+    let what = if mode == Mode::Copy { What::Copy } else { What::Move };
+    let moved = undo.iter().any(|step| !matches!(step, Back::Made(_)));
+    if moved {
+        out.entry = Some(Entry::new(what, out.done, Some(base), undo));
+    } else {
+        // Nothing went: the empty folders go again.
+        for step in undo.iter().rev() {
+            if let Back::Made(folder) = step {
+                let _ = fs::remove_dir(folder);
+            }
+        }
+    }
     out
 }
 
@@ -326,7 +391,11 @@ fn one(from: &Path, target: &Path, mode: Mode) -> io::Result<Back> {
     match mode {
         Mode::Copy => {
             copy_checked(from, target, !same_disk(from, target), |_| Ok(()))?;
-            Ok(Back::Copy { path: target.to_path_buf(), size: fs::metadata(target)?.len() })
+            Ok(Back::Copy {
+                path: target.to_path_buf(),
+                size: fs::metadata(target)?.len(),
+                from: Some(from.to_path_buf()),
+            })
         }
         Mode::Move => {
             move_file(from, target)?;

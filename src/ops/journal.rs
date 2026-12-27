@@ -2,6 +2,8 @@
 
 use super::bin::{Bin, BinError, Token};
 use super::run::{move_back, Reason, Skipped};
+use crate::describe::{self, Row};
+use crate::notes::Values;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io;
@@ -16,6 +18,7 @@ pub enum What {
     Move,
     Rename,
     Bin,
+    Edit,
 }
 
 /// One step back.
@@ -30,8 +33,18 @@ pub enum Back {
     Copy {
         path: PathBuf,
         size: u64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        from: Option<PathBuf>,
     },
     FromBin(Token),
+    /// A folder was made; it goes when it is empty.
+    Made(PathBuf),
+    /// What was written about the picture before, in the file and in the database of photo-describe.
+    Edit {
+        path: PathBuf,
+        file: Box<Values>,
+        database: Option<(PathBuf, Row)>,
+    },
 }
 
 impl Back {
@@ -39,7 +52,7 @@ impl Back {
     pub fn folders(&self) -> Vec<PathBuf> {
         let files = match self {
             Back::Move { now, was } => vec![now, was],
-            Back::Copy { path, .. } => vec![path],
+            Back::Copy { path, .. } | Back::Made(path) | Back::Edit { path, .. } => vec![path],
             Back::FromBin(token) => vec![&token.original],
         };
         files.into_iter().filter_map(|f| f.parent()).map(Path::to_path_buf).collect()
@@ -135,7 +148,21 @@ fn back(step: &Back, bin: &dyn Bin) -> Result<(), Skipped> {
             }
             move_back(now, was).map_err(|reason| Skipped { path: now.clone(), reason })
         }
-        Back::Copy { path, size } => match fs::metadata(path) {
+        Back::Made(folder) => {
+            // (Something else may be in it by now.)
+            let _ = fs::remove_dir(folder);
+            Ok(())
+        }
+        Back::Edit { path, file, database } => {
+            if !file.is_empty() {
+                file.write(path).map_err(|text| failed(path, text))?;
+            }
+            if let Some((place, row)) = database {
+                describe::write(place, path, row).map_err(|error| failed(path, error.to_string()))?;
+            }
+            Ok(())
+        }
+        Back::Copy { path, size, .. } => match fs::metadata(path) {
             // Gone already: that is what was wanted.
             Err(_) => Ok(()),
             Ok(meta) if meta.len() != *size => Err(failed(path, "changed since".into())),
@@ -267,5 +294,29 @@ mod tests {
         fs::remove_dir(p.dir.path("in")).unwrap();
         assert_eq!(p.undo(), []);
         assert_eq!(p.dir.all(), BEFORE);
+    }
+
+    #[test]
+    fn sorted_into_folders_in_one_step() {
+        let mut p = place();
+        let folders = [
+            ("2024/2024-07".to_string(), vec![p.dir.path("in/a.jpg")]),
+            ("2023".to_string(), vec![p.dir.path("in/b.jpg")]),
+        ];
+        let ask = |_: &_| (Answer::Skip, true);
+        let stop = AtomicBool::new(false);
+        let go =
+            |mode| super::super::into_folders(&folders, &p.dir.path("out"), mode, &p.bin, ask, &stop, |_| {});
+        let done = go(Mode::Move);
+        assert_eq!(done.done, 2);
+        let after = ["out/2023/b.jpg", "out/2024/2024-07/a.jpg", "out/2024/2024-07/a.xmp", "out/b.jpg"];
+        assert_eq!(p.dir.all(), after);
+        p.journal.push(done.entry.unwrap()).unwrap();
+        assert_eq!(p.undo(), []);
+        assert_eq!(p.dir.all(), BEFORE);
+        assert!(
+            !p.dir.path("out/2024").exists() && !p.dir.path("out/2023").exists(),
+            "the new folders went, too"
+        );
     }
 }

@@ -1125,6 +1125,181 @@ fn comparing_and_the_worse_one_goes() {
     assert_eq!(b.ui.get_compared().row_count(), 0);
 }
 
+/// Three photos of a camera, the first one is known to photo-describe.
+fn photos() -> (Bench, PathBuf) {
+    let b = bench(0);
+    let photo = exoimage_core::test_fixtures::camera_file(image::ImageFormat::Jpeg, 1);
+    for name in ["a", "b", "c"] {
+        b.dir.file(&format!("from/{name}.jpg"), &photo);
+    }
+    b.until("the photos", |b| b.names().len() == 3);
+    let db = crate::describe::tests::database(&b.dir.path("pd"), &b.dir.path("from/a.jpg"));
+    b.app.st.borrow_mut().settings.describe_file = Some(db.clone());
+    b.app.plan_describe();
+    (b, db)
+}
+
+impl Bench {
+    fn values(&self, name: &str) -> crate::notes::Values {
+        crate::notes::Values::of_file(&self.dir.path(name))
+    }
+
+    /// Like typing it into the window.
+    fn fill(&self, change: impl FnOnce(&mut NotesForm)) {
+        let mut form = self.ui.get_notes_form();
+        change(&mut form);
+        self.ui.set_notes_form(form);
+        self.app.notes_edited();
+    }
+}
+
+#[test]
+fn stars_by_one_click_for_all_that_are_selected() {
+    let (b, _) = photos();
+    b.click(b.tile(0), LEFT);
+    b.app.act("all");
+    b.ui.invoke_rated(4);
+    b.until("written", |b| {
+        ["a", "b", "c"].iter().all(|n| b.values(&format!("from/{n}.jpg")).rating == Some(4))
+    });
+    b.until("seen in the sidebar", |b| b.ui.get_about().stars == 4);
+    b.until("said", |b| b.ui.get_can_undo() && b.ui.get_work() == 0);
+    b.app.act("undo");
+    b.until("undone", |b| b.values("from/c.jpg").rating != Some(4));
+}
+
+#[test]
+fn what_is_written_about_one_picture() {
+    use crate::describe::tests::ask;
+    let (b, db) = photos();
+    b.click(b.tile(0), LEFT);
+    b.press(Key::Control);
+    b.send(WindowEvent::KeyPressed { text: "i".into() });
+    b.release(Key::Control);
+    assert!(b.ui.get_notes_open() && b.ui.get_notes_database() && b.ui.get_notes_differs());
+    let form = b.ui.get_notes_form();
+    assert_eq!((form.title.as_str(), form.place.as_str()), ("Vizsla", "46.9076, 18.0465"));
+    assert!(form.tags.contains("kutya") && form.tags.contains("Siófok"), "{}", form.tags);
+    b.fill(|form| form.taken = "tegnap".into());
+    assert!(b.ui.get_notes_problem().contains("tegnap"));
+    // (With a mistake in it nothing is saved.)
+    b.ui.invoke_notes_save(0);
+    assert!(b.ui.get_notes_open());
+    b.fill(|form| {
+        form.taken = "2024-07-16 08:00".into();
+        form.title = "A vizsla".into();
+    });
+    let changes = b.ui.get_notes_changes();
+    assert!(changes.contains("Vizsla → A vizsla") && b.ui.get_notes_problem().is_empty(), "{changes}");
+    b.ui.invoke_notes_save(0);
+    assert!(!b.ui.get_notes_open());
+    b.until("in both", |b| b.values("from/a.jpg").title.as_deref() == Some("A vizsla"));
+    b.until("done", |b| b.ui.get_work() == 0 && b.ui.get_about().title == "A vizsla");
+    assert_eq!(ask(&db, "SELECT title || taken FROM photos"), "A vizsla2024:07:16 08:00:00");
+    // Only into the picture.
+    b.app.act("notes");
+    b.wait(30);
+    b.key(Key::Return);
+    assert!(!b.ui.get_notes_open(), "Enter saves (here nothing changes)");
+    b.until("done", |b| b.ui.get_work() == 0);
+    b.app.act("notes");
+    b.wait(30);
+    b.send(WindowEvent::KeyPressed { text: "!".into() });
+    assert_eq!(b.ui.get_notes_form().title, "A vizsla!");
+    b.fill(|form| form.title = "Csak itt".into());
+    b.ui.invoke_notes_save(2);
+    b.until("written", |b| b.values("from/a.jpg").title.as_deref() == Some("Csak itt"));
+    b.until("done", |b| b.ui.get_work() == 0);
+    assert_eq!(ask(&db, "SELECT title FROM photos"), "A vizsla");
+    // The fields of the file, if that is the right one.
+    b.app.act("notes");
+    assert_eq!(b.ui.get_notes_form().title, "A vizsla");
+    b.ui.invoke_notes_from_file();
+    assert_eq!(b.ui.get_notes_form().title, "Csak itt");
+    b.key(Key::Escape);
+    assert!(!b.ui.get_notes_open());
+    b.app.act("undo");
+    b.app.act("undo");
+    b.until("both undone", |b| b.values("from/a.jpg").title.as_deref() == Some(""));
+    b.until("done", |b| b.ui.get_work() == 0);
+    assert_eq!(ask(&db, "SELECT title || taken FROM photos"), "Vizsla2024:07:15 14:03:22");
+    // Where it goes, what is known goes, too.
+    b.app.send(vec![b.dir.path("from/a.jpg")], &b.dir.path("to").to_string_lossy(), false);
+    b.until("moved", |b| b.names().len() == 2);
+    b.until("followed", |b| ask(&db, "SELECT path FROM photos") == b.dir.path("to/a.jpg").to_string_lossy());
+}
+
+#[test]
+fn many_pictures_at_once() {
+    let (b, _) = photos();
+    b.app.act("all");
+    b.app.act("notes");
+    assert_eq!(b.ui.get_notes_count(), 3);
+    let old = b.values("from/b.jpg").taken.unwrap();
+    b.fill(|form| form.hours = "x".into());
+    assert!(!b.ui.get_notes_problem().is_empty());
+    b.fill(|form| {
+        form.hours = "-1".into();
+        form.add = "nyaralás, tó".into();
+        form.artist = "not set".into();
+        form.file_time = true;
+    });
+    let changes = b.ui.get_notes_changes();
+    assert!(changes.contains("+nyaralás, +tó") && changes.contains("−1:00") && !changes.contains("not set"));
+    b.ui.invoke_notes_save(0);
+    b.until("written", |b| {
+        ["a", "b", "c"]
+            .iter()
+            .all(|n| b.values(&format!("from/{n}.jpg")).tags.unwrap().contains(&"tó".into()))
+    });
+    b.until("done", |b| b.ui.get_work() == 0);
+    let new = b.values("from/b.jpg");
+    let hour = |text: &str| crate::notes::parsed(text).unwrap();
+    assert_eq!(hour(&old) - hour(new.taken.as_deref().unwrap()), chrono::Duration::try_hours(1).unwrap());
+    assert_eq!(work::file_day(&b.dir.path("from/b.jpg")), hour(new.taken.as_deref().unwrap()));
+    // A search finds it without reading the folder again.
+    b.app.watch_folder(b.dir.root(), true);
+    b.app.search_for("tag:nyaralás");
+    b.until("found", |b| b.names().len() == 3);
+}
+
+#[test]
+fn new_names_and_folders_by_date() {
+    let (b, _) = photos();
+    b.click(b.tile(1), LEFT);
+    b.app.act("all");
+    b.key(Key::F2);
+    assert!(b.ui.get_names_open());
+    let ready = |b: &Bench| b.app.knows_all_dates();
+    b.until("the dates", ready);
+    let day = b.values("from/a.jpg").taken.unwrap()[..10].to_string();
+    let form =
+        NamesForm { pattern: "{date}_{hely}_{number}".into(), first: "5".into(), ..NamesForm::default() };
+    b.ui.set_names_form(form);
+    b.app.names_edited();
+    let new: Vec<String> = b.ui.get_names_rows().iter().map(|row| row.new.to_string()).collect();
+    assert_eq!(new, [format!("{day}_Siófok_005.jpg"), format!("{day}_006.jpg"), format!("{day}_007.jpg")]);
+    b.ui.invoke_names_done();
+    b.until("renamed", |b| b.names().first() == Some(&format!("{day}_006.jpg")));
+    b.until("done", |b| b.ui.get_work() == 0);
+    b.app.act("all");
+    b.app.act("by-date");
+    b.until("the dates", ready);
+    let month = format!("{}/{}", &day[..4], &day[..7]);
+    assert_eq!(b.ui.get_by_date_ways().row_data(0).unwrap(), month.as_str());
+    assert_eq!(b.ui.get_by_date_rows().row_count(), 1);
+    b.ui.set_by_date_folder(text_of(&b.dir.path("to")));
+    b.ui.invoke_by_date_done(false);
+    let there = |b: &Bench| b.files().iter().filter(|name| name.starts_with(&format!("to/{month}/"))).count();
+    b.until("sorted", |b| there(b) == 3 && b.ui.get_work() == 0);
+    b.app.act("undo");
+    b.app.act("undo");
+    b.until("all as it was", |b| {
+        b.files().contains(&"from/a.jpg".into()) && b.names() == ["a.jpg", "b.jpg", "c.jpg"]
+    });
+    assert!(!b.dir.path(&format!("to/{}", &day[..4])).exists());
+}
+
 /// How long a folder takes. Not part of the normal run:
 /// `BENCH_FOLDER=... cargo test --release -- --ignored --nocapture how_fast`
 #[test]

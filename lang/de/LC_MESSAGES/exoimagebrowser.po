@@ -4,6 +4,179 @@ msgstr ""
 "Language: de\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Write into it, too: what I type about pictures, and where they went"
+msgstr "Auch hineinschreiben: was ich zu Bildern eingebe und wohin sie gekommen sind"
+
+msgid "Title"
+msgstr "Titel"
+
+msgid "Tags are parted by commas."
+msgstr "Schlagwörter werden durch Kommas getrennt."
+
+msgid "Tags are parted by commas. Many of them have: {}"
+msgstr "Schlagwörter werden durch Kommas getrennt. Viele haben: {}"
+
+msgid "Add tags"
+msgstr "Schlagwörter dazu"
+
+msgid "Take tags away"
+msgstr "Schlagwörter weg"
+
+msgid "Set"
+msgstr "Setzen"
+
+msgid "Move the day it was taken"
+msgstr "Aufnahmezeit verschieben"
+
+msgid "days"
+msgstr "Tage"
+
+msgid "hours"
+msgstr "Stunden"
+
+msgid "minutes"
+msgstr "Minuten"
+
+msgid "Place (GPS)"
+msgstr "Ort (GPS)"
+
+msgid "Day: 2024-07-15 14:03. Place: 46.9076, 18.0465 (copied from a map)."
+msgstr "Zeit: 2024-07-15 14:03. Ort: 46.9076, 18.0465 (aus einer Karte kopiert)."
+
+msgid "For a camera with a wrong clock: +1 or -1 hours. Place: 46.9076, 18.0465; empty takes it away."
+msgstr "Bei falsch gestellter Kamera: +1 oder -1 Stunden. Ort: 46.9076, 18.0465; leer entfernt ihn."
+
+msgid "Author"
+msgstr "Autor"
+
+msgid "Copyright"
+msgstr "Copyright"
+
+msgid "The date of the file becomes the day the picture was taken"
+msgstr "Das Dateidatum wird die Aufnahmezeit"
+
+msgid "The picture and the database of photo-describe say different things; the fields show the database."
+msgstr "Im Bild steht etwas anderes als in der Datenbank von photo-describe; die Felder zeigen die Datenbank."
+
+msgid "Take from the picture"
+msgstr "Aus dem Bild übernehmen"
+
+msgid "Only into the database"
+msgstr "Nur in die Datenbank"
+
+msgid "Only into the picture"
+msgstr "Nur ins Bild"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "First number"
+msgstr "Erste Nummer"
+
+msgid "with"
+msgstr "durch"
+
+msgid "Letters as they are"
+msgstr "Schreibweise bleibt"
+
+msgid "small letters"
+msgstr "kleinbuchstaben"
+
+msgid "CAPITAL LETTERS"
+msgstr "GROSSBUCHSTABEN"
+
+msgid "In this folder:"
+msgstr "In diesen Ordner:"
+
+msgid "The date is the day the picture was taken; without one, the date of the file."
+msgstr "Es zählt die Aufnahmezeit, sonst das Dateidatum."
+
+msgid "Writing"
+msgstr "Schreiben"
+
+msgid "Into folders by date…"
+msgstr "In Ordner nach Datum…"
+
+msgid "Title, tags, day, place… (Ctrl+I)"
+msgstr "Titel, Schlagwörter, Zeit, Ort… (Strg+I)"
+
+msgid "No stars"
+msgstr "Keine Sterne"
+
+msgid "Date of the file: the day the picture was taken"
+msgstr "Dateidatum: die Aufnahmezeit"
+
+msgid "{n} picture: what is written about it was changed"
+msgid_plural "{n} pictures: what is written about them was changed"
+msgstr[0] "Daten von {n} Bild gespeichert"
+msgstr[1] "Daten von {n} Bildern gespeichert"
+
+msgid "Nothing changes"
+msgstr "Nichts ändert sich"
+
+msgid "Into the picture, too, where it says something else: {}"
+msgstr "Kommt auch ins Bild, dort steht etwas anderes: {}"
+
+msgid "Into the database, too, where it says something else: {}"
+msgstr "Kommt auch in die Datenbank, dort steht etwas anderes: {}"
+
+msgid "This is no day: {}"
+msgstr "Das ist kein Datum: {}"
+
+msgid "This is no place: {}"
+msgstr "Das ist kein Ort: {}"
+
+msgid "This is no number: {}"
+msgstr "Das ist keine Zahl: {}"
+
+msgid "photo-describe is running, its database gets it later"
+msgstr "photo-describe läuft gerade, seine Datenbank bekommt es später"
+
+msgid "New name for {n} picture"
+msgid_plural "New names for {n} pictures"
+msgstr[0] "{n} Bild umbenennen"
+msgstr[1] "{n} Bilder umbenennen"
+
+msgid "{n} picture has a new name"
+msgid_plural "{n} pictures have new names"
+msgstr[0] "{n} Bild umbenannt"
+msgstr[1] "{n} Bilder umbenannt"
+
+msgid "date"
+msgstr "Datum"
+
+msgid "time"
+msgstr "Zeit"
+
+msgid "year"
+msgstr "Jahr"
+
+msgid "month"
+msgstr "Monat"
+
+msgid "day"
+msgstr "Tag"
+
+msgid "place"
+msgstr "Ort"
+
+msgid "title"
+msgstr "Titel"
+
+msgid "name"
+msgstr "Name"
+
+msgid "number"
+msgstr "Nummer"
+
+msgid "{n} picture into a folder by its date"
+msgid_plural "{n} pictures into folders by their dates"
+msgstr[0] "{n} Bild in einen Ordner nach Datum"
+msgstr[1] "{n} Bilder in Ordner nach Datum"
+
+msgid "Reads the dates: {} / {}"
+msgstr "Liest die Daten: {} / {}"
+
 msgid "{n} group with {} pictures"
 msgid_plural "{n} groups with {} pictures"
 msgstr[0] "{n} Gruppe mit {} Bildern"
@@ -283,8 +456,8 @@ msgstr "Kopie speichern…"
 msgid "The index is in this folder (index.db, an SQLite database); it goes along when you change it:"
 msgstr "Der Index liegt in diesem Ordner (index.db, eine SQLite-Datenbank); wenn Sie ihn ändern, zieht die Datei mit um:"
 
-msgid "Database of photo-describe (is only read):"
-msgstr "Datenbank von photo-describe (wird nur gelesen):"
+msgid "Database of photo-describe:"
+msgstr "Datenbank von photo-describe:"
 
 msgid "Two panes (Ctrl+F4)"
 msgstr "Zwei Fenster (Strg+F4)"

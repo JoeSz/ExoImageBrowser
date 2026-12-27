@@ -2,14 +2,16 @@
 
 use super::grid::{image_of, Pixels};
 use crate::decode;
+use crate::describe::{self, Went};
 use crate::dirs::{self, Listing};
 use crate::index::{self, details::Details};
+use crate::names::Facts;
 use crate::ops::{self, Answer, Bin, Journal, Mode, NoBin, Outcome, Progress, Question, UndoOutcome};
 use std::collections::{HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
@@ -76,6 +78,10 @@ pub enum News {
     IndexCopied(PathBuf, Result<(), String>),
     /// What is written about a picture.
     About(PathBuf, Box<About>),
+    /// Tags that many of the pictures have that are being edited.
+    CommonTags(Vec<String>),
+    /// What new names are made of.
+    NameFacts(Vec<(PathBuf, Facts)>),
     /// The viewer sent this picture.
     Jump(PathBuf),
     /// From the system's dialog.
@@ -88,6 +94,8 @@ pub enum For {
     Target,
     /// To become a favourite folder.
     Favourite,
+    /// Pictures are sorted into folders below this one.
+    DateFolder,
     /// The folder a copy of the index goes to.
     IndexCopy,
     /// A field of the settings: 0 to 9 the favourite folders, 10 the viewer, 11 the editor, 20 a watched folder, 21 the
@@ -285,6 +293,45 @@ pub fn about(tell: Tell) -> Sender<(PathBuf, Option<PathBuf>)> {
     ask
 }
 
+/// The date of the file, in local time.
+pub fn file_day(path: &Path) -> chrono::NaiveDateTime {
+    let time = std::fs::metadata(path).and_then(|meta| meta.modified()).unwrap_or(std::time::UNIX_EPOCH);
+    chrono::DateTime::<chrono::Local>::from(time).naive_local()
+}
+
+/// Reads what new names are made of.
+pub fn name_facts(files: Vec<PathBuf>, describe: Option<PathBuf>, tell: Tell) {
+    thread::spawn(move || {
+        for some in files.chunks(40) {
+            let facts = some.iter().map(|path| {
+                let details = index::details::read(path);
+                let described = index::described(path, describe.as_deref()).unwrap_or_default();
+                let day = |text: &str| crate::notes::parsed(&crate::notes::day(text)?);
+                let day = details.taken.as_deref().and_then(day).or_else(|| day(&described.taken));
+                let title = if details.title.is_empty() { described.title } else { details.title };
+                let place = described.place.split(", ").next().unwrap_or("").to_string();
+                (path.clone(), Facts { when: day.unwrap_or_else(|| file_day(path)), place, title })
+            });
+            tell.tell(News::NameFacts(facts.collect()));
+        }
+    });
+}
+
+/// The tags most of these pictures have, the most frequent one first. (Of very many only the first ones are read.)
+pub fn common_tags(files: Vec<PathBuf>, tell: Tell) {
+    thread::spawn(move || {
+        let mut counts: HashMap<String, usize> = HashMap::new();
+        for path in files.iter().take(300) {
+            for tag in index::details::read(path).tags {
+                *counts.entry(tag.strip_prefix("AI/").unwrap_or(&tag).to_string()).or_default() += 1;
+            }
+        }
+        let mut tags: Vec<(String, usize)> = counts.into_iter().filter(|(_, n)| *n > 1).collect();
+        tags.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        tell.tell(News::CommonTags(tags.into_iter().take(12).map(|(tag, _)| tag).collect()));
+    });
+}
+
 // ---------- large pictures ----------
 
 /// What the preview wants, the most important one first; a new wish takes the place of the old one.
@@ -329,8 +376,20 @@ pub enum Job {
     /// Without the bin.
     Erase(Vec<PathBuf>),
     Rename(PathBuf, String),
+    RenameMany(Vec<(PathBuf, String)>),
+    /// Into folders below `base`.
+    Folders {
+        folders: Vec<(String, Vec<PathBuf>)>,
+        base: PathBuf,
+        mode: Mode,
+    },
+    /// What is written about pictures.
+    Edit(ops::Edit),
     Undo,
 }
+
+/// The database of photo-describe: None: it is not written into; inside: where it usually is.
+pub type Describe = Arc<Mutex<Option<Option<PathBuf>>>>;
 
 pub struct Worker {
     pub jobs: Sender<Job>,
@@ -344,24 +403,49 @@ pub fn worker(
     bin: Arc<dyn Bin + Send + Sync>,
     journal: Arc<Mutex<Journal>>,
     copying: Arc<AtomicBool>,
+    describe: Describe,
     tell: Tell,
 ) -> Worker {
     let (jobs, todo) = channel::<Job>();
     let stop = Arc::new(AtomicBool::new(false));
     let stopped = stop.clone();
     thread::spawn(move || {
-        for job in todo {
+        loop {
+            let job = match todo.recv_timeout(Duration::from_secs(60)) {
+                Ok(job) => job,
+                Err(RecvTimeoutError::Disconnected) => return,
+                Err(RecvTimeoutError::Timeout) => {
+                    // What had to wait for photo-describe.
+                    let usual = describe.lock().expect("describe").clone().flatten();
+                    if let Some(Err(error)) = usual.map(|file| describe::catch_up(&file)) {
+                        eprintln!("exoimagebrowser: {error}");
+                    }
+                    continue;
+                }
+            };
+            let database = describe.lock().expect("describe").clone();
+            // What is known about the pictures goes along; if that does not work, the files are right all the same.
+            let follow = |steps: &[ops::Back], back: bool| {
+                let went = database.as_ref().map(|usual| describe::follow(usual.as_deref(), steps, back));
+                match went {
+                    Some(Err(error)) => {
+                        eprintln!("exoimagebrowser: {error}");
+                        false
+                    }
+                    went => matches!(went, Some(Ok(Went::Waiting))),
+                }
+            };
             stopped.store(false, Ordering::Relaxed);
             tell.tell(News::Started(job.clone()));
             let progress = |p: Progress| tell.tell(News::Progress(p));
+            let ask = |question: &Question| {
+                let (answer, answered) = channel();
+                let (coming, there) = (Side::of(&question.from), Side::of(&question.there));
+                tell.tell(News::Question { question: question.clone(), coming, there, answer });
+                answered.recv().unwrap_or((Answer::Cancel, true))
+            };
             let mut outcome = match &job {
                 Job::Transfer { files, dest, mode } => {
-                    let ask = |question: &Question| {
-                        let (answer, answered) = channel();
-                        let (coming, there) = (Side::of(&question.from), Side::of(&question.there));
-                        tell.tell(News::Question { question: question.clone(), coming, there, answer });
-                        answered.recv().unwrap_or((Answer::Cancel, true))
-                    };
                     copying.store(index::keeper::is_copying(files, dest, *mode), Ordering::Relaxed);
                     let outcome = ops::run(files, dest, *mode, &*bin, ask, &stopped, progress);
                     copying.store(false, Ordering::Relaxed);
@@ -370,8 +454,24 @@ pub fn worker(
                 Job::Bin(files) => ops::to_bin(files, &*bin, &stopped, progress),
                 Job::Erase(files) => ops::to_bin(files, &NoBin, &stopped, progress),
                 Job::Rename(from, name) => ops::rename(&[(from.clone(), name.clone())]),
+                Job::RenameMany(names) => ops::rename(names),
+                Job::Folders { folders, base, mode } => {
+                    let files: Vec<PathBuf> = folders.iter().flat_map(|(_, files)| files.clone()).collect();
+                    copying.store(index::keeper::is_copying(&files, base, *mode), Ordering::Relaxed);
+                    let outcome = ops::into_folders(folders, base, *mode, &*bin, ask, &stopped, progress);
+                    copying.store(false, Ordering::Relaxed);
+                    outcome
+                }
+                Job::Edit(edit) => {
+                    let edit =
+                        ops::Edit { into_database: edit.into_database && database.is_some(), ..edit.clone() };
+                    ops::edit(&edit, database.clone().flatten().as_deref(), &stopped, progress)
+                }
                 Job::Undo => {
                     let undone = journal.lock().expect("journal").undo(&*bin);
+                    if let Some(undone) = &undone {
+                        follow(&undone.entry.steps, true);
+                    }
                     tell.tell(News::Undone(undone));
                     continue;
                 }
@@ -381,6 +481,7 @@ pub fn worker(
                 outcome.entry = None;
             }
             if let Some(entry) = outcome.entry.clone() {
+                outcome.waiting |= follow(&entry.steps, false);
                 if let Err(error) = journal.lock().expect("journal").push(entry) {
                     eprintln!("exoimagebrowser: the journal cannot be written: {error}");
                 }

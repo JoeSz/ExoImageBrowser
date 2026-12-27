@@ -49,6 +49,8 @@ impl App {
             "pattern" => self.ask_pattern(true),
             "pattern-off" => self.ask_pattern(false),
             "edit" => self.edit(),
+            "notes" => self.open_notes(),
+            "by-date" => self.open_by_date(),
             "copy-to" => self.ask_target(self.targets(), true),
             "move-to" => self.ask_target(self.targets(), false),
             "browse-target" => {
@@ -323,6 +325,7 @@ impl App {
         match what {
             For::Target => self.target_chosen(&path.to_string_lossy()),
             For::IndexCopy => self.copy_index(path),
+            For::DateFolder => self.ui().set_by_date_folder(text_of(path)),
             For::Favourite => {
                 self.make_favourite(path);
                 self.show();
@@ -428,7 +431,9 @@ impl App {
                 What::Copy => tr.invoke_copied(n, folder),
                 What::Move => tr.invoke_moved(n, folder),
                 What::Bin => tr.invoke_binned(n),
+                What::Rename if entry.count > 1 => tr.invoke_renamed_many(n),
                 What::Rename => tr.invoke_renamed(new_name(entry)),
+                What::Edit => tr.invoke_noted(n),
             };
             let at = std::time::UNIX_EPOCH + Duration::from_secs(entry.at.max(0) as u64);
             super::JournalRow { what, date: texts::date(at).into() }
@@ -457,10 +462,14 @@ impl App {
         self.ask(Asking::NewFolder { parent, files, copy }, title, help, &name, 0);
     }
 
-    /// Always the current one, like in Total Commander; many at once will get a window of their own.
+    /// The current one; with more than one selected these get new names from a pattern.
     fn ask_rename(&self) {
         let ui = self.ui();
         let tr = ui.global::<Tr>();
+        let many = self.targets();
+        if many.len() > 1 {
+            return self.open_names(many);
+        }
         let file = {
             let st = self.st.borrow();
             st.grid.pick.focus().map(|i| st.grid.paths(&[i])).unwrap_or_default()
@@ -560,7 +569,12 @@ impl App {
             Job::Transfer { files, mode, .. } => (if *mode == Mode::Copy { 1 } else { 2 }, files.len()),
             Job::Bin(files) => (3, files.len()),
             Job::Erase(files) => (5, files.len()),
-            Job::Rename(..) => (0, 0),
+            Job::Rename(..) | Job::RenameMany(_) => (0, 0),
+            Job::Folders { folders, mode, .. } => {
+                let all = folders.iter().map(|(_, files)| files.len()).sum();
+                (if *mode == Mode::Copy { 1 } else { 2 }, all)
+            }
+            Job::Edit(edit) => (6, edit.files.len()),
             Job::Undo => (4, 0),
         };
         ui.set_work_done(0);
@@ -668,7 +682,46 @@ impl App {
                     }
                 }
             }
+            Job::RenameMany(names) => {
+                parents(&names.iter().map(|(from, _)| from.clone()).collect::<Vec<_>>());
+                if outcome.done > 0 {
+                    parts.push(tr.invoke_renamed_many(n));
+                }
+                // The current picture stays the current one.
+                let current = {
+                    let st = self.st.borrow();
+                    st.grid.pick.focus().and_then(|i| st.grid.files.get(i)).map(|file| file.path.clone())
+                };
+                let new = names.iter().find(|(from, _)| Some(from) == current.as_ref());
+                let new = new.map(|(from, name)| from.with_file_name(name)).filter(|new| new.is_file());
+                if new.is_some() {
+                    self.st.borrow_mut().wanted = new;
+                }
+            }
+            Job::Folders { folders, base, mode } => {
+                folders.iter().for_each(|(_, files)| parents(files));
+                touched.extend(folders.iter().map(|(name, _)| base.join(name)));
+                touched.insert(base.clone());
+                let name = name_of(base).into();
+                parts.push(if *mode == Mode::Copy {
+                    tr.invoke_copied(n, name)
+                } else {
+                    tr.invoke_moved(n, name)
+                });
+            }
+            Job::Edit(edit) => {
+                parents(&edit.files);
+                parts.push(if outcome.done > 0 || !outcome.skipped.is_empty() {
+                    tr.invoke_noted(n)
+                } else {
+                    tr.invoke_nothing_changes()
+                });
+                self.look_again();
+            }
             Job::Undo => {}
+        }
+        if outcome.waiting {
+            parts.push(tr.invoke_describe_waits());
         }
         let count =
             |wanted: fn(&Reason) -> bool| outcome.skipped.iter().filter(|s| wanted(&s.reason)).count() as i32;
@@ -691,6 +744,12 @@ impl App {
         self.folders_touched(&touched.into_iter().collect::<Vec<_>>());
     }
 
+    /// What is written about the current picture may be something else now.
+    fn look_again(&self) {
+        let path = self.st.borrow_mut().about.take();
+        self.ask_about(path);
+    }
+
     pub(super) fn undone(self: &Rc<App>, outcome: Option<UndoOutcome>) {
         let ui = self.ui();
         ui.set_work(0);
@@ -702,6 +761,7 @@ impl App {
             None => tr.invoke_undone(),
         };
         self.toast(text, false);
+        self.look_again();
         self.marks_follow(&outcome.entry.steps, true);
         let _ = self.orders.send(Order::Done(outcome.entry.steps.clone(), true));
         // While sorting the picture that came back is the current one again.
@@ -710,7 +770,7 @@ impl App {
             let back = outcome.entry.steps.iter().find_map(|step| match step {
                 Back::Move { was, .. } => Some(was),
                 Back::FromBin(token) => Some(&token.original),
-                Back::Copy { .. } => None,
+                Back::Copy { .. } | Back::Made(_) | Back::Edit { .. } => None,
             });
             self.st.borrow_mut().wanted = back.filter(|path| path.parent() == Some(&folder)).cloned();
         }
@@ -763,6 +823,7 @@ impl App {
                 "x" => self.act("clip-cut"),
                 "v" => self.act("paste"),
                 "e" => self.act("edit"),
+                "i" => self.act("notes"),
                 "," => self.act("settings"),
                 "q" => {
                     let _ = self.ui().hide();

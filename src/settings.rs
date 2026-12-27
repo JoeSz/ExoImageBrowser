@@ -58,6 +58,12 @@ pub struct Settings {
     pub index_file: Option<PathBuf>,
     /// The database of photo-describe; None: where it usually is.
     pub describe_file: Option<PathBuf>,
+    /// What is typed about a picture goes into it, too, and it follows moved pictures.
+    pub describe_write: bool,
+    /// The last pattern for new names; empty: the one of the program.
+    pub rename_pattern: String,
+    /// How the folders are made when sorting by date, see names::FOLDERS.
+    pub date_folders: i32,
     /// Pictures are alike from this many percent on.
     pub alike: u8,
     /// Of a group of pictures that are alike one always stays.
@@ -112,6 +118,9 @@ impl Default for Settings {
             exclude: vec!["@eaDir".into()],
             index_file: None,
             describe_file: None,
+            describe_write: true,
+            rename_pattern: String::new(),
+            date_folders: 0,
             alike: 90,
             keep_one: false,
             protected: vec![],

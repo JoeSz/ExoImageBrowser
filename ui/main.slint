@@ -1,10 +1,12 @@
-import { Look, ProgramIcon, Icon, IconButton, Label, Button, Entry, Slide, Bar } from "theme.slint";
+import { Look, ProgramIcon, Icon, IconButton, Label, Button, Entry, Slide, Bar, Stars } from "theme.slint";
 import { Drops, DropPlace } from "drops.slint";
 import { FolderTree, TreeRow } from "tree.slint";
 import { Tile, Folder } from "grid.slint";
 import { Filters, FilterRow } from "filters.slint";
 import { PaneView, PathBar, KeyBar, Crumb } from "pane.slint";
 import { Prompt, Conflict, Side, Confirm, Targets, TargetRow, Journal, JournalRow } from "dialogs.slint";
+import { Notes, NotesForm } from "notes.slint";
+import { Names, NamesForm, NameRow, ByDate } from "names.slint";
 import { SettingsWindow } from "settings_window.slint";
 import { Preview } from "preview.slint";
 import { Compare, ComparePicture } from "compare.slint";
@@ -368,6 +370,42 @@ export component MainWindow inherits Window {
     in property <[TreeRow]> tree;
     in property <bool> tree-rooted;
 
+    // What is written about pictures
+    in-out property <bool> notes-open;
+    in-out property <NotesForm> notes-form;
+    in property <string> notes-title;
+    in property <int> notes-count: 1;
+    in property <string> notes-common;
+    in property <bool> notes-database;
+    in property <bool> notes-differs;
+    in property <string> notes-changes;
+    in property <string> notes-problem;
+    callback notes-edited();
+    callback notes-save(int);
+    callback notes-from-file();
+    callback notes-cancelled();
+    callback rated(int);
+
+    // New names, and folders by date
+    in-out property <bool> names-open;
+    in-out property <NamesForm> names-form;
+    in property <string> names-title;
+    in property <[string]> names-fields;
+    in property <[NameRow]> names-rows;
+    in property <string> names-state;
+    callback names-edited();
+    callback names-done();
+    in-out property <bool> by-date-open;
+    in property <string> by-date-title;
+    in-out property <string> by-date-folder;
+    in property <[string]> by-date-ways;
+    in-out property <int> by-date-way;
+    in property <[NameRow]> by-date-rows;
+    in property <string> by-date-state;
+    callback by-date-edited();
+    callback by-date-browse();
+    callback by-date-done(bool);
+
     // Pictures that are alike, and comparing
     callback alike-moved(float);
     in property <[ComparePicture]> compared;
@@ -477,7 +515,7 @@ export component MainWindow inherits Window {
     callback target-digit(string) -> bool;
     in-out property <bool> journal-open;
     in property <[JournalRow]> journal;
-    property <bool> dialog-open: root.prompt-open || root.conflict-open || root.confirm-open || root.targets-open || root.journal-open;
+    property <bool> dialog-open: root.prompt-open || root.conflict-open || root.confirm-open || root.targets-open || root.journal-open || root.notes-open || root.names-open || root.by-date-open;
 
     // Large preview
     in-out property <bool> preview-open;
@@ -659,6 +697,30 @@ export component MainWindow inherits Window {
                 enabled: root.has-current;
                 activated => {
                     root.act("rename");
+                }
+            }
+            MenuItem {
+                title: @tr("Into folders by date…");
+                enabled: root.has-current;
+                activated => {
+                    root.act("by-date");
+                }
+            }
+            MenuItem {
+                title: @tr("Title, tags, day, place… (Ctrl+I)");
+                enabled: root.has-current;
+                activated => {
+                    root.act("notes");
+                }
+            }
+            Menu {
+                title: @tr("Stars");
+                for stars[index] in ["★★★★★", "★★★★", "★★★", "★★", "★", @tr("No stars")]: MenuItem {
+                    title: stars;
+                    enabled: root.has-current;
+                    activated => {
+                        root.rated(5 - index);
+                    }
                 }
             }
             MenuItem {
@@ -1633,12 +1695,29 @@ export component MainWindow inherits Window {
                                 }
                             }
                         }
-                        if root.has-current && (root.about.title != "" || root.about.description != "" || root.about.tags.length > 0 || root.about.taken != "" || root.about.camera != "" || root.about.place != "" || root.about.text != "" || root.about.stars > 0): Section {
+                        if root.has-current: Section {
                             title: @tr("Picture");
                             if self.open: VerticalLayout {
                                 padding-left: 8px;
                                 padding-right: 8px;
                                 spacing: 9px;
+                                HorizontalLayout {
+                                    Stars {
+                                        value: root.about.stars;
+                                        chosen(stars) => {
+                                            keys.focus();
+                                            root.rated(stars);
+                                        }
+                                    }
+                                    Rectangle { }
+                                    IconButton {
+                                        icon: @image-url("icons/pen.svg");
+                                        hint: @tr("Title, tags, day, place… (Ctrl+I)");
+                                        clicked => {
+                                            root.act("notes");
+                                        }
+                                    }
+                                }
                                 if root.about.title != "": Label {
                                     text: root.about.title;
                                     font-weight: 600;
@@ -1665,10 +1744,6 @@ export component MainWindow inherits Window {
                                             root.tag-clicked(tag);
                                         }
                                     }
-                                }
-                                if root.about.stars > 0: Fact {
-                                    name: @tr("Stars");
-                                    value: root.about.stars + " / 5";
                                 }
                                 if root.about.taken != "": Fact {
                                     name: @tr("Taken");
@@ -1748,7 +1823,7 @@ export component MainWindow inherits Window {
                         }
                     }
                     Label {
-                        text: (root.work == 1 ? @tr("Copying") : root.work == 2 ? @tr("Moving") : root.work == 3 ? @tr("Into the bin") : root.work == 5 ? @tr("Deleting") : @tr("Undoing")) + (root.work-all > 0 ? " " + root.work-done + " / " + root.work-all : "");
+                        text: (root.work == 1 ? @tr("Copying") : root.work == 2 ? @tr("Moving") : root.work == 3 ? @tr("Into the bin") : root.work == 5 ? @tr("Deleting") : root.work == 6 ? @tr("Writing") : @tr("Undoing")) + (root.work-all > 0 ? " " + root.work-done + " / " + root.work-all : "");
                         font-size: 12px;
                         color: Look.quiet;
                     }
@@ -1982,6 +2057,65 @@ export component MainWindow inherits Window {
         }
         closed => {
             root.journal-open = false;
+        }
+    }
+    if root.notes-open: Notes {
+        form <=> root.notes-form;
+        title: root.notes-title;
+        picture: root.facts.picture;
+        count: root.notes-count;
+        common: root.notes-common;
+        database: root.notes-database;
+        differs: root.notes-differs;
+        changes: root.notes-changes;
+        problem: root.notes-problem;
+        edited => {
+            root.notes-edited();
+        }
+        save(target) => {
+            root.notes-save(target);
+        }
+        from-file => {
+            root.notes-from-file();
+        }
+        cancelled => {
+            root.notes-cancelled();
+        }
+    }
+    if root.names-open: Names {
+        form <=> root.names-form;
+        title: root.names-title;
+        fields: root.names-fields;
+        rows: root.names-rows;
+        state: root.names-state;
+        edited => {
+            root.names-edited();
+        }
+        done => {
+            root.names-done();
+        }
+        cancelled => {
+            root.names-open = false;
+        }
+    }
+    if root.by-date-open: ByDate {
+        title: root.by-date-title;
+        folder <=> root.by-date-folder;
+        ways: root.by-date-ways;
+        way <=> root.by-date-way;
+        rows: root.by-date-rows;
+        state: root.by-date-state;
+        edited => {
+            root.by-date-edited();
+        }
+        browse => {
+            root.by-date-browse();
+        }
+        done(copy) => {
+            root.by-date-done(copy);
+        }
+        cancelled => {
+            root.by-date-open = false;
         }
     }
     if root.conflict-open: Conflict {

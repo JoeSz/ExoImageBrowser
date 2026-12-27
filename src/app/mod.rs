@@ -9,6 +9,8 @@ mod front;
 mod grid;
 mod marks;
 mod mouse;
+mod naming;
+mod notes;
 mod options;
 mod panes;
 mod preview;
@@ -63,6 +65,7 @@ pub struct App {
     orders: Sender<crate::index::keeper::Order>,
     finder: Sender<search::Wish>,
     about: Sender<(PathBuf, Option<PathBuf>)>,
+    describe: work::Describe,
     filter_rows: Rc<VecModel<FilterRow>>,
     watchers: [RefCell<Option<notify::RecommendedWatcher>>; 2],
     /// In which pane the folder has changed.
@@ -131,6 +134,8 @@ struct State {
     question: Option<Sender<(Answer, bool)>>,
     preview: preview::State,
     compare: compare::State,
+    editing: Option<notes::Editing>,
+    naming: naming::Naming,
     typed: (String, Option<Instant>),
     sorting: bool,
     on_their_way: sorting::OnTheirWay,
@@ -240,6 +245,7 @@ impl App {
         let join_raw = Arc::new(AtomicBool::new(settings.join_raw));
         ui.set_tree_rooted(settings.tree_root.is_some());
         let roots = folders::roots(&settings);
+        let describe = work::Describe::default();
         let app = Rc::new(App {
             ui: ui.as_weak(),
             st: RefCell::new(State {
@@ -271,6 +277,8 @@ impl App {
                 question: None,
                 preview: preview::State::default(),
                 compare: compare::State::default(),
+                editing: None,
+                naming: Default::default(),
                 typed: (String::new(), None),
                 sorting: false,
                 on_their_way: Default::default(),
@@ -283,7 +291,8 @@ impl App {
             loaders,
             right: Cell::new(right),
             aside: Cell::new(false),
-            worker: work::worker(bin, journal.clone(), copying, tell.clone()),
+            worker: work::worker(bin, journal.clone(), copying, describe.clone(), tell.clone()),
+            describe,
             orders,
             finder: search::finder(tell.clone()),
             about: work::about(tell.clone()),
@@ -311,6 +320,7 @@ impl App {
         ui.set_filters(app.filter_rows.clone().into());
         app.connect(ui);
         app.plan_index();
+        app.plan_describe();
         app.shape();
         app.open_folder(&folder, folders::Way::Start);
         app.mode_changed();
@@ -368,6 +378,16 @@ impl App {
         on!(ui.on_alike_moved, |app, percent| app.set_alike_percent(percent));
         on!(ui.on_compare_activate, |app, i| app.compare_activate(i));
         on!(ui.on_compare_bin, |app, i| app.compare_bin(i));
+        on!(ui.on_notes_edited, |app| app.notes_edited());
+        on!(ui.on_notes_save, |app, target| app.save_notes(target));
+        on!(ui.on_notes_from_file, |app| app.notes_from_file());
+        on!(ui.on_notes_cancelled, |app| app.close_notes());
+        on!(ui.on_rated, |app, stars| app.rate(stars.clamp(0, 5) as u8));
+        on!(ui.on_names_edited, |app| app.names_edited());
+        on!(ui.on_names_done, |app| app.names_done());
+        on!(ui.on_by_date_edited, |app| app.by_date_edited());
+        on!(ui.on_by_date_browse, |app| app.by_date_browse());
+        on!(ui.on_by_date_done, |app, copy| app.by_date_done(copy));
         on!(ui.on_filter_clicked, |app, row, ctrl, shift| app.filter_clicked(row, ctrl, shift));
         on!(ui.on_filters_shown, |app, on| app.show_filters(on));
         on!(ui.on_folder_watch, |app, path| app.watch_state(Path::new(path.as_str())));
@@ -417,6 +437,8 @@ impl App {
                 News::Index(status) => self.index_told(status),
                 News::IndexCopied(to, result) => self.index_copied(&to, result),
                 News::About(path, about) => self.about_ready(&path, *about),
+                News::CommonTags(tags) => self.common_tags_ready(&tags),
+                News::NameFacts(facts) => self.name_facts_ready(facts),
                 News::Jump(picture) => self.jump(&picture),
                 News::Chosen(what, path) => self.path_chosen(what, &path),
             }
