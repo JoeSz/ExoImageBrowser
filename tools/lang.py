@@ -6,6 +6,69 @@ import sys
 BASE = pathlib.Path(__file__).resolve().parent.parent
 # English | Hungarian | German; plurals: the forms are separated by " || ".
 TEXTS = """
+The files | A fájlok | Die Dateien
+All data of the camera… | A fényképező minden adata… | Alle Daten der Kamera…
+Take the extra data out… | Extra adatok törlése… | Zusatzdaten entfernen…
+Make JPEG files smaller… | JPEG-ek tömörítése… | JPEG-Dateien verkleinern…
+Make JPEG files smaller | JPEG-ek tömörítése | JPEG-Dateien verkleinern
+Making smaller | Tömörítés | Verkleinern
+Made smaller | Tömörítve | Verkleinert
+Show only: | Csak ezek: | Nur zeigen:
+An empty field is taken out of the picture. Title, tags and stars are in the other window (Ctrl+I). | Az üres mező kikerül a képből. A cím, a címkék és a csillag a másik ablakban van (Ctrl+I). | Ein leeres Feld wird aus dem Bild entfernt. Titel, Schlagwörter und Sterne sind im anderen Fenster (Strg+I).
+Everything | Mindent | Alles
+Only the place (GPS) | Csak a helyet (GPS) | Nur den Ort (GPS)
+The position goes, wherever it is written in the file. Everything else stays. | A helyadat kikerül, bárhol áll a fájlban. Minden más marad. | Die Position wird entfernt, wo immer sie in der Datei steht. Alles andere bleibt.
+Camera, day, place, title, description, tags, stars, comments and the small preview go, and the XMP file beside the picture, too. The picture, which way up it is and its colour profile stay. The database of photo-describe is not changed. | Kikerül a fényképező, az idő, a hely, a cím, a leírás, a címkék, a csillag, a megjegyzések és a kis előnézet, és a kép melletti XMP-fájl is. A kép, a tájolása és a színprofilja marad. A photo-describe adatbázisa nem változik. | Kamera, Zeit, Ort, Titel, Beschreibung, Schlagwörter, Sterne, Kommentare und die kleine Vorschau werden entfernt, auch die XMP-Datei neben dem Bild. Das Bild, seine Ausrichtung und sein Farbprofil bleiben. Die Datenbank von photo-describe wird nicht geändert.
+From the files: the originals go into the bin, undo brings them back. | A fájlokból: az eredetik a Kukába kerülnek, a visszavonás visszahozza őket. | Aus den Dateien: Die Originale kommen in den Papierkorb, Rückgängig holt sie zurück.
+From the files | A fájlokból | Aus den Dateien
+Clean copies into a folder… | Tiszta másolatok egy mappába… | Saubere Kopien in einen Ordner…
+{n} selected picture || {n} selected pictures | {n} kijelölt kép || {n} kijelölt kép | {n} ausgewähltes Bild || {n} ausgewählte Bilder
+with everything below | az almappákkal is | mit allen Unterordnern
+Without loss | Veszteségmentes | Verlustfrei
+Lower quality | Veszteséges | Verlustbehaftet
+Much smaller. The picture is stored anew; with 85 the difference can hardly be seen. | Sokkal kisebb. A kép újrakódolódik; 85-nél a különbség alig látszik. | Viel kleiner. Das Bild wird neu gespeichert; bei 85 ist der Unterschied kaum zu sehen.
+The same pixels, only packed better: a few percent smaller. | Ugyanazok a képpontok, csak jobban csomagolva: néhány százalékkal kisebb. | Dieselben Bildpunkte, nur besser gepackt: einige Prozent kleiner.
+Also files with a preview of the camera behind the picture (it is kept) | A fényképező beágyazott előnézetével is (az előnézet megmarad) | Auch Dateien mit einer Vorschau der Kamera hinter dem Bild (sie bleibt erhalten)
+Also those that were made smaller before | Azok is, amelyek már tömörítve lettek | Auch bereits verkleinerte
+Size, date, tags and all data of the pictures stay. The originals go into the bin: the space is free when it is emptied. Motion photos and HDR photos are left out. | A képek mérete, dátuma, címkéi és minden adata marad. Az eredetik a Kukába kerülnek: a hely az ürítése után szabadul fel. A mozgóképes és a HDR-fotók kimaradnak. | Größe, Datum, Schlagwörter und alle Daten der Bilder bleiben. Die Originale kommen in den Papierkorb: Der Platz wird frei, wenn er geleert wird. Bewegte Fotos und HDR-Fotos werden ausgelassen.
+Trying… | Próba… | Versuch…
+Try with the current one | Próba az aktuális képen | Am aktuellen Bild versuchen
+Make smaller | Tömörítés | Verkleinern
+Left as they are: | Ezek kimaradtak: | Unverändert geblieben:
+Delete the originals in the bin for good… | Az eredetik végleges törlése a Kukából… | Originale im Papierkorb endgültig löschen…
+The data of this file cannot be changed: {} | Ennek a fájlnak az adatai nem írhatók: {} | Die Daten dieser Datei können nicht geändert werden: {}
+{n} field changes || {n} fields change | {n} mező változik || {n} mező változik | {n} Feld ändert sich || {n} Felder ändern sich
+Altitude (m) | Magasság (m) | Höhe (m)
+Maker of the camera | A fényképező gyártója | Hersteller der Kamera
+Lens | Objektív | Objektiv
+Exposure time | Záridő | Belichtungszeit
+Aperture | Rekesz | Blende
+Focal length | Fókusztávolság | Brennweite
+Focal length (35 mm) | Fókusztávolság (35 mm) | Brennweite (35 mm)
+Comment | Megjegyzés | Kommentar
+Owner of the camera | A fényképező tulajdonosa | Besitzer der Kamera
+Serial number of the camera | A fényképező gyári száma | Seriennummer der Kamera
+Take the extra data out of {n} picture || Take the extra data out of {n} pictures | Extra adatok törlése {n} képből || Extra adatok törlése {n} képből | Zusatzdaten aus {n} Bild entfernen || Zusatzdaten aus {n} Bildern entfernen
+{n} picture without extra data || {n} pictures without extra data | {n} kép extra adatok nélkül || {n} kép extra adatok nélkül | {n} Bild ohne Zusatzdaten || {n} Bilder ohne Zusatzdaten
+Counting… | Számolás… | Wird gezählt…
+{n} JPEG file, {}; made smaller before: {} || {n} JPEG files, {}; made smaller before: {} | {n} JPEG, {}; ebből már tömörített: {} || {n} JPEG, {}; ebből már tömörített: {} | {n} JPEG-Datei, {}; bereits verkleinert: {} || {n} JPEG-Dateien, {}; bereits verkleinert: {}
+Trial | Próba | Versuch
+{n} picture made smaller || {n} pictures made smaller | {n} kép tömörítve || {n} kép tömörítve | {n} Bild verkleinert || {n} Bilder verkleinert
+{} will be free when the bin is emptied | {} szabadul fel a Kuka ürítése után | {} werden frei, wenn der Papierkorb geleert wird
+without loss, by {} % | veszteségmentes, {}%-kal kisebb | verlustfrei, um {} % kleiner
+quality {}, by {} % | {}-ös minőség, {}%-kal kisebb | Qualität {}, um {} % kleiner
+No JPEG file | Nem JPEG | Keine JPEG-Datei
+A link, or a file with several names | Hivatkozás, vagy több helyre linkelt fájl | Ein Link oder eine Datei mit mehreren Namen
+A motion photo or an HDR photo: that would be lost | Mozgóképes vagy HDR-fotó: az elveszne | Ein bewegtes oder HDR-Foto: Das ginge verloren
+A CMYK picture: its colours might change | CMYK-kép: elcsúszhatnának a színei | Ein CMYK-Bild: Die Farben könnten sich ändern
+With a preview of the camera (can be switched on) | A fényképező előnézetével (bekapcsolható) | Mit einer Vorschau der Kamera (einschaltbar)
+There is something else behind the picture, a video perhaps | A kép után más is van a fájlban, talán videó | Hinter dem Bild liegt noch etwas, vielleicht ein Video
+Was made smaller before | Már tömörítve lett | Bereits verkleinert
+Its quality is not better than the chosen one | A minősége nem jobb a választottnál | Die Qualität ist nicht besser als die gewählte
+Would hardly be smaller | Nem lenne elég kisebb | Würde kaum kleiner
+Delete these originals for good? | Véglegesen törlöd ezeket az eredetiket? | Diese Originale endgültig löschen?
+Only the originals of the pictures that were made smaller just now go out of the bin. After that this step cannot be undone. | Csak a most tömörített képek eredetijei törlődnek a Kukából. Utána ez a lépés nem vonható vissza. | Nur die Originale der eben verkleinerten Bilder werden aus dem Papierkorb gelöscht. Danach kann dieser Schritt nicht rückgängig gemacht werden.
+{n} original deleted for good || {n} originals deleted for good | {n} eredeti véglegesen törölve || {n} eredeti véglegesen törölve | {n} Original endgültig gelöscht || {n} Originale endgültig gelöscht
 Write into it, too: what I type about pictures, and where they went | Írjon is bele: amit a képekről beírok, és hogy hová kerültek | Auch hineinschreiben: was ich zu Bildern eingebe und wohin sie gekommen sind
 Title | Cím | Titel
 Tags are parted by commas. | A címkéket vessző választja el. | Schlagwörter werden durch Kommas getrennt.

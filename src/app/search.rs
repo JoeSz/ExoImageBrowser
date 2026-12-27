@@ -604,6 +604,11 @@ impl App {
                 tags.push(tag.into());
             }
         }
+        let ui = self.ui();
+        let smaller = about.mark.map(|mark| {
+            let percent = 100 - (mark.new * 100).checked_div(mark.old).unwrap_or(100).min(100);
+            ui.global::<Tr>().invoke_smaller(percent as i32, mark.quality.map_or(0, i32::from))
+        });
         let place = details.gps.map(|(lat, lon)| format!("{lat:.5}, {lon:.5}")).unwrap_or_default();
         self.ui().set_about(super::About {
             title: first(details.title, described.title).into(),
@@ -614,6 +619,7 @@ impl App {
             place: first(described.place, place).into(),
             text: described.text.into(),
             stars: i32::from(details.rating),
+            smaller: smaller.unwrap_or_default(),
         });
     }
 

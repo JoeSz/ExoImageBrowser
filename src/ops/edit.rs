@@ -37,11 +37,14 @@ pub fn edit(edit: &Edit, usual: Option<&Path>, stop: &AtomicBool, mut news: impl
         let mut back = (Values::default(), None);
         let mut written = false;
         if edit.into_file {
-            let now = Values::of_file(path);
+            let mut now = Values::of_file(path);
             let wanted = match &edit.change {
                 Change::One(values) => values.clone(),
                 Change::Many(change) => change.of(&now),
             };
+            if wanted.fields.is_some() {
+                now = Values::of_file_for(path, &wanted);
+            }
             let wanted = wanted.other_than(&now);
             if !wanted.is_empty() {
                 match wanted.write(path) {
@@ -49,7 +52,7 @@ pub fn edit(edit: &Edit, usual: Option<&Path>, stop: &AtomicBool, mut news: impl
                     Err(error) => {
                         fail(error);
                         // (Part of it may have been written.)
-                        let left = now.only(&wanted).other_than(&Values::of_file(path));
+                        let left = now.only(&wanted).other_than(&Values::of_file_for(path, &wanted));
                         if left.is_empty() {
                             continue;
                         }

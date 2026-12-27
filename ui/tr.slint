@@ -283,4 +283,51 @@ export global Tr {
     public pure function reading-dates(done: int, all: int) -> string {
         @tr("Reads the dates: {} / {}", done, all)
     }
+    // The files themselves, see src/app/tidy.rs.
+    public pure function no-fields(name: string) -> string {
+        @tr("The data of this file cannot be changed: {}", name)
+    }
+    public pure function fields-change(n: int) -> string {
+        @tr("{n} field changes" | "{n} fields change" % n)
+    }
+    // Empty: the field keeps its English name.
+    public pure function exif-name(key: string) -> string {
+        key == "taken" ? @tr("Taken") : key == "position" ? @tr("Place (GPS)") : key == "altitude" ? @tr("Altitude (m)") : key == "make" ? @tr("Maker of the camera") : key == "model" ? @tr("Camera") : key == "lens" ? @tr("Lens") : key == "exposure-time" ? @tr("Exposure time") : key == "aperture" ? @tr("Aperture") : key == "iso" ? "ISO" : key == "focal-length" ? @tr("Focal length") : key == "focal-length-35" ? @tr("Focal length (35 mm)") : key == "comment" ? @tr("Comment") : key == "software" ? @tr("Program") : key == "camera-owner" ? @tr("Owner of the camera") : key == "camera-number" ? @tr("Serial number of the camera") : key == "date-changed" ? @tr("Changed") : ""
+    }
+    public pure function clean-title(n: int) -> string {
+        @tr("Take the extra data out of {n} picture" | "Take the extra data out of {n} pictures" % n)
+    }
+    public pure function cleaned(n: int) -> string {
+        @tr("{n} picture without extra data" | "{n} pictures without extra data" % n)
+    }
+    public pure function counting() -> string {
+        @tr("Counting…")
+    }
+    public pure function jpegs(n: int, size: string, done: int) -> string {
+        @tr("{n} JPEG file, {}; made smaller before: {}" | "{n} JPEG files, {}; made smaller before: {}" % n, size, done)
+    }
+    public pure function trial() -> string {
+        @tr("Trial")
+    }
+    public pure function shrunk(n: int) -> string {
+        @tr("{n} picture made smaller" | "{n} pictures made smaller" % n)
+    }
+    public pure function saved(size: string) -> string {
+        @tr("{} will be free when the bin is emptied", size)
+    }
+    public pure function smaller(percent: int, quality: int) -> string {
+        quality == 0 ? @tr("without loss, by {} %", percent) : @tr("quality {}, by {} %", quality, percent)
+    }
+    public pure function left-out(why: int) -> string {
+        why == 0 ? @tr("No JPEG file") : why == 1 ? @tr("A link, or a file with several names") : why == 2 ? @tr("A motion photo or an HDR photo: that would be lost") : why == 3 ? @tr("A CMYK picture: its colours might change") : why == 4 ? @tr("With a preview of the camera (can be switched on)") : why == 5 ? @tr("There is something else behind the picture, a video perhaps") : why == 6 ? @tr("Was made smaller before") : why == 7 ? @tr("Its quality is not better than the chosen one") : @tr("Would hardly be smaller")
+    }
+    public pure function purge-question() -> string {
+        @tr("Delete these originals for good?")
+    }
+    public pure function purge-help() -> string {
+        @tr("Only the originals of the pictures that were made smaller just now go out of the bin. After that this step cannot be undone.")
+    }
+    public pure function purged(n: int) -> string {
+        @tr("{n} original deleted for good" | "{n} originals deleted for good" % n)
+    }
 }

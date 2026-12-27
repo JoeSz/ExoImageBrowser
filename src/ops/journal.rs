@@ -19,6 +19,10 @@ pub enum What {
     Rename,
     Bin,
     Edit,
+    /// Extra data taken out.
+    Clean,
+    /// Made smaller.
+    Shrink,
 }
 
 /// One step back.
@@ -37,6 +41,12 @@ pub enum Back {
         from: Option<PathBuf>,
     },
     FromBin(Token),
+    /// The file has other contents now; the original is in the bin.
+    Replaced {
+        path: PathBuf,
+        size: u64,
+        original: Token,
+    },
     /// A folder was made; it goes when it is empty.
     Made(PathBuf),
     /// What was written about the picture before, in the file and in the database of photo-describe.
@@ -52,7 +62,10 @@ impl Back {
     pub fn folders(&self) -> Vec<PathBuf> {
         let files = match self {
             Back::Move { now, was } => vec![now, was],
-            Back::Copy { path, .. } | Back::Made(path) | Back::Edit { path, .. } => vec![path],
+            Back::Copy { path, .. }
+            | Back::Made(path)
+            | Back::Edit { path, .. }
+            | Back::Replaced { path, .. } => vec![path],
             Back::FromBin(token) => vec![&token.original],
         };
         files.into_iter().filter_map(|f| f.parent()).map(Path::to_path_buf).collect()
@@ -122,6 +135,25 @@ impl Journal {
         fs::rename(part, &self.file)
     }
 
+    /// The originals of the last step go out of the bin for good, and it cannot be taken back any more.
+    pub fn purge_last(&mut self, bin: &dyn Bin) -> Result<usize, BinError> {
+        let Some(entry) = self.entries.last().filter(|entry| entry.what == What::Shrink) else {
+            return Ok(0);
+        };
+        let originals: Vec<Token> = entry
+            .steps
+            .iter()
+            .filter_map(|step| match step {
+                Back::Replaced { original, .. } => Some(original.clone()),
+                _ => None,
+            })
+            .collect();
+        let count = bin.purge(&originals)?;
+        self.entries.pop();
+        let _ = self.save();
+        Ok(count)
+    }
+
     /// Takes the last one back. Never overwrites anything: what cannot go back stays where it is and is told.
     pub fn undo(&mut self, bin: &dyn Bin) -> Option<UndoOutcome> {
         let entry = self.entries.pop()?;
@@ -147,6 +179,23 @@ fn back(step: &Back, bin: &dyn Bin) -> Result<(), Skipped> {
                 let _ = fs::create_dir_all(folder);
             }
             move_back(now, was).map_err(|reason| Skipped { path: now.clone(), reason })
+        }
+        Back::Replaced { path, size, original } => {
+            match fs::metadata(path) {
+                Ok(meta) if meta.len() != *size => return Err(failed(path, "changed since".into())),
+                Ok(_) => {
+                    // (First to a place beside it: without the original the new one stays.)
+                    let aside = path.with_extension("exoimagebrowser-aside");
+                    fs::rename(path, &aside).map_err(|error| failed(path, error.to_string()))?;
+                    if let Err(error) = bin.restore(original) {
+                        let _ = fs::rename(&aside, path);
+                        return Err(failed(path, error.to_string()));
+                    }
+                    let _ = fs::remove_file(aside);
+                }
+                Err(_) => bin.restore(original).map_err(|error| failed(path, error.to_string()))?,
+            }
+            Ok(())
         }
         Back::Made(folder) => {
             // (Something else may be in it by now.)

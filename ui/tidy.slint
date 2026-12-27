@@ -1,0 +1,431 @@
+// Windows for the files themselves: every field of the camera, taking the extra data out, making JPEG files smaller, and
+// what came out of it (src/app/tidy.rs).
+
+import { ListView } from "std-widgets.slint";
+import { Look, Label, Button, Entry, Check, Slide } from "theme.slint";
+import { Shade, Card } from "dialogs.slint";
+import { Choice, Rows, NameRow } from "names.slint";
+
+export struct FieldRow {
+    // Its place among all fields.
+    field: int,
+    name: string,
+    text: string,
+}
+
+component Small inherits Label {
+    font-size: 12px;
+    color: Look.quiet;
+    wrap: word-wrap;
+}
+
+component Head inherits Label {
+    font-size: 15px;
+    font-weight: 600;
+    overflow: elide;
+}
+
+export component Fields inherits Shade {
+    in property <string> title;
+    in property <[FieldRow]> rows;
+    in property <string> state;
+    in-out property <string> filter;
+    callback filtered();
+    callback typed(int, string);
+    callback done();
+    callback cancelled();
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.cancelled();
+            }
+            accept
+        }
+        Card {
+            width: min(680px, parent.width - 30px);
+            height: min(640px, parent.height - 24px);
+            VerticalLayout {
+                padding: 18px;
+                spacing: 11px;
+                Head {
+                    text: root.title;
+                }
+                HorizontalLayout {
+                    spacing: 9px;
+                    Label {
+                        text: @tr("Show only:");
+                        color: Look.quiet;
+                    }
+                    search := Entry {
+                        text <=> root.filter;
+                        edited => {
+                            root.filtered();
+                        }
+                    }
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                    background: Look.view;
+                    border-radius: 8px;
+                    clip: true;
+                    ListView {
+                        width: 100%;
+                        height: 100%;
+                        for row in root.rows: HorizontalLayout {
+                            height: 38px;
+                            padding-left: 10px;
+                            padding-right: 14px;
+                            padding-top: 3px;
+                            padding-bottom: 3px;
+                            spacing: 10px;
+                            Label {
+                                width: 40%;
+                                text: row.name;
+                                font-size: 12px;
+                                overflow: elide;
+                            }
+                            field := Entry {
+                                text: row.text;
+                                edited => {
+                                    root.typed(row.field, self.text);
+                                }
+                                accepted => {
+                                    root.done();
+                                }
+                            }
+                        }
+                    }
+                }
+                Small {
+                    text: @tr("An empty field is taken out of the picture. Title, tags and stars are in the other window (Ctrl+I).");
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Label {
+                        text: root.state;
+                        font-size: 12px;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                    }
+                    Button {
+                        text: @tr("Cancel");
+                        clicked => {
+                            root.cancelled();
+                        }
+                    }
+                    Button {
+                        text: @tr("Save");
+                        main: true;
+                        clicked => {
+                            root.done();
+                        }
+                    }
+                }
+            }
+        }
+    }
+    init => {
+        search.focus();
+    }
+}
+
+export component CleanUp inherits Shade {
+    in property <string> title;
+    property <bool> only-place;
+    // Only the place; into copies.
+    callback done(bool, bool);
+    callback cancelled();
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.cancelled();
+            }
+            accept
+        }
+        Card {
+            width: min(600px, parent.width - 30px);
+            height: box.preferred-height;
+            box := VerticalLayout {
+                padding: 18px;
+                spacing: 12px;
+                Head {
+                    text: root.title;
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    Choice {
+                        text: @tr("Everything");
+                        on: !root.only-place;
+                        clicked => {
+                            root.only-place = false;
+                        }
+                    }
+                    Choice {
+                        text: @tr("Only the place (GPS)");
+                        on: root.only-place;
+                        clicked => {
+                            root.only-place = true;
+                        }
+                    }
+                }
+                Small {
+                    text: root.only-place ? @tr("The position goes, wherever it is written in the file. Everything else stays.") : @tr("Camera, day, place, title, description, tags, stars, comments and the small preview go, and the XMP file beside the picture, too. The picture, which way up it is and its colour profile stay. The database of photo-describe is not changed.");
+                }
+                Small {
+                    text: @tr("From the files: the originals go into the bin, undo brings them back.");
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: end;
+                    Button {
+                        text: @tr("Cancel");
+                        clicked => {
+                            root.cancelled();
+                        }
+                    }
+                    Button {
+                        text: @tr("From the files");
+                        clicked => {
+                            root.done(root.only-place, false);
+                        }
+                    }
+                    Button {
+                        text: @tr("Clean copies into a folder…");
+                        main: true;
+                        clicked => {
+                            root.done(root.only-place, true);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    init => {
+        keys.focus();
+    }
+}
+
+export struct ShrinkForm {
+    // 0 the selected ones, 1 this folder, 2 with everything below
+    scope: int,
+    lossy: bool,
+    quality: float,
+    previews: bool,
+    again: bool,
+}
+
+export component Shrink inherits Shade {
+    in-out property <ShrinkForm> form;
+    in property <string> folder;
+    in property <int> selected;
+    // How many pictures there are, and how large.
+    in property <string> state;
+    in property <bool> working;
+    callback scoped();
+    callback trial();
+    callback done();
+    callback cancelled();
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.cancelled();
+            }
+            accept
+        }
+        Card {
+            width: min(620px, parent.width - 30px);
+            height: box.preferred-height;
+            box := VerticalLayout {
+                padding: 18px;
+                spacing: 12px;
+                Head {
+                    text: @tr("Make JPEG files smaller");
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    if root.selected > 0: Choice {
+                        text: @tr("{n} selected picture" | "{n} selected pictures" % root.selected);
+                        on: root.form.scope == 0;
+                        clicked => {
+                            root.form.scope = 0;
+                            root.scoped();
+                        }
+                    }
+                    Choice {
+                        text: root.folder;
+                        on: root.form.scope == 1;
+                        clicked => {
+                            root.form.scope = 1;
+                            root.scoped();
+                        }
+                    }
+                    Choice {
+                        text: @tr("with everything below");
+                        on: root.form.scope == 2;
+                        clicked => {
+                            root.form.scope = 2;
+                            root.scoped();
+                        }
+                    }
+                }
+                Label {
+                    text: root.state;
+                }
+                Rectangle {
+                    height: 1px;
+                    background: Look.line;
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    Choice {
+                        text: @tr("Without loss");
+                        on: !root.form.lossy;
+                        clicked => {
+                            root.form.lossy = false;
+                        }
+                    }
+                    Choice {
+                        text: @tr("Lower quality");
+                        on: root.form.lossy;
+                        clicked => {
+                            root.form.lossy = true;
+                        }
+                    }
+                }
+                Small {
+                    text: root.form.lossy ? @tr("Much smaller. The picture is stored anew; with 85 the difference can hardly be seen.") : @tr("The same pixels, only packed better: a few percent smaller.");
+                }
+                if root.form.lossy: HorizontalLayout {
+                    spacing: 9px;
+                    alignment: start;
+                    Label {
+                        text: @tr("Quality");
+                        color: Look.quiet;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Slide {
+                            width: 220px;
+                            hint: @tr("Quality");
+                            least: 50;
+                            most: 99;
+                            value: root.form.quality;
+                            moved(quality) => {
+                                root.form.quality = round(quality);
+                            }
+                        }
+                    }
+                    Label {
+                        width: 30px;
+                        text: round(root.form.quality);
+                    }
+                }
+                Check {
+                    text: @tr("Also files with a preview of the camera behind the picture (it is kept)");
+                    on <=> root.form.previews;
+                }
+                Check {
+                    text: @tr("Also those that were made smaller before");
+                    on <=> root.form.again;
+                }
+                Small {
+                    text: @tr("Size, date, tags and all data of the pictures stay. The originals go into the bin: the space is free when it is emptied. Motion photos and HDR photos are left out.");
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Button {
+                        text: root.working ? @tr("Trying…") : @tr("Try with the current one");
+                        clicked => {
+                            if (!root.working) {
+                                root.trial();
+                            }
+                        }
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                    }
+                    Button {
+                        text: @tr("Cancel");
+                        clicked => {
+                            root.cancelled();
+                        }
+                    }
+                    Button {
+                        text: @tr("Make smaller");
+                        main: true;
+                        clicked => {
+                            root.done();
+                        }
+                    }
+                }
+            }
+        }
+    }
+    init => {
+        keys.focus();
+    }
+}
+
+// What came out of it, and what was left out.
+export component Report inherits Shade {
+    in property <string> title;
+    in property <[NameRow]> rows;
+    // The originals can be taken out of the bin.
+    in property <bool> can-purge;
+    callback purge();
+    callback closed();
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape || event.text == Key.Return) {
+                root.closed();
+            }
+            accept
+        }
+        Card {
+            width: min(680px, parent.width - 30px);
+            height: min(parent.height - 24px, root.rows.length == 0 ? 120px : 230px + min(root.rows.length, 12) * 24px);
+            VerticalLayout {
+                padding: 18px;
+                spacing: 11px;
+                Label {
+                    text: root.title;
+                    font-size: 15px;
+                    font-weight: 600;
+                    wrap: word-wrap;
+                }
+                if root.rows.length > 0: Label {
+                    text: @tr("Left as they are:");
+                    color: Look.quiet;
+                }
+                if root.rows.length > 0: Rows {
+                    rows: root.rows;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    if root.can-purge: Button {
+                        text: @tr("Delete the originals in the bin for good…");
+                        clicked => {
+                            root.purge();
+                        }
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                    }
+                    Button {
+                        text: @tr("Close");
+                        main: true;
+                        clicked => {
+                            root.closed();
+                        }
+                    }
+                }
+            }
+        }
+    }
+    init => {
+        keys.focus();
+    }
+}

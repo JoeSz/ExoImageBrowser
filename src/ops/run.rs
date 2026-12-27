@@ -3,6 +3,7 @@
 use super::bin::Bin;
 use super::journal::{Back, Entry, What};
 use super::plan::{check, companions, same_place, Check};
+use super::shrink::Left;
 use ring::digest::{Context, SHA256};
 use std::collections::BTreeSet;
 use std::fs::{self, File};
@@ -40,6 +41,8 @@ pub enum Reason {
     /// It is in this folder already, or a folder should go into itself.
     Itself,
     Chosen,
+    /// It is not made smaller.
+    Left(Left),
     Failed(String),
 }
 
@@ -63,6 +66,8 @@ pub struct Outcome {
     pub stopped: bool,
     /// photo-describe is running: its database gets a part of it later.
     pub waiting: bool,
+    /// So many bytes the files are smaller now.
+    pub saved: u64,
     /// For the journal; None: nothing happened.
     pub entry: Option<Entry>,
 }
@@ -495,7 +500,7 @@ pub fn checksum(path: &Path) -> io::Result<Vec<u8>> {
 
 /// Rights, and on Linux the tags and stars Dolphin keeps next to a file. A disk that has no place for them (FAT) is
 /// no reason to fail.
-fn keep_extras(from: &Path, to: &Path) {
+pub(super) fn keep_extras(from: &Path, to: &Path) {
     #[cfg(target_os = "linux")]
     if let Ok(names) = xattr::list(from) {
         for name in names.filter(|name| name.to_string_lossy().starts_with("user.")) {

@@ -148,6 +148,7 @@ impl App {
                 copyright: Some(line(&form.copyright)),
                 rating: Some(form.rating.clamp(0, 5) as u8),
                 modified,
+                fields: None,
             }));
         }
         let number = |text: &SharedString| match text.trim() {
@@ -265,7 +266,7 @@ impl App {
             return;
         }
         let edit = Edit { files, change, into_file: target != 1, into_database: target != 2 };
-        let _ = self.worker.jobs.send(Job::Edit(edit));
+        let _ = self.worker.jobs.send(Job::Edit(Box::new(edit)));
     }
 
     /// The stars of the sidebar and of the menu: at once, for all that are selected.
@@ -275,8 +276,12 @@ impl App {
             return self.toast(self.ui().global::<Tr>().invoke_nothing_chosen(), false);
         }
         let change = Change::Many(ForMany { rating: Some(stars), ..ForMany::default() });
-        let _ =
-            self.worker.jobs.send(Job::Edit(Edit { files, change, into_file: true, into_database: false }));
+        let _ = self.worker.jobs.send(Job::Edit(Box::new(Edit {
+            files,
+            change,
+            into_file: true,
+            into_database: false,
+        })));
     }
 }
 

@@ -4,6 +4,209 @@ msgstr ""
 "Language: de\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "The files"
+msgstr "Die Dateien"
+
+msgid "All data of the camera…"
+msgstr "Alle Daten der Kamera…"
+
+msgid "Take the extra data out…"
+msgstr "Zusatzdaten entfernen…"
+
+msgid "Make JPEG files smaller…"
+msgstr "JPEG-Dateien verkleinern…"
+
+msgid "Make JPEG files smaller"
+msgstr "JPEG-Dateien verkleinern"
+
+msgid "Making smaller"
+msgstr "Verkleinern"
+
+msgid "Made smaller"
+msgstr "Verkleinert"
+
+msgid "Show only:"
+msgstr "Nur zeigen:"
+
+msgid "An empty field is taken out of the picture. Title, tags and stars are in the other window (Ctrl+I)."
+msgstr "Ein leeres Feld wird aus dem Bild entfernt. Titel, Schlagwörter und Sterne sind im anderen Fenster (Strg+I)."
+
+msgid "Everything"
+msgstr "Alles"
+
+msgid "Only the place (GPS)"
+msgstr "Nur den Ort (GPS)"
+
+msgid "The position goes, wherever it is written in the file. Everything else stays."
+msgstr "Die Position wird entfernt, wo immer sie in der Datei steht. Alles andere bleibt."
+
+msgid "Camera, day, place, title, description, tags, stars, comments and the small preview go, and the XMP file beside the picture, too. The picture, which way up it is and its colour profile stay. The database of photo-describe is not changed."
+msgstr "Kamera, Zeit, Ort, Titel, Beschreibung, Schlagwörter, Sterne, Kommentare und die kleine Vorschau werden entfernt, auch die XMP-Datei neben dem Bild. Das Bild, seine Ausrichtung und sein Farbprofil bleiben. Die Datenbank von photo-describe wird nicht geändert."
+
+msgid "From the files: the originals go into the bin, undo brings them back."
+msgstr "Aus den Dateien: Die Originale kommen in den Papierkorb, Rückgängig holt sie zurück."
+
+msgid "From the files"
+msgstr "Aus den Dateien"
+
+msgid "Clean copies into a folder…"
+msgstr "Saubere Kopien in einen Ordner…"
+
+msgid "{n} selected picture"
+msgid_plural "{n} selected pictures"
+msgstr[0] "{n} ausgewähltes Bild"
+msgstr[1] "{n} ausgewählte Bilder"
+
+msgid "with everything below"
+msgstr "mit allen Unterordnern"
+
+msgid "Without loss"
+msgstr "Verlustfrei"
+
+msgid "Lower quality"
+msgstr "Verlustbehaftet"
+
+msgid "Much smaller. The picture is stored anew; with 85 the difference can hardly be seen."
+msgstr "Viel kleiner. Das Bild wird neu gespeichert; bei 85 ist der Unterschied kaum zu sehen."
+
+msgid "The same pixels, only packed better: a few percent smaller."
+msgstr "Dieselben Bildpunkte, nur besser gepackt: einige Prozent kleiner."
+
+msgid "Also files with a preview of the camera behind the picture (it is kept)"
+msgstr "Auch Dateien mit einer Vorschau der Kamera hinter dem Bild (sie bleibt erhalten)"
+
+msgid "Also those that were made smaller before"
+msgstr "Auch bereits verkleinerte"
+
+msgid "Size, date, tags and all data of the pictures stay. The originals go into the bin: the space is free when it is emptied. Motion photos and HDR photos are left out."
+msgstr "Größe, Datum, Schlagwörter und alle Daten der Bilder bleiben. Die Originale kommen in den Papierkorb: Der Platz wird frei, wenn er geleert wird. Bewegte Fotos und HDR-Fotos werden ausgelassen."
+
+msgid "Trying…"
+msgstr "Versuch…"
+
+msgid "Try with the current one"
+msgstr "Am aktuellen Bild versuchen"
+
+msgid "Make smaller"
+msgstr "Verkleinern"
+
+msgid "Left as they are:"
+msgstr "Unverändert geblieben:"
+
+msgid "Delete the originals in the bin for good…"
+msgstr "Originale im Papierkorb endgültig löschen…"
+
+msgid "The data of this file cannot be changed: {}"
+msgstr "Die Daten dieser Datei können nicht geändert werden: {}"
+
+msgid "{n} field changes"
+msgid_plural "{n} fields change"
+msgstr[0] "{n} Feld ändert sich"
+msgstr[1] "{n} Felder ändern sich"
+
+msgid "Altitude (m)"
+msgstr "Höhe (m)"
+
+msgid "Maker of the camera"
+msgstr "Hersteller der Kamera"
+
+msgid "Lens"
+msgstr "Objektiv"
+
+msgid "Exposure time"
+msgstr "Belichtungszeit"
+
+msgid "Aperture"
+msgstr "Blende"
+
+msgid "Focal length"
+msgstr "Brennweite"
+
+msgid "Focal length (35 mm)"
+msgstr "Brennweite (35 mm)"
+
+msgid "Comment"
+msgstr "Kommentar"
+
+msgid "Owner of the camera"
+msgstr "Besitzer der Kamera"
+
+msgid "Serial number of the camera"
+msgstr "Seriennummer der Kamera"
+
+msgid "Take the extra data out of {n} picture"
+msgid_plural "Take the extra data out of {n} pictures"
+msgstr[0] "Zusatzdaten aus {n} Bild entfernen"
+msgstr[1] "Zusatzdaten aus {n} Bildern entfernen"
+
+msgid "{n} picture without extra data"
+msgid_plural "{n} pictures without extra data"
+msgstr[0] "{n} Bild ohne Zusatzdaten"
+msgstr[1] "{n} Bilder ohne Zusatzdaten"
+
+msgid "Counting…"
+msgstr "Wird gezählt…"
+
+msgid "{n} JPEG file, {}; made smaller before: {}"
+msgid_plural "{n} JPEG files, {}; made smaller before: {}"
+msgstr[0] "{n} JPEG-Datei, {}; bereits verkleinert: {}"
+msgstr[1] "{n} JPEG-Dateien, {}; bereits verkleinert: {}"
+
+msgid "Trial"
+msgstr "Versuch"
+
+msgid "{n} picture made smaller"
+msgid_plural "{n} pictures made smaller"
+msgstr[0] "{n} Bild verkleinert"
+msgstr[1] "{n} Bilder verkleinert"
+
+msgid "{} will be free when the bin is emptied"
+msgstr "{} werden frei, wenn der Papierkorb geleert wird"
+
+msgid "without loss, by {} %"
+msgstr "verlustfrei, um {} % kleiner"
+
+msgid "quality {}, by {} %"
+msgstr "Qualität {}, um {} % kleiner"
+
+msgid "No JPEG file"
+msgstr "Keine JPEG-Datei"
+
+msgid "A link, or a file with several names"
+msgstr "Ein Link oder eine Datei mit mehreren Namen"
+
+msgid "A motion photo or an HDR photo: that would be lost"
+msgstr "Ein bewegtes oder HDR-Foto: Das ginge verloren"
+
+msgid "A CMYK picture: its colours might change"
+msgstr "Ein CMYK-Bild: Die Farben könnten sich ändern"
+
+msgid "With a preview of the camera (can be switched on)"
+msgstr "Mit einer Vorschau der Kamera (einschaltbar)"
+
+msgid "There is something else behind the picture, a video perhaps"
+msgstr "Hinter dem Bild liegt noch etwas, vielleicht ein Video"
+
+msgid "Was made smaller before"
+msgstr "Bereits verkleinert"
+
+msgid "Its quality is not better than the chosen one"
+msgstr "Die Qualität ist nicht besser als die gewählte"
+
+msgid "Would hardly be smaller"
+msgstr "Würde kaum kleiner"
+
+msgid "Delete these originals for good?"
+msgstr "Diese Originale endgültig löschen?"
+
+msgid "Only the originals of the pictures that were made smaller just now go out of the bin. After that this step cannot be undone."
+msgstr "Nur die Originale der eben verkleinerten Bilder werden aus dem Papierkorb gelöscht. Danach kann dieser Schritt nicht rückgängig gemacht werden."
+
+msgid "{n} original deleted for good"
+msgid_plural "{n} originals deleted for good"
+msgstr[0] "{n} Original endgültig gelöscht"
+msgstr[1] "{n} Originale endgültig gelöscht"
+
 msgid "Write into it, too: what I type about pictures, and where they went"
 msgstr "Auch hineinschreiben: was ich zu Bildern eingebe und wohin sie gekommen sind"
 

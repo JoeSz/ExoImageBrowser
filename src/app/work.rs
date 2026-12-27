@@ -78,6 +78,17 @@ pub enum News {
     IndexCopied(PathBuf, Result<(), String>),
     /// What is written about a picture.
     About(PathBuf, Box<About>),
+    /// JPEG files for making them smaller: how large they are, and how many were done before.
+    Jpegs {
+        asked: u64,
+        files: Vec<PathBuf>,
+        bytes: u64,
+        done: usize,
+    },
+    /// The current picture and a smaller one of it.
+    Trial(PathBuf, Result<PathBuf, ops::Reason>),
+    /// So many originals are gone for good.
+    Purged(Result<usize, String>),
     /// Tags that many of the pictures have that are being edited.
     CommonTags(Vec<String>),
     /// What new names are made of.
@@ -96,6 +107,8 @@ pub enum For {
     Favourite,
     /// Pictures are sorted into folders below this one.
     DateFolder,
+    /// Copies without extra data go here.
+    CleanCopies,
     /// The folder a copy of the index goes to.
     IndexCopy,
     /// A field of the settings: 0 to 9 the favourite folders, 10 the viewer, 11 the editor, 20 a watched folder, 21 the
@@ -277,6 +290,8 @@ pub struct About {
     pub details: Details,
     /// From the database of photo-describe.
     pub described: Option<index::Described>,
+    /// The file was made smaller.
+    pub mark: Option<ops::Mark>,
 }
 
 /// Looks up what is written about a picture; only the last one that was asked for counts.
@@ -287,7 +302,8 @@ pub fn about(tell: Tell) -> Sender<(PathBuf, Option<PathBuf>)> {
             let (path, describe) = asked.try_iter().last().unwrap_or(first);
             let details = index::details::read(&path);
             let described = index::described(&path, describe.as_deref());
-            tell.tell(News::About(path, Box::new(About { details, described })));
+            let mark = ops::shrink::mark_of(&path);
+            tell.tell(News::About(path, Box::new(About { details, described, mark })));
         }
     });
     ask
@@ -314,6 +330,61 @@ pub fn name_facts(files: Vec<PathBuf>, describe: Option<PathBuf>, tell: Tell) {
             });
             tell.tell(News::NameFacts(facts.collect()));
         }
+    });
+}
+
+/// Where JPEG files are looked for.
+pub enum From {
+    Files(Vec<PathBuf>),
+    /// True: with everything below.
+    Folder(PathBuf, bool),
+}
+
+/// Finds the JPEG files and counts them.
+pub fn find_jpegs(from: From, exclude: Vec<String>, asked: u64, tell: Tell) {
+    thread::spawn(move || {
+        let mut files = Vec::new();
+        match from {
+            From::Files(all) => files = all,
+            From::Folder(folder, below) => {
+                let mut todo = vec![folder];
+                while let Some(folder) = todo.pop() {
+                    let Ok(listing) = dirs::list(&folder, ops::is_jpeg) else { continue };
+                    files.extend(listing.files.into_iter().map(|file| file.path));
+                    if below {
+                        let inside = listing.folders.into_iter();
+                        todo.extend(inside.filter(|f| !index::is_left_out(f, &exclude) && !f.is_symlink()));
+                    }
+                }
+            }
+        }
+        files.retain(|file| ops::is_jpeg(file));
+        files.sort();
+        let bytes = files.iter().filter_map(|file| std::fs::metadata(file).ok()).map(|meta| meta.len()).sum();
+        let done = files.iter().filter(|file| ops::shrink::mark_of(file).is_some()).count();
+        tell.tell(News::Jpegs { asked, files, bytes, done });
+    });
+}
+
+/// Makes one picture smaller for looking at it; the file itself stays as it is.
+pub fn trial(path: PathBuf, rule: ops::Rule, folder: PathBuf, tell: Tell) {
+    thread::spawn(move || {
+        let failed = |error: io::Error| ops::Reason::Failed(error.to_string());
+        let made = (|| {
+            let data = std::fs::read(&path).map_err(failed)?;
+            let rule = ops::Rule { again: true, previews: true, ..rule };
+            let new = ops::shrink::shrunk(&data, &rule).map_err(|not| match not {
+                ops::shrink::Not::Left(left) => ops::Reason::Left(left),
+                ops::shrink::Not::Failed(text) => ops::Reason::Failed(text),
+            })?;
+            // (One at a time: the last trial goes.)
+            let _ = std::fs::remove_dir_all(&folder);
+            std::fs::create_dir_all(&folder).map_err(failed)?;
+            let file = folder.join(dirs::name_of(&path));
+            std::fs::write(&file, new).map_err(failed)?;
+            Ok(file)
+        })();
+        tell.tell(News::Trial(path, made));
     });
 }
 
@@ -384,7 +455,19 @@ pub enum Job {
         mode: Mode,
     },
     /// What is written about pictures.
-    Edit(ops::Edit),
+    Edit(Box<ops::Edit>),
+    /// `into`: clean copies go there; None: the files themselves.
+    Clean {
+        files: Vec<PathBuf>,
+        what: ops::Clean,
+        into: Option<PathBuf>,
+    },
+    Shrink {
+        files: Vec<PathBuf>,
+        rule: ops::Rule,
+    },
+    /// The originals of the last shrinking go out of the bin for good.
+    Purge,
     Undo,
 }
 
@@ -463,9 +546,20 @@ pub fn worker(
                     outcome
                 }
                 Job::Edit(edit) => {
-                    let edit =
-                        ops::Edit { into_database: edit.into_database && database.is_some(), ..edit.clone() };
+                    let edit = ops::Edit {
+                        into_database: edit.into_database && database.is_some(),
+                        ..(**edit).clone()
+                    };
                     ops::edit(&edit, database.clone().flatten().as_deref(), &stopped, progress)
+                }
+                Job::Clean { files, what, into } => {
+                    ops::clean(files, *what, into.as_deref(), &*bin, &stopped, progress)
+                }
+                Job::Shrink { files, rule } => ops::shrink(files, rule, &*bin, &stopped, progress),
+                Job::Purge => {
+                    let count = journal.lock().expect("journal").purge_last(&*bin);
+                    tell.tell(News::Purged(count.map_err(|error| error.to_string())));
+                    continue;
                 }
                 Job::Undo => {
                     let undone = journal.lock().expect("journal").undo(&*bin);

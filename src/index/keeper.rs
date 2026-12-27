@@ -348,7 +348,7 @@ impl<F: Fn(Status)> Keeper<F> {
                 }
                 Back::Made(_) => None,
                 // Written into: what is in it has to be read again, the picture is the same.
-                Back::Edit { path, .. } => {
+                Back::Edit { path, .. } | Back::Replaced { path, .. } => {
                     index.look_again(path)?;
                     self.look = true;
                     None

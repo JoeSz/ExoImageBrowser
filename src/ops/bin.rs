@@ -27,6 +27,10 @@ pub trait Bin {
     fn put(&self, path: &Path) -> Result<Token, BinError>;
     /// Never overwrites: the caller has looked whether the old place is free.
     fn restore(&self, token: &Token) -> Result<(), BinError>;
+    /// Takes these out of the bin for good; tells how many it were.
+    fn purge(&self, _: &[Token]) -> Result<usize, BinError> {
+        Err(BinError::NotPossible)
+    }
 }
 
 pub struct SystemBin;
@@ -51,6 +55,25 @@ impl Bin for SystemBin {
         let item =
             same.min_by_key(|item| (item.time_deleted - token.deleted).abs()).ok_or(BinError::NotThere)?;
         trash::os_limited::restore_all([item]).map_err(failed)
+    }
+
+    #[cfg(any(target_os = "linux", windows))]
+    fn purge(&self, tokens: &[Token]) -> Result<usize, BinError> {
+        let failed = |e: trash::Error| BinError::Failed(e.to_string());
+        let mut found = trash::os_limited::list().map_err(failed)?;
+        let mut gone = Vec::new();
+        for token in tokens {
+            // Only what was thrown away at that moment, never another one of the same name.
+            let same = |item: &trash::TrashItem| {
+                item.original_path() == token.original && (item.time_deleted - token.deleted).abs() <= 2
+            };
+            if let Some(i) = found.iter().position(same) {
+                gone.push(found.swap_remove(i));
+            }
+        }
+        let count = gone.len();
+        trash::os_limited::purge_all(gone).map_err(failed)?;
+        Ok(count)
     }
 
     #[cfg(not(any(target_os = "linux", windows)))]
@@ -98,5 +121,10 @@ mod tests {
         SystemBin.restore(&first).unwrap();
         assert_eq!(std::fs::read(&file).unwrap(), b"first");
         assert_eq!(SystemBin.restore(&first), Err(BinError::NotThere));
+        let again = SystemBin.put(&file).unwrap();
+        let other = Token { deleted: again.deleted - 100, ..again.clone() };
+        assert_eq!(SystemBin.purge(&[other]), Ok(0));
+        assert_eq!(SystemBin.purge(std::slice::from_ref(&again)), Ok(1));
+        assert_eq!(SystemBin.restore(&again), Err(BinError::NotThere));
     }
 }

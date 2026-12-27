@@ -432,6 +432,8 @@ enum Way {
     Move,
     Copy,
     Drop,
+    /// The same picture, stored in another way.
+    Again,
 }
 
 /// Files were moved or copied, or that was taken back: what is known about them goes along. A file in the bin stays
@@ -446,6 +448,7 @@ pub fn follow(usual: Option<&Path>, steps: &[Back], back: bool) -> Result<Went, 
             Back::Move { now, was } => (Way::Move, was, now),
             Back::Copy { path, .. } if back => (Way::Drop, path, path),
             Back::Copy { path, from: Some(from), .. } => (Way::Copy, from, path),
+            Back::Replaced { path, .. } => (Way::Again, path, path),
             _ => continue,
         };
         // (A folder that shall have its own database may not have one yet.)
@@ -453,7 +456,8 @@ pub fn follow(usual: Option<&Path>, steps: &[Back], back: bool) -> Result<Went, 
             file_for(from, usual).or_else(|| usual.filter(|file| file.is_file()).map(Path::to_path_buf));
         let (Some(file), Some(old), Some(new)) = (file, ends(from), ends(to)) else { continue };
         // In the folder of another database: that one does not know it, this one forgets it.
-        let stays = way == Way::Drop || file_for(to, usual).is_none_or(|there| there == file);
+        let stays =
+            matches!(way, Way::Drop | Way::Again) || file_for(to, usual).is_none_or(|there| there == file);
         let way = match way {
             Way::Move if !stays => Way::Drop,
             Way::Copy if !stays => continue,
@@ -464,27 +468,42 @@ pub fn follow(usual: Option<&Path>, steps: &[Back], back: bool) -> Result<Went, 
     let mut went = Went::Written;
     for (file, ways) in ways {
         let known = known_ways(&reading(&file)?, &ways)?;
+        // Only the script can work out what it knows a picture by: it does so at its next run, and does not describe
+        // the picture again.
+        let (again, known): (Vec<_>, Vec<_>) = known.into_iter().partition(|(way, _, _)| *way == Way::Again);
+        if !again.is_empty() {
+            leave_list(&file, &again)?;
+        }
         if known.is_empty() {
             continue;
         }
         let Some(_lock) = lock(&file)? else {
-            // The script takes this list over itself.
-            let folder = file.with_file_name("pending");
-            std::fs::create_dir_all(&folder)?;
-            let now = chrono::Local::now().timestamp_nanos_opt().unwrap_or(0);
-            let line = |(way, old, new): &(Way, String, String)| match way {
-                Way::Move => format!("move\t{old}\t{new}\n"),
-                Way::Copy => format!("copy\t{old}\t{new}\n"),
-                Way::Drop => format!("drop\t{old}\t\n"),
-            };
-            let text: String = one_after_the_other(known).iter().map(line).collect();
-            std::fs::write(folder.join(format!("relocate-{now}.tsv")), text)?;
+            leave_list(&file, &one_after_the_other(known))?;
             went = Went::Waiting;
             continue;
         };
         go(&mut writing(&file)?, &one_after_the_other(known))?;
     }
     Ok(went)
+}
+
+/// The script takes this list over itself, at its next run.
+fn leave_list(file: &Path, ways: &[(Way, String, String)]) -> std::io::Result<()> {
+    let folder = file.with_file_name("pending");
+    std::fs::create_dir_all(&folder)?;
+    let line = |(way, old, new): &(Way, String, String)| match way {
+        Way::Move => format!("move\t{old}\t{new}\n"),
+        Way::Copy => format!("copy\t{old}\t{new}\n"),
+        Way::Drop => format!("drop\t{old}\t\n"),
+        Way::Again => format!("rehash\t{old}\t{old}\n"),
+    };
+    let text: String = ways.iter().map(line).collect();
+    // (In the order they came, also when two come in the same moment.)
+    let mut now = chrono::Local::now().timestamp_nanos_opt().unwrap_or(0);
+    while folder.join(format!("relocate-{now}.tsv")).exists() {
+        now += 1;
+    }
+    std::fs::write(folder.join(format!("relocate-{now}.tsv")), text)
 }
 
 /// Only what the database knows; a folder becomes its pictures.
@@ -544,6 +563,7 @@ fn go(db: &mut Connection, ways: &[(Way, String, String)]) -> rusqlite::Result<(
     for (way, old, new) in ways {
         match way {
             Way::Drop => drop(old)?,
+            Way::Again => {}
             _ if old == new => {}
             Way::Move => {
                 drop(new)?;
@@ -678,6 +698,14 @@ pub mod tests {
         let text = std::fs::read_to_string(dir.path(&lists[0])).unwrap();
         assert_eq!(text, format!("move\t{}\t{}\n", picture.display(), to.display()));
         drop(running);
+        // Made smaller: only the script can tell what it knows it by now.
+        let token = crate::ops::Token { original: picture.clone(), deleted: 1 };
+        let smaller = [Back::Replaced { path: picture.clone(), size: 1, original: token }];
+        assert_eq!(follow(Some(&file), &smaller, false).unwrap(), Went::Written);
+        let lists: Vec<String> = dir.all().into_iter().filter(|name| name.ends_with(".tsv")).collect();
+        assert_eq!(lists.len(), 2);
+        let text = std::fs::read_to_string(dir.path(&lists[1])).unwrap();
+        assert_eq!(text, format!("rehash\t{0}\t{0}\n", picture.display()));
         catch_up(&file).unwrap();
         assert_eq!(ask(&file, "SELECT title FROM photos"), "Új");
         assert!(waiting(&file).is_empty());

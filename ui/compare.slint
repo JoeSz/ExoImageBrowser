@@ -15,6 +15,8 @@ export struct ComparePicture {
 export component Compare inherits Rectangle {
     in property <[ComparePicture]> pictures;
     in property <int> active;
+    // One of them is only a trial: nothing goes into the bin.
+    in property <bool> trial;
     callback activate(int);
     callback bin(int);
     callback close();
@@ -143,7 +145,7 @@ export component Compare inherits Rectangle {
                         overflow: elide;
                     }
                 }
-                VerticalLayout {
+                if !root.trial: VerticalLayout {
                     alignment: center;
                     Button {
                         text: @tr("Into the bin");

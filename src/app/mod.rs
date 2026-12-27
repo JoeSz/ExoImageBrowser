@@ -20,6 +20,7 @@ mod sorting;
 mod system_drag;
 #[cfg(test)]
 mod tests;
+mod tidy;
 mod work;
 
 use crate::dirs::name_of;
@@ -136,6 +137,7 @@ struct State {
     compare: compare::State,
     editing: Option<notes::Editing>,
     naming: naming::Naming,
+    tidy: tidy::Tidy,
     typed: (String, Option<Instant>),
     sorting: bool,
     on_their_way: sorting::OnTheirWay,
@@ -279,6 +281,7 @@ impl App {
                 compare: compare::State::default(),
                 editing: None,
                 naming: Default::default(),
+                tidy: Default::default(),
                 typed: (String::new(), None),
                 sorting: false,
                 on_their_way: Default::default(),
@@ -383,6 +386,14 @@ impl App {
         on!(ui.on_notes_from_file, |app| app.notes_from_file());
         on!(ui.on_notes_cancelled, |app| app.close_notes());
         on!(ui.on_rated, |app, stars| app.rate(stars.clamp(0, 5) as u8));
+        on!(ui.on_fields_filtered, |app| app.show_fields());
+        on!(ui.on_field_typed, |app, field, text| app.field_typed(field, &text));
+        on!(ui.on_fields_done, |app| app.save_fields());
+        on!(ui.on_clean_done, |app, only_place, copies| app.clean_done(only_place, copies));
+        on!(ui.on_shrink_scoped, |app| app.shrink_scoped());
+        on!(ui.on_shrink_trial, |app| app.shrink_trial());
+        on!(ui.on_shrink_done, |app| app.shrink_done());
+        on!(ui.on_purge, |app| app.ask_purge());
         on!(ui.on_names_edited, |app| app.names_edited());
         on!(ui.on_names_done, |app| app.names_done());
         on!(ui.on_by_date_edited, |app| app.by_date_edited());
@@ -437,6 +448,9 @@ impl App {
                 News::Index(status) => self.index_told(status),
                 News::IndexCopied(to, result) => self.index_copied(&to, result),
                 News::About(path, about) => self.about_ready(&path, *about),
+                News::Jpegs { asked, files, bytes, done } => self.jpegs_found(asked, files, bytes, done),
+                News::Trial(original, made) => self.trial_ready(original, made),
+                News::Purged(count) => self.purged(count),
                 News::CommonTags(tags) => self.common_tags_ready(&tags),
                 News::NameFacts(facts) => self.name_facts_ready(facts),
                 News::Jump(picture) => self.jump(&picture),

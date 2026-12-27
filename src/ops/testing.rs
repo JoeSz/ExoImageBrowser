@@ -79,4 +79,11 @@ impl Bin for FolderBin {
         }
         std::fs::rename(there, &token.original).map_err(|e| BinError::Failed(e.to_string()))
     }
+
+    fn purge(&self, tokens: &[Token]) -> Result<usize, BinError> {
+        Ok(tokens
+            .iter()
+            .filter(|t| std::fs::remove_file(self.0.path(&t.deleted.to_string())).is_ok())
+            .count())
+    }
 }

@@ -1,6 +1,6 @@
 [package]
 name = "exoimagebrowser"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Image browser: look through, sort and tidy up pictures; works with ExoImageViewer or alone"
@@ -8,7 +8,7 @@ publish = false
 
 [features]
 # libjpeg-turbo built from source and linked in (see the viewer).
-bundled-jpeg = ["exoimage-core/bundled-jpeg"]
+bundled-jpeg = ["turbojpeg/cmake", "exoimage-core/bundled-jpeg"]
 
 [lib]
 name = "exoimagebrowser_app"
@@ -51,7 +51,9 @@ ring = "0.17"
 trash = "5"
 
 # On Linux the Qt backend, like the viewer; it can also drag files into other programs.
+# Makes JPEG files smaller; the same library, linked in the same way, as in the viewer and the shared code.
 [target.'cfg(target_os = "linux")'.dependencies]
+turbojpeg = { version = "1.6", default-features = false, features = ["pkg-config"] }
 slint = { version = "1.19", default-features = false, features = ["backend-qt"] }
 # KDE puts the window in front when the viewer sends a picture (as in the viewer).
 zbus = "5"
@@ -61,6 +63,7 @@ libc = "0.2"
 xattr = "1"
 
 [target.'cfg(not(target_os = "linux"))'.dependencies]
+turbojpeg = { version = "1.6", default-features = false, features = ["cmake"] }
 slint = { version = "1.19", default-features = false, features = ["backend-winit", "renderer-femtovg", "renderer-software", "raw-window-handle-06", "unstable-winit-030"] }
 # Dragging files into other programs: Slint keeps a drag inside its own window there.
 drag = "2"

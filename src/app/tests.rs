@@ -1300,6 +1300,101 @@ fn new_names_and_folders_by_date() {
     assert!(!b.dir.path(&format!("to/{}", &day[..4])).exists());
 }
 
+#[test]
+fn all_fields_of_the_camera() {
+    let (b, _) = photos();
+    b.click(b.tile(1), LEFT);
+    b.app.act("fields");
+    assert!(b.ui.get_fields_open());
+    let all = b.ui.get_fields_rows().row_count();
+    b.ui.set_fields_filter("maker".into());
+    b.ui.invoke_fields_filtered();
+    let rows = b.ui.get_fields_rows();
+    assert!(rows.row_count() >= 1 && rows.row_count() < all);
+    b.ui.invoke_field_typed(rows.row_data(0).unwrap().field, "Exakta".into());
+    b.ui.set_fields_filter("day".into());
+    b.ui.set_fields_filter("".into());
+    b.ui.invoke_fields_filtered();
+    let taken = b.ui.get_fields_rows().iter().find(|row| row.name == "Taken").unwrap();
+    b.ui.invoke_field_typed(taken.field, "2020.02.03 04:05".into());
+    assert!(b.ui.get_fields_state().contains('2'), "{}", b.ui.get_fields_state());
+    b.ui.invoke_fields_done();
+    b.until("written", |b| b.values("from/b.jpg").taken.as_deref() == Some("2020-02-03 04:05:00"));
+    b.until("done", |b| b.ui.get_work() == 0);
+    let maker = || crate::index::details::read(&b.dir.path("from/b.jpg")).camera.unwrap_or_default();
+    assert!(maker().contains("Exakta"), "{}", maker());
+    b.app.act("undo");
+    b.until("undone", |b| b.values("from/b.jpg").taken.as_deref() != Some("2020-02-03 04:05:00"));
+    assert!(!maker().contains("Exakta"));
+}
+
+#[test]
+fn without_extra_data() {
+    let (b, _) = photos();
+    b.app.act("all");
+    b.app.act("clean");
+    b.ui.invoke_clean_done(false, false);
+    let empty = |b: &Bench, n: &str| b.values(&format!("from/{n}.jpg")).taken.as_deref() == Some("");
+    b.until("cleaned", |b| ["a", "b", "c"].iter().all(|n| empty(b, n)) && b.ui.get_work() == 0);
+    b.app.act("undo");
+    b.until("undone", |b| ["a", "b", "c"].iter().all(|n| !empty(b, n)));
+    // Copies: as if the folder was chosen in the dialog of the system.
+    b.app.act("all");
+    b.app.act("clean");
+    b.ui.set_clean_open(false);
+    b.app.clean_folder_chosen(&b.dir.path("to"));
+    b.until("copies", |b| b.files().contains(&"to/c.jpg".into()) && b.ui.get_work() == 0);
+    assert!(b.values("to/c.jpg").taken.as_deref() == Some("") && !empty(&b, "c"));
+}
+
+#[test]
+fn smaller_files_and_the_originals_for_good() {
+    let b = bench(1);
+    let noise = |x: u32, y: u32| ((x * 7919 + y * 104_729) % 23) as u8;
+    for name in ["x", "y"] {
+        let picture = image::RgbImage::from_fn(400, 300, |x, y| {
+            image::Rgb([(x / 2) as u8 + noise(x, y), (y / 2) as u8 + noise(y, x), 90 + noise(x, y)])
+        });
+        let file = std::fs::File::create(b.dir.path(&format!("from/{name}.jpg"))).unwrap();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(file, 97).encode_image(&picture).unwrap();
+    }
+    b.until("the pictures", |b| b.names().len() == 3);
+    b.click(b.tile(1), LEFT);
+    let size = |b: &Bench, name: &str| std::fs::metadata(b.dir.path(name)).unwrap().len();
+    let old = size(&b, "from/x.jpg");
+    b.app.act("shrink");
+    assert_eq!(b.ui.get_shrink_selected(), 1);
+    b.ui.set_shrink_form(ShrinkForm { scope: 1, lossy: true, quality: 70.0, ..ShrinkForm::default() });
+    b.ui.invoke_shrink_scoped();
+    b.until("counted", |b| b.ui.get_shrink_state().starts_with('2'));
+    // The trial is only for looking at it.
+    b.ui.invoke_shrink_trial();
+    b.until("compared", |b| b.ui.get_compared().row_count() == 2);
+    assert!(b.ui.get_compare_trial() && b.ui.get_compared().row_data(1).unwrap().note == "Trial");
+    b.key(Key::Delete);
+    b.key(Key::Escape);
+    assert!(b.ui.get_shrink_open() && b.ui.get_compared().row_count() == 0);
+    assert_eq!(size(&b, "from/x.jpg"), old);
+    b.ui.invoke_shrink_done();
+    b.until("smaller", |b| b.ui.get_report_open());
+    assert!(size(&b, "from/x.jpg") < old * 9 / 10 && size(&b, "from/y.jpg") < old);
+    assert!(b.ui.get_report_title().starts_with('2') && b.ui.get_report_rows().row_count() == 0);
+    b.until("seen in the sidebar", |b| b.ui.get_about().smaller.contains("70"));
+    b.ui.set_report_open(false);
+    b.app.act("undo");
+    b.until("undone", |b| size(b, "from/x.jpg") == old && size(b, "from/y.jpg") == old);
+    // Once more, and the originals go for good.
+    b.app.act("shrink");
+    b.until("counted", |b| b.ui.get_shrink_state().starts_with('1'));
+    b.ui.invoke_shrink_done();
+    b.until("smaller", |b| b.ui.get_report_open());
+    b.ui.invoke_purge();
+    assert!(b.ui.get_confirm_open());
+    b.ui.invoke_confirmed(true);
+    b.until("gone", |b| b.ui.get_toast().contains("deleted for good"));
+    assert!(size(&b, "from/x.jpg") < old && b.app.journal.lock().unwrap().last().is_none());
+}
+
 /// How long a folder takes. Not part of the normal run:
 /// `BENCH_FOLDER=... cargo test --release -- --ignored --nocapture how_fast`
 #[test]

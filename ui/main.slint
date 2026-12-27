@@ -7,6 +7,7 @@ import { PaneView, PathBar, KeyBar, Crumb } from "pane.slint";
 import { Prompt, Conflict, Side, Confirm, Targets, TargetRow, Journal, JournalRow } from "dialogs.slint";
 import { Notes, NotesForm } from "notes.slint";
 import { Names, NamesForm, NameRow, ByDate } from "names.slint";
+import { Fields, FieldRow, CleanUp, Shrink, ShrinkForm, Report } from "tidy.slint";
 import { SettingsWindow } from "settings_window.slint";
 import { Preview } from "preview.slint";
 import { Compare, ComparePicture } from "compare.slint";
@@ -37,6 +38,8 @@ export struct About {
     // What can be read on the picture.
     text: string,
     stars: int,
+    // "without loss, 6 % smaller"
+    smaller: string,
 }
 
 component Fact inherits HorizontalLayout {
@@ -386,6 +389,33 @@ export component MainWindow inherits Window {
     callback notes-cancelled();
     callback rated(int);
 
+    // The files themselves
+    in-out property <bool> fields-open;
+    in property <string> fields-title;
+    in property <[FieldRow]> fields-rows;
+    in property <string> fields-state;
+    in-out property <string> fields-filter;
+    callback fields-filtered();
+    callback field-typed(int, string);
+    callback fields-done();
+    in-out property <bool> clean-open;
+    in property <string> clean-title;
+    callback clean-done(bool, bool);
+    in-out property <bool> shrink-open;
+    in-out property <ShrinkForm> shrink-form;
+    in property <string> shrink-folder;
+    in property <int> shrink-selected;
+    in property <string> shrink-state;
+    in property <bool> shrink-working;
+    callback shrink-scoped();
+    callback shrink-trial();
+    callback shrink-done();
+    in-out property <bool> report-open;
+    in property <string> report-title;
+    in property <[NameRow]> report-rows;
+    in property <bool> report-purge;
+    callback purge();
+
     // New names, and folders by date
     in-out property <bool> names-open;
     in-out property <NamesForm> names-form;
@@ -410,6 +440,7 @@ export component MainWindow inherits Window {
     callback alike-moved(float);
     in property <[ComparePicture]> compared;
     in property <int> compare-active;
+    in property <bool> compare-trial;
     callback compare-activate(int);
     callback compare-bin(int);
 
@@ -515,7 +546,7 @@ export component MainWindow inherits Window {
     callback target-digit(string) -> bool;
     in-out property <bool> journal-open;
     in property <[JournalRow]> journal;
-    property <bool> dialog-open: root.prompt-open || root.conflict-open || root.confirm-open || root.targets-open || root.journal-open || root.notes-open || root.names-open || root.by-date-open;
+    property <bool> dialog-open: root.prompt-open || root.conflict-open || root.confirm-open || root.targets-open || root.journal-open || root.notes-open || root.names-open || root.by-date-open || root.fields-open || root.clean-open || root.shrink-open || root.report-open;
 
     // Large preview
     in-out property <bool> preview-open;
@@ -711,6 +742,29 @@ export component MainWindow inherits Window {
                 enabled: root.has-current;
                 activated => {
                     root.act("notes");
+                }
+            }
+            Menu {
+                title: @tr("The files");
+                MenuItem {
+                    title: @tr("All data of the camera…");
+                    enabled: root.has-current;
+                    activated => {
+                        root.act("fields");
+                    }
+                }
+                MenuItem {
+                    title: @tr("Take the extra data out…");
+                    enabled: root.has-current;
+                    activated => {
+                        root.act("clean");
+                    }
+                }
+                MenuItem {
+                    title: @tr("Make JPEG files smaller…");
+                    activated => {
+                        root.act("shrink");
+                    }
                 }
             }
             Menu {
@@ -911,6 +965,12 @@ export component MainWindow inherits Window {
                 enabled: root.menu-folder-moves;
                 activated => {
                     root.folder-act("rename", root.menu-folder);
+                }
+            }
+            MenuItem {
+                title: @tr("Make JPEG files smaller…");
+                activated => {
+                    root.folder-act("shrink", root.menu-folder);
                 }
             }
             MenuItem {
@@ -1757,6 +1817,10 @@ export component MainWindow inherits Window {
                                     name: @tr("Place");
                                     value: root.about.place;
                                 }
+                                if root.about.smaller != "": Fact {
+                                    name: @tr("Made smaller");
+                                    value: root.about.smaller;
+                                }
                                 if root.about.text != "": Fact {
                                     name: @tr("Text on it");
                                     value: root.about.text;
@@ -1823,7 +1887,7 @@ export component MainWindow inherits Window {
                         }
                     }
                     Label {
-                        text: (root.work == 1 ? @tr("Copying") : root.work == 2 ? @tr("Moving") : root.work == 3 ? @tr("Into the bin") : root.work == 5 ? @tr("Deleting") : root.work == 6 ? @tr("Writing") : @tr("Undoing")) + (root.work-all > 0 ? " " + root.work-done + " / " + root.work-all : "");
+                        text: (root.work == 1 ? @tr("Copying") : root.work == 2 ? @tr("Moving") : root.work == 3 ? @tr("Into the bin") : root.work == 5 ? @tr("Deleting") : root.work == 6 ? @tr("Writing") : root.work == 7 ? @tr("Making smaller") : @tr("Undoing")) + (root.work-all > 0 ? " " + root.work-done + " / " + root.work-all : "");
                         font-size: 12px;
                         color: Look.quiet;
                     }
@@ -1933,6 +1997,7 @@ export component MainWindow inherits Window {
         visible: root.compared.length > 0;
         pictures: root.compared;
         active: root.compare-active;
+        trial: root.compare-trial;
         activate(i) => {
             keys.focus();
             root.compare-activate(i);
@@ -2080,6 +2145,63 @@ export component MainWindow inherits Window {
         }
         cancelled => {
             root.notes-cancelled();
+        }
+    }
+    if root.fields-open: Fields {
+        title: root.fields-title;
+        rows: root.fields-rows;
+        state: root.fields-state;
+        filter <=> root.fields-filter;
+        filtered => {
+            root.fields-filtered();
+        }
+        typed(field, text) => {
+            root.field-typed(field, text);
+        }
+        done => {
+            root.fields-done();
+        }
+        cancelled => {
+            root.fields-open = false;
+        }
+    }
+    if root.clean-open: CleanUp {
+        title: root.clean-title;
+        done(only-place, copies) => {
+            root.clean-done(only-place, copies);
+        }
+        cancelled => {
+            root.clean-open = false;
+        }
+    }
+    if root.shrink-open: Shrink {
+        form <=> root.shrink-form;
+        folder: root.shrink-folder;
+        selected: root.shrink-selected;
+        state: root.shrink-state;
+        working: root.shrink-working;
+        scoped => {
+            root.shrink-scoped();
+        }
+        trial => {
+            root.shrink-trial();
+        }
+        done => {
+            root.shrink-done();
+        }
+        cancelled => {
+            root.shrink-open = false;
+        }
+    }
+    if root.report-open: Report {
+        title: root.report-title;
+        rows: root.report-rows;
+        can-purge: root.report-purge;
+        purge => {
+            root.purge();
+        }
+        closed => {
+            root.report-open = false;
         }
     }
     if root.names-open: Names {

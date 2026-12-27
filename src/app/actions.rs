@@ -51,6 +51,9 @@ impl App {
             "edit" => self.edit(),
             "notes" => self.open_notes(),
             "by-date" => self.open_by_date(),
+            "fields" => self.open_fields(),
+            "clean" => self.open_clean(),
+            "shrink" => self.open_shrink(None),
             "copy-to" => self.ask_target(self.targets(), true),
             "move-to" => self.ask_target(self.targets(), false),
             "browse-target" => {
@@ -148,6 +151,7 @@ impl App {
                 self.ask(Asking::Rename(folder.to_path_buf()), title, "".into(), &name_of(folder), 0);
             }
             "move-to" => self.ask_target(vec![folder.to_path_buf()], false),
+            "shrink" => self.open_folder_shrink(folder),
             "bin" => self.send(vec![folder.to_path_buf()], "bin", false),
             "favourite" => self.make_favourite(folder),
             "root" => self.set_tree_root(Some(folder)),
@@ -325,6 +329,7 @@ impl App {
         match what {
             For::Target => self.target_chosen(&path.to_string_lossy()),
             For::IndexCopy => self.copy_index(path),
+            For::CleanCopies => self.clean_folder_chosen(path),
             For::DateFolder => self.ui().set_by_date_folder(text_of(path)),
             For::Favourite => {
                 self.make_favourite(path);
@@ -412,6 +417,12 @@ impl App {
 
     pub(super) fn confirmed(&self, yes: bool) {
         self.ui().set_confirm_open(false);
+        if std::mem::take(&mut self.st.borrow_mut().tidy.purging) {
+            if yes {
+                let _ = self.worker.jobs.send(Job::Purge);
+            }
+            return;
+        }
         let files = std::mem::take(&mut self.st.borrow_mut().erasing);
         if yes && !files.is_empty() {
             let _ = self.worker.jobs.send(Job::Erase(files));
@@ -434,6 +445,8 @@ impl App {
                 What::Rename if entry.count > 1 => tr.invoke_renamed_many(n),
                 What::Rename => tr.invoke_renamed(new_name(entry)),
                 What::Edit => tr.invoke_noted(n),
+                What::Clean => tr.invoke_cleaned(n),
+                What::Shrink => tr.invoke_shrunk(n),
             };
             let at = std::time::UNIX_EPOCH + Duration::from_secs(entry.at.max(0) as u64);
             super::JournalRow { what, date: texts::date(at).into() }
@@ -575,6 +588,9 @@ impl App {
                 (if *mode == Mode::Copy { 1 } else { 2 }, all)
             }
             Job::Edit(edit) => (6, edit.files.len()),
+            Job::Clean { files, .. } => (6, files.len()),
+            Job::Shrink { files, .. } => (7, files.len()),
+            Job::Purge => (5, 0),
             Job::Undo => (4, 0),
         };
         ui.set_work_done(0);
@@ -718,7 +734,22 @@ impl App {
                 });
                 self.look_again();
             }
-            Job::Undo => {}
+            Job::Clean { files, into, .. } => {
+                parents(files);
+                touched.extend(into.clone());
+                parts.push(tr.invoke_cleaned(n));
+                self.look_again();
+            }
+            Job::Shrink { files, .. } => {
+                parents(files);
+                parts.push(tr.invoke_shrunk(n));
+                if outcome.saved > 0 {
+                    let size = texts::size(outcome.saved, self.st.borrow().comma);
+                    parts.push(tr.invoke_saved(size.into()));
+                }
+                self.look_again();
+            }
+            Job::Purge | Job::Undo => {}
         }
         if outcome.waiting {
             parts.push(tr.invoke_describe_waits());
@@ -740,7 +771,16 @@ impl App {
             parts.push(tr.invoke_stopped());
         }
         let text: Vec<&str> = parts.iter().map(SharedString::as_str).collect();
-        self.toast(text.join(", "), outcome.entry.is_some());
+        let text = text.join(", ");
+        // More than fits into one line: how much it was, and every picture that was left out.
+        match job {
+            Job::Shrink { .. } => self.report(text.as_str().into(), outcome, outcome.entry.is_some()),
+            Job::Clean { .. } if !outcome.skipped.is_empty() => {
+                self.report(text.as_str().into(), outcome, false)
+            }
+            _ => {}
+        }
+        self.toast(text, outcome.entry.is_some());
         self.folders_touched(&touched.into_iter().collect::<Vec<_>>());
     }
 
@@ -770,7 +810,7 @@ impl App {
             let back = outcome.entry.steps.iter().find_map(|step| match step {
                 Back::Move { was, .. } => Some(was),
                 Back::FromBin(token) => Some(&token.original),
-                Back::Copy { .. } | Back::Made(_) | Back::Edit { .. } => None,
+                Back::Copy { .. } | Back::Made(_) | Back::Edit { .. } | Back::Replaced { .. } => None,
             });
             self.st.borrow_mut().wanted = back.filter(|path| path.parent() == Some(&folder)).cloned();
         }

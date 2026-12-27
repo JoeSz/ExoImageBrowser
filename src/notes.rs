@@ -7,6 +7,7 @@ use exoimage_core::image_io::{
     Place,
 };
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::fs::File;
 use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -38,6 +39,9 @@ pub struct Values {
     /// When the file was changed, seconds since 1970.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub modified: Option<i64>,
+    /// Any other fields of the camera, by the names the shared code gives them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fields: Option<BTreeMap<String, String>>,
 }
 
 fn other<T: Clone + PartialEq>(wanted: &Option<T>, now: &Option<T>) -> Option<T> {
@@ -48,6 +52,19 @@ impl Values {
     pub fn of_file(path: &Path) -> Values {
         // A damaged file may trip a reader up.
         std::panic::catch_unwind(|| look(path)).unwrap_or_default()
+    }
+
+    /// With those of the other fields that `wanted` changes.
+    pub fn of_file_for(path: &Path, wanted: &Values) -> Values {
+        let mut values = Values::of_file(path);
+        if let Some(fields) = &wanted.fields {
+            let known = read_details(path).unwrap_or_default();
+            let text = |key: &String| {
+                known.iter().find(|f| f.key == *key).map(|f| f.text.clone()).unwrap_or_default()
+            };
+            values.fields = Some(fields.keys().map(|key| (key.clone(), text(key))).collect());
+        }
+        values
     }
 
     pub fn is_empty(&self) -> bool {
@@ -66,6 +83,7 @@ impl Values {
             copyright: other(&self.copyright, &now.copyright),
             rating: other(&self.rating, &now.rating),
             modified: other(&self.modified, &now.modified),
+            fields: other(&self.fields, &now.fields),
         }
     }
 
@@ -84,6 +102,7 @@ impl Values {
             copyright: both(&self.copyright, &which.copyright),
             rating: both(&self.rating, &which.rating),
             modified: both(&self.modified, &which.modified),
+            fields: both(&self.fields, &which.fields),
         }
     }
 
@@ -117,6 +136,7 @@ impl Values {
         let mut fields = Vec::new();
         fields.extend(wanted.taken.clone().map(|text| ("taken".to_string(), text)));
         fields.extend(wanted.place.clone().map(|text| ("position".to_string(), text)));
+        fields.extend(wanted.fields.clone().unwrap_or_default());
         let before = std::fs::metadata(path).and_then(|meta| meta.modified()).ok();
         // (First the part that may not be understood: then nothing has happened.)
         write_details(path, &fields).map_err(|error| error.to_string())?;
@@ -155,6 +175,7 @@ fn look(path: &Path) -> Values {
         copyright: Some(notes.copyright),
         rating: Some(notes.rating),
         modified: std::fs::metadata(path).and_then(|meta| meta.modified()).ok().map(seconds),
+        fields: None,
     }
 }
 

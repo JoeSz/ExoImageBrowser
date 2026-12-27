@@ -17,6 +17,8 @@ backup of photos that matter.
 - **Search** (Ctrl+F) in an index that is made in the background: words, tags, dates, places, cameras, stars (`year:2024 place:"Lake Balaton" -tag:cat`);
   filters with numbers, and the descriptions of photo-describe if you use it
 - **Title, description, tags, stars, day, place, author** (Ctrl+I), of one picture or of many at once, written into the files; undo brings the old ones back
+- **Smaller JPEG files** in their place, without loss or with a chosen quality, tried side by side first; the originals go into the bin
+- **Taking the extra data out** (camera, place, tags), from the files or into clean copies, and all fields of the camera to edit
 - **New names from a pattern** (F2 with several selected) and **sorting into folders by date**, both with a preview
 - **Similar pictures** (Ctrl+F5): the same file twice, smaller copies, photos taken in one go, group by group with the best one first; you decide what goes
 - **Compare** (F8) two to four pictures side by side with one zoom

@@ -64,6 +64,8 @@ pub struct Settings {
     pub rename_pattern: String,
     /// How the folders are made when sorting by date, see names::FOLDERS.
     pub date_folders: i32,
+    /// The quality for making files smaller; 0: without loss.
+    pub shrink_quality: u8,
     /// Pictures are alike from this many percent on.
     pub alike: u8,
     /// Of a group of pictures that are alike one always stays.
@@ -121,6 +123,7 @@ impl Default for Settings {
             describe_write: true,
             rename_pattern: String::new(),
             date_folders: 0,
+            shrink_quality: 0,
             alike: 90,
             keep_one: false,
             protected: vec![],

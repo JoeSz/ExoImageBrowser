@@ -66,6 +66,10 @@ impl App {
         if paths.len() < 2 {
             return self.toast(self.ui().global::<Tr>().invoke_two_for_comparing(), false);
         }
+        self.compare_these(paths);
+    }
+
+    pub(super) fn compare_these(&self, paths: Vec<PathBuf>) {
         self.st.borrow_mut().compare = State { paths: paths.clone(), ..State::default() };
         let _ = self.large.send(Wish { paths, width: SIDE, height: SIDE });
         self.ui().invoke_reset_compare();
@@ -75,6 +79,12 @@ impl App {
     pub(super) fn close_compare(&self) {
         self.st.borrow_mut().compare = State::default();
         let ui = self.ui();
+        // Back to where the trial came from.
+        let trial = std::mem::take(&mut self.st.borrow_mut().tidy.trial);
+        if trial {
+            let _ = std::fs::remove_dir_all(self.data.join("trial"));
+            ui.set_shrink_open(true);
+        }
         ui.set_compared(model(vec![]));
         ui.invoke_focus_keys();
         self.show();
@@ -94,17 +104,27 @@ impl App {
                 let size = texts::size(file.whole_size(), st.comma);
                 [st.grid.pixels_text(i), size, texts::date(file.modified)].join("  ·  ")
             });
+            // (A trial is not in the folder.)
+            let details = details.or_else(|| {
+                let meta = std::fs::metadata(path).ok()?;
+                Some(texts::size(meta.len(), st.comma))
+            });
+            let is_trial = st.tidy.trial && i.is_none();
+            let note = if is_trial { Some(tr.invoke_trial()) } else { None };
             ComparePicture {
                 picture: large.cloned().flatten().or_else(small).unwrap_or_default(),
                 name: crate::dirs::name_of(path).into(),
                 folder: super::text_of(path.parent().unwrap_or(path)),
                 details: details.unwrap_or_default().into(),
-                note: st.grid.alike.get(path).map(|like| note(&tr, like, one)).unwrap_or_default(),
+                note: note
+                    .or_else(|| Some(self::note(&tr, st.grid.alike.get(path)?, one)))
+                    .unwrap_or_default(),
                 broken: matches!(large, Some(None)),
             }
         };
         ui.set_compared(model(st.compare.paths.iter().map(row).collect()));
         ui.set_compare_active(st.compare.active as i32);
+        ui.set_compare_trial(st.tidy.trial);
     }
 
     pub(super) fn compare_activate(&self, i: i32) {
@@ -117,6 +137,10 @@ impl App {
 
     /// This one goes into the bin; with only one left there is nothing to compare any more.
     pub(super) fn compare_bin(self: &Rc<App>, i: i32) {
+        // (Here nothing is decided yet.)
+        if self.st.borrow().tidy.trial {
+            return;
+        }
         let path = {
             let compare = &self.st.borrow().compare;
             compare.paths.get(i.max(0) as usize).cloned()

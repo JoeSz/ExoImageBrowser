@@ -139,6 +139,7 @@ export component Entry inherits Rectangle {
     in-out property <string> text <=> input.text;
     out property <bool> has-focus: input.has-focus;
     callback accepted();
+    callback edited();
     horizontal-stretch: 1;
     height: 32px;
     border-radius: 7px;
@@ -168,6 +169,9 @@ export component Entry inherits Rectangle {
             selection-foreground-color: Look.on-accent;
             accepted => {
                 root.accepted();
+            }
+            edited => {
+                root.edited();
             }
         }
     }

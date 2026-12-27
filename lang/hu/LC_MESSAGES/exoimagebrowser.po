@@ -4,6 +4,209 @@ msgstr ""
 "Language: hu\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "The files"
+msgstr "A fájlok"
+
+msgid "All data of the camera…"
+msgstr "A fényképező minden adata…"
+
+msgid "Take the extra data out…"
+msgstr "Extra adatok törlése…"
+
+msgid "Make JPEG files smaller…"
+msgstr "JPEG-ek tömörítése…"
+
+msgid "Make JPEG files smaller"
+msgstr "JPEG-ek tömörítése"
+
+msgid "Making smaller"
+msgstr "Tömörítés"
+
+msgid "Made smaller"
+msgstr "Tömörítve"
+
+msgid "Show only:"
+msgstr "Csak ezek:"
+
+msgid "An empty field is taken out of the picture. Title, tags and stars are in the other window (Ctrl+I)."
+msgstr "Az üres mező kikerül a képből. A cím, a címkék és a csillag a másik ablakban van (Ctrl+I)."
+
+msgid "Everything"
+msgstr "Mindent"
+
+msgid "Only the place (GPS)"
+msgstr "Csak a helyet (GPS)"
+
+msgid "The position goes, wherever it is written in the file. Everything else stays."
+msgstr "A helyadat kikerül, bárhol áll a fájlban. Minden más marad."
+
+msgid "Camera, day, place, title, description, tags, stars, comments and the small preview go, and the XMP file beside the picture, too. The picture, which way up it is and its colour profile stay. The database of photo-describe is not changed."
+msgstr "Kikerül a fényképező, az idő, a hely, a cím, a leírás, a címkék, a csillag, a megjegyzések és a kis előnézet, és a kép melletti XMP-fájl is. A kép, a tájolása és a színprofilja marad. A photo-describe adatbázisa nem változik."
+
+msgid "From the files: the originals go into the bin, undo brings them back."
+msgstr "A fájlokból: az eredetik a Kukába kerülnek, a visszavonás visszahozza őket."
+
+msgid "From the files"
+msgstr "A fájlokból"
+
+msgid "Clean copies into a folder…"
+msgstr "Tiszta másolatok egy mappába…"
+
+msgid "{n} selected picture"
+msgid_plural "{n} selected pictures"
+msgstr[0] "{n} kijelölt kép"
+msgstr[1] "{n} kijelölt kép"
+
+msgid "with everything below"
+msgstr "az almappákkal is"
+
+msgid "Without loss"
+msgstr "Veszteségmentes"
+
+msgid "Lower quality"
+msgstr "Veszteséges"
+
+msgid "Much smaller. The picture is stored anew; with 85 the difference can hardly be seen."
+msgstr "Sokkal kisebb. A kép újrakódolódik; 85-nél a különbség alig látszik."
+
+msgid "The same pixels, only packed better: a few percent smaller."
+msgstr "Ugyanazok a képpontok, csak jobban csomagolva: néhány százalékkal kisebb."
+
+msgid "Also files with a preview of the camera behind the picture (it is kept)"
+msgstr "A fényképező beágyazott előnézetével is (az előnézet megmarad)"
+
+msgid "Also those that were made smaller before"
+msgstr "Azok is, amelyek már tömörítve lettek"
+
+msgid "Size, date, tags and all data of the pictures stay. The originals go into the bin: the space is free when it is emptied. Motion photos and HDR photos are left out."
+msgstr "A képek mérete, dátuma, címkéi és minden adata marad. Az eredetik a Kukába kerülnek: a hely az ürítése után szabadul fel. A mozgóképes és a HDR-fotók kimaradnak."
+
+msgid "Trying…"
+msgstr "Próba…"
+
+msgid "Try with the current one"
+msgstr "Próba az aktuális képen"
+
+msgid "Make smaller"
+msgstr "Tömörítés"
+
+msgid "Left as they are:"
+msgstr "Ezek kimaradtak:"
+
+msgid "Delete the originals in the bin for good…"
+msgstr "Az eredetik végleges törlése a Kukából…"
+
+msgid "The data of this file cannot be changed: {}"
+msgstr "Ennek a fájlnak az adatai nem írhatók: {}"
+
+msgid "{n} field changes"
+msgid_plural "{n} fields change"
+msgstr[0] "{n} mező változik"
+msgstr[1] "{n} mező változik"
+
+msgid "Altitude (m)"
+msgstr "Magasság (m)"
+
+msgid "Maker of the camera"
+msgstr "A fényképező gyártója"
+
+msgid "Lens"
+msgstr "Objektív"
+
+msgid "Exposure time"
+msgstr "Záridő"
+
+msgid "Aperture"
+msgstr "Rekesz"
+
+msgid "Focal length"
+msgstr "Fókusztávolság"
+
+msgid "Focal length (35 mm)"
+msgstr "Fókusztávolság (35 mm)"
+
+msgid "Comment"
+msgstr "Megjegyzés"
+
+msgid "Owner of the camera"
+msgstr "A fényképező tulajdonosa"
+
+msgid "Serial number of the camera"
+msgstr "A fényképező gyári száma"
+
+msgid "Take the extra data out of {n} picture"
+msgid_plural "Take the extra data out of {n} pictures"
+msgstr[0] "Extra adatok törlése {n} képből"
+msgstr[1] "Extra adatok törlése {n} képből"
+
+msgid "{n} picture without extra data"
+msgid_plural "{n} pictures without extra data"
+msgstr[0] "{n} kép extra adatok nélkül"
+msgstr[1] "{n} kép extra adatok nélkül"
+
+msgid "Counting…"
+msgstr "Számolás…"
+
+msgid "{n} JPEG file, {}; made smaller before: {}"
+msgid_plural "{n} JPEG files, {}; made smaller before: {}"
+msgstr[0] "{n} JPEG, {}; ebből már tömörített: {}"
+msgstr[1] "{n} JPEG, {}; ebből már tömörített: {}"
+
+msgid "Trial"
+msgstr "Próba"
+
+msgid "{n} picture made smaller"
+msgid_plural "{n} pictures made smaller"
+msgstr[0] "{n} kép tömörítve"
+msgstr[1] "{n} kép tömörítve"
+
+msgid "{} will be free when the bin is emptied"
+msgstr "{} szabadul fel a Kuka ürítése után"
+
+msgid "without loss, by {} %"
+msgstr "veszteségmentes, {}%-kal kisebb"
+
+msgid "quality {}, by {} %"
+msgstr "{}-ös minőség, {}%-kal kisebb"
+
+msgid "No JPEG file"
+msgstr "Nem JPEG"
+
+msgid "A link, or a file with several names"
+msgstr "Hivatkozás, vagy több helyre linkelt fájl"
+
+msgid "A motion photo or an HDR photo: that would be lost"
+msgstr "Mozgóképes vagy HDR-fotó: az elveszne"
+
+msgid "A CMYK picture: its colours might change"
+msgstr "CMYK-kép: elcsúszhatnának a színei"
+
+msgid "With a preview of the camera (can be switched on)"
+msgstr "A fényképező előnézetével (bekapcsolható)"
+
+msgid "There is something else behind the picture, a video perhaps"
+msgstr "A kép után más is van a fájlban, talán videó"
+
+msgid "Was made smaller before"
+msgstr "Már tömörítve lett"
+
+msgid "Its quality is not better than the chosen one"
+msgstr "A minősége nem jobb a választottnál"
+
+msgid "Would hardly be smaller"
+msgstr "Nem lenne elég kisebb"
+
+msgid "Delete these originals for good?"
+msgstr "Véglegesen törlöd ezeket az eredetiket?"
+
+msgid "Only the originals of the pictures that were made smaller just now go out of the bin. After that this step cannot be undone."
+msgstr "Csak a most tömörített képek eredetijei törlődnek a Kukából. Utána ez a lépés nem vonható vissza."
+
+msgid "{n} original deleted for good"
+msgid_plural "{n} originals deleted for good"
+msgstr[0] "{n} eredeti véglegesen törölve"
+msgstr[1] "{n} eredeti véglegesen törölve"
+
 msgid "Write into it, too: what I type about pictures, and where they went"
 msgstr "Írjon is bele: amit a képekről beírok, és hogy hová kerültek"
 
