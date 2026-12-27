@@ -5,15 +5,18 @@
 // Table `images`: `path`, `dir` (its folder), `root` (the watched folder), `size`, `modified` (nanoseconds since 1970),
 // `width`, `height`, `taken` ("2024:07:15 14:03:22"), `camera`, `lat`, `lon`, `title`, `description`, `tags` (parted by
 // ;), `rating`, `words` (all of the texts without accents and capitals, for searching), `done` (0: the file was not
-// looked into yet).
+// looked into yet), `print` (what it looks like, see alike.rs; empty: there is none), `sum` (SHA-256 of the file, only of
+// files whose size is not the only one).
 
+pub mod alike;
 pub mod details;
 pub mod keeper;
 pub mod query;
 pub mod words;
 
 use crate::decode;
-use crate::dirs::Entry;
+use crate::dirs::{self, Entry};
+use alike::{Candidate, Print};
 use details::Details;
 use query::{Field, Term};
 use rusqlite::functions::FunctionFlags;
@@ -49,7 +52,32 @@ pub struct Search {
 #[derive(Debug, Default)]
 pub struct Found {
     pub files: Vec<Entry>,
+    /// Only when pictures that are alike were looked for: the files are in the order of their groups then.
+    pub alike: HashMap<PathBuf, Like>,
     pub pixels: HashMap<PathBuf, Option<(u32, u32)>>,
+}
+
+/// Pictures that are alike.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Likeness {
+    /// Only those like this one; None: groups of all.
+    pub to: Option<PathBuf>,
+    /// At least so much, 80 to 100.
+    pub percent: u8,
+    /// Only files with the same content.
+    pub exact: bool,
+    /// RAW + JPEG are one.
+    pub join_raw: bool,
+}
+
+/// The place of a picture among those that are alike.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Like {
+    pub group: usize,
+    /// The one the others are measured with: the best of its group, or the one that was asked for.
+    pub first: bool,
+    /// None: the same file, byte for byte.
+    pub percent: Option<u8>,
 }
 
 /// A line of the filters: a field, one of its values (perhaps a code) and how many pictures have it.
@@ -116,6 +144,12 @@ impl Index {
         if version != VERSION && version != 0 {
             return Err(rusqlite::Error::InvalidQuery);
         }
+        // (New columns since the first version; everything else stays.)
+        let add = |column: &str| db.execute(&format!("ALTER TABLE images ADD COLUMN {column} BLOB"), []);
+        let columns = db.prepare("SELECT print, sum FROM images LIMIT 1").is_ok();
+        if !columns && db.prepare("SELECT path FROM images LIMIT 1").is_ok() {
+            add("print").and_then(|_| add("sum"))?;
+        }
         db.execute_batch(&format!(
             "PRAGMA journal_mode = WAL;
              PRAGMA synchronous = NORMAL;
@@ -123,7 +157,8 @@ impl Index {
                  id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, dir TEXT NOT NULL, root TEXT NOT NULL,
                  size INTEGER NOT NULL, modified INTEGER NOT NULL, width INTEGER, height INTEGER, taken TEXT,
                  camera TEXT, lat REAL, lon REAL, title TEXT, description TEXT, tags TEXT,
-                 rating INTEGER NOT NULL DEFAULT 0, words TEXT NOT NULL DEFAULT '', done INTEGER NOT NULL DEFAULT 0
+                 rating INTEGER NOT NULL DEFAULT 0, words TEXT NOT NULL DEFAULT '', done INTEGER NOT NULL DEFAULT 0,
+                 print BLOB, sum BLOB
              );
              CREATE INDEX IF NOT EXISTS images_dir ON images (dir);
              CREATE INDEX IF NOT EXISTS images_done ON images (done);
@@ -189,7 +224,8 @@ impl Index {
         for (path, file) in news {
             all.prepare_cached(
                 "INSERT INTO images (path, dir, root, size, modified, words) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-                 ON CONFLICT (path) DO UPDATE SET dir = ?2, root = ?3, size = ?4, modified = ?5, done = 0",
+                 ON CONFLICT (path) DO UPDATE SET dir = ?2, root = ?3, size = ?4, modified = ?5, done = 0,
+                     print = NULL, sum = NULL",
             )?
             .execute(params![
                 path,
@@ -304,6 +340,29 @@ impl Index {
             ])?;
         }
         all.commit()
+    }
+
+    /// The next pictures without a print, after the one with this number.
+    pub fn to_print(&self, after: i64, most: usize) -> rusqlite::Result<Vec<(i64, Entry)>> {
+        let mut rows = self.db.prepare_cached(
+            "SELECT id, path, size, modified FROM images WHERE done = 1 AND print IS NULL AND id > ?1 ORDER BY id LIMIT ?2",
+        )?;
+        let rows = rows.query_map(params![after, most as i64], |row| Ok((row.get(0)?, entry(row, 1)?)))?;
+        rows.collect()
+    }
+
+    /// None: it has none (a video, a damaged file).
+    pub fn set_prints(&mut self, prints: &[(i64, Option<Print>)]) -> rusqlite::Result<()> {
+        let all = self.db.transaction()?;
+        for (id, print) in prints {
+            let bytes = print.map(Print::to_bytes).unwrap_or_default();
+            all.prepare_cached("UPDATE images SET print = ?2 WHERE id = ?1")?.execute(params![id, bytes])?;
+        }
+        all.commit()
+    }
+
+    pub fn printed(&self) -> rusqlite::Result<usize> {
+        self.db.query_row("SELECT count(print) FROM images", [], |row| Ok(row.get::<_, i64>(0)? as usize))
     }
 
     /// Looked into, all.
@@ -540,15 +599,143 @@ impl Index {
         let mut rows = rows.query(params_from_iter(values))?;
         let mut found = Found::default();
         while let Some(row) = rows.next()? {
-            let path = PathBuf::from(row.get::<_, String>(0)?);
-            let modified = UNIX_EPOCH + Duration::from_nanos(row.get::<_, i64>(2)?.max(0) as u64);
+            let file = entry(row, 0)?;
             if row.get(5)? {
                 let size: (Option<u32>, Option<u32>) = (row.get(3)?, row.get(4)?);
-                found.pixels.insert(path.clone(), size.0.zip(size.1));
+                found.pixels.insert(file.path.clone(), size.0.zip(size.1));
             }
-            found.files.push(Entry { path, size: row.get::<_, i64>(1)? as u64, modified, raw: None });
+            found.files.push(file);
         }
         Ok(found)
+    }
+
+    // ---------- pictures that are alike ----------
+
+    /// The found pictures that have others like them, group after group; or those like one of them.
+    pub fn find_alike(&self, search: &Search, wish: &Likeness) -> rusqlite::Result<Found> {
+        let (condition, values) = self.conditions(search.folder.as_deref(), &query::parse(&search.text));
+        let columns = ["quality", "issues", "burst_id"].map(|c| self.pd(c)).join(", ");
+        let sql = format!(
+            "SELECT i.path, i.size, i.modified, i.width, i.height, i.print, i.sum, {columns} {} WHERE {condition}
+                 OR i.path = ?",
+            self.from()
+        );
+        let one = wish.to.as_deref().and_then(text).unwrap_or_default().to_string();
+        let mut rows = self.db.prepare(&sql)?;
+        let mut rows = rows.query(params_from_iter(values.into_iter().chain([one.into()])))?;
+        let mut files = Vec::new();
+        let mut known: HashMap<PathBuf, (Candidate, Option<Vec<u8>>)> = HashMap::new();
+        while let Some(row) = rows.next()? {
+            let file = entry(row, 0)?;
+            let size: (Option<u32>, Option<u32>) = (row.get(3)?, row.get(4)?);
+            let words = |i: usize| row.get::<_, Option<String>>(i).ok().flatten().unwrap_or_default();
+            let candidate = Candidate {
+                print: row.get::<_, Option<Vec<u8>>>(5)?.and_then(|bytes| Print::from_bytes(&bytes)),
+                pixels: size.0.zip(size.1),
+                size: file.size,
+                quality: match words(7).as_str() {
+                    "good" => 3,
+                    "poor" => 1,
+                    _ => 2,
+                },
+                faults: words(8).split(';').filter(|fault| !fault.is_empty()).count(),
+                burst: row.get::<_, Option<i64>>(9).ok().flatten().unwrap_or(0),
+            };
+            known.insert(file.path.clone(), (candidate, row.get(6)?));
+            files.push(file);
+        }
+        // (In name order, so that the groups are always in the same one.)
+        dirs::sort(&mut files, dirs::Sort::Name, false);
+        files.sort_by(|a, b| a.path.parent().cmp(&b.path.parent()));
+        if wish.join_raw {
+            dirs::join_raw(&mut files);
+        }
+        let (all, mut sums): (Vec<Candidate>, Vec<Option<Vec<u8>>>) =
+            files.iter().map(|file| known.remove(&file.path).unwrap_or_default()).unzip();
+        let one = wish.to.as_ref().and_then(|one| {
+            let raw = |file: &Entry| file.raw.as_ref().is_some_and(|(raw, _)| raw == one);
+            files.iter().position(|file| file.path == *one || raw(file))
+        });
+        let groups = match (one, wish.exact) {
+            _ if wish.to.is_some() && one.is_none() => vec![],
+            (_, true) => {
+                let same = self.same_content(&files, &mut sums, one);
+                same.into_iter()
+                    .map(|group| if one.is_some() { group } else { alike::ordered(&all, group) })
+                    .collect()
+            }
+            (Some(one), false) => vec![[vec![one], alike::like(&all, one, wish.percent)].concat()],
+            (None, false) => alike::groups(&all, wish.percent),
+        };
+        let mut found = Found::default();
+        for (number, group) in groups.iter().enumerate() {
+            let best = group[0];
+            for i in group {
+                // Is it even the same file? Only then "the same" is said.
+                let same = *i == best
+                    || (files[*i].size == files[best].size && self.is_same(&files, &mut sums, best, *i));
+                let percent = if same { None } else { Some(all[best].percent(&all[*i]).unwrap_or(0)) };
+                let like = Like { group: number, first: *i == best, percent };
+                found.alike.insert(files[*i].path.clone(), like);
+                found.pixels.insert(files[*i].path.clone(), all[*i].pixels);
+                found.files.push(files[*i].clone());
+            }
+        }
+        Ok(found)
+    }
+
+    /// Files whose content is byte for byte the same; `one`: only those like this one, which comes first.
+    fn same_content(
+        &self,
+        files: &[Entry],
+        sums: &mut [Option<Vec<u8>>],
+        one: Option<usize>,
+    ) -> Vec<Vec<usize>> {
+        let mut sizes: BTreeMap<u64, Vec<usize>> = BTreeMap::new();
+        for (i, file) in files.iter().enumerate().filter(|(_, file)| file.size > 0) {
+            sizes.entry(file.size).or_default().push(i);
+        }
+        let mut groups = Vec::new();
+        for same_size in
+            sizes.into_values().filter(|all| all.len() > 1 && one.is_none_or(|one| all.contains(&one)))
+        {
+            let mut contents: BTreeMap<Vec<u8>, Vec<usize>> = BTreeMap::new();
+            for i in same_size {
+                if let Some(sum) = self.sum(&files[i], &mut sums[i]) {
+                    contents.entry(sum).or_default().push(i);
+                }
+            }
+            groups.extend(contents.into_values().filter(|all| all.len() > 1));
+        }
+        match one {
+            None => groups.sort(),
+            Some(one) => {
+                groups.retain(|group| group.contains(&one));
+                groups.iter_mut().for_each(|group| group.sort_by_key(|i| (*i != one, *i)));
+                if groups.is_empty() {
+                    groups.push(vec![one]);
+                }
+            }
+        }
+        groups
+    }
+
+    fn is_same(&self, files: &[Entry], sums: &mut [Option<Vec<u8>>], a: usize, b: usize) -> bool {
+        let first = self.sum(&files[a], &mut sums[a]);
+        first.is_some() && first == self.sum(&files[b], &mut sums[b])
+    }
+
+    /// The sum of a file; read once, then it is known.
+    fn sum(&self, file: &Entry, known: &mut Option<Vec<u8>>) -> Option<Vec<u8>> {
+        if known.is_none() {
+            *known = crate::ops::checksum(&file.path).ok();
+            // (Not written: it is only read once more the next time.)
+            let _ = self.db.execute(
+                "UPDATE images SET sum = ?2 WHERE path = ?1 AND size = ?3 AND modified = ?4",
+                params![text(&file.path), &*known, file.size as i64, nanoseconds(file.modified)],
+            );
+        }
+        known.clone()
     }
 
     /// How many of the found pictures have what. The values of a field that is in the search are counted without that
@@ -645,6 +832,13 @@ impl Index {
         }
         Ok(counts)
     }
+}
+
+/// `path`, `size` and `modified` of a row, from this column on.
+fn entry(row: &rusqlite::Row, first: usize) -> rusqlite::Result<Entry> {
+    let modified = UNIX_EPOCH + Duration::from_nanos(row.get::<_, i64>(first + 2)?.max(0) as u64);
+    let path = PathBuf::from(row.get::<_, String>(first)?);
+    Ok(Entry { path, size: row.get::<_, i64>(first + 1)? as u64, modified, raw: None })
 }
 
 /// What photo-describe knows about one picture.
@@ -955,6 +1149,67 @@ mod tests {
         index.forget(&root.join("Rajzok2/x.png")).unwrap();
         index.forget(&root.join("Balaton")).unwrap();
         assert_eq!(index.progress().unwrap(), (0, 0));
+    }
+
+    #[test]
+    fn copies_are_found_by_their_content() {
+        let dir = Temp::new();
+        let mut index = Index::open(&dir.path("index.db"), None).unwrap();
+        let root = dir.path("Képek");
+        for (name, content) in [
+            ("a.jpg", "one"),
+            ("b/copy.jpg", "one"),
+            ("c.jpg", "two"),
+            ("d.jpg", "three"),
+            ("e.cr2", "raw"),
+            ("e.jpg", "own"),
+        ] {
+            dir.file(&format!("Képek/{name}"), content.as_bytes());
+        }
+        for folder in [root.clone(), root.join("b")] {
+            let files = crate::dirs::list(&folder, |_| true).unwrap().files;
+            index.set_folder(&root, &folder, &files).unwrap();
+        }
+        let wish = |to: Option<&str>| Likeness {
+            to: to.map(|name| root.join(name)),
+            percent: 90,
+            exact: true,
+            join_raw: true,
+        };
+        let names = |found: &Found| found.files.iter().map(Entry::name).collect::<Vec<_>>();
+        let found = index.find_alike(&Search::default(), &wish(None)).unwrap();
+        assert_eq!(names(&found), ["a.jpg", "copy.jpg"]);
+        assert_eq!(found.alike[&root.join("b/copy.jpg")], Like { group: 0, first: false, percent: None });
+        // Like one of them: that one comes first, and alone when there is no other.
+        assert_eq!(
+            names(&index.find_alike(&Search::default(), &wish(Some("b/copy.jpg"))).unwrap()),
+            ["copy.jpg", "a.jpg"]
+        );
+        assert_eq!(names(&index.find_alike(&Search::default(), &wish(Some("d.jpg"))).unwrap()), ["d.jpg"]);
+        assert!(index.find_alike(&Search::default(), &wish(Some("gone.jpg"))).unwrap().files.is_empty());
+        // Known now, without reading again; until the file has changed.
+        let sums = |index: &Index| -> i64 {
+            index.db.query_row("SELECT count(sum) FROM images", [], |row| row.get(0)).unwrap()
+        };
+        assert_eq!(sums(&index), 4, "only of files whose size is there twice");
+        dir.file("Képek/a.jpg", b"another");
+        let files = crate::dirs::list(&root, |_| true).unwrap().files;
+        index.set_folder(&root, &root, &files).unwrap();
+        assert!(index.find_alike(&Search::default(), &wish(None)).unwrap().files.is_empty());
+    }
+
+    #[test]
+    fn an_index_of_the_first_version_goes_on() {
+        let dir = Temp::new();
+        let file = dir.path("index.db");
+        drop(index(&dir, None));
+        let db = Connection::open(&file).unwrap();
+        db.execute_batch("ALTER TABLE images DROP COLUMN print; ALTER TABLE images DROP COLUMN sum;")
+            .unwrap();
+        drop(db);
+        let index = Index::open(&file, None).unwrap();
+        assert_eq!((index.progress().unwrap(), index.printed().unwrap()), ((5, 5), 0));
+        assert_eq!(index.to_print(0, 9).unwrap().len(), 5);
     }
 
     #[test]

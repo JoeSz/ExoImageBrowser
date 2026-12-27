@@ -124,6 +124,14 @@ impl App {
     }
 
     pub(super) fn large_ready(&self, path: PathBuf, picture: Option<Image>) {
+        if self.is_comparing() {
+            let known = self.st.borrow().compare.paths.contains(&path);
+            if known {
+                self.st.borrow_mut().compare.pictures.insert(path, picture);
+                self.show_compare();
+            }
+            return;
+        }
         let current = {
             let mut st = self.st.borrow_mut();
             if !st.preview.open && !st.sorting {

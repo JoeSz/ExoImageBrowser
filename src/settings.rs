@@ -58,6 +58,12 @@ pub struct Settings {
     pub index_file: Option<PathBuf>,
     /// The database of photo-describe; None: where it usually is.
     pub describe_file: Option<PathBuf>,
+    /// Pictures are alike from this many percent on.
+    pub alike: u8,
+    /// Of a group of pictures that are alike one always stays.
+    pub keep_one: bool,
+    /// From these folders nothing is deleted while looking for pictures that are alike.
+    pub protected: Vec<PathBuf>,
     /// On the left the filters instead of the folders.
     pub show_filters: bool,
     pub window: (f32, f32),
@@ -106,6 +112,9 @@ impl Default for Settings {
             exclude: vec!["@eaDir".into()],
             index_file: None,
             describe_file: None,
+            alike: 90,
+            keep_one: false,
+            protected: vec![],
             show_filters: false,
             window: (1500.0, 900.0),
             last_folder: None,

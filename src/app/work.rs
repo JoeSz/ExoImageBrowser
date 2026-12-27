@@ -91,7 +91,7 @@ pub enum For {
     /// The folder a copy of the index goes to.
     IndexCopy,
     /// A field of the settings: 0 to 9 the favourite folders, 10 the viewer, 11 the editor, 20 a watched folder, 21 the
-    /// folder of the index, 22 the database of photo-describe.
+    /// folder of the index, 22 the database of photo-describe, 23 a protected folder.
     Setting(i32),
 }
 

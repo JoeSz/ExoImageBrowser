@@ -21,6 +21,8 @@ export struct Tile {
     // Shall go, but not yet.
     rejected: bool,
     marked: bool,
+    // Among pictures that are alike: "best", "97 %".
+    note: string,
     name: string,
     // Without its middle when it is too long for a card.
     short-name: string,
@@ -173,7 +175,7 @@ component RowTile inherits Rectangle {
         y: parent.height - root.label;
         width: parent.width - 6px;
         height: root.label;
-        text: tile.name;
+        text: tile.note != "" ? tile.note + " · " + tile.name : tile.name;
         font-size: 12px;
         color: tile.selected ? Look.accent : Look.quiet;
         font-weight: tile.selected ? 600 : 400;
@@ -246,10 +248,10 @@ component Card inherits Rectangle {
         y: root.side + 26px;
         width: parent.width - 10px;
         height: 16px;
-        text: tile.pixels;
+        text: tile.note != "" ? tile.note + " · " + tile.pixels : tile.pixels;
         font-size: 11px;
         horizontal-alignment: center;
-        color: tile.selected ? Look.accent : Look.quiet;
+        color: tile.selected || tile.note != "" ? Look.accent : Look.quiet;
         overflow: elide;
     }
 }
@@ -277,7 +279,7 @@ component ListTile inherits Rectangle {
             width: root.picture-width;
         }
         Label {
-            text: tile.rejected ? tile.name + "   (" + @tr("Reject") + ")" : tile.name;
+            text: (tile.note != "" ? tile.note + "   " : "") + tile.name + (tile.rejected ? "   (" + @tr("Reject") + ")" : "");
             horizontal-stretch: 1;
             min-width: 60px;
             preferred-width: 60px;

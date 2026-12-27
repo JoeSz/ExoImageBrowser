@@ -1,13 +1,16 @@
 // Searching in the index and the filters: the field at the top, the second page of the left side, and what the program
 // tells the keeper of the index. A search takes the place of the folder in the pane; the folder stays where it looks.
 
+use super::alike::Alike;
 use super::work::{self, News, Tell};
 use super::{language, text_of, App, FilterRow, Tr};
 use crate::dirs::{self, Entry};
 use crate::index::keeper::{root_of, Order, Phase, Plan, Status};
 use crate::index::query::{self, Click, Field};
 use crate::index::words::{self, Language};
-use crate::index::{Count, Found, Index, Search};
+use crate::index::{Count, Found, Index, Likeness, Search};
+
+pub type Asked = Likeness;
 use crate::settings::Settings;
 use slint::{ComponentHandle, Model, SharedString};
 use std::path::{Path, PathBuf};
@@ -23,12 +26,14 @@ pub struct Looking {
     pub everywhere: bool,
     /// Also without a text: the folder with everything below.
     pub below: bool,
+    /// Only pictures that are alike.
+    pub alike: Option<Alike>,
 }
 
 impl Looking {
     /// The pane shows what the index has found, not a folder.
     pub fn is_on(&self) -> bool {
-        self.below || !self.text.trim().is_empty()
+        self.below || self.alike.is_some() || !self.text.trim().is_empty()
     }
 }
 
@@ -37,6 +42,7 @@ pub struct Ask {
     /// Comes back with the answer.
     pub round: u64,
     pub search: Search,
+    pub alike: Option<Asked>,
     pub pictures: bool,
     pub filters: bool,
 }
@@ -80,7 +86,11 @@ pub fn finder(tell: Tell) -> Sender<Wish> {
                     }
                 };
                 if ask.pictures {
-                    let found = index.find(&ask.search).map_err(|error| error.to_string());
+                    let found = match &ask.alike {
+                        Some(alike) => index.find_alike(&ask.search, alike),
+                        None => index.find(&ask.search),
+                    };
+                    let found = found.map_err(|error| error.to_string());
                     tell.tell(News::Found { round: ask.round, found });
                 }
                 if ask.filters {
@@ -178,11 +188,14 @@ impl App {
             Phase::Reading => 2,
             Phase::Paused => 3,
             Phase::Waiting => 4,
+            Phase::Printing => 5,
         });
         ui.set_index_done(st.index.done as i32);
         ui.set_index_all(st.index.all as i32);
+        ui.set_index_printed(st.index.printed as i32);
         drop(st);
         self.show_index_state();
+        self.show_alike();
         // What is shown may be different now; but not all the time.
         if changed && !self.timers.found.running() {
             self.later(&self.timers.found, 1200, |app| {
@@ -245,10 +258,13 @@ impl App {
         ui.set_search_everywhere(st.looking.everywhere);
         ui.set_search_below(st.looking.below);
         ui.set_searching(st.looking.is_on());
+        drop(st);
+        self.show_alike();
     }
 
     /// Asks the index: for the pictures, and for the filters when they are to be seen.
     pub(super) fn find(&self, pictures: bool) {
+        let alike = self.asked_alike();
         let st = self.st.borrow();
         let filters = st.settings.show_filters && !self.aside.get();
         if !pictures && !filters {
@@ -256,7 +272,7 @@ impl App {
         }
         let folder = (!st.looking.everywhere).then(|| real(&st.folder));
         let search = Search { folder, text: st.looking.text.clone() };
-        let ask = Ask { round: st.round.load(Ordering::Relaxed), search, pictures, filters };
+        let ask = Ask { round: st.round.load(Ordering::Relaxed), search, alike, pictures, filters };
         let _ = self.finder.send(Wish::Ask(ask));
     }
 
@@ -266,14 +282,20 @@ impl App {
         }
         let ui = self.ui();
         let tr = ui.global::<Tr>();
-        let (files, pixels, message) = match found {
+        let (files, pixels, message, alike) = match found {
             Ok(found) => {
                 let message = if found.files.is_empty() { self.why_nothing() } else { "".into() };
-                (found.files, found.pixels, message)
+                (found.files, found.pixels, message, found.alike)
             }
-            Err(error) => (vec![], Default::default(), tr.invoke_not_readable(error.into())),
+            Err(error) => {
+                (vec![], Default::default(), tr.invoke_not_readable(error.into()), Default::default())
+            }
         };
+        self.st.borrow_mut().grid.alike = alike;
         self.take_files(files, vec![], message, &pixels);
+        self.show_alike();
+        self.select_wanted();
+        self.preview_follows();
     }
 
     /// Nothing was found: perhaps the folder is not in the index at all.
@@ -286,6 +308,7 @@ impl App {
                 tr.invoke_not_in_index()
             }
             () if st.index.phase != Phase::Idle => tr.invoke_index_is_growing(),
+            () if st.looking.alike.is_some() => tr.invoke_nothing_alike(),
             () => tr.invoke_nothing_found(),
         }
     }
@@ -437,7 +460,8 @@ impl App {
         let st = self.st.borrow();
         let tr = window.global::<Tr>();
         let status = &st.index;
-        let percent = (status.done * 100).checked_div(status.all).unwrap_or(100);
+        // (First the data of all pictures, then what they look like.)
+        let percent = ((status.done + status.printed) * 50).checked_div(status.all).unwrap_or(100);
         window.set_index_part(percent as f32 / 100.0);
         window.set_index_paused(status.phase == Phase::Paused);
         // (What was written last waits in a second file.)
@@ -447,7 +471,7 @@ impl App {
         let size = sizes.iter().sum();
         window.set_index_state(tr.invoke_index_state(
             percent as i32,
-            status.done as i32,
+            if status.done < status.all { status.done } else { status.printed } as i32,
             status.all as i32,
             crate::texts::size(size, st.comma).into(),
         ));
@@ -460,6 +484,7 @@ impl App {
             Phase::Idle => tr.invoke_index_idle(),
             Phase::Looking => tr.invoke_index_looking(text_of(&status.folder)),
             Phase::Reading => tr.invoke_index_reading(text_of(&status.folder)),
+            Phase::Printing => tr.invoke_index_printing(text_of(&status.folder)),
             Phase::Paused => tr.invoke_index_paused(),
             Phase::Waiting => tr.invoke_index_waiting(),
         });

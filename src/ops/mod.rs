@@ -12,4 +12,6 @@ pub mod testing;
 pub use bin::{Bin, BinError, NoBin, SystemBin, Token};
 pub use journal::{Back, Entry, Journal, UndoOutcome, What};
 pub use plan::{check, companions, is_jpeg, is_raw, Check};
-pub use run::{rename, run, same_disk, to_bin, Answer, Mode, Outcome, Progress, Question, Reason, Skipped};
+pub use run::{
+    checksum, rename, run, same_disk, to_bin, Answer, Mode, Outcome, Progress, Question, Reason, Skipped,
+};

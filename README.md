@@ -16,6 +16,8 @@ backup of photos that matter.
 - **Quick sorting** (Ctrl+F3): one picture large, a number key sends it to one of ten favourite folders, and the next one is there
 - **Search** (Ctrl+F) in an index that is made in the background: words, tags, dates, places, cameras, stars (`year:2024 place:"Lake Balaton" -tag:cat`);
   filters with numbers, and the descriptions of photo-describe if you use it
+- **Similar pictures** (Ctrl+F5): the same file twice, smaller copies, photos taken in one go, group by group with the best one first; you decide what goes
+- **Compare** (F8) two to four pictures side by side with one zoom
 - **Two panes** (Ctrl+F4): two folders side by side, F5 copies and F6 moves to the other one
 - Copy, move, rename, trash, clipboard; a journal of the last 50 steps, Ctrl+Z takes them back
 - Checks every copy to another disk before the original goes; asks when a name is taken, with both pictures side by side

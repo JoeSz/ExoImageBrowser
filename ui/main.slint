@@ -7,6 +7,7 @@ import { PaneView, PathBar, KeyBar, Crumb } from "pane.slint";
 import { Prompt, Conflict, Side, Confirm, Targets, TargetRow, Journal, JournalRow } from "dialogs.slint";
 import { SettingsWindow } from "settings_window.slint";
 import { Preview } from "preview.slint";
+import { Compare, ComparePicture } from "compare.slint";
 import { Sorting, StripPicture, SortTarget } from "sorting.slint";
 import { Tr } from "tr.slint";
 
@@ -201,6 +202,10 @@ export component MainWindow inherits Window {
     in-out property <bool> search-everywhere;
     in-out property <bool> search-below;
     in-out property <bool> searching;
+    in-out property <int> alike;
+    in-out property <bool> alike-exact;
+    in-out property <float> alike-percent;
+    in-out property <string> alike-text;
     // The same of the other pane.
     in-out property <[Tile]> other-tiles;
     in-out property <[Folder]> other-folders;
@@ -234,6 +239,10 @@ export component MainWindow inherits Window {
     in-out property <bool> other-search-everywhere;
     in-out property <bool> other-search-below;
     in-out property <bool> other-searching;
+    in-out property <int> other-alike;
+    in-out property <bool> other-alike-exact;
+    in-out property <float> other-alike-percent;
+    in-out property <string> other-alike-text;
     // Two panes are shown.
     in property <bool> panes;
     // The active pane is the right one.
@@ -340,12 +349,31 @@ export component MainWindow inherits Window {
         let searching = root.searching;
         root.searching = root.other-searching;
         root.other-searching = searching;
+        let alike = root.alike;
+        root.alike = root.other-alike;
+        root.other-alike = alike;
+        let alike-exact = root.alike-exact;
+        root.alike-exact = root.other-alike-exact;
+        root.other-alike-exact = alike-exact;
+        let alike-percent = root.alike-percent;
+        root.alike-percent = root.other-alike-percent;
+        root.other-alike-percent = alike-percent;
+        let alike-text = root.alike-text;
+        root.alike-text = root.other-alike-text;
+        root.other-alike-text = alike-text;
         root.right-active = !root.right-active;
     }
 
     // Folders
     in property <[TreeRow]> tree;
     in property <bool> tree-rooted;
+
+    // Pictures that are alike, and comparing
+    callback alike-moved(float);
+    in property <[ComparePicture]> compared;
+    in property <int> compare-active;
+    callback compare-activate(int);
+    callback compare-bin(int);
 
     // Search and index
     callback search-typed(string);
@@ -358,7 +386,8 @@ export component MainWindow inherits Window {
     callback filter-clicked(index: int, ctrl: bool, shift: bool);
     in property <About> about;
     callback tag-clicked(string);
-    // 0 up to date, 1 looks for pictures, 2 looks into them, 3 paused, 4 waits for the copying.
+    // 0 up to date, 1 looks for pictures, 2 looks into them, 3 paused, 4 waits for the copying, 5 makes the prints.
+    in property <int> index-printed;
     in property <int> index-phase;
     in property <int> index-done;
     in property <int> index-all;
@@ -502,6 +531,12 @@ export component MainWindow inherits Window {
     // `y` as in `top`.
     public function show-menu(x: length, y: length) {
         menu.show({ x: (root.right-active ? right-pane.left-edge : left-pane.left-edge) + x, y: (root.right-active ? right-pane.upper-edge : left-pane.upper-edge) + y - root.top });
+    }
+    public function zoom-compare(by: float) {
+        compare.zoom-by(by);
+    }
+    public function reset-compare() {
+        compare.reset();
     }
     public function focus-search() {
         search-input.focus();
@@ -708,6 +743,20 @@ export component MainWindow inherits Window {
                     activated => {
                         root.act("pattern-off");
                     }
+                }
+            }
+            MenuItem {
+                title: @tr("Pictures like this one (Ctrl+F6)");
+                enabled: root.has-current;
+                activated => {
+                    root.act("alike-this");
+                }
+            }
+            MenuItem {
+                title: @tr("Compare (F8)");
+                enabled: root.has-current;
+                activated => {
+                    root.act("compare");
                 }
             }
             if root.searching: MenuItem {
@@ -958,7 +1007,7 @@ export component MainWindow inherits Window {
                     border-radius: 9px;
                     background: Look.panel;
                     border-width: 1px;
-                    border-color: search-input.has-focus || root.searching ? Look.accent : transparent;
+                    border-color: search-input.has-focus || (root.searching && search-input.text != "") ? Look.accent : transparent;
                     clip: true;
                     TouchArea {
                         mouse-cursor: MouseCursor.text;
@@ -1185,7 +1234,7 @@ export component MainWindow inherits Window {
                     RailButton {
                         icon: @image-url("icons/grid.svg");
                         hint: @tr("Browse");
-                        on: !root.sorting && !root.panes;
+                        on: !root.sorting && !root.panes && root.alike == 0;
                         clicked => {
                             root.act("browsing");
                             keys.focus();
@@ -1205,6 +1254,15 @@ export component MainWindow inherits Window {
                         on: root.panes;
                         clicked => {
                             root.act("two-panes");
+                            keys.focus();
+                        }
+                    }
+                    RailButton {
+                        icon: @image-url("icons/alike.svg");
+                        hint: @tr("Pictures that are alike (Ctrl+F5)");
+                        on: root.alike > 0 && !root.sorting;
+                        clicked => {
+                            root.act("alike");
                             keys.focus();
                         }
                     }
@@ -1340,6 +1398,17 @@ export component MainWindow inherits Window {
                         sort: root.right-active ? root.other-sort : root.sort;
                         reversed: root.right-active ? root.other-reversed : root.reversed;
                         over-tile: root.right-active ? root.other-over-tile : root.over-tile;
+                        alike: root.right-active ? root.other-alike : root.alike;
+                        alike-exact: root.right-active ? root.other-alike-exact : root.alike-exact;
+                        alike-percent: root.right-active ? root.other-alike-percent : root.alike-percent;
+                        alike-text: root.right-active ? root.other-alike-text : root.alike-text;
+                        alike-moved(percent) => {
+                            root.alike-moved(percent);
+                        }
+                        act(what) => {
+                            keys.focus();
+                            root.act(what);
+                        }
                         activate => {
                             keys.focus();
                             root.activate(false);
@@ -1426,6 +1495,17 @@ export component MainWindow inherits Window {
                         sort: root.right-active ? root.sort : root.other-sort;
                         reversed: root.right-active ? root.reversed : root.other-reversed;
                         over-tile: root.right-active ? root.over-tile : root.other-over-tile;
+                        alike: root.right-active ? root.alike : root.other-alike;
+                        alike-exact: root.right-active ? root.alike-exact : root.other-alike-exact;
+                        alike-percent: root.right-active ? root.alike-percent : root.other-alike-percent;
+                        alike-text: root.right-active ? root.alike-text : root.other-alike-text;
+                        alike-moved(percent) => {
+                            root.alike-moved(percent);
+                        }
+                        act(what) => {
+                            keys.focus();
+                            root.act(what);
+                        }
                         activate => {
                             keys.focus();
                             root.activate(true);
@@ -1686,16 +1766,16 @@ export component MainWindow inherits Window {
                         }
                     }
                 }
-                if root.index-phase == 1 || root.index-phase == 2: HorizontalLayout {
+                if root.index-phase == 1 || root.index-phase == 2 || root.index-phase == 5: HorizontalLayout {
                     spacing: 8px;
                     VerticalLayout {
                         alignment: center;
                         Bar {
-                            part: root.index-phase == 1 ? 0 : root.index-done / max(root.index-all, 1);
+                            part: root.index-phase == 1 ? 0 : (root.index-phase == 2 ? root.index-done : root.index-printed) / max(root.index-all, 1);
                         }
                     }
                     Label {
-                        text: root.index-phase == 1 ? @tr("Index: {} pictures", root.index-all) : @tr("Index: {} / {}", root.index-done, root.index-all);
+                        text: root.index-phase == 1 ? @tr("Index: {} pictures", root.index-all) : root.index-phase == 2 ? @tr("Index: {} / {}", root.index-done, root.index-all) : @tr("Prints: {} / {}", root.index-printed, root.index-all);
                         font-size: 12px;
                         color: Look.quiet;
                     }
@@ -1771,6 +1851,23 @@ export component MainWindow inherits Window {
         }
         close => {
             root.act("close-preview");
+        }
+    }
+
+    compare := Compare {
+        visible: root.compared.length > 0;
+        pictures: root.compared;
+        active: root.compare-active;
+        activate(i) => {
+            keys.focus();
+            root.compare-activate(i);
+        }
+        bin(i) => {
+            keys.focus();
+            root.compare-bin(i);
+        }
+        close => {
+            root.act("close-compare");
         }
     }
 

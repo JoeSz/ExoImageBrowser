@@ -1,6 +1,6 @@
 // One folder with its pictures; two of them lie side by side in the view with two panes.
 
-import { Look, Icon, IconButton, Label, Entry } from "theme.slint";
+import { Look, Icon, IconButton, Label, Entry, Slide, Button } from "theme.slint";
 import { DropPlace } from "drops.slint";
 import { Grid, Tile, Folder } from "grid.slint";
 
@@ -89,6 +89,132 @@ export component PathBar inherits Rectangle {
     }
 }
 
+// Above the pictures while those that are alike are shown.
+component AlikeBar inherits Rectangle {
+    // 1 groups, 2 those like one picture
+    in property <int> alike;
+    in property <bool> exact;
+    in property <float> percent;
+    in property <string> text;
+    callback moved(float);
+    // "alike-exact", "alike-others", "alike-end", "compare"
+    callback act(string);
+    // Not everything fits into one line.
+    out property <bool> narrow: root.width < 660px;
+    height: root.narrow ? 76px : 42px;
+    border-radius: 9px;
+    background: Look.panel;
+    clip: true;
+    Label {
+        x: 12px;
+        y: 0;
+        width: max((root.narrow ? buttons.x : controls.x) - 22px, 0px);
+        height: 42px;
+        vertical-alignment: center;
+        text: root.text;
+        font-weight: 600;
+        overflow: elide;
+    }
+    controls := HorizontalLayout {
+        x: root.narrow ? 12px : buttons.x - self.width - 12px;
+        y: root.narrow ? 38px : 0px;
+        width: self.preferred-width;
+        height: root.narrow ? 34px : 42px;
+        spacing: 12px;
+        if !root.exact: HorizontalLayout {
+            spacing: 7px;
+            VerticalLayout {
+                alignment: center;
+                Slide {
+                    width: 90px;
+                    hint: @tr("How much alike they have to be");
+                    least: 80;
+                    most: 100;
+                    value: root.percent;
+                    moved(percent) => {
+                        root.moved(percent);
+                    }
+                }
+            }
+            Label {
+                width: 38px;
+                text: round(root.percent) + " %";
+                font-size: 12px;
+                color: Look.quiet;
+            }
+        }
+        exact-button := Rectangle {
+            width: exact-text.preferred-width + 34px;
+            accessible-role: checkbox;
+            accessible-label: exact-text.text;
+            accessible-checkable: true;
+            accessible-checked: root.exact;
+            accessible-action-default => {
+                root.act("alike-exact");
+            }
+            Rectangle {
+                x: 0;
+                width: 17px;
+                height: 17px;
+                border-radius: 5px;
+                border-width: 1px;
+                border-color: root.exact || exact-touch.has-hover ? Look.accent : Look.quiet;
+                background: root.exact ? Look.accent : transparent;
+                if root.exact: Icon {
+                    size: 12px;
+                    source: @image-url("icons/check.svg");
+                    colorize: Look.on-accent;
+                }
+            }
+            exact-text := Label {
+                x: 24px;
+                text: @tr("Only the same files");
+                font-size: 12px;
+            }
+            exact-touch := TouchArea {
+                clicked => {
+                    root.act("alike-exact");
+                }
+            }
+        }
+    }
+    buttons := HorizontalLayout {
+        x: root.width - self.width - 6px;
+        y: 0;
+        width: self.preferred-width;
+        height: 42px;
+        spacing: 9px;
+        if root.width > 800px: VerticalLayout {
+            alignment: center;
+            Button {
+                text: @tr("Compare (F8)");
+                clicked => {
+                    root.act("compare");
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: @tr("Select the others");
+                clicked => {
+                    root.act("alike-others");
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: @image-url("icons/x.svg");
+                hint: @tr("Back to the folder");
+                clicked => {
+                    root.act("alike-end");
+                }
+            }
+        }
+    }
+}
+
 export component PaneView inherits Rectangle {
     // One of two: with its own path above and what is in it below.
     in property <bool> framed;
@@ -97,6 +223,12 @@ export component PaneView inherits Rectangle {
     in property <bool> typing;
     in property <[Crumb]> crumbs;
     in property <string> summary;
+    in property <int> alike;
+    in property <bool> alike-exact;
+    in property <float> alike-percent;
+    in property <string> alike-text;
+    callback alike-moved(float);
+    callback act(string);
 
     in property <int> view;
     in property <[Tile]> tiles;
@@ -191,6 +323,26 @@ export component PaneView inherits Rectangle {
                     cancelled => {
                         root.cancelled();
                     }
+                }
+            }
+        }
+        if root.alike > 0: Rectangle {
+            height: bar.height + 7px;
+            bar := AlikeBar {
+                x: root.framed ? 5px : 7px;
+                y: 3px;
+                width: parent.width - (root.framed ? 10px : 14px);
+                alike: root.alike;
+                exact: root.alike-exact;
+                percent: root.alike-percent;
+                text: root.alike-text;
+                moved(percent) => {
+                    root.activate();
+                    root.alike-moved(percent);
+                }
+                act(what) => {
+                    root.activate();
+                    root.act(what);
                 }
             }
         }

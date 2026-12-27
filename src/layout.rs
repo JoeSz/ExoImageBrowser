@@ -62,8 +62,12 @@ struct Row {
     tiles: Range<usize>,
 }
 
-/// `ratios`: width / height of every picture.
-pub fn arrange(shape: Shape, ratios: &[f32]) -> Arranged {
+/// `ratios`: width / height of every picture. `groups`: where groups begin, each of them in a row of its own; empty:
+/// there are none.
+pub fn arrange(shape: Shape, ratios: &[f32], groups: &[usize]) -> Arranged {
+    // (A group that is spread over columns is none.)
+    let in_rows = !groups.is_empty() && shape.view == View::Columns;
+    let shape = if in_rows { Shape { view: View::Rows, ..shape } } else { shape };
     let Shape { view, width, size, gap, label } = shape;
     let mut out = Arranged { tiles: Vec::with_capacity(ratios.len()), ..Arranged::default() };
     if ratios.is_empty() {
@@ -80,9 +84,12 @@ pub fn arrange(shape: Shape, ratios: &[f32]) -> Arranged {
     let mut y = gap;
     let mut first = 0;
     while first < ratios.len() {
+        let end =
+            groups.get(groups.partition_point(|start| *start <= first)).map_or(ratios.len(), |end| *end);
+        let end = end.min(ratios.len());
         let (count, height) = match view {
-            View::Rows => fill_row(&ratios[first..], inner, size, gap),
-            View::Grid => (columns.min(ratios.len() - first), size + CARD_SPACE),
+            View::Rows => fill_row(&ratios[first..end], inner, size, gap),
+            View::Grid => (columns.min(end - first), size + CARD_SPACE),
             View::List | View::Columns => (1, size + LIST_SPACE),
         };
         // The cards have one size; the free place is spread between them.
@@ -109,6 +116,9 @@ pub fn arrange(shape: Shape, ratios: &[f32]) -> Arranged {
                 View::List | View::Columns => 0.0,
             };
         first += count;
+        if first == end && end < ratios.len() {
+            y += 2.0 * gap;
+        }
     }
     out.height = if view == View::List { y + gap } else { y };
     out
@@ -291,7 +301,7 @@ mod tests {
 
     #[test]
     fn every_full_row_fills_the_width_and_the_last_is_not_stretched() {
-        let all = arrange(shape(View::Rows), &many(100));
+        let all = arrange(shape(View::Rows), &many(100), &[]);
         for (n, row) in all.rows.iter().enumerate() {
             let end = all.tiles[row.tiles.end - 1];
             let height = row.bottom - row.y;
@@ -302,13 +312,13 @@ mod tests {
                 assert_eq!(height, 170.0);
             }
         }
-        let alone = arrange(shape(View::Rows), &[1.5]);
+        let alone = arrange(shape(View::Rows), &[1.5], &[]);
         assert_eq!(alone.tile(0), Some(Rect { x: 7.0, y: 7.0, width: 255.0, height: 170.0 }));
     }
 
     #[test]
     fn cards_have_one_size_and_stand_in_columns() {
-        let all = arrange(Shape { label: 40.0, ..shape(View::Grid) }, &many(12));
+        let all = arrange(Shape { label: 40.0, ..shape(View::Grid) }, &many(12), &[]);
         assert_eq!(all.rows[0].tiles.len(), 5);
         assert!(all.tiles.iter().all(|t| (t.width, t.height) == (180.0, 220.0)));
         assert_eq!((all.tiles[1].x, all.tiles[4].x), (all.tiles[6].x, all.tiles[9].x));
@@ -318,7 +328,7 @@ mod tests {
 
     #[test]
     fn columns_are_filled_evenly_and_the_arrows_follow_them() {
-        let all = arrange(shape(View::Columns), &many(100));
+        let all = arrange(shape(View::Columns), &many(100), &[]);
         let width = all.tiles[0].width;
         assert!(all.tiles.iter().all(|t| t.width == width && t.x + t.width < 993.5));
         assert!(all.tiles.windows(2).all(|two| two[0].y <= two[1].y));
@@ -340,7 +350,7 @@ mod tests {
 
     #[test]
     fn down_goes_to_the_nearest_of_the_next_row() {
-        let all = arrange(shape(View::Rows), &many(100));
+        let all = arrange(shape(View::Rows), &many(100), &[]);
         for i in all.rows[0].tiles.clone() {
             let down = all.beside(i, Direction::Down);
             assert!(all.rows[1].tiles.contains(&down));
@@ -357,7 +367,7 @@ mod tests {
     #[test]
     fn visible_of_10000_is_only_the_screen() {
         for view in [View::Rows, View::Grid, View::Columns, View::List] {
-            let all = arrange(shape(view), &many(10_000));
+            let all = arrange(shape(view), &many(10_000), &[]);
             let seen = all.visible(all.height() / 2.0, 800.0);
             assert!(!seen.is_empty() && seen.len() < 60, "{view:?}: {}", seen.len());
             assert_eq!(all.visible(0.0, 800.0).start, 0);
@@ -367,7 +377,7 @@ mod tests {
 
     #[test]
     fn what_the_mouse_hits() {
-        let all = arrange(shape(View::Rows), &many(50));
+        let all = arrange(shape(View::Rows), &many(50), &[]);
         for i in [0, 3, 17, 49] {
             let tile = all.tile(i).unwrap();
             assert_eq!(all.at(tile.x + 3.0, tile.y + 3.0), Some(i));
@@ -381,13 +391,28 @@ mod tests {
 
     #[test]
     fn odd_things() {
-        let empty = arrange(shape(View::Rows), &[]);
+        let empty = arrange(shape(View::Rows), &[], &[]);
         assert_eq!(empty.height(), 0.0);
         assert!(empty.visible(0.0, 500.0).is_empty());
         assert_eq!(empty.beside(0, Direction::Down), 0);
         // A damaged file, a panorama, a window that is hardly there.
-        let all = arrange(Shape { width: 10.0, ..shape(View::Rows) }, &[f32::NAN, 0.0, 40.0]);
+        let all = arrange(Shape { width: 10.0, ..shape(View::Rows) }, &[f32::NAN, 0.0, 40.0], &[]);
         assert_eq!(all.rows.len(), 3);
         assert!(all.tiles.iter().all(|t| t.width > 0.0 && t.height > 0.0));
+    }
+
+    #[test]
+    fn every_group_begins_a_row() {
+        for view in [View::Grid, View::Rows, View::Columns, View::List] {
+            let all = arrange(shape(view), &many(12), &[0, 2, 9]);
+            let y = |i: usize| all.tile(i).unwrap().y;
+            assert!(y(0) == y(1) || view == View::List);
+            assert!(
+                y(2) > y(1) && y(9) > y(8) && all.tile(2).unwrap().x == all.tile(0).unwrap().x,
+                "{view:?}"
+            );
+            assert_eq!(all.beside(1, Direction::Right), 2);
+            assert!(all.height() > y(11));
+        }
     }
 }

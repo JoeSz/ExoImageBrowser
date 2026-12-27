@@ -50,6 +50,9 @@ impl App {
             let searched = !st.looking.text.is_empty();
             st.looking.text.clear();
             st.looking.everywhere = false;
+            // (Groups are a way of looking at every folder; those like one picture are not.)
+            let searched = searched || st.looking.alike.as_ref().is_some_and(|alike| alike.to.is_some());
+            st.looking.alike.take_if(|alike| alike.to.is_some());
             let same = st.folder == folder && !searched;
             if !same {
                 let old = std::mem::replace(&mut st.folder, folder.to_path_buf());
@@ -156,6 +159,7 @@ impl App {
                 (vec![], vec![], tr.invoke_not_readable(format!("{} ({error})", folder.display()).into()))
             }
         };
+        self.st.borrow_mut().grid.alike.clear();
         self.take_files(files, folders, message, &pixels);
         self.find(false);
     }
@@ -206,7 +210,7 @@ impl App {
     }
 
     /// The picture the program was started with, or a new name after renaming.
-    fn select_wanted(&self) {
+    pub(super) fn select_wanted(&self) {
         let found = {
             let mut st = self.st.borrow_mut();
             let place = st.wanted.as_ref().and_then(|path| st.grid.place_of(path));
@@ -314,6 +318,8 @@ impl App {
         if hidden {
             self.set_only_marked(false);
         }
+        // The picture may have none like it: the folder is shown.
+        self.end_alike();
         if let Some(folder) = target_of(picture).folder {
             self.open_folder(&folder, Way::New);
         }

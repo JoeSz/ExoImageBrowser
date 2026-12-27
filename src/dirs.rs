@@ -116,7 +116,8 @@ pub fn join_raw(files: &mut Vec<Entry>) {
         !joins
     });
     for file in files.iter_mut().filter(|e| is_jpeg(&e.path)) {
-        file.raw = raws.remove(&stem(file));
+        // (One that was joined before keeps its RAW file.)
+        file.raw = raws.remove(&stem(file)).or(file.raw.take());
     }
 }
 

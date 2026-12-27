@@ -4,6 +4,87 @@ msgstr ""
 "Language: hu\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "{n} group with {} pictures"
+msgid_plural "{n} groups with {} pictures"
+msgstr[0] "{n} csoport, {} kép"
+msgstr[1] "{n} csoport, {} kép"
+
+msgid "{n} picture like this one"
+msgid_plural "{n} pictures like this one"
+msgstr[0] "{n} hasonló kép"
+msgstr[1] "{n} hasonló kép"
+
+msgid "Looks at the pictures: {} / {}"
+msgstr "Képek megnézése: {} / {}"
+
+msgid "There are no pictures that are alike here"
+msgstr "Itt nincsenek hasonló képek"
+
+msgid "Best"
+msgstr "Legjobb"
+
+msgid "Same file"
+msgstr "Azonos fájl"
+
+msgid "This one"
+msgstr "Ez az"
+
+msgid "There are no others to select"
+msgstr "Nincs mit kijelölni"
+
+msgid "{n} picture stays, because of the settings"
+msgid_plural "{n} pictures stay, because of the settings"
+msgstr[0] "{n} kép marad, a beállítások miatt"
+msgstr[1] "{n} kép marad, a beállítások miatt"
+
+msgid "Select two to four pictures to compare them"
+msgstr "Jelölj ki két-négy képet az összehasonlításhoz"
+
+msgid "Looks at the pictures, to find those that are alike: {}"
+msgstr "Képek megnézése a hasonlókhoz: {}"
+
+msgid "Pictures that are alike"
+msgstr "Hasonló képek"
+
+msgid "Pictures that are alike (Ctrl+F5)"
+msgstr "Hasonló képek (Ctrl+F5)"
+
+msgid "Pictures like this one (Ctrl+F6)"
+msgstr "Hasonlók ehhez (Ctrl+F6)"
+
+msgid "Compare (F8)"
+msgstr "Összehasonlítás (F8)"
+
+msgid "How much alike they have to be"
+msgstr "Mennyire legyenek hasonlók"
+
+msgid "Only the same files"
+msgstr "Csak azonos fájlok"
+
+msgid "Select the others"
+msgstr "A többit kijelöli"
+
+msgid "Back to the folder"
+msgstr "Vissza a mappához"
+
+msgid "Back (Esc)"
+msgstr "Vissza (Esc)"
+
+msgid "Prints: {} / {}"
+msgstr "Ujjlenyomat: {} / {}"
+
+msgid "Wheel: zoom all · drag: move all · arrows: the next one · Del: this one into the bin · 0: whole pictures · Esc: back"
+msgstr "Görgő: mind nagyít · húzás: mind mozog · nyilak: a következő · Del: ez a Kukába · 0: teljes képek · Esc: vissza"
+
+msgid "One picture of a group always stays when I delete"
+msgstr "Törléskor egy kép mindig maradjon meg a csoportból"
+
+msgid "From these folders nothing is deleted while pictures that are alike are shown:"
+msgstr "Ezekből a mappákból nem töröl, amíg a hasonló képek látszanak:"
+
+msgid "The program itself never deletes anything: it only selects, and what you delete goes into the bin."
+msgstr "A program magától semmit nem töröl: csak kijelöl, és amit törölsz, a Kukába kerül."
+
 msgid "Search (Ctrl+F)"
 msgstr "Keresés (Ctrl+F)"
 

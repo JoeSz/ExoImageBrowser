@@ -4,6 +4,7 @@
 use super::Tile;
 use crate::decode;
 use crate::dirs::{self, Entry, Sort};
+use crate::index::Like;
 use crate::layout::{arrange, Arranged, Shape, View};
 use crate::pick::Pick;
 use crate::texts;
@@ -26,6 +27,8 @@ pub type Pixels = Option<(u32, u32)>;
 
 pub struct Grid {
     pub files: Vec<Entry>,
+    /// When pictures that are alike are shown: which belongs to which. The files stay in the order they came in then.
+    pub alike: HashMap<PathBuf, Like>,
     pub pick: Pick,
     pixels: Vec<Pixels>,
     arranged: Arranged,
@@ -77,6 +80,7 @@ impl Grid {
         let shape = Shape { view: View::Rows, width: 800.0, size: 170.0, gap: GAP, label: 0.0 };
         Grid {
             files: vec![],
+            alike: HashMap::new(),
             pick: Pick::default(),
             pixels: vec![],
             arranged: Arranged::default(),
@@ -109,11 +113,18 @@ impl Grid {
     fn arrange(&mut self) {
         let ratio = |p: &Pixels| p.map_or(RATIO, |(w, h)| w as f32 / h.max(1) as f32);
         let ratios: Vec<f32> = self.pixels.iter().map(ratio).collect();
-        self.arranged = arrange(self.shape, &ratios);
+        let group = |i: usize| self.alike.get(&self.files.get(i)?.path).map(|like| like.group);
+        let groups: Vec<usize> = if self.alike.is_empty() {
+            vec![]
+        } else {
+            (0..self.files.len()).filter(|i| *i == 0 || group(*i) != group(i - 1)).collect()
+        };
+        self.arranged = arrange(self.shape, &ratios, &groups);
     }
 
     pub fn clear(&mut self) {
         self.files.clear();
+        self.alike.clear();
         self.pixels.clear();
         self.pictures.clear();
         self.pick = Pick::default();
@@ -128,7 +139,9 @@ impl Grid {
         by: Sort,
         reversed: bool,
     ) {
-        dirs::sort(&mut files, by, reversed);
+        if self.alike.is_empty() {
+            dirs::sort(&mut files, by, reversed);
+        }
         let places: HashMap<&PathBuf, usize> = files.iter().enumerate().map(|(i, f)| (&f.path, i)).collect();
         let new_place: Vec<Option<usize>> = self.files.iter().map(|f| places.get(&f.path).copied()).collect();
         let old_len = self.files.len();
@@ -286,6 +299,7 @@ impl Grid {
         loader: &Loader,
         // Rejected, marked.
         marks: impl Fn(&std::path::Path) -> (bool, bool),
+        note: impl Fn(&Like) -> slint::SharedString,
     ) {
         let seen = self.arranged.visible(top, height);
         if seen != self.seen {
@@ -308,7 +322,8 @@ impl Grid {
             self.slots[slot] = i;
             let old = self.tiles.row_data(slot);
             let (rejected, marked) = marks(&self.files[i].path);
-            let tile = Tile { rejected, marked, ..self.tile(i, side, loader) };
+            let note = self.alike.get(&self.files[i].path).map(&note).unwrap_or_default();
+            let tile = Tile { rejected, marked, note, ..self.tile(i, side, loader) };
             if old.as_ref() != Some(&tile) {
                 self.tiles.set_row_data(slot, tile);
             }
@@ -344,6 +359,7 @@ impl Grid {
             state,
             rejected: false,
             marked: false,
+            note: Default::default(),
             selected: self.pick.is_selected(i),
             current: self.pick.focus() == Some(i),
             name: file.name().into(),

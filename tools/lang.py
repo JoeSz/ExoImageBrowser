@@ -6,6 +6,31 @@ import sys
 BASE = pathlib.Path(__file__).resolve().parent.parent
 # English | Hungarian | German; plurals: the forms are separated by " || ".
 TEXTS = """
+{n} group with {} pictures || {n} groups with {} pictures | {n} csoport, {} kép || {n} csoport, {} kép | {n} Gruppe mit {} Bildern || {n} Gruppen mit {} Bildern
+{n} picture like this one || {n} pictures like this one | {n} hasonló kép || {n} hasonló kép | {n} ähnliches Bild || {n} ähnliche Bilder
+Looks at the pictures: {} / {} | Képek megnézése: {} / {} | Bilder werden angesehen: {} / {}
+There are no pictures that are alike here | Itt nincsenek hasonló képek | Hier gibt es keine ähnlichen Bilder
+Best | Legjobb | Bestes
+Same file | Azonos fájl | Gleiche Datei
+This one | Ez az | Dieses
+There are no others to select | Nincs mit kijelölni | Es gibt keine anderen zum Auswählen
+{n} picture stays, because of the settings || {n} pictures stay, because of the settings | {n} kép marad, a beállítások miatt || {n} kép marad, a beállítások miatt | {n} Bild bleibt, wegen der Einstellungen || {n} Bilder bleiben, wegen der Einstellungen
+Select two to four pictures to compare them | Jelölj ki két-négy képet az összehasonlításhoz | Wählen Sie zwei bis vier Bilder zum Vergleichen aus
+Looks at the pictures, to find those that are alike: {} | Képek megnézése a hasonlókhoz: {} | Bilder werden für den Vergleich angesehen: {}
+Pictures that are alike | Hasonló képek | Ähnliche Bilder
+Pictures that are alike (Ctrl+F5) | Hasonló képek (Ctrl+F5) | Ähnliche Bilder (Strg+F5)
+Pictures like this one (Ctrl+F6) | Hasonlók ehhez (Ctrl+F6) | Ähnliche wie dieses (Strg+F6)
+Compare (F8) | Összehasonlítás (F8) | Vergleichen (F8)
+How much alike they have to be | Mennyire legyenek hasonlók | Wie ähnlich sie sein müssen
+Only the same files | Csak azonos fájlok | Nur gleiche Dateien
+Select the others | A többit kijelöli | Die anderen auswählen
+Back to the folder | Vissza a mappához | Zurück zum Ordner
+Back (Esc) | Vissza (Esc) | Zurück (Esc)
+Prints: {} / {} | Ujjlenyomat: {} / {} | Abdrücke: {} / {}
+Wheel: zoom all · drag: move all · arrows: the next one · Del: this one into the bin · 0: whole pictures · Esc: back | Görgő: mind nagyít · húzás: mind mozog · nyilak: a következő · Del: ez a Kukába · 0: teljes képek · Esc: vissza | Mausrad: alle vergrößern · Ziehen: alle bewegen · Pfeile: das nächste · Entf: dieses in den Papierkorb · 0: ganze Bilder · Esc: zurück
+One picture of a group always stays when I delete | Törléskor egy kép mindig maradjon meg a csoportból | Beim Löschen bleibt immer ein Bild einer Gruppe
+From these folders nothing is deleted while pictures that are alike are shown: | Ezekből a mappákból nem töröl, amíg a hasonló képek látszanak: | Aus diesen Ordnern wird nichts gelöscht, solange ähnliche Bilder gezeigt werden:
+The program itself never deletes anything: it only selects, and what you delete goes into the bin. | A program magától semmit nem töröl: csak kijelöl, és amit törölsz, a Kukába kerül. | Das Programm löscht selbst nichts: es wählt nur aus, und was Sie löschen, kommt in den Papierkorb.
 Search (Ctrl+F) | Keresés (Ctrl+F) | Suchen (Strg+F)
 End the search (Esc) | Keresés vége (Esc) | Suche beenden (Esc)
 Here | Itt | Hier

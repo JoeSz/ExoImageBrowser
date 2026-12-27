@@ -16,6 +16,8 @@ legyen mentésed.
 - **Gyors válogatás** (Ctrl+F3): egy kép nagyban, egy számbillentyű a tíz kedvenc mappa egyikébe küldi, és már jön a következő
 - **Keresés** (Ctrl+F) a háttérben készülő indexben: szavak, címkék, dátum, hely, fényképező, csillag (`év:2024 hely:"Lake Balaton" -tag:macska`);
   szűrők darabszámokkal, és a photo-describe leírásai, ha használod
+- **Hasonló képek** (Ctrl+F5): azonos fájlok, kisebb másolatok, sorozatfelvételek, csoportonként, elöl a legjobbal; te döntöd el, mi megy
+- **Összehasonlítás** (F8): két-négy kép egymás mellett, közös nagyítással
 - **Két panel** (Ctrl+F4): két mappa egymás mellett, F5 átmásol, F6 áthelyez a másikba
 - Másolás, áthelyezés, átnevezés, Kuka, vágólap; napló az utolsó 50 műveletről, a Ctrl+Z visszavonja őket
 - Másik lemezre másolva ellenőriz, mielőtt az eredeti törlődne; foglalt névnél kérdez, a két képpel egymás mellett

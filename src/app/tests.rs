@@ -141,7 +141,9 @@ impl Bench {
     /// Rail, tree and the bar above the grid have fixed sizes (ui/main.slint).
     fn grid_origin(&self) -> (f32, f32) {
         let tree = if self.ui.get_show_tree() { 248.0 } else { 0.0 };
-        (9.0 + 40.0 + 9.0 + tree + 9.0, 48.0)
+        // (In the window of the tests the bar of the pictures that are alike has two lines.)
+        let bar = if self.ui.get_alike() > 0 { 83.0 } else { 0.0 };
+        (9.0 + 40.0 + 9.0 + tree + 9.0, 48.0 + bar)
     }
 
     /// The middle of a row of the tree.
@@ -989,6 +991,138 @@ fn the_index_moves_with_its_file() {
     b.until("moved", |b| b.app.st.borrow().settings.index_file == Some(b.dir.path("elsewhere/index.db")));
     b.app.search_for("p1");
     b.until("found", |b| b.names() == ["p1.png"]);
+}
+
+/// A drawn picture; every number is another one.
+fn drawing(number: u32, width: u32) -> image::RgbImage {
+    let wave = |n: u32| ((number * 37 + n * 101) % 17) as f32 / 17.0 * 6.0 + 1.0;
+    image::RgbImage::from_fn(width, width * 2 / 3, |x, y| {
+        let (x, y) = (x as f32 / width as f32, y as f32 / width as f32);
+        let hills = (x * wave(1) * 3.0 + number as f32).sin() + (y * wave(2) * 4.0 + x * wave(3)).cos();
+        let light = ((hills + (x * wave(4) * 5.0).sin()) / 3.0 * 100.0 + 128.0) as u8;
+        image::Rgb([light, light / 2, 255 - light])
+    })
+}
+
+/// "from": two pictures with a smaller copy each, one of them also twice as the same file; and one that is alone.
+fn similar() -> Bench {
+    let dir = Temp::new();
+    std::fs::create_dir_all(dir.path("to/deep")).unwrap();
+    std::fs::create_dir_all(dir.path("from")).unwrap();
+    for (name, number, width) in [
+        ("a.png", 1, 300),
+        ("a small.png", 1, 150),
+        ("b.png", 2, 300),
+        ("b small.jpg", 2, 200),
+        ("alone.png", 5, 300),
+    ] {
+        drawing(number, width).save(dir.path("from").join(name)).unwrap();
+    }
+    std::fs::copy(dir.path("from/a.png"), dir.path("to/a again.png")).unwrap();
+    let _ = slint::platform::set_platform(Box::new(NoScreen));
+    let b = window(dir);
+    b.app.set_picture_size(80.0);
+    b.app.st.borrow_mut().settings.exclude = vec!["data".into()];
+    b.app.watch_folder(b.dir.root(), true);
+    b.until("the prints", |b| b.app.st.borrow().index.printed == 6);
+    b
+}
+
+impl Bench {
+    fn notes(&self) -> Vec<(String, String)> {
+        let mut tiles: Vec<Tile> = self.ui.get_tiles().iter().filter(|tile| tile.index >= 0).collect();
+        tiles.sort_by_key(|tile| tile.index);
+        tiles.into_iter().map(|tile| (tile.name.to_string(), tile.note.to_string())).collect()
+    }
+}
+
+#[test]
+fn pictures_that_are_alike_come_in_groups() {
+    let b = similar();
+    b.with_key(Key::Control, Key::F5);
+    b.until("groups", |b| b.names().len() == 4);
+    assert_eq!(b.names(), ["a.png", "a small.png", "b.png", "b small.jpg"]);
+    let notes = b.notes();
+    assert_eq!((notes[0].1.as_str(), notes[2].1.as_str()), ("Best", "Best"));
+    assert!(notes[1].1.ends_with(" %") && b.ui.get_alike() == 1, "{notes:?}");
+    // Every group is a row of its own.
+    let y = |i: usize| b.app.st.borrow().grid.arranged().tile(i).unwrap().y;
+    assert!(y(0) == y(1) && y(2) > y(1));
+    b.app.act("alike-others");
+    assert_eq!(b.selected(), [1, 3]);
+    b.key(Key::Delete);
+    b.until("nothing alike is left", |b| {
+        b.names().is_empty() && !b.files().contains(&"from/a small.png".into())
+    });
+    b.app.act("undo");
+    b.until("back", |b| b.names().len() == 4);
+    // Other folders are looked at in the same way; the button ends it.
+    b.app.open_folder(b.dir.root(), folders::Way::New);
+    b.until("with the one below", |b| b.names().len() == 5);
+    b.app.act("alike-exact");
+    b.until("the same files", |b| b.names().len() == 2);
+    assert_eq!(b.notes()[1].1, "Same file");
+    b.app.act("alike");
+    b.until("the folder", |b| b.names().is_empty() && b.ui.get_alike() == 0);
+}
+
+#[test]
+fn like_this_one_and_what_the_settings_keep() {
+    let b = similar();
+    b.app.open_folder(b.dir.root(), folders::Way::New);
+    b.app.act("alike");
+    b.until("groups", |b| b.names().len() == 5);
+    let place = b.app.st.borrow().grid.place_of(&b.dir.path("from/a small.png")).unwrap();
+    b.click(b.tile(place), LEFT);
+    b.with_key(Key::Control, Key::F6);
+    b.until("like it", |b| b.ui.get_alike() == 2 && b.names().len() == 3);
+    assert_eq!((b.names()[0].as_str(), b.notes()[0].1.as_str()), ("a small.png", "This one"));
+    b.until("still current", |b| b.app.st.borrow().grid.pick.focus() == Some(0));
+    b.app.act("alike-end");
+    // One stays, and nothing goes out of a protected folder.
+    {
+        let settings = &mut b.app.st.borrow_mut().settings;
+        settings.keep_one = true;
+        settings.protected = vec![b.dir.path("to")];
+    }
+    b.app.act("alike");
+    b.until("groups", |b| b.names().len() == 5);
+    let files: Vec<PathBuf> = b.app.st.borrow().grid.files.iter().map(|f| f.path.clone()).collect();
+    let left = b.app.guarded(files);
+    assert!(
+        !left.contains(&b.dir.path("to/a again.png")) && !left.contains(&b.dir.path("from/b.png")),
+        "{left:?}"
+    );
+    assert_eq!(left.len(), 3);
+}
+
+#[test]
+fn comparing_and_the_worse_one_goes() {
+    let b = similar();
+    b.key(Key::F8);
+    assert_eq!(b.ui.get_compared().row_count(), 0, "nothing is chosen");
+    b.app.act("alike");
+    b.until("groups", |b| b.names().len() == 4);
+    b.click(b.tile(3), LEFT);
+    b.key(Key::F8);
+    assert_eq!(
+        b.ui.get_compared().iter().map(|p| p.name.to_string()).collect::<Vec<_>>(),
+        ["b.png", "b small.jpg"]
+    );
+    b.until("large", |b| b.ui.get_compared().iter().all(|p| p.picture.size().width >= 200));
+    b.key(Key::RightArrow);
+    assert_eq!(b.ui.get_compare_active(), 1);
+    b.key(Key::Delete);
+    b.until("gone", |b| !b.files().contains(&"from/b small.jpg".into()));
+    assert_eq!(b.ui.get_compared().row_count(), 0);
+    // Out of a folder: the selected ones.
+    b.app.act("alike-end");
+    b.until("the folder", |b| b.names().len() == 4);
+    b.app.act("all");
+    b.key(Key::F8);
+    assert_eq!(b.ui.get_compared().row_count(), 4);
+    b.key(Key::Escape);
+    assert_eq!(b.ui.get_compared().row_count(), 0);
 }
 
 /// How long a folder takes. Not part of the normal run:

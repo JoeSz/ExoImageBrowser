@@ -66,6 +66,16 @@ impl App {
             }
         });
         let weak = Rc::downgrade(self);
+        window.on_protected_removed({
+            let own = window.as_weak();
+            move |i| {
+                if let Some(window) = own.upgrade() {
+                    let all = window.get_protected();
+                    let folders = all.iter().enumerate().filter(|(n, _)| *n != i as usize);
+                    window.set_protected(model(folders.map(|(_, folder)| folder).collect()));
+                }
+            }
+        });
         window.on_index_act(move |what| {
             if let Some(app) = weak.upgrade() {
                 app.index_act(&what);
@@ -94,6 +104,8 @@ impl App {
         let folders = super::search::watched(settings).iter().map(|folder| text_of(folder)).collect();
         window.set_watched(model(folders));
         window.set_exclude(settings.exclude.join(", ").into());
+        window.set_keep_one(settings.keep_one);
+        window.set_protected(model(settings.protected.iter().map(|folder| text_of(folder)).collect()));
         let place = super::search::index_file(settings, &self.data);
         window.set_index_folder(text_of(place.parent().unwrap_or(&place)));
         window
@@ -122,6 +134,11 @@ impl App {
                     let mut folders: Vec<SharedString> = window.get_watched().iter().collect();
                     folders.push(text_of(path));
                     window.set_watched(model(folders));
+                }
+                23 => {
+                    let mut folders: Vec<SharedString> = window.get_protected().iter().collect();
+                    folders.push(text_of(path));
+                    window.set_protected(model(folders));
                 }
                 21 => window.set_index_folder(text_of(path)),
                 22 => window.set_describe(text_of(path)),
@@ -160,6 +177,13 @@ impl App {
             if describe != super::search::describe_file(settings) {
                 settings.describe_file = describe;
             }
+            settings.keep_one = window.get_keep_one();
+            settings.protected = window
+                .get_protected()
+                .iter()
+                .filter_map(|folder| filled(&folder))
+                .map(PathBuf::from)
+                .collect();
             settings.names = window.get_names();
             settings.whole = window.get_whole();
             joined = settings.join_raw != window.get_join_raw();

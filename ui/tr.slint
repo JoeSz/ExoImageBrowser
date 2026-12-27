@@ -203,4 +203,40 @@ export global Tr {
     public pure function index-not-copied(why: string) -> string {
         @tr("The index could not be copied: {}", why)
     }
+    public pure function alike-groups(n: int, pictures: int) -> string {
+        @tr("{n} group with {} pictures" | "{n} groups with {} pictures" % n, pictures)
+    }
+    public pure function like-this(n: int) -> string {
+        @tr("{n} picture like this one" | "{n} pictures like this one" % n)
+    }
+    public pure function prints(done: int, all: int) -> string {
+        @tr("Looks at the pictures: {} / {}", done, all)
+    }
+    public pure function alike-title() -> string {
+        @tr("Pictures that are alike")
+    }
+    public pure function nothing-alike() -> string {
+        @tr("There are no pictures that are alike here")
+    }
+    public pure function best() -> string {
+        @tr("Best")
+    }
+    public pure function same-file() -> string {
+        @tr("Same file")
+    }
+    public pure function this-one() -> string {
+        @tr("This one")
+    }
+    public pure function no-others() -> string {
+        @tr("There are no others to select")
+    }
+    public pure function kept(n: int) -> string {
+        @tr("{n} picture stays, because of the settings" | "{n} pictures stay, because of the settings" % n)
+    }
+    public pure function two-for-comparing() -> string {
+        @tr("Select two to four pictures to compare them")
+    }
+    public pure function index-printing(folder: string) -> string {
+        @tr("Looks at the pictures, to find those that are alike: {}", folder)
+    }
 }

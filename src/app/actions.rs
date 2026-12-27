@@ -63,6 +63,7 @@ impl App {
             "sorting" => self.set_sorting(true),
             "sort-next" => self.sort_next(),
             "browsing" => {
+                self.end_alike();
                 self.st.borrow_mut().settings.panes = false;
                 self.set_sorting(false);
                 self.mode_changed();
@@ -78,6 +79,13 @@ impl App {
             }
             "bin-rejects" => self.bin_rejects(),
             "search" => self.ui().invoke_focus_search(),
+            "alike" => self.toggle_alike(),
+            "alike-this" => self.alike_this(),
+            "alike-end" => self.end_alike(),
+            "alike-exact" => self.toggle_exact(),
+            "alike-others" => self.select_others(),
+            "compare" => self.open_compare(),
+            "close-compare" => self.close_compare(),
             "watch" => {
                 let folder = self.st.borrow().folder.clone();
                 self.watch_folder(&folder, true);
@@ -384,9 +392,13 @@ impl App {
     fn ask_erase(&self) {
         let ui = self.ui();
         let tr = ui.global::<Tr>();
-        let files = self.st.borrow().grid.with_raw(self.targets());
+        let files = self.targets();
         if files.is_empty() {
             return self.toast(tr.invoke_nothing_chosen(), false);
+        }
+        let files = self.st.borrow().grid.with_raw(self.guarded(files));
+        if files.is_empty() {
+            return;
         }
         ui.set_confirm_title(tr.invoke_erase_question(files.len() as i32));
         ui.set_confirm_help(tr.invoke_erase_help());
@@ -538,7 +550,7 @@ impl App {
         if files.is_empty() {
             self.toast(self.ui().global::<Tr>().invoke_nothing_chosen(), false);
         } else {
-            self.send(files, "bin", false);
+            self.send(self.guarded(files), "bin", false);
         }
     }
 
@@ -721,6 +733,9 @@ impl App {
     /// True: the key did something.
     pub(super) fn key(self: &Rc<App>, text: &str, ctrl: bool, shift: bool, alt: bool) -> bool {
         let is = |key: Key| text == SharedString::from(key).as_str();
+        if self.is_comparing() {
+            return self.key_in_compare(text, ctrl);
+        }
         if self.preview_is_open() {
             return self.key_in_preview(text, ctrl);
         }
@@ -755,6 +770,8 @@ impl App {
                 _ if is(Key::F1) => self.set_view(false),
                 _ if is(Key::F2) => self.set_view(true),
                 _ if is(Key::F3) => self.set_sorting(true),
+                _ if is(Key::F5) => self.act("alike"),
+                _ if is(Key::F6) => self.act("alike-this"),
                 _ if is(Key::F4) => {
                     let on = !self.two();
                     self.set_panes(on);
@@ -787,6 +804,7 @@ impl App {
             () if is(Key::F5) => self.act(if self.two() { "copy-over" } else { "copy-to" }),
             () if is(Key::F6) => self.act(if self.two() { "move-over" } else { "move-to" }),
             () if (is(Key::Tab) || is(Key::Backtab)) && self.two() => self.other_pane(),
+            () if is(Key::F8) => self.act("compare"),
             () if is(Key::F9) => self.toggle_panel(true),
             () if is(Key::F11) => {
                 let ui = self.ui();

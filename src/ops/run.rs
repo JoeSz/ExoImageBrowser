@@ -412,7 +412,8 @@ fn write_part(from: &Path, part: &Path) -> io::Result<(u64, Vec<u8>)> {
     Ok((size, sum.finish().as_ref().to_vec()))
 }
 
-fn checksum(path: &Path) -> io::Result<Vec<u8>> {
+/// SHA-256 of a file.
+pub fn checksum(path: &Path) -> io::Result<Vec<u8>> {
     let (mut file, mut sum, mut buffer) = (File::open(path)?, Context::new(&SHA256), vec![0; 1 << 20]);
     loop {
         let n = file.read(&mut buffer)?;

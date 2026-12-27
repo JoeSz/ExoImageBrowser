@@ -2,6 +2,8 @@
 // Everything that may take time runs in the background (work.rs) and comes back as `News`.
 
 mod actions;
+mod alike;
+mod compare;
 mod folders;
 mod front;
 mod grid;
@@ -128,6 +130,7 @@ struct State {
     prompt: Option<actions::Asking>,
     question: Option<Sender<(Answer, bool)>>,
     preview: preview::State,
+    compare: compare::State,
     typed: (String, Option<Instant>),
     sorting: bool,
     on_their_way: sorting::OnTheirWay,
@@ -230,8 +233,9 @@ impl App {
 
         let copying = Arc::new(AtomicBool::new(false));
         let keeper = tell.clone();
-        let orders =
-            crate::index::keeper::start(copying.clone(), move |status| keeper.tell(News::Index(status)));
+        let orders = crate::index::keeper::start(copying.clone(), cache.clone(), move |status| {
+            keeper.tell(News::Index(status))
+        });
         ui.set_show_filters(settings.show_filters);
         let join_raw = Arc::new(AtomicBool::new(settings.join_raw));
         ui.set_tree_rooted(settings.tree_root.is_some());
@@ -266,6 +270,7 @@ impl App {
                 prompt: None,
                 question: None,
                 preview: preview::State::default(),
+                compare: compare::State::default(),
                 typed: (String::new(), None),
                 sorting: false,
                 on_their_way: Default::default(),
@@ -360,6 +365,9 @@ impl App {
         on!(ui.on_search_typed, |app, text| app.search_typed(&text));
         on!(ui.on_search_now, |app, text| app.search_for(&text));
         on!(ui.on_search_switch, |app, what| app.search_switch(&what));
+        on!(ui.on_alike_moved, |app, percent| app.set_alike_percent(percent));
+        on!(ui.on_compare_activate, |app, i| app.compare_activate(i));
+        on!(ui.on_compare_bin, |app, i| app.compare_bin(i));
         on!(ui.on_filter_clicked, |app, row, ctrl, shift| app.filter_clicked(row, ctrl, shift));
         on!(ui.on_filters_shown, |app, on| app.show_filters(on));
         on!(ui.on_folder_watch, |app, path| app.watch_state(Path::new(path.as_str())));
@@ -491,7 +499,10 @@ impl App {
         if !st.sorting {
             let (rejects, marks) = (&st.rejects, &st.marks);
             let marks = |path: &Path| (rejects.has(path), marks.has(path));
-            st.grid.show(ui.get_top(), ui.get_view_height(), self.loader(), marks);
+            let one = st.looking.alike.as_ref().is_some_and(|alike| alike.to.is_some());
+            let tr = ui.global::<Tr>();
+            let note = |like: &crate::index::Like| compare::note(&tr, like, one);
+            st.grid.show(ui.get_top(), ui.get_view_height(), self.loader(), marks, note);
         }
         let selected = st.grid.pick.selected();
         let tr = ui.global::<Tr>();

@@ -2,9 +2,11 @@
 // picture. It works while the user does, with a low priority, and waits only while files are being copied. What the
 // window does (moving, deleting) and sees (a folder that was opened) is taken over at once, without reading again.
 
+use super::alike::Print;
 use super::{details, is_left_out, Index};
 use crate::dirs::{self, Entry};
 use crate::ops::Back;
+use crate::thumbs::Cache;
 use crate::{decode, ops};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -12,6 +14,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+
+/// The size of the small pictures the prints are made from.
+const PRINTED: u32 = 256;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Plan {
@@ -43,6 +48,8 @@ pub enum Phase {
     Looking,
     /// Looks into the pictures.
     Reading,
+    /// Makes the prints for finding pictures that are alike.
+    Printing,
     Paused,
     /// While files are being copied.
     Waiting,
@@ -53,6 +60,8 @@ pub struct Status {
     pub phase: Phase,
     pub done: usize,
     pub all: usize,
+    /// Have a print.
+    pub printed: usize,
     /// Where it is now.
     pub folder: PathBuf,
     /// Counts what has changed in the index: a search may find something else now.
@@ -65,6 +74,8 @@ pub struct Status {
 struct Keeper<F: Fn(Status)> {
     orders: Receiver<Order>,
     busy: Arc<AtomicBool>,
+    /// Small pictures that are there already.
+    cache: Option<Arc<dyn Cache>>,
     tell: F,
     plan: Plan,
     index: Option<Index>,
@@ -86,13 +97,18 @@ enum Go {
 }
 
 /// `busy`: files are being copied.
-pub fn start(busy: Arc<AtomicBool>, tell: impl Fn(Status) + Send + 'static) -> Sender<Order> {
+pub fn start(
+    busy: Arc<AtomicBool>,
+    cache: Option<Arc<dyn Cache>>,
+    tell: impl Fn(Status) + Send + 'static,
+) -> Sender<Order> {
     let (sender, orders) = channel();
     std::thread::spawn(move || {
         low_priority();
         let keeper = Keeper {
             orders,
             busy,
+            cache,
             tell,
             plan: Plan::default(),
             index: None,
@@ -141,7 +157,10 @@ impl<F: Fn(Status)> Keeper<F> {
                 continue;
             }
             self.look = false;
-            match self.go_through().and_then(|go| if go == Go::On { self.read() } else { Ok(go) }) {
+            let steps = [Self::go_through, Self::read, Self::print];
+            let all =
+                steps.iter().try_fold(Go::On, |go, step| if go == Go::On { step(&mut self) } else { Ok(go) });
+            match all {
                 Ok(Go::On) => {}
                 Ok(Go::Anew) => self.look = true,
                 Ok(Go::End) => return,
@@ -160,6 +179,7 @@ impl<F: Fn(Status)> Keeper<F> {
         }
         if let Some((done, all)) = self.index.as_ref().and_then(|index| index.progress().ok()) {
             (self.status.done, self.status.all) = (done, all);
+            self.status.printed = self.index.as_ref().and_then(|index| index.printed().ok()).unwrap_or(0);
         }
         if self.told.as_ref().is_none_or(|(_, last)| *last != self.status) {
             (self.tell)(self.status.clone());
@@ -373,6 +393,56 @@ impl<F: Fn(Status)> Keeper<F> {
         }
     }
 
+    /// What the pictures look like. The small ones that were made for the window are used, but none is written: there
+    /// may be ten thousands that nobody ever looks at.
+    fn print(&mut self) -> rusqlite::Result<Go> {
+        let mut last = 0;
+        loop {
+            let Some(index) = &self.index else { return Ok(Go::On) };
+            let some = index.to_print(last, 32)?;
+            let Some((id, _)) = some.last() else { return Ok(Go::On) };
+            last = *id;
+            let mut prints = Vec::new();
+            for (id, file) in some {
+                let go = self.between();
+                if go != Go::On {
+                    self.keep_prints(&prints)?;
+                    return Ok(go);
+                }
+                // (A disk that is gone: later.)
+                if decode::is_video(&file.path) || file.path.is_file() {
+                    self.status.folder = file.path.parent().unwrap_or(&file.path).to_path_buf();
+                    prints.push((id, self.print_of(&file)));
+                }
+                self.say(Phase::Printing, false);
+            }
+            self.keep_prints(&prints)?;
+        }
+    }
+
+    fn print_of(&self, file: &Entry) -> Option<Print> {
+        let known = self.cache.as_ref().and_then(|cache| cache.read(file, PRINTED));
+        // (A larger one may come from the store: sharpness is only compared at one size.)
+        let known = known.map(|picture| {
+            let longest = picture.width().max(picture.height());
+            if longest <= PRINTED {
+                return picture;
+            }
+            let side = |n: u32| (n * PRINTED / longest).max(1);
+            image::imageops::thumbnail(&picture, side(picture.width()), side(picture.height()))
+        });
+        let make = || std::panic::catch_unwind(|| decode::thumbnail(&file.path, PRINTED)).ok().flatten();
+        known.or_else(make).map(|picture| Print::of(&picture))
+    }
+
+    fn keep_prints(&mut self, prints: &[(i64, Option<Print>)]) -> rusqlite::Result<()> {
+        if let (Some(index), false) = (&mut self.index, prints.is_empty()) {
+            index.set_prints(prints)?;
+            self.status.changes += 1;
+        }
+        Ok(())
+    }
+
     fn keep(&mut self, known: &[(i64, details::Details)]) -> rusqlite::Result<()> {
         if let (Some(index), false) = (&mut self.index, known.is_empty()) {
             index.set_details(known)?;
@@ -410,7 +480,7 @@ mod tests {
         }
         let (tell, news) = channel();
         let busy = Arc::new(AtomicBool::new(false));
-        let orders = start(busy.clone(), move |status| {
+        let orders = start(busy.clone(), None, move |status| {
             let _ = tell.send(status);
         });
         let plan = Plan {
@@ -448,7 +518,7 @@ mod tests {
     }
 
     fn all(n: usize) -> impl Fn(&Status) -> bool {
-        move |s| s.phase == Phase::Idle && (s.done, s.all) == (n, n)
+        move |s| s.phase == Phase::Idle && (s.done, s.all, s.printed) == (n, n, n)
     }
 
     #[test]

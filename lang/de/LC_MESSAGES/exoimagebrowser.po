@@ -4,6 +4,87 @@ msgstr ""
 "Language: de\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "{n} group with {} pictures"
+msgid_plural "{n} groups with {} pictures"
+msgstr[0] "{n} Gruppe mit {} Bildern"
+msgstr[1] "{n} Gruppen mit {} Bildern"
+
+msgid "{n} picture like this one"
+msgid_plural "{n} pictures like this one"
+msgstr[0] "{n} ähnliches Bild"
+msgstr[1] "{n} ähnliche Bilder"
+
+msgid "Looks at the pictures: {} / {}"
+msgstr "Bilder werden angesehen: {} / {}"
+
+msgid "There are no pictures that are alike here"
+msgstr "Hier gibt es keine ähnlichen Bilder"
+
+msgid "Best"
+msgstr "Bestes"
+
+msgid "Same file"
+msgstr "Gleiche Datei"
+
+msgid "This one"
+msgstr "Dieses"
+
+msgid "There are no others to select"
+msgstr "Es gibt keine anderen zum Auswählen"
+
+msgid "{n} picture stays, because of the settings"
+msgid_plural "{n} pictures stay, because of the settings"
+msgstr[0] "{n} Bild bleibt, wegen der Einstellungen"
+msgstr[1] "{n} Bilder bleiben, wegen der Einstellungen"
+
+msgid "Select two to four pictures to compare them"
+msgstr "Wählen Sie zwei bis vier Bilder zum Vergleichen aus"
+
+msgid "Looks at the pictures, to find those that are alike: {}"
+msgstr "Bilder werden für den Vergleich angesehen: {}"
+
+msgid "Pictures that are alike"
+msgstr "Ähnliche Bilder"
+
+msgid "Pictures that are alike (Ctrl+F5)"
+msgstr "Ähnliche Bilder (Strg+F5)"
+
+msgid "Pictures like this one (Ctrl+F6)"
+msgstr "Ähnliche wie dieses (Strg+F6)"
+
+msgid "Compare (F8)"
+msgstr "Vergleichen (F8)"
+
+msgid "How much alike they have to be"
+msgstr "Wie ähnlich sie sein müssen"
+
+msgid "Only the same files"
+msgstr "Nur gleiche Dateien"
+
+msgid "Select the others"
+msgstr "Die anderen auswählen"
+
+msgid "Back to the folder"
+msgstr "Zurück zum Ordner"
+
+msgid "Back (Esc)"
+msgstr "Zurück (Esc)"
+
+msgid "Prints: {} / {}"
+msgstr "Abdrücke: {} / {}"
+
+msgid "Wheel: zoom all · drag: move all · arrows: the next one · Del: this one into the bin · 0: whole pictures · Esc: back"
+msgstr "Mausrad: alle vergrößern · Ziehen: alle bewegen · Pfeile: das nächste · Entf: dieses in den Papierkorb · 0: ganze Bilder · Esc: zurück"
+
+msgid "One picture of a group always stays when I delete"
+msgstr "Beim Löschen bleibt immer ein Bild einer Gruppe"
+
+msgid "From these folders nothing is deleted while pictures that are alike are shown:"
+msgstr "Aus diesen Ordnern wird nichts gelöscht, solange ähnliche Bilder gezeigt werden:"
+
+msgid "The program itself never deletes anything: it only selects, and what you delete goes into the bin."
+msgstr "Das Programm löscht selbst nichts: es wählt nur aus, und was Sie löschen, kommt in den Papierkorb."
+
 msgid "Search (Ctrl+F)"
 msgstr "Suchen (Strg+F)"
 

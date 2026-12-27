@@ -1,0 +1,190 @@
+// Two to four pictures side by side. The wheel zooms all of them at the same place, the mouse moves all of them.
+
+import { Look, Label, Button } from "theme.slint";
+
+export struct ComparePicture {
+    picture: image,
+    name: string,
+    folder: string,
+    details: string,
+    // "best", "97 %"
+    note: string,
+    broken: bool,
+}
+
+export component Compare inherits Rectangle {
+    in property <[ComparePicture]> pictures;
+    in property <int> active;
+    callback activate(int);
+    callback bin(int);
+    callback close();
+
+    property <float> zoom: 1;
+    // The place in the middle of every picture, 0 to 1.
+    property <float> middle-x: 0.5;
+    property <float> middle-y: 0.5;
+    property <int> columns: root.pictures.length > 3 ? 2 : max(root.pictures.length, 1);
+    property <int> lines: ceil(root.pictures.length / root.columns);
+    property <length> panel-width: (root.width - 20px - (root.columns - 1) * 10px) / root.columns;
+    property <length> panel-height: (root.height - 74px - (root.lines - 1) * 10px) / max(root.lines, 1);
+
+    public function reset() {
+        root.zoom = 1;
+        root.middle-x = 0.5;
+        root.middle-y = 0.5;
+    }
+    // `x`, `y`: what stays where it is, measured from the middle, in parts of the picture.
+    function zoom-at(by: float, x: float, y: float) {
+        let new = clamp(root.zoom * by, 1, 24);
+        root.middle-x = clamp(root.middle-x + x - x * root.zoom / new, 0, 1);
+        root.middle-y = clamp(root.middle-y + y - y * root.zoom / new, 0, 1);
+        root.zoom = new;
+        if (new == 1) {
+            root.reset();
+        }
+    }
+    public function zoom-by(by: float) {
+        root.zoom-at(by, 0, 0);
+    }
+
+    background: #0b0c0e;
+    // Nothing behind it can be clicked.
+    TouchArea { }
+    for picture[i] in root.pictures: Rectangle {
+        x: 10px + Math.mod(i, root.columns) * (root.panel-width + 10px);
+        y: 10px + floor(i / root.columns) * (root.panel-height + 10px);
+        width: root.panel-width;
+        height: root.panel-height;
+        border-radius: 9px;
+        background: #15171b;
+        clip: true;
+        VerticalLayout {
+            room := Rectangle {
+                vertical-stretch: 1;
+                clip: true;
+                property <float> ratio: picture.picture.width / max(picture.picture.height, 1);
+                // As large as it fits, then zoomed.
+                property <length> whole: min(self.width, self.height * max(self.ratio, 0.01));
+                property <length> shown-width: self.whole * root.zoom;
+                property <length> shown-height: self.shown-width / max(self.ratio, 0.01);
+                Image {
+                    source: picture.picture;
+                    width: room.shown-width;
+                    height: room.shown-height;
+                    x: room.width / 2 - self.width * root.middle-x;
+                    y: room.height / 2 - self.height * root.middle-y;
+                    image-fit: fill;
+                }
+                if picture.broken: Label {
+                    text: @tr("This file cannot be shown.");
+                    color: #9aa0a8;
+                }
+                touch := TouchArea {
+                    property <length> last-x;
+                    property <length> last-y;
+                    mouse-cursor: root.zoom > 1 ? (self.pressed ? MouseCursor.grabbing : MouseCursor.grab) : MouseCursor.default;
+                    pointer-event(event) => {
+                        if (event.kind == PointerEventKind.down) {
+                            root.activate(i);
+                            self.last-x = self.mouse-x;
+                            self.last-y = self.mouse-y;
+                        }
+                    }
+                    moved => {
+                        root.middle-x = clamp(root.middle-x - (self.mouse-x - self.last-x) / max(room.shown-width, 1px), 0, 1);
+                        root.middle-y = clamp(root.middle-y - (self.mouse-y - self.last-y) / max(room.shown-height, 1px), 0, 1);
+                        self.last-x = self.mouse-x;
+                        self.last-y = self.mouse-y;
+                    }
+                    double-clicked => {
+                        root.reset();
+                    }
+                    scroll-event(event) => {
+                        root.zoom-at(event.delta-y > 0 ? 1.25 : 0.8, (self.mouse-x - room.width / 2) / max(room.shown-width, 1px), (self.mouse-y - room.height / 2) / max(room.shown-height, 1px));
+                        accept
+                    }
+                }
+            }
+            HorizontalLayout {
+                height: 58px;
+                padding-left: 12px;
+                padding-right: 9px;
+                spacing: 9px;
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    HorizontalLayout {
+                        spacing: 9px;
+                        Label {
+                            text: (i + 1) + "  " + picture.name;
+                            color: #e8e8e8;
+                            font-weight: 600;
+                            overflow: elide;
+                        }
+                        if picture.note != "": Label {
+                            text: picture.note;
+                            color: #6aa6ff;
+                            font-size: 12px;
+                        }
+                        Rectangle {
+                            horizontal-stretch: 1;
+                        }
+                    }
+                    Label {
+                        text: picture.details;
+                        color: #9aa0a8;
+                        font-size: 12px;
+                        overflow: elide;
+                    }
+                    Label {
+                        text: picture.folder;
+                        color: #9aa0a8;
+                        font-size: 11px;
+                        overflow: elide;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: @tr("Into the bin");
+                        clicked => {
+                            root.bin(i);
+                        }
+                    }
+                }
+            }
+        }
+        Rectangle {
+            border-radius: 9px;
+            border-width: root.active == i ? 2px : 1px;
+            border-color: root.active == i ? #6aa6ff : #30343f;
+        }
+    }
+    HorizontalLayout {
+        x: 12px;
+        y: parent.height - 50px;
+        width: parent.width - 24px;
+        height: 40px;
+        spacing: 14px;
+        Label {
+            text: @tr("Wheel: zoom all · drag: move all · arrows: the next one · Del: this one into the bin · 0: whole pictures · Esc: back");
+            color: #9aa0a8;
+            font-size: 12px;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+        Label {
+            text: round(root.zoom * 100) + " %";
+            color: #e8e8e8;
+        }
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: @tr("Back (Esc)");
+                clicked => {
+                    root.close();
+                }
+            }
+        }
+    }
+}
