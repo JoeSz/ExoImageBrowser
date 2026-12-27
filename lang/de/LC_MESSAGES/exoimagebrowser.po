@@ -93,8 +93,8 @@ msgid_plural "{n} descriptions are only in English and will be translated."
 msgstr[0] "{n} Beschreibung gibt es nur auf Englisch, sie wird übersetzt."
 msgstr[1] "{n} Beschreibungen gibt es nur auf Englisch, sie werden übersetzt."
 
-msgid "Title, description and tags are written into the database of photo-describe, first in English, because the models see better in it; the pictures themselves are not changed. You can stop at any time and go on later."
-msgstr "Titel, Beschreibung und Tags kommen in die Datenbank von photo-describe, zuerst auf Englisch, weil die Modelle so genauer sind; die Bilder selbst werden nicht verändert. Sie können jederzeit anhalten und später weitermachen."
+msgid "Title, description and tags are written into the database of photo-describe, first in English, because the models see better in it. You can stop at any time and go on later."
+msgstr "Titel, Beschreibung und Tags kommen in die Datenbank von photo-describe, zuerst auf Englisch, weil die Modelle so genauer sind. Sie können jederzeit anhalten und später weitermachen."
 
 msgid "Stopped: {}"
 msgstr "Angehalten: {}"
@@ -182,6 +182,27 @@ msgstr "Eigener System-Prompt (wie bei photo-describe --system). Leer: keiner."
 
 msgid "Models in the internet are not used: no picture leaves your computer or your network."
 msgstr "Modelle im Internet werden nicht verwendet: Kein Bild verlässt Ihren Rechner oder Ihr Netzwerk."
+
+msgid "Tags for KDE:"
+msgstr "Tags für KDE:"
+
+msgid "Into the files:"
+msgstr "In die Dateien:"
+
+msgid "Write title, description and tags into the pictures, too (what you have written there stays)"
+msgstr "Titel, Beschreibung und Tags auch in die Bilder schreiben (was Sie dort geschrieben haben, bleibt)"
+
+msgid "Tags and descriptions also for Dolphin (your own ones stay)"
+msgstr "Tags und Beschreibungen auch für Dolphin (Ihre eigenen bleiben)"
+
+msgid "Names of places from the coordinates: {} (GeoNames, CC BY 4.0)"
+msgstr "Ortsnamen aus den Koordinaten: {} (GeoNames, CC BY 4.0)"
+
+msgid "Names of places from the coordinates: the data is missing. photo-describe --geo-setup fetches it."
+msgstr "Ortsnamen aus den Koordinaten: Die Daten fehlen, photo-describe --geo-setup lädt sie herunter."
+
+msgid "When the texts are written into the pictures: copyright and author for photos of a camera or a phone that have none ({{year}} is the year of the picture). Empty: nothing."
+msgstr "Wenn die Texte auch in die Bilder kommen: Copyright und Autor für Fotos einer Kamera oder eines Telefons, die keine haben ({{year}} ist das Jahr des Bildes). Leer: nichts."
 
 msgid "New field:"
 msgstr "Neues Feld:"
