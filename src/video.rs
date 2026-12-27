@@ -45,7 +45,7 @@ impl Tools {
         if cfg!(windows) {
             folders.push(PathBuf::from("C:\\ffmpeg\\bin"));
         }
-        let own = std::env::current_exe().ok().and_then(|program| Some(program.parent()?.to_path_buf()));
+        let own = crate::integrate::program_file().parent().map(Path::to_path_buf);
         folders.extend(own);
         let in_folders = |name: &str| {
             let name = format!("{name}{ending}");

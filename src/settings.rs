@@ -260,14 +260,13 @@ impl Settings {
     }
 }
 
-/// Where settings, journal and small pictures are: beside the program if it can write there, otherwise in the user's
-/// folder for such things.
+/// Where settings, journal and small pictures are: beside the program (or its AppImage) if it can write there, otherwise in
+/// the user's folder for such things.
 pub fn data_folder() -> PathBuf {
     if let Some(folder) = std::env::var_os("EXOIMAGEBROWSER_DATA") {
         return PathBuf::from(folder);
     }
-    let beside =
-        std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.join("exoimagebrowser-data")));
+    let beside = crate::integrate::program_file().parent().map(|folder| folder.join("exoimagebrowser-data"));
     beside.filter(|folder| can_write(folder)).unwrap_or_else(user_folder)
 }
 

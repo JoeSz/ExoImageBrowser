@@ -41,9 +41,13 @@ On the [releases page](https://github.com/JoeSz/ExoImageBrowser/releases/latest)
 |---|---|
 | Windows 10 / 11 | `exoimagebrowser-VERSION-windows-x86_64.zip` |
 | Linux, with the Qt 6 of the system | `exoimagebrowser-VERSION-linux-x86_64.tar.gz` |
+| Linux, everything in one file | `exoimagebrowser-VERSION-linux-x86_64.AppImage` |
 | macOS (Apple / Intel) | `exoimagebrowser-VERSION-macos-arm64.zip` / `…-x86_64.zip` |
 
-- **Linux:** needs glibc 2.41 or newer (Debian 13, Fedora 42, Ubuntu 25.04, Arch …) and Qt 6 with its SVG part.
+- **Linux:** needs glibc 2.41 or newer (Debian 13, Fedora 42, Ubuntu 25.04, Arch …); the `.tar.gz` also needs Qt 6 with its SVG part and libjpeg-turbo, the AppImage has them in it.
+- **Start menu:** nothing is installed. Settings → General → "Integrate into the system" (or `--integrate`) puts the program into the start menu, on
+  Linux also into "Open with" of folders, on Windows into their menu; the same button takes it out again. On Wayland the picture in the task
+  bar comes from there, too. An AppImage that is replaced by a newer one in the same folder keeps its entry.
 - **Windows, macOS:** the files are not signed. The system may ask at the first start; Windows with Smart App Control may refuse to start
   it. The macOS version is built automatically and nobody has tried it yet.
 
@@ -55,6 +59,7 @@ exoimagebrowser --search dog --in ~/Pictures/2024 --limit 20           # only be
 exoimagebrowser --search dog --open                                    # in the window; in the one that runs already, if there is one
 exoimagebrowser --search dog --null | xargs -0 cp -t /tmp/dogs         # to another program: only the paths, all of them
 exoimagebrowser --index-only                                           # goes through the watched folders and ends
+exoimagebrowser --integrate                                            # into the start menu; --remove-integration takes it out
 ```
 
 On a screen it shows at most 50 pictures with their descriptions (`--limit 0`: all). The exit code is 0 when something was found, 1 when

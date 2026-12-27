@@ -27,6 +27,10 @@ fn main() {
             command::use_console();
             std::process::exit(command::index_only(&data(), stderr().is_terminal(), &mut stderr()));
         }
+        start::Command::Integrate(on) => {
+            command::use_console();
+            std::process::exit(command::integrate(&data(), on, &mut stderr()));
+        }
         start::Command::Search(wish) if wish.open => show(Wanted::Search(wish.search)),
         start::Command::Search(wish) => {
             command::use_console();

@@ -19,7 +19,8 @@ impl Temp {
         let number = NUMBER.fetch_add(1, Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!("exoimagebrowser-test-{}-{number}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        Temp(dir)
+        // (On a Mac it lies behind a link; the index knows everything by its real name.)
+        Temp(if cfg!(windows) { dir } else { dir.canonicalize().unwrap() })
     }
 
     pub fn root(&self) -> &Path {

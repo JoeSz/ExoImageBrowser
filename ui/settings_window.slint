@@ -216,6 +216,12 @@ export component SettingsWindow inherits Window {
     // The one that is used now.
     in property <string> ffmpeg-found;
     in property <string> place;
+    // The entry in the menu of the system: 0 there is none here, 1 Linux, 2 Windows.
+    in property <int> integration-system;
+    // 0 not there, 1 there, 2 there for another copy of the program (`integration-elsewhere`).
+    in property <int> integration;
+    in property <string> integration-elsewhere;
+    callback toggle-integration();
     // Pictures that are alike.
     in-out property <bool> describe-write;
     in-out property <bool> keep-one;
@@ -343,6 +349,31 @@ export component SettingsWindow inherits Window {
                                     color: Plain.foreground;
                                     opacity: 0.7;
                                     wrap: word-wrap;
+                                }
+                                if root.integration-system > 0: Rectangle {
+                                    height: 6px;
+                                }
+                                if root.integration-system > 0: Text {
+                                    text: root.integration-system == 1 ? @tr("The program is portable: it runs from any folder without installing. Integration only adds it to the start menu and, for folders, to the programs that can open them. Removing it deletes these entries again.") : @tr("The program is portable: it runs from any folder without installing. Integration only adds it to the Start menu and to the menu of folders, for your user only and without administrator rights. Removing it deletes these entries again.");
+                                    color: Plain.foreground;
+                                    wrap: word-wrap;
+                                }
+                                if root.integration-system > 0: HorizontalLayout {
+                                    spacing: 10px;
+                                    Button {
+                                        text: root.integration == 1 ? @tr("Remove integration") : @tr("Integrate into the system");
+                                        clicked => {
+                                            root.toggle-integration();
+                                        }
+                                    }
+                                    Text {
+                                        horizontal-stretch: 1;
+                                        text: root.integration == 1 ? @tr("Integrated into the system.") : root.integration == 2 ? @tr("Integrated for another copy of the program ({}). Integrate again to use this one.", root.integration-elsewhere) : @tr("Not integrated.");
+                                        color: Plain.foreground;
+                                        opacity: 0.7;
+                                        wrap: word-wrap;
+                                        vertical-alignment: center;
+                                    }
                                 }
                             }
                         }

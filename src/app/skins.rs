@@ -129,14 +129,14 @@ const SAMPLES: [&str; 3] = ["folder", "similar-pictures", "settings"];
 
 /// The user's own ones first, then those that came with the program (for the AppImage: beside its file and in it).
 fn folders(data: &Path) -> Vec<PathBuf> {
-    let running = std::env::current_exe().ok();
-    let image = std::env::var_os("APPIMAGE").map(PathBuf::from);
-    let beside =
-        [image, running.clone()].into_iter().flatten().filter_map(|f| Some(f.parent()?.join("skins")));
+    let (program, running) = (crate::integrate::program_file(), crate::integrate::running_file());
     let mut folders = vec![data.join("skins")];
-    folders.extend(beside);
+    folders.extend(program.parent().map(|folder| folder.join("skins")));
+    if running != program {
+        folders.extend(running.parent().map(|folder| folder.join("skins")));
+    }
     if cfg!(target_os = "macos") {
-        let contents = running.as_deref().and_then(Path::parent).and_then(Path::parent);
+        let contents = running.parent().and_then(Path::parent);
         folders.extend(contents.map(|contents| contents.join("Resources").join("skins")));
     }
     folders

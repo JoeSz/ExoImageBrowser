@@ -2,6 +2,7 @@
 
 use super::work::{self, For};
 use super::{language, model, text_of, App, Look, ProgramIcon, SettingsWindow};
+use crate::integrate::{self, State};
 use slint::{ComponentHandle, Model, ModelRc, SharedString};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -36,6 +37,7 @@ impl App {
         self.leave_skins(false);
         self.fill_settings(&window);
         self.list_skins();
+        self.show_integration();
         self.show_index_state();
         window.invoke_show_page(page);
         if let Err(error) = window.show() {
@@ -60,6 +62,12 @@ impl App {
             }
         });
         self.connect_skins(window);
+        let weak = Rc::downgrade(self);
+        window.on_toggle_integration(move || {
+            if let Some(app) = weak.upgrade() {
+                app.toggle_integration();
+            }
+        });
         let own = window.as_weak();
         window.on_favourite_edited(move |i, text| {
             if let Some(window) = own.upgrade() {
@@ -154,6 +162,37 @@ impl App {
         let favourites = settings.favourites.iter().map(|f| f.as_deref().map(text_of).unwrap_or_default());
         let favourites: ModelRc<SharedString> = model(favourites.collect());
         window.set_favourites(favourites);
+    }
+
+    /// Whether the program is in the menu of the system.
+    fn show_integration(&self) {
+        let options = self.options.borrow();
+        let Some(window) = options.as_ref() else { return };
+        window.set_integration_system(match () {
+            () if !integrate::available() => 0,
+            () if cfg!(windows) => 2,
+            () => 1,
+        });
+        let (state, elsewhere) = match integrate::state(&integrate::program_file()) {
+            State::Missing => (0, SharedString::default()),
+            State::There => (1, SharedString::default()),
+            State::Elsewhere(file) => (2, text_of(&file)),
+        };
+        window.set_integration(state);
+        window.set_integration_elsewhere(elsewhere);
+    }
+
+    /// The button acts at once: these are files outside of the settings.
+    fn toggle_integration(self: &Rc<App>) {
+        let done = if integrate::state(&integrate::program_file()) == State::There {
+            integrate::remove()
+        } else {
+            crate::command::install(&self.st.borrow().settings)
+        };
+        if let Err(error) = done {
+            self.toast(error.to_string(), false);
+        }
+        self.show_integration();
     }
 
     pub(super) fn setting_chosen(&self, field: i32, path: &Path) {
@@ -269,6 +308,13 @@ impl App {
         self.save();
         self.plan_describe();
         let now = self.st.borrow().settings.clone();
+        // The entry in the menu shows the picture that is chosen, and speaks the language.
+        let looks = |s: &crate::settings::Settings| (s.icon, s.language.clone());
+        if looks(&before) != looks(&now) && integrate::state(&integrate::program_file()) == State::There {
+            if let Err(error) = crate::command::install(&now) {
+                self.toast(error.to_string(), false);
+            }
+        }
         let index = |s: &crate::settings::Settings| {
             (s.index, s.watched.clone(), s.exclude.clone(), s.describe_file.clone())
         };

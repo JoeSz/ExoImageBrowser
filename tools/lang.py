@@ -224,6 +224,13 @@ There are no pictures that are alike here | Itt nincsenek hasonló képek | Hier
 Best | Legjobb | Bestes
 Same file | Azonos fájl | Gleiche Datei
 This one | Ez az | Dieses
+The program is portable: it runs from any folder without installing. Integration only adds it to the start menu and, for folders, to the programs that can open them. Removing it deletes these entries again. | A program hordozható: telepítés nélkül fut bármelyik mappából. Az integráció csak felveszi a Start menübe és a mappák „Megnyitás ezzel” listájába. Eltávolításkor ezek a bejegyzések újra törlődnek. | Das Programm ist portabel: Es läuft ohne Installation aus jedem Ordner. Die Integration fügt es nur dem Startmenü und bei Ordnern „Öffnen mit“ hinzu. Beim Entfernen werden diese Einträge wieder gelöscht.
+The program is portable: it runs from any folder without installing. Integration only adds it to the Start menu and to the menu of folders, for your user only and without administrator rights. Removing it deletes these entries again. | A program hordozható: telepítés nélkül fut bármelyik mappából. Az integráció csak felveszi a Start menübe és a mappák menüjébe, csak a saját felhasználódnak és rendszergazdai jog nélkül. Eltávolításkor ezek a bejegyzések újra törlődnek. | Das Programm ist portabel: Es läuft ohne Installation aus jedem Ordner. Die Integration fügt es nur dem Startmenü und dem Menü von Ordnern hinzu, nur für Ihr Benutzerkonto und ohne Administratorrechte. Beim Entfernen werden diese Einträge wieder gelöscht.
+Remove integration | Integráció eltávolítása | Integration entfernen
+Integrate into the system | Integrálás a rendszerbe | In das System integrieren
+Integrated into the system. | A rendszerbe integrálva. | In das System integriert.
+Not integrated. | Nincs integrálva. | Nicht integriert.
+Integrated for another copy of the program ({}). Integrate again to use this one. | A program egy másik másolata van integrálva ({}). Integráld újra, ha ezt szeretnéd használni. | Für eine andere Kopie des Programms integriert ({}). Integrieren Sie erneut, um diese Kopie zu verwenden.
 {} %, turned | {} %, elforgatva | {} %, gedreht
 There are no others to select | Nincs mit kijelölni | Es gibt keine anderen zum Auswählen
 {n} picture stays, because of the settings || {n} pictures stay, because of the settings | {n} kép marad, a beállítások miatt || {n} kép marad, a beállítások miatt | {n} Bild bleibt, wegen der Einstellungen || {n} Bilder bleiben, wegen der Einstellungen

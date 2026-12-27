@@ -22,6 +22,8 @@ pub enum Command {
     Search(crate::command::Wish),
     /// Only brings the index up to date.
     Index,
+    /// The entry in the start menu: make it, or take it away.
+    Integrate(bool),
     /// This option does not exist, or something is missing behind it.
     Wrong(String),
     Version,
@@ -41,6 +43,8 @@ pub fn parse(args: impl Iterator<Item = OsString>) -> Command {
             Some("--version" | "-V") => return Command::Version,
             Some("--help" | "-h") => return Command::Help,
             Some("--index-only") => return Command::Index,
+            Some("--integrate") => return Command::Integrate(true),
+            Some("--remove-integration") => return Command::Integrate(false),
             Some("--select") => {
                 if let Some(path) = args.next().map(PathBuf::from) {
                     return Command::Select(std::path::absolute(&path).unwrap_or(path));
@@ -79,7 +83,8 @@ fn near(own: &Path, other: &str) -> Vec<PathBuf> {
     places
 }
 
-/// The program in this folder; if there are only some with a version in the name (exoimageviewer-0.28.1.exe), the newest.
+/// The program in this folder; if there are only some with a version in the name (exoimageviewer-0.28.1.exe,
+/// exoimageviewer-0.35.0-linux-x86_64.AppImage), the newest.
 fn program_in(folder: &Path, name: &str) -> Option<PathBuf> {
     let ending = std::env::consts::EXE_SUFFIX;
     let exact = folder.join(format!("{name}{ending}"));
@@ -88,7 +93,10 @@ fn program_in(folder: &Path, name: &str) -> Option<PathBuf> {
     }
     let version = |file: &PathBuf| -> Option<Vec<u32>> {
         let whole = file.file_name()?.to_str()?;
-        let version = whole.strip_prefix(name)?.strip_prefix('-')?.strip_suffix(ending)?;
+        let whole = whole.strip_prefix(name)?.strip_prefix('-')?;
+        let image =
+            if cfg!(target_os = "linux") { whole.strip_suffix("-linux-x86_64.AppImage") } else { None };
+        let version = image.or_else(|| whole.strip_suffix(ending))?;
         version.split('.').map(|part| part.parse().ok()).collect()
     };
     let files = std::fs::read_dir(folder).ok()?.flatten().map(|entry| entry.path());
@@ -101,7 +109,7 @@ pub fn viewer(chosen: Option<&str>) -> Option<PathBuf> {
         return Some(PathBuf::from(chosen));
     }
     let name = format!("exoimageviewer{}", std::env::consts::EXE_SUFFIX);
-    let own = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.to_path_buf()));
+    let own = crate::integrate::program_file().parent().map(Path::to_path_buf);
     let path = std::env::var_os("PATH").unwrap_or_default();
     let near: Vec<PathBuf> = own.iter().flat_map(|own| near(own, "exoimageviewer")).collect();
     let mut on_path =
@@ -178,6 +186,10 @@ mod tests {
         file("viewer-0.20.0-linux");
         file("viewers-1.0");
         assert_eq!(program_in(dir.root(), "viewer"), Some(newest));
+        if cfg!(target_os = "linux") {
+            let image = dir.file("viewer-0.11.0-linux-x86_64.AppImage", b"x");
+            assert_eq!(program_in(dir.root(), "viewer"), Some(image));
+        }
         let exact = file("viewer");
         assert_eq!(program_in(dir.root(), "viewer"), Some(exact));
     }
@@ -196,6 +208,8 @@ mod tests {
         assert_eq!(run(&[]), Command::Run(Target::default()));
         assert_eq!(run(&[Path::new("--version")]), Command::Version);
         assert_eq!(run(&[Path::new("--index-only")]), Command::Index);
+        assert_eq!(run(&[Path::new("--integrate")]), Command::Integrate(true));
+        assert_eq!(run(&[Path::new("--remove-integration")]), Command::Integrate(false));
         assert!(
             matches!(run(&["--search", "x"].map(Path::new)), Command::Search(wish) if wish.search.text == "x")
         );

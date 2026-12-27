@@ -180,6 +180,7 @@ pub fn run(target: Target, search: Option<Search>) -> Result<(), slint::Platform
     });
     let cache = store(&data);
     let app = App::new(&ui, &data, target, Arc::new(SystemBin), cache, wake);
+    crate::integrate::follow_update(app.st.borrow().settings.icon);
     #[cfg(not(target_os = "linux"))]
     system_drag::install(&ui, &app);
     let tell = app.tell.clone();

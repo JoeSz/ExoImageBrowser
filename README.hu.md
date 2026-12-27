@@ -41,9 +41,13 @@ A [kiadások oldalán](https://github.com/JoeSz/ExoImageBrowser/releases/latest)
 |---|---|
 | Windows 10 / 11 | `exoimagebrowser-VERZIÓ-windows-x86_64.zip` |
 | Linux, a rendszer Qt 6-ával | `exoimagebrowser-VERZIÓ-linux-x86_64.tar.gz` |
+| Linux, minden egy fájlban | `exoimagebrowser-VERZIÓ-linux-x86_64.AppImage` |
 | macOS (Apple / Intel) | `exoimagebrowser-VERZIÓ-macos-arm64.zip` / `…-x86_64.zip` |
 
-- **Linux:** glibc 2.41 vagy újabb kell hozzá (Debian 13, Fedora 42, Ubuntu 25.04, Arch …), és a Qt 6 az SVG részével.
+- **Linux:** glibc 2.41 vagy újabb kell hozzá (Debian 13, Fedora 42, Ubuntu 25.04, Arch …); a `.tar.gz`-hez a Qt 6 is az SVG részével, és a libjpeg-turbo, az AppImage-ben ezek benne vannak.
+- **Start menü:** semmit nem kell telepíteni. A Beállítások → Általános → „Integrálás a rendszerbe” gomb (vagy az `--integrate`) felveszi a programot a Start
+  menübe, Linuxon a mappák „Megnyitás ezzel” listájába, Windowson a mappák menüjébe is; ugyanez a gomb ki is veszi. Waylanden a tálca ikonja is innen
+  jön. Ha az AppImage helyére ugyanabban a mappában újabb kerül, a bejegyzés követi.
 - **Windows, macOS:** a fájlok nincsenek aláírva. A rendszer az első indításkor rákérdezhet; a Smart App Control a Windowson megtagadhatja az
   indítást. A macOS-változat magától készül, még senki nem próbálta ki.
 
@@ -55,6 +59,7 @@ exoimagebrowser --search kutya --in ~/Képek/2024 --limit 20              # csak
 exoimagebrowser --search kutya --open                                    # az ablakban; ha már fut a program, akkor abban
 exoimagebrowser --search kutya --null | xargs -0 cp -t /tmp/kutyak       # más programnak: csak az útvonalak, mind
 exoimagebrowser --index-only                                             # végigmegy a figyelt mappákon, aztán kilép
+exoimagebrowser --integrate                                              # felveszi a Start menübe; a --remove-integration kiveszi
 ```
 
 Képernyőre legfeljebb 50 képet ír ki, a leírásukkal együtt (`--limit 0`: mind). A kilépési kód 0, ha van találat, 1, ha nincs, 2 hiba esetén.

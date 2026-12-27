@@ -16,7 +16,7 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   # The state of ExoImageViewer whose shared code (crates/exoimage-core) is built in.
-  VIEWER: "1766abd2b45a7d3257afdf1981beb8658e822ac3"
+  VIEWER: "d6e503cb76800b81a583cb6718a5edd603d079a6"
 
 # The two projects lie beside each other, as Cargo.toml expects it.
 defaults:
@@ -41,7 +41,8 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            build-essential ca-certificates clang cmake curl file git nasm pkg-config zip fonts-noto-core \
+            build-essential ca-certificates clang cmake curl file git nasm pkg-config zip \
+            desktop-file-utils fonts-noto-core \
             qt6-base-dev qt6-base-private-dev qt6-svg-dev qt6-svg-plugins qt6-wayland \
             libfontconfig-dev libwayland-dev libxkbcommon-dev \
             gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64
@@ -73,6 +74,7 @@ jobs:
             echo "::error::The tag is $GITHUB_REF_NAME, but Cargo.toml has version $version"
             exit 1
           fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Tests
         env:
@@ -81,11 +83,30 @@ jobs:
 
       # The programs are built even if a test fails, so that there is something to try. A release needs all of it.
       - name: Linux program
+        id: linux
         if: ${{ !cancelled() && steps.version.outcome == 'success' }}
         run: |
           bash tools/ci-run.sh cargo build --release --features "$FEATURES"
           target/release/exoimagebrowser --version
           bash tools/pack-linux.sh out
+
+      - name: AppImage
+        if: ${{ !cancelled() && steps.linux.outcome == 'success' }}
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          QT_PLUGINS: /usr/lib/x86_64-linux-gnu/qt6/plugins
+        run: |
+          curl -fsSL -o /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /tmp/appimagetool
+          APPIMAGETOOL=/tmp/appimagetool bash tools/make-appimage.sh out
+          rm out/SHA256SUMS.txt
+          image="$PWD/out/exoimagebrowser-$VERSION-linux-x86_64.AppImage"
+          "$image" --appimage-extract-and-run --version
+          # Its window opens with the Qt in it (without a screen). 124: still running when the time was up.
+          code=0
+          EXOIMAGEBROWSER_DATA=/tmp/trial QT_QPA_PLATFORM=offscreen timeout 15 "$image" --appimage-extract-and-run ui/icons || code=$?
+          test "$code" -eq 124
 
       - name: Windows program
         if: ${{ !cancelled() && steps.version.outcome == 'success' }}
@@ -183,6 +204,7 @@ jobs:
               echo "|---|---|"
               echo "| Windows 10 / 11 | \`exoimagebrowser-$VERSION-windows-x86_64.zip\` |"
               echo "| Linux, with the Qt 6 of the system | \`exoimagebrowser-$VERSION-linux-x86_64.tar.gz\` |"
+              echo "| Linux, everything in one file | \`exoimagebrowser-$VERSION-linux-x86_64.AppImage\` |"
               echo "| macOS, Apple / Intel | \`exoimagebrowser-$VERSION-macos-arm64.zip\` / \`exoimagebrowser-$VERSION-macos-x86_64.zip\` |"
             } > ../notes.md
             gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "ExoImageBrowser $GITHUB_REF_NAME" \

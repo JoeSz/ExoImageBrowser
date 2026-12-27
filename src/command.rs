@@ -1,5 +1,5 @@
 // What the program does without a window: --search prints the pictures the index knows, --index-only brings the index
-// up to date and ends (for a timer, or before a search).
+// up to date and ends (for a timer, or before a search), --integrate makes the entry in the start menu.
 
 use crate::app::{describe_file, index_file, language, real, store, watched};
 use crate::dirs::{self, Entry};
@@ -7,6 +7,7 @@ use crate::index::keeper::{self, Order, Phase, Plan, Status};
 use crate::index::query::{self, Field};
 use crate::index::words::Language;
 use crate::index::{Index, Search};
+use crate::integrate;
 use crate::settings::Settings;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -144,6 +145,31 @@ impl Texts {
         self.pick("Nincs ilyen kép.", "Kein solches Bild.", "There is no such picture.")
     }
 
+    /// Of the line in the menu of folders (Windows).
+    fn open_with(self) -> &'static str {
+        self.pick(
+            "Megnyitás az ExoImageBrowserrel",
+            "Mit ExoImageBrowser öffnen",
+            "Open with ExoImageBrowser",
+        )
+    }
+
+    fn integrated(self, on: bool) -> &'static str {
+        if on {
+            self.pick("Bekerült a menübe.", "Im Menü eingetragen.", "It is in the menu now.")
+        } else {
+            self.pick("Kikerült a menüből.", "Aus dem Menü entfernt.", "It is not in the menu any more.")
+        }
+    }
+
+    fn no_menu(self) -> &'static str {
+        self.pick(
+            "Ezen a rendszeren nincs rá szükség.",
+            "Auf diesem System ist das nicht nötig.",
+            "This system does not need it.",
+        )
+    }
+
     fn no_folders(self) -> &'static str {
         self.pick(
             "Egy mappa sincs felvéve az indexbe (Beállítások → Index).",
@@ -193,6 +219,8 @@ exoimagebrowser --search FELTÉTEL...     keres az indexben, és kiírja a képe
     --open                               az eredmény a program ablakában
     --null                               az útvonalak után nulla bájt (xargs -0)
 exoimagebrowser --index-only             frissíti az indexet, aztán kilép
+exoimagebrowser --integrate              felveszi a programot a menübe (Linux, Windows)
+exoimagebrowser --remove-integration     kiveszi onnan
 exoimagebrowser --version
 
 Kilépési kód: 0 van találat, 1 nincs, 2 hiba.",
@@ -205,6 +233,8 @@ exoimagebrowser --search BEDINGUNG...    sucht im Index und gibt die Bilder aus;
     --open                               das Ergebnis im Fenster des Programms
     --null                               nach jedem Pfad ein Null-Byte (xargs -0)
 exoimagebrowser --index-only             bringt den Index auf den neuesten Stand und endet
+exoimagebrowser --integrate              trägt das Programm im Menü ein (Linux, Windows)
+exoimagebrowser --remove-integration     entfernt es dort wieder
 exoimagebrowser --version
 
 Rückgabewert: 0 gefunden, 1 nichts gefunden, 2 Fehler.",
@@ -217,6 +247,8 @@ exoimagebrowser --search CONDITION...    searches the index and prints the pictu
     --open                               the result in the window of the program
     --null                               a zero after each path (xargs -0)
 exoimagebrowser --index-only             brings the index up to date and ends
+exoimagebrowser --integrate              puts the program into the menu (Linux, Windows)
+exoimagebrowser --remove-integration     takes it out again
 exoimagebrowser --version
 
 Exit code: 0 found, 1 nothing found, 2 an error.",
@@ -351,6 +383,32 @@ pub fn index_only(data: &Path, screen: bool, notes: &mut dyn Write) -> i32 {
     }
     let _ = writeln!(notes, "{}", texts.ready(last.all));
     FOUND
+}
+
+/// Makes the entry in the start menu for this program file, or for the picture that is chosen now.
+pub fn install(settings: &Settings) -> io::Result<()> {
+    let label = Texts::of(settings).open_with();
+    integrate::install(&integrate::program_file(), settings.icon, label)
+}
+
+/// --integrate, --remove-integration
+pub fn integrate(data: &Path, on: bool, notes: &mut dyn Write) -> i32 {
+    let settings = Settings::load(data);
+    let texts = Texts::of(&settings);
+    if !integrate::available() {
+        let _ = writeln!(notes, "{}", texts.no_menu());
+        return FAILED;
+    }
+    let done = if on { install(&settings) } else { integrate::remove() };
+    let _ = match &done {
+        Ok(()) => writeln!(notes, "{}", texts.integrated(on)),
+        Err(error) => writeln!(notes, "exoimagebrowser: {error}"),
+    };
+    if done.is_ok() {
+        FOUND
+    } else {
+        FAILED
+    }
 }
 
 /// A program with windows has no text output on Windows: it is that of the console it was started from. (One that goes

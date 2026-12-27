@@ -696,6 +696,27 @@ msgstr "Gleiche Datei"
 msgid "This one"
 msgstr "Dieses"
 
+msgid "The program is portable: it runs from any folder without installing. Integration only adds it to the start menu and, for folders, to the programs that can open them. Removing it deletes these entries again."
+msgstr "Das Programm ist portabel: Es läuft ohne Installation aus jedem Ordner. Die Integration fügt es nur dem Startmenü und bei Ordnern „Öffnen mit“ hinzu. Beim Entfernen werden diese Einträge wieder gelöscht."
+
+msgid "The program is portable: it runs from any folder without installing. Integration only adds it to the Start menu and to the menu of folders, for your user only and without administrator rights. Removing it deletes these entries again."
+msgstr "Das Programm ist portabel: Es läuft ohne Installation aus jedem Ordner. Die Integration fügt es nur dem Startmenü und dem Menü von Ordnern hinzu, nur für Ihr Benutzerkonto und ohne Administratorrechte. Beim Entfernen werden diese Einträge wieder gelöscht."
+
+msgid "Remove integration"
+msgstr "Integration entfernen"
+
+msgid "Integrate into the system"
+msgstr "In das System integrieren"
+
+msgid "Integrated into the system."
+msgstr "In das System integriert."
+
+msgid "Not integrated."
+msgstr "Nicht integriert."
+
+msgid "Integrated for another copy of the program ({}). Integrate again to use this one."
+msgstr "Für eine andere Kopie des Programms integriert ({}). Integrieren Sie erneut, um diese Kopie zu verwenden."
+
 msgid "{} %, turned"
 msgstr "{} %, gedreht"
 

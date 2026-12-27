@@ -9,8 +9,14 @@ fn main() {
         .with_default_translation_context(slint_build::DefaultTranslationContext::None);
     slint_build::compile_with_config("ui/main.slint", config).expect("Slint UI build failed");
 
-    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
-        embed_windows_icon();
+    match std::env::var("CARGO_CFG_TARGET_OS").as_deref() {
+        Ok("windows") => embed_windows_icon(),
+        // In an AppImage the libraries lie there (tools/make-appimage.sh). DT_RPATH, not DT_RUNPATH: it also counts for the
+        // libraries that those libraries need. A folder that is not there does no harm.
+        Ok("linux") => println!(
+            "cargo:rustc-link-arg-bins=-Wl,--disable-new-dtags,-rpath,$ORIGIN/../lib/exoimagebrowser"
+        ),
+        _ => {}
     }
 }
 

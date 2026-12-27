@@ -696,6 +696,27 @@ msgstr "Azonos fájl"
 msgid "This one"
 msgstr "Ez az"
 
+msgid "The program is portable: it runs from any folder without installing. Integration only adds it to the start menu and, for folders, to the programs that can open them. Removing it deletes these entries again."
+msgstr "A program hordozható: telepítés nélkül fut bármelyik mappából. Az integráció csak felveszi a Start menübe és a mappák „Megnyitás ezzel” listájába. Eltávolításkor ezek a bejegyzések újra törlődnek."
+
+msgid "The program is portable: it runs from any folder without installing. Integration only adds it to the Start menu and to the menu of folders, for your user only and without administrator rights. Removing it deletes these entries again."
+msgstr "A program hordozható: telepítés nélkül fut bármelyik mappából. Az integráció csak felveszi a Start menübe és a mappák menüjébe, csak a saját felhasználódnak és rendszergazdai jog nélkül. Eltávolításkor ezek a bejegyzések újra törlődnek."
+
+msgid "Remove integration"
+msgstr "Integráció eltávolítása"
+
+msgid "Integrate into the system"
+msgstr "Integrálás a rendszerbe"
+
+msgid "Integrated into the system."
+msgstr "A rendszerbe integrálva."
+
+msgid "Not integrated."
+msgstr "Nincs integrálva."
+
+msgid "Integrated for another copy of the program ({}). Integrate again to use this one."
+msgstr "A program egy másik másolata van integrálva ({}). Integráld újra, ha ezt szeretnéd használni."
+
 msgid "{} %, turned"
 msgstr "{} %, elforgatva"
 
