@@ -76,8 +76,25 @@ msgstr "A modell a gépeden fut, a képek nem hagyják el."
 msgid "The model runs on another computer in your network: small copies of the pictures go there."
 msgstr "A modell egy másik gépen fut a hálózatodon, a képek kicsinyített másolata oda megy."
 
-msgid "Title, description and tags are written in English into the database of photo-describe; the pictures themselves are not changed. You can stop at any time and go on later."
-msgstr "A cím, a leírás és a címkék angolul a photo-describe adatbázisába kerülnek, maguk a képek nem változnak. Bármikor leállíthatod, és később onnan megy tovább."
+msgid "Translation"
+msgstr "Fordítás"
+
+msgid "Translation:"
+msgstr "Fordítás:"
+
+msgid "None"
+msgstr "Nincs"
+
+msgid "Translate"
+msgstr "Fordítás indítása"
+
+msgid "{n} description is only in English and will be translated."
+msgid_plural "{n} descriptions are only in English and will be translated."
+msgstr[0] "{n} leírás még csak angolul van meg, ezt lefordítja."
+msgstr[1] "{n} leírás még csak angolul van meg, ezeket lefordítja."
+
+msgid "Title, description and tags are written into the database of photo-describe, first in English, because the models see better in it; the pictures themselves are not changed. You can stop at any time and go on later."
+msgstr "A cím, a leírás és a címkék a photo-describe adatbázisába kerülnek, először angolul, mert a modellek így pontosabbak; maguk a képek nem változnak. Bármikor leállíthatod, és később onnan megy tovább."
 
 msgid "Stopped: {}"
 msgstr "Leállt: {}"

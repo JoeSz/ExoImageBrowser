@@ -76,8 +76,25 @@ msgstr "Das Modell läuft auf Ihrem Rechner, kein Bild verlässt ihn."
 msgid "The model runs on another computer in your network: small copies of the pictures go there."
 msgstr "Das Modell läuft auf einem anderen Rechner in Ihrem Netzwerk: Verkleinerte Kopien der Bilder gehen dorthin."
 
-msgid "Title, description and tags are written in English into the database of photo-describe; the pictures themselves are not changed. You can stop at any time and go on later."
-msgstr "Titel, Beschreibung und Tags kommen auf Englisch in die Datenbank von photo-describe; die Bilder selbst werden nicht verändert. Sie können jederzeit anhalten und später weitermachen."
+msgid "Translation"
+msgstr "Übersetzung"
+
+msgid "Translation:"
+msgstr "Übersetzung:"
+
+msgid "None"
+msgstr "Keine"
+
+msgid "Translate"
+msgstr "Übersetzen"
+
+msgid "{n} description is only in English and will be translated."
+msgid_plural "{n} descriptions are only in English and will be translated."
+msgstr[0] "{n} Beschreibung gibt es nur auf Englisch, sie wird übersetzt."
+msgstr[1] "{n} Beschreibungen gibt es nur auf Englisch, sie werden übersetzt."
+
+msgid "Title, description and tags are written into the database of photo-describe, first in English, because the models see better in it; the pictures themselves are not changed. You can stop at any time and go on later."
+msgstr "Titel, Beschreibung und Tags kommen in die Datenbank von photo-describe, zuerst auf Englisch, weil die Modelle so genauer sind; die Bilder selbst werden nicht verändert. Sie können jederzeit anhalten und später weitermachen."
 
 msgid "Stopped: {}"
 msgstr "Angehalten: {}"
