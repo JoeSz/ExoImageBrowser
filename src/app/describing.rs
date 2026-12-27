@@ -37,17 +37,17 @@ pub struct Describing {
     asked: u64,
     /// That is being counted; stopped when something else is counted.
     counting: Switch,
-    scope: run::Scope,
+    pub(super) scope: run::Scope,
     todo: Option<Vec<PathBuf>>,
-    models: Vec<Offered>,
+    pub(super) models: Vec<Offered>,
     /// For the translation: also those that see nothing.
     translators: Vec<Offered>,
     /// A run.
-    running: Option<Switch>,
+    pub(super) running: Option<Switch>,
     state: DescribeState,
 }
 
-fn farthest(settings: &Settings) -> Place {
+pub(super) fn farthest(settings: &Settings) -> Place {
     if settings.describe_network {
         Place::Network
     } else {
@@ -380,6 +380,7 @@ impl App {
             self.ask_about(same);
         }
         if progress.ended {
+            self.for_digikam();
             self.save();
             self.show_left();
             self.find(false);

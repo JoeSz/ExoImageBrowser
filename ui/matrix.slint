@@ -1,0 +1,359 @@
+// Several models, sizes and questions describe the same few pictures; the answers stand side by side (src/app/matrix.rs).
+
+import { ScrollView } from "std-widgets.slint";
+import { Bar, Button, Label, Look } from "theme.slint";
+import { Card, Shade } from "dialogs.slint";
+import { Choice } from "names.slint";
+
+export struct MatrixChoice {
+    text: string,
+    on: bool,
+}
+
+export struct MatrixColumn {
+    name: string,
+    // "4.2 s"; "" = nothing yet.
+    time: string,
+    failed: int,
+    // It is the one that is used now.
+    used: bool,
+}
+
+export struct MatrixSaid {
+    // Not yet asked.
+    waiting: bool,
+    title: string,
+    text: string,
+    tags: string,
+    time: string,
+    error: string,
+}
+
+export struct MatrixRow {
+    name: string,
+    picture: image,
+    said: [MatrixSaid],
+}
+
+export struct MatrixState {
+    // The answers are shown, otherwise what is to be compared.
+    answers: bool,
+    running: bool,
+    done: int,
+    all: int,
+    // How many answers it will be, before it begins.
+    planned: int,
+    // An earlier comparison is there: "2026-12-27 16:05".
+    last: string,
+    begun: string,
+    error: string,
+}
+
+component Small inherits Label {
+    font-size: 12px;
+    color: Look.quiet;
+    wrap: word-wrap;
+}
+
+component Choices inherits HorizontalLayout {
+    in property <string> name;
+    in property <[MatrixChoice]> choices;
+    callback turned(int);
+    spacing: 9px;
+    Label {
+        width: 90px;
+        text: root.name;
+        color: Look.quiet;
+        horizontal-stretch: 0;
+    }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 6px;
+        for choice[index] in root.choices: Choice {
+            text: choice.text;
+            on: choice.on;
+            clicked => {
+                root.turned(index);
+            }
+        }
+        @children
+    }
+}
+
+export component Matrix inherits Shade {
+    in property <MatrixState> state;
+    in property <[MatrixChoice]> models;
+    in property <[MatrixChoice]> sides;
+    in property <[MatrixChoice]> questions;
+    in property <[MatrixChoice]> counts;
+    in property <[MatrixColumn]> columns;
+    in property <[MatrixRow]> rows;
+    // 0 model, 1 size, 2 question, 3 how many pictures.
+    callback turned(int, int);
+    // "begin", "stop", "last", "back", "question", "text", "close"
+    callback act(string);
+    // This column is used from now on.
+    callback take(int);
+    property <length> name-width: 170px;
+    property <length> column-width: max(260px, (scroll-width - root.name-width - 24px) / max(root.columns.length, 1) - 12px);
+    property <length> scroll-width: card.width - 36px;
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape && !root.state.running) {
+                root.act("close");
+            }
+            accept
+        }
+        card := Card {
+            width: root.state.answers ? parent.width - 40px : min(720px, parent.width - 30px);
+            height: root.state.answers ? parent.height - 40px : box.preferred-height;
+            box := VerticalLayout {
+                padding: 18px;
+                spacing: 12px;
+                HorizontalLayout {
+                    spacing: 12px;
+                    Label {
+                        text: @tr("Compare models");
+                        font-size: 15px;
+                        font-weight: 600;
+                    }
+                    if root.state.answers && !root.state.running: Small {
+                        text: root.state.begun;
+                    }
+                    if root.state.running: VerticalLayout {
+                        alignment: center;
+                        Bar {
+                            width: 260px;
+                            height: 6px;
+                            part: root.state.done / max(root.state.all, 1);
+                        }
+                    }
+                    if root.state.running: Label {
+                        text: root.state.done + " / " + root.state.all;
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                    }
+                }
+                if !root.state.answers: VerticalLayout {
+                    spacing: 12px;
+                    Small {
+                        text: @tr("Every combination describes the same pictures, in English. Nothing is written into the pictures or the database.");
+                    }
+                    // (The names of models are long: one below the other.)
+                    HorizontalLayout {
+                        spacing: 9px;
+                        VerticalLayout {
+                            alignment: start;
+                            Label {
+                                width: 90px;
+                                height: 28px;
+                                text: @tr("Model");
+                                color: Look.quiet;
+                            }
+                        }
+                        ScrollView {
+                            horizontal-stretch: 1;
+                            height: min(238px, names.preferred-height);
+                            content-width: self.visible-width;
+                            content-height: names.preferred-height;
+                            names := VerticalLayout {
+                                alignment: start;
+                                spacing: 6px;
+                                for choice[index] in root.models: HorizontalLayout {
+                                    alignment: start;
+                                    Choice {
+                                        text: choice.text;
+                                        on: choice.on;
+                                        clicked => {
+                                            root.turned(0, index);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Choices {
+                        name: @tr("Size");
+                        choices: root.sides;
+                        turned(index) => {
+                            root.turned(1, index);
+                        }
+                    }
+                    Choices {
+                        name: @tr("Question");
+                        choices: root.questions;
+                        turned(index) => {
+                            root.turned(2, index);
+                        }
+                        Choice {
+                            text: @tr("Add a file…");
+                            clicked => {
+                                root.act("question");
+                            }
+                        }
+                    }
+                    Choices {
+                        name: @tr("Pictures");
+                        choices: root.counts;
+                        turned(index) => {
+                            root.turned(3, index);
+                        }
+                    }
+                    Label {
+                        text: @tr("{n} answer" | "{n} answers" % root.state.planned);
+                    }
+                }
+                if root.state.error != "": Label {
+                    text: @tr("Stopped: {}", root.state.error);
+                    wrap: word-wrap;
+                }
+                if root.state.answers: ScrollView {
+                    vertical-stretch: 1;
+                    content-width: max(self.visible-width, table.preferred-width);
+                    content-height: table.preferred-height;
+                    table := VerticalLayout {
+                        alignment: start;
+                        spacing: 12px;
+                        padding-right: 12px;
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 12px;
+                            Rectangle {
+                                width: root.name-width;
+                            }
+                            for column[index] in root.columns: VerticalLayout {
+                                width: root.column-width;
+                                spacing: 6px;
+                                alignment: start;
+                                Label {
+                                    text: column.name;
+                                    font-weight: 600;
+                                    wrap: word-wrap;
+                                }
+                                Small {
+                                    text: (column.time == "" ? "" : @tr("{} per picture", column.time)) + (column.failed > 0 ? "  ·  " + @tr("{n} failed" | "{n} failed" % column.failed) : "");
+                                }
+                                if !root.state.running: HorizontalLayout {
+                                    alignment: start;
+                                    if column.used: Small {
+                                        height: 32px;
+                                        text: @tr("This one is used now");
+                                    }
+                                    if !column.used: Button {
+                                        text: @tr("Use this one");
+                                        clicked => {
+                                            root.take(index);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        for row in root.rows: HorizontalLayout {
+                            alignment: start;
+                            spacing: 12px;
+                            VerticalLayout {
+                                width: root.name-width;
+                                alignment: start;
+                                spacing: 5px;
+                                Image {
+                                    width: root.name-width;
+                                    height: 120px;
+                                    source: row.picture;
+                                    image-fit: contain;
+                                }
+                                Small {
+                                    text: row.name;
+                                    wrap: no-wrap;
+                                    overflow: elide;
+                                    horizontal-alignment: center;
+                                }
+                            }
+                            for said in row.said: Rectangle {
+                                width: root.column-width;
+                                border-radius: 9px;
+                                background: Look.view;
+                                VerticalLayout {
+                                    padding: 11px;
+                                    spacing: 6px;
+                                    alignment: start;
+                                    if said.waiting: Small {
+                                        text: "…";
+                                    }
+                                    if said.error != "": Label {
+                                        text: said.error;
+                                        color: Look.dark ? #e0737b : #b3261e;
+                                        wrap: word-wrap;
+                                    }
+                                    if said.title != "": Label {
+                                        text: said.title;
+                                        font-weight: 600;
+                                        wrap: word-wrap;
+                                    }
+                                    if said.text != "": Label {
+                                        text: said.text;
+                                        wrap: word-wrap;
+                                    }
+                                    if said.tags != "": Small {
+                                        text: said.tags;
+                                        color: Look.accent-ink;
+                                    }
+                                    if said.time != "": Small {
+                                        text: said.time;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    if !root.state.answers && root.state.last != "": Button {
+                        text: @tr("Last one: {}", root.state.last);
+                        clicked => {
+                            root.act("last");
+                        }
+                    }
+                    if root.state.answers && !root.state.running: Button {
+                        text: @tr("New comparison");
+                        clicked => {
+                            root.act("back");
+                        }
+                    }
+                    if root.state.answers && !root.state.running: Button {
+                        text: @tr("As a text file");
+                        clicked => {
+                            root.act("text");
+                        }
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                    }
+                    if root.state.running: Button {
+                        text: @tr("Stop");
+                        clicked => {
+                            root.act("stop");
+                        }
+                    }
+                    if !root.state.running: Button {
+                        text: root.state.answers ? @tr("Close") : @tr("Cancel");
+                        main: root.state.answers;
+                        clicked => {
+                            root.act("close");
+                        }
+                    }
+                    if !root.state.answers && root.state.planned > 0: Button {
+                        text: @tr("Compare");
+                        main: true;
+                        clicked => {
+                            root.act("begin");
+                        }
+                    }
+                }
+            }
+        }
+    }
+    init => {
+        keys.focus();
+    }
+}

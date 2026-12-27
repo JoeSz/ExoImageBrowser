@@ -228,6 +228,8 @@ export component SettingsWindow inherits Window {
     in-out property <string> ai-copyright;
     in-out property <string> ai-creator;
     in property <bool> ai-kde-shown;
+    in-out property <bool> ai-digikam;
+    in property <bool> ai-digikam-shown;
     // The database with the names of places; "" = there is none.
     in property <string> ai-places;
     // 1024, 2048, 4096, the whole picture.
@@ -549,6 +551,10 @@ export component SettingsWindow inherits Window {
                                 if root.ai-kde-shown: CheckBox {
                                     text: @tr("Tags and descriptions also for Dolphin (your own ones stay)");
                                     checked <=> root.ai-kde;
+                                }
+                                if root.ai-digikam-shown: CheckBox {
+                                    text: @tr("Also for digiKam, while it is closed (tags below AI/; your own ones stay)");
+                                    checked <=> root.ai-digikam;
                                 }
                                 Text {
                                     text: root.ai-places != "" ? @tr("Names of places from the coordinates: {} (GeoNames, CC BY 4.0)", root.ai-places) : @tr("Names of places from the coordinates: the data is missing. photo-describe --geo-setup fetches it.");

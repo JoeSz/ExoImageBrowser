@@ -126,6 +126,9 @@ impl App {
         window.set_ai_copyright(settings.describe_copyright.as_str().into());
         window.set_ai_creator(settings.describe_creator.as_str().into());
         window.set_ai_kde_shown(cfg!(target_os = "linux"));
+        window.set_ai_digikam(settings.describe_digikam);
+        // (Also one that cannot be used: the reason is told when it is tried.)
+        window.set_ai_digikam_shown(!matches!(crate::describing::digikam::find(), Ok(None)));
         let geo = crate::describing::geo::usual(&self.data);
         window.set_ai_places(
             geo.iter().find(|file| file.is_file()).map(|file| text_of(file)).unwrap_or_default(),
@@ -219,6 +222,7 @@ impl App {
             settings.describe_server = window.get_ai_server().trim().to_string();
             settings.describe_network = window.get_ai_network();
             settings.describe_kde = window.get_ai_kde();
+            settings.describe_digikam = window.get_ai_digikam();
             settings.describe_copyright = window.get_ai_copyright().trim().to_string();
             settings.describe_creator = window.get_ai_creator().trim().to_string();
             settings.describe_side = SIDES[choice(window.get_ai_side(), 3)];

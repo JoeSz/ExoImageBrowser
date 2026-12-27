@@ -43,6 +43,64 @@ msgstr "A(z) {} skinhez a program újabb változata kell."
 msgid "{} cannot be used: {}"
 msgstr "A(z) {} nem használható: {}"
 
+msgid "Compare models…"
+msgstr "Modellek összehasonlítása…"
+
+msgid "Compare models"
+msgstr "Modellek összehasonlítása"
+
+msgid "Every combination describes the same pictures, in English. Nothing is written into the pictures or the database."
+msgstr "Minden összeállítás ugyanazokat a képeket írja le, angolul. Sem a képekbe, sem az adatbázisba nem ír semmit."
+
+msgid "Question"
+msgstr "Kérés"
+
+msgid "Usual question"
+msgstr "Szokásos"
+
+msgid "Add a file…"
+msgstr "Szövegfájl…"
+
+msgid "Pictures"
+msgstr "Képek"
+
+msgid "{n} answer"
+msgid_plural "{n} answers"
+msgstr[0] "{n} válasz"
+msgstr[1] "{n} válasz"
+
+msgid "{} per picture"
+msgstr "{} képenként"
+
+msgid "{n} failed"
+msgid_plural "{n} failed"
+msgstr[0] "{n} nem sikerült"
+msgstr[1] "{n} nem sikerült"
+
+msgid "This one is used now"
+msgstr "Most ezt használja"
+
+msgid "Use this one"
+msgstr "Ez legyen"
+
+msgid "Last one: {}"
+msgstr "Az utolsó: {}"
+
+msgid "New comparison"
+msgstr "Új összehasonlítás"
+
+msgid "As a text file"
+msgstr "Szövegfájlként"
+
+msgid "Compare"
+msgstr "Összehasonlítás"
+
+msgid "From now on: {}"
+msgstr "Mostantól ez: {}"
+
+msgid "As it is"
+msgstr "Eredeti"
+
 msgid "Descriptions by AI…"
 msgstr "AI-leírás…"
 
@@ -191,6 +249,24 @@ msgstr "A képfájlokba:"
 
 msgid "Write title, description and tags into the pictures, too (what you have written there stays)"
 msgstr "A cím, a leírás és a címkék a képfájlokba is (amit te írtál bele, megmarad)"
+
+msgid "Also for digiKam, while it is closed (tags below AI/; your own ones stay)"
+msgstr "A digiKamnak is, amikor be van zárva (a címkék az AI/ alá; a sajátjaid megmaradnak)"
+
+msgid "digiKam is open. It gets the descriptions as soon as it is closed."
+msgstr "A digiKam nyitva van. Amint bezárod, megkapja a leírásokat."
+
+msgid "digiKam uses a MySQL database; the descriptions can only be written into an SQLite one."
+msgstr "A digiKam MySQL-adatbázist használ, a leírásokat csak SQLite-ba tudom írni."
+
+msgid "This digiKam keeps its data in a way the program does not know, so nothing was written ({})."
+msgstr "Ennek a digiKamnak az adatbázisát nem ismeri a program, ezért nem írt bele ({})."
+
+msgid "digiKam knows none of the described pictures. Let it read your folders once."
+msgstr "A digiKam a leírt képek egyikét sem ismeri. Hagyd, hogy egyszer beolvassa a mappáidat."
+
+msgid "Nothing was written for digiKam: {}"
+msgstr "A digiKamba nem sikerült írni: {}"
 
 msgid "Tags and descriptions also for Dolphin (your own ones stay)"
 msgstr "Címkék és leírás a Dolphinnak is (a sajátjaid megmaradnak)"

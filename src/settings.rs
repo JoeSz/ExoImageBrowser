@@ -72,6 +72,10 @@ pub struct Settings {
     pub describe_translator: String,
     /// The texts go beside the files, too, where Dolphin finds them.
     pub describe_kde: bool,
+    /// Into the database of digiKam, while it is closed.
+    pub describe_digikam: bool,
+    /// That is still to be done.
+    pub describe_digikam_left: bool,
     /// And into the pictures themselves.
     pub describe_files: bool,
     /// Into photos that say nothing about it: "Copyright (c) {year} Name", and the author; "" = nothing.
@@ -154,6 +158,8 @@ impl Default for Settings {
             describe_translate: None,
             describe_translator: String::new(),
             describe_kde: true,
+            describe_digikam: true,
+            describe_digikam_left: false,
             describe_files: false,
             describe_copyright: String::new(),
             describe_creator: String::new(),

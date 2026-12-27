@@ -592,7 +592,7 @@ fn content_hash(path: &Path) -> Option<String> {
     (said.len() >= 32 && said.bytes().all(|b| b.is_ascii_hexdigit())).then_some(said)
 }
 
-fn jpeg_of(picture: &RgbaImage, quality: u8) -> Result<Vec<u8>, String> {
+pub(super) fn jpeg_of(picture: &RgbaImage, quality: u8) -> Result<Vec<u8>, String> {
     // (What can be seen through is white: a model knows no holes.)
     let flat = image::RgbImage::from_fn(picture.width(), picture.height(), |x, y| {
         let [r, g, b, a] = picture.get_pixel(x, y).0.map(u32::from);

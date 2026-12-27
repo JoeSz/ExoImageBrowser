@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::path::{Path, PathBuf, MAIN_SEPARATOR};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 /// What can be changed about a picture, by the names of the columns; None: nothing is there.
@@ -271,6 +272,13 @@ pub(crate) fn day_words(date: &str, south: bool, language: &str) -> Vec<String> 
 
 // ---------- writing ----------
 
+/// How many texts this program has written since it was started.
+static WRITTEN: AtomicU64 = AtomicU64::new(0);
+
+pub fn written() -> u64 {
+    WRITTEN.load(Ordering::Relaxed)
+}
+
 /// Nobody else writes as long as this is there.
 pub(crate) struct Alone(File);
 
@@ -382,6 +390,7 @@ fn put(db: &mut Connection, picture: &Path, row: &Row) -> rusqlite::Result<()> {
         }
     }
     find_again(&all, &known, path)?;
+    WRITTEN.fetch_add(1, Ordering::Relaxed);
     all.commit()
 }
 

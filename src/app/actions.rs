@@ -59,6 +59,7 @@ impl App {
             "describe-stop" => self.describe_stop(),
             "describe-go-on" => self.describe_go_on(),
             "describe-forget" => self.describe_forget(),
+            "describe-compare" => self.open_matrix(),
             "describe-settings" => self.open_settings(6),
             "copy-to" => self.ask_target(self.targets(), true),
             "move-to" => self.ask_target(self.targets(), false),
@@ -343,6 +344,7 @@ impl App {
                 self.show();
             }
             For::Setting(field) => self.setting_chosen(field, path),
+            For::MatrixQuestion => self.matrix_question(path),
         }
     }
 

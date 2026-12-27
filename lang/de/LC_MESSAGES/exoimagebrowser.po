@@ -43,6 +43,64 @@ msgstr "{} braucht eine neuere Version des Programms."
 msgid "{} cannot be used: {}"
 msgstr "{} kann nicht verwendet werden: {}"
 
+msgid "Compare models…"
+msgstr "Modelle vergleichen…"
+
+msgid "Compare models"
+msgstr "Modelle vergleichen"
+
+msgid "Every combination describes the same pictures, in English. Nothing is written into the pictures or the database."
+msgstr "Jede Kombination beschreibt dieselben Bilder, auf Englisch. In die Bilder und in die Datenbank wird nichts geschrieben."
+
+msgid "Question"
+msgstr "Anfrage"
+
+msgid "Usual question"
+msgstr "Übliche"
+
+msgid "Add a file…"
+msgstr "Datei hinzufügen…"
+
+msgid "Pictures"
+msgstr "Bilder"
+
+msgid "{n} answer"
+msgid_plural "{n} answers"
+msgstr[0] "{n} Antwort"
+msgstr[1] "{n} Antworten"
+
+msgid "{} per picture"
+msgstr "{} pro Bild"
+
+msgid "{n} failed"
+msgid_plural "{n} failed"
+msgstr[0] "{n} fehlgeschlagen"
+msgstr[1] "{n} fehlgeschlagen"
+
+msgid "This one is used now"
+msgstr "Wird jetzt verwendet"
+
+msgid "Use this one"
+msgstr "Dieses verwenden"
+
+msgid "Last one: {}"
+msgstr "Letzter: {}"
+
+msgid "New comparison"
+msgstr "Neuer Vergleich"
+
+msgid "As a text file"
+msgstr "Als Textdatei"
+
+msgid "Compare"
+msgstr "Vergleichen"
+
+msgid "From now on: {}"
+msgstr "Ab jetzt: {}"
+
+msgid "As it is"
+msgstr "Original"
+
 msgid "Descriptions by AI…"
 msgstr "KI-Beschreibungen…"
 
@@ -191,6 +249,24 @@ msgstr "In die Dateien:"
 
 msgid "Write title, description and tags into the pictures, too (what you have written there stays)"
 msgstr "Titel, Beschreibung und Tags auch in die Bilder schreiben (was Sie dort geschrieben haben, bleibt)"
+
+msgid "Also for digiKam, while it is closed (tags below AI/; your own ones stay)"
+msgstr "Auch für digiKam, wenn es geschlossen ist (Tags unter AI/; Ihre eigenen bleiben)"
+
+msgid "digiKam is open. It gets the descriptions as soon as it is closed."
+msgstr "digiKam ist geöffnet. Es erhält die Beschreibungen, sobald es geschlossen ist."
+
+msgid "digiKam uses a MySQL database; the descriptions can only be written into an SQLite one."
+msgstr "digiKam verwendet eine MySQL-Datenbank; die Beschreibungen können nur in eine SQLite-Datenbank geschrieben werden."
+
+msgid "This digiKam keeps its data in a way the program does not know, so nothing was written ({})."
+msgstr "Dieses digiKam speichert seine Daten auf eine unbekannte Weise, daher wurde nichts geschrieben ({})."
+
+msgid "digiKam knows none of the described pictures. Let it read your folders once."
+msgstr "digiKam kennt keines der beschriebenen Bilder. Lassen Sie es Ihre Ordner einmal einlesen."
+
+msgid "Nothing was written for digiKam: {}"
+msgstr "Für digiKam konnte nichts geschrieben werden: {}"
 
 msgid "Tags and descriptions also for Dolphin (your own ones stay)"
 msgstr "Tags und Beschreibungen auch für Dolphin (Ihre eigenen bleiben)"

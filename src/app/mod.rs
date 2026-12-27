@@ -5,10 +5,12 @@ mod actions;
 mod alike;
 mod compare;
 mod describing;
+mod digikam;
 mod folders;
 mod front;
 mod grid;
 mod marks;
+mod matrix;
 mod mouse;
 mod naming;
 mod notes;
@@ -95,6 +97,7 @@ struct Timers {
     slow: Timer,
     typing: Timer,
     found: Timer,
+    digikam: Timer,
 }
 
 struct State {
@@ -142,6 +145,8 @@ struct State {
     naming: naming::Naming,
     tidy: tidy::Tidy,
     describing: describing::Describing,
+    digikam: digikam::Digikam,
+    comparing: matrix::Comparing,
     typed: (String, Option<Instant>),
     sorting: bool,
     on_their_way: sorting::OnTheirWay,
@@ -288,6 +293,8 @@ impl App {
                 naming: Default::default(),
                 tidy: Default::default(),
                 describing: Default::default(),
+                digikam: Default::default(),
+                comparing: Default::default(),
                 typed: (String::new(), None),
                 sorting: false,
                 on_their_way: Default::default(),
@@ -333,6 +340,7 @@ impl App {
         app.show_left();
         app.plan_index();
         app.plan_describe();
+        app.watch_digikam();
         app.shape();
         app.open_folder(&folder, folders::Way::Start);
         app.mode_changed();
@@ -408,6 +416,9 @@ impl App {
         on!(ui.on_describe_look_again, |app| app.look_for_models());
         on!(ui.on_describe_start, |app| app.describe_start());
         on!(ui.on_describe_closed, |app| app.close_describe());
+        on!(ui.on_matrix_turned, |app, kind, index| app.matrix_turned(kind, index));
+        on!(ui.on_matrix_act, |app, what| app.matrix_act(&what));
+        on!(ui.on_matrix_take, |app, index| app.matrix_take(index));
         on!(ui.on_purge, |app| app.ask_purge());
         on!(ui.on_names_edited, |app| app.names_edited());
         on!(ui.on_names_done, |app| app.names_done());
@@ -467,6 +478,9 @@ impl App {
                 News::Models(found, why) => self.models_found(found, why),
                 News::ToDescribe { asked, all, todo, texts } => self.to_describe(asked, all, todo, texts),
                 News::Describing(progress) => self.described(&progress),
+                News::Digikam(went) => self.digikam_told(went),
+                News::Matrix(made, ended) => self.matrix_news(*made, ended),
+                News::MatrixPictures(pictures) => self.matrix_pictures(pictures),
                 News::Trial(original, made) => self.trial_ready(original, made),
                 News::Purged(count) => self.purged(count),
                 News::CommonTags(tags) => self.common_tags_ready(&tags),

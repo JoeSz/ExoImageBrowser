@@ -310,6 +310,18 @@ export global Tr {
     public pure function descriptions-ended(n: int, why: string) -> string {
         why != "" ? @tr("Descriptions stopped: {}", why) : @tr("{n} picture described" | "{n} pictures described" % n)
     }
+    public pure function digikam(kind: int, detail: string) -> string {
+        kind == 1 ? @tr("digiKam is open. It gets the descriptions as soon as it is closed.") : kind == 2 ? @tr("digiKam uses a MySQL database; the descriptions can only be written into an SQLite one.") : kind == 3 ? @tr("This digiKam keeps its data in a way the program does not know, so nothing was written ({}).", detail) : kind == 4 ? @tr("digiKam knows none of the described pictures. Let it read your folders once.") : @tr("Nothing was written for digiKam: {}", detail)
+    }
+    public pure function as-it-is() -> string {
+        @tr("As it is")
+    }
+    public pure function usual() -> string {
+        @tr("Usual question")
+    }
+    public pure function used-from-now(name: string) -> string {
+        @tr("From now on: {}", name)
+    }
     public pure function counting() -> string {
         @tr("Counting…")
     }

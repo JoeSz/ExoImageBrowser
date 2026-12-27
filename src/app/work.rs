@@ -96,6 +96,10 @@ pub enum News {
         texts: usize,
     },
     Describing(Box<crate::describing::run::Progress>),
+    Digikam(super::digikam::Went),
+    /// What there is of a comparison of models; true: that is all.
+    Matrix(Box<crate::describing::matrix::Matrix>, bool),
+    MatrixPictures(Vec<Option<image::RgbaImage>>),
     /// The current picture and a smaller one of it.
     Trial(PathBuf, Result<PathBuf, ops::Reason>),
     /// So many originals are gone for good.
@@ -125,13 +129,15 @@ pub enum For {
     /// A field of the settings: 0 to 9 the favourite folders, 10 the viewer, 11 the editor, 12 ffmpeg, 20 a watched folder, 21 the
     /// folder of the index, 22 the database of photo-describe, 23 a protected folder, 24 a question and 25 a system prompt for the AI.
     Setting(i32),
+    /// A question for comparing models.
+    MatrixQuestion,
 }
 
 /// Shows the system's dialog; the window goes on behind it.
 pub fn choose(what: For, start: PathBuf, tell: Tell) {
     let show = move || {
         let dialog = rfd::FileDialog::new();
-        let program = matches!(what, For::Setting(10 | 11 | 12 | 22 | 24 | 25));
+        let program = matches!(what, For::Setting(10 | 11 | 12 | 22 | 24 | 25) | For::MatrixQuestion);
         let chosen = if program { dialog.pick_file() } else { dialog.set_directory(start).pick_folder() };
         if let Some(path) = chosen {
             tell.tell(News::Chosen(what, path));

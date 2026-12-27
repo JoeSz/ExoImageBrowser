@@ -567,6 +567,52 @@ fn a_folder_is_described_by_a_model() {
 }
 
 #[test]
+fn two_models_are_compared_and_one_is_taken() {
+    use crate::ai::server::tests::serve;
+    let b = bench(1);
+    let list = r#"{"models":[{"name":"one:1b","capabilities":["vision"]},{"name":"two:1b","capabilities":["vision"]}]}"#;
+    let said = |title: &str| {
+        let text = format!(r#"{{\"title\":\"{title}\",\"description\":\"It runs.\",\"tags\":[\"dog\"]}}"#);
+        format!(r#"{{"message":{{"content":"{text}"}},"done":true}}"#)
+    };
+    let (url, _) =
+        serve(vec![("/api/tags", list.into()), ("/api/chat", said("First")), ("/api/chat", said("Second"))]);
+    let mut noise = image::RgbImage::new(200, 200);
+    noise.enumerate_pixels_mut().for_each(|(x, y, p)| p.0 = [((x * 7919 + y * 104_729) % 251) as u8, 9, 90]);
+    std::fs::create_dir_all(b.dir.path("some")).unwrap();
+    noise.save(b.dir.path("some/a.png")).unwrap();
+    b.app.st.borrow_mut().settings.describe_server = url;
+    b.app.folder_act("describe", &b.dir.path("some"));
+    b.until("counted", |b| b.ui.get_describe_state().todo == 1);
+    b.until("the models", |b| b.ui.get_describe_models().iter().any(|name| name.starts_with("two:1b")));
+    b.app.act("describe-compare");
+    // (Another server may really be there on this computer.)
+    let ours = |one: &MatrixChoice| one.text.starts_with("one:1b") || one.text.starts_with("two:1b");
+    for (n, one) in b.ui.get_matrix_models().iter().enumerate() {
+        if one.on != ours(&one) {
+            b.ui.invoke_matrix_turned(0, n as i32);
+        }
+    }
+    assert_eq!(b.ui.get_matrix_state().planned, 2 * 5);
+    b.ui.invoke_matrix_act("begin".into());
+    b.until("compared", |b| !b.ui.get_matrix_state().running && b.ui.get_matrix_rows().row_count() == 1);
+    let said = b.ui.get_matrix_rows().row_data(0).unwrap().said;
+    let titles: Vec<String> = said.iter().map(|one| one.title.to_string()).collect();
+    assert_eq!((titles, b.ui.get_matrix_state().all), (vec!["First".to_string(), "Second".to_string()], 2));
+    assert!(b.ui.get_matrix_columns().iter().all(|column| !column.used));
+    b.ui.invoke_matrix_take(1);
+    assert!(b.ui.get_matrix_columns().row_data(1).unwrap().used);
+    assert_eq!(Settings::load(&b.dir.path("data")).describe_model, "two:1b");
+    // It is still there the next time.
+    b.ui.invoke_matrix_act("close".into());
+    assert!(b.ui.get_describe_open() && !b.ui.get_matrix_open());
+    b.app.act("describe-compare");
+    assert!(!b.ui.get_matrix_state().last.is_empty() && !b.ui.get_matrix_state().answers);
+    b.ui.invoke_matrix_act("last".into());
+    assert_eq!(b.ui.get_matrix_columns().row_count(), 2);
+}
+
+#[test]
 fn the_journal_tells_what_was_done() {
     let b = bench(2);
     b.click(b.tile(0), LEFT);

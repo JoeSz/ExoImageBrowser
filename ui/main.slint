@@ -9,6 +9,7 @@ import { Notes, NotesForm } from "notes.slint";
 import { Names, NamesForm, NameRow, ByDate } from "names.slint";
 import { Fields, FieldRow, CleanUp, Shrink, ShrinkForm, Report } from "tidy.slint";
 import { Describe, DescribeForm, DescribeState } from "describe.slint";
+import { Matrix, MatrixChoice, MatrixColumn, MatrixRow, MatrixSaid, MatrixState } from "matrix.slint";
 import { SettingsWindow } from "settings_window.slint";
 import { Preview } from "preview.slint";
 import { Compare, ComparePicture } from "compare.slint";
@@ -419,6 +420,17 @@ export component MainWindow inherits Window {
     callback describe-look-again();
     callback describe-start();
     callback describe-closed();
+    in-out property <bool> matrix-open;
+    in property <MatrixState> matrix-state;
+    in property <[MatrixChoice]> matrix-models;
+    in property <[MatrixChoice]> matrix-sides;
+    in property <[MatrixChoice]> matrix-questions;
+    in property <[MatrixChoice]> matrix-counts;
+    in property <[MatrixColumn]> matrix-columns;
+    in property <[MatrixRow]> matrix-rows;
+    callback matrix-turned(int, int);
+    callback matrix-act(string);
+    callback matrix-take(int);
     in-out property <bool> shrink-open;
     in-out property <ShrinkForm> shrink-form;
     in property <string> shrink-folder;
@@ -564,7 +576,7 @@ export component MainWindow inherits Window {
     callback target-digit(string) -> bool;
     in-out property <bool> journal-open;
     in property <[JournalRow]> journal;
-    property <bool> dialog-open: root.prompt-open || root.conflict-open || root.confirm-open || root.targets-open || root.journal-open || root.notes-open || root.names-open || root.by-date-open || root.fields-open || root.clean-open || root.shrink-open || root.describe-open || root.report-open;
+    property <bool> dialog-open: root.prompt-open || root.conflict-open || root.confirm-open || root.targets-open || root.journal-open || root.notes-open || root.names-open || root.by-date-open || root.fields-open || root.clean-open || root.shrink-open || root.describe-open || root.matrix-open || root.report-open;
 
     // Large preview
     in-out property <bool> preview-open;
@@ -2314,8 +2326,29 @@ export component MainWindow inherits Window {
             root.describe-closed();
             root.act("describe-settings");
         }
+        compare => {
+            root.act("describe-compare");
+        }
         closed => {
             root.describe-closed();
+        }
+    }
+    if root.matrix-open: Matrix {
+        state: root.matrix-state;
+        models: root.matrix-models;
+        sides: root.matrix-sides;
+        questions: root.matrix-questions;
+        counts: root.matrix-counts;
+        columns: root.matrix-columns;
+        rows: root.matrix-rows;
+        turned(kind, index) => {
+            root.matrix-turned(kind, index);
+        }
+        act(what) => {
+            root.matrix-act(what);
+        }
+        take(index) => {
+            root.matrix-take(index);
         }
     }
     if root.shrink-open: Shrink {

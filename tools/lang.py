@@ -19,6 +19,24 @@ Szalon (usual) | Szalon (alap) | Salon (Standard)
 System | Rendszer | System
 {} needs a newer version of the program. | A(z) {} skinhez a program újabb változata kell. | {} braucht eine neuere Version des Programms.
 {} cannot be used: {} | A(z) {} nem használható: {} | {} kann nicht verwendet werden: {}
+Compare models… | Modellek összehasonlítása… | Modelle vergleichen…
+Compare models | Modellek összehasonlítása | Modelle vergleichen
+Every combination describes the same pictures, in English. Nothing is written into the pictures or the database. | Minden összeállítás ugyanazokat a képeket írja le, angolul. Sem a képekbe, sem az adatbázisba nem ír semmit. | Jede Kombination beschreibt dieselben Bilder, auf Englisch. In die Bilder und in die Datenbank wird nichts geschrieben.
+Question | Kérés | Anfrage
+Usual question | Szokásos | Übliche
+Add a file… | Szövegfájl… | Datei hinzufügen…
+Pictures | Képek | Bilder
+{n} answer || {n} answers | {n} válasz || {n} válasz | {n} Antwort || {n} Antworten
+{} per picture | {} képenként | {} pro Bild
+{n} failed || {n} failed | {n} nem sikerült || {n} nem sikerült | {n} fehlgeschlagen || {n} fehlgeschlagen
+This one is used now | Most ezt használja | Wird jetzt verwendet
+Use this one | Ez legyen | Dieses verwenden
+Last one: {} | Az utolsó: {} | Letzter: {}
+New comparison | Új összehasonlítás | Neuer Vergleich
+As a text file | Szövegfájlként | Als Textdatei
+Compare | Összehasonlítás | Vergleichen
+From now on: {} | Mostantól ez: {} | Ab jetzt: {}
+As it is | Eredeti | Original
 Descriptions by AI… | AI-leírás… | KI-Beschreibungen…
 Descriptions by AI | AI-leírás | KI-Beschreibungen
 {} pictures, {} of them to be described | {} kép, ebből {} vár leírásra | {} Bilder, davon {} noch zu beschreiben
@@ -66,6 +84,12 @@ Models in the internet are not used: no picture leaves your computer or your net
 Tags for KDE: | KDE-címkék: | Tags für KDE:
 Into the files: | A képfájlokba: | In die Dateien:
 Write title, description and tags into the pictures, too (what you have written there stays) | A cím, a leírás és a címkék a képfájlokba is (amit te írtál bele, megmarad) | Titel, Beschreibung und Tags auch in die Bilder schreiben (was Sie dort geschrieben haben, bleibt)
+Also for digiKam, while it is closed (tags below AI/; your own ones stay) | A digiKamnak is, amikor be van zárva (a címkék az AI/ alá; a sajátjaid megmaradnak) | Auch für digiKam, wenn es geschlossen ist (Tags unter AI/; Ihre eigenen bleiben)
+digiKam is open. It gets the descriptions as soon as it is closed. | A digiKam nyitva van. Amint bezárod, megkapja a leírásokat. | digiKam ist geöffnet. Es erhält die Beschreibungen, sobald es geschlossen ist.
+digiKam uses a MySQL database; the descriptions can only be written into an SQLite one. | A digiKam MySQL-adatbázist használ, a leírásokat csak SQLite-ba tudom írni. | digiKam verwendet eine MySQL-Datenbank; die Beschreibungen können nur in eine SQLite-Datenbank geschrieben werden.
+This digiKam keeps its data in a way the program does not know, so nothing was written ({}). | Ennek a digiKamnak az adatbázisát nem ismeri a program, ezért nem írt bele ({}). | Dieses digiKam speichert seine Daten auf eine unbekannte Weise, daher wurde nichts geschrieben ({}).
+digiKam knows none of the described pictures. Let it read your folders once. | A digiKam a leírt képek egyikét sem ismeri. Hagyd, hogy egyszer beolvassa a mappáidat. | digiKam kennt keines der beschriebenen Bilder. Lassen Sie es Ihre Ordner einmal einlesen.
+Nothing was written for digiKam: {} | A digiKamba nem sikerült írni: {} | Für digiKam konnte nichts geschrieben werden: {}
 Tags and descriptions also for Dolphin (your own ones stay) | Címkék és leírás a Dolphinnak is (a sajátjaid megmaradnak) | Tags und Beschreibungen auch für Dolphin (Ihre eigenen bleiben)
 Names of places from the coordinates: {} (GeoNames, CC BY 4.0) | Helynevek a koordinátákból: {} (GeoNames, CC BY 4.0) | Ortsnamen aus den Koordinaten: {} (GeoNames, CC BY 4.0)
 Names of places from the coordinates: the data is missing. photo-describe --geo-setup fetches it. | Helynevek a koordinátákból: hiányzik hozzá az adat, a photo-describe --geo-setup letölti. | Ortsnamen aus den Koordinaten: Die Daten fehlen, photo-describe --geo-setup lädt sie herunter.

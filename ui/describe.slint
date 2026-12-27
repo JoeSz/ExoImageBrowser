@@ -73,6 +73,7 @@ export component Describe inherits Shade {
     callback pause();
     callback stop();
     callback settings();
+    callback compare();
     callback closed();
     keys := FocusScope {
         key-pressed(event) => {
@@ -257,6 +258,12 @@ export component Describe inherits Shade {
                         text: @tr("Settings");
                         clicked => {
                             root.settings();
+                        }
+                    }
+                    if !root.state.running && !root.state.ended && root.models.length > 0: Button {
+                        text: @tr("Compare models…");
+                        clicked => {
+                            root.compare();
                         }
                     }
                     if root.state.running: Button {
