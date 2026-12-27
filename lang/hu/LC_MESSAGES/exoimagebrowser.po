@@ -43,6 +43,129 @@ msgstr "A(z) {} skinhez a program újabb változata kell."
 msgid "{} cannot be used: {}"
 msgstr "A(z) {} nem használható: {}"
 
+msgid "Descriptions by AI…"
+msgstr "AI-leírás…"
+
+msgid "Descriptions by AI"
+msgstr "AI-leírás"
+
+msgid "{} pictures, {} of them to be described"
+msgstr "{} kép, ebből {} vár leírásra"
+
+msgid "How long it takes is known after the first pictures."
+msgstr "Hogy meddig tart, az első képek után derül ki."
+
+msgid "About {}, as fast as the last time with this model."
+msgstr "Kb. {}, ha olyan gyors, mint legutóbb ezzel a modellel."
+
+msgid "Model"
+msgstr "Modell"
+
+msgid "Looking for models…"
+msgstr "Modellek keresése…"
+
+msgid "No model that sees pictures was found. Start Ollama, LM Studio or Lemonade, or enter an address in the settings. {}"
+msgstr "Nem találtam képet látó modellt. Indítsd el az Ollamát, az LM Studiót vagy a Lemonade-et, vagy adj meg egy címet a beállításokban. {}"
+
+msgid "Also those that have a description (what was written by hand stays)"
+msgstr "Azokat is, amiknek már van leírása (amit kézzel írtál, megmarad)"
+
+msgid "The model runs on your computer, no picture leaves it."
+msgstr "A modell a gépeden fut, a képek nem hagyják el."
+
+msgid "The model runs on another computer in your network: small copies of the pictures go there."
+msgstr "A modell egy másik gépen fut a hálózatodon, a képek kicsinyített másolata oda megy."
+
+msgid "Title, description and tags are written in English into the database of photo-describe; the pictures themselves are not changed. You can stop at any time and go on later."
+msgstr "A cím, a leírás és a címkék angolul a photo-describe adatbázisába kerülnek, maguk a képek nem változnak. Bármikor leállíthatod, és később onnan megy tovább."
+
+msgid "Stopped: {}"
+msgstr "Leállt: {}"
+
+msgid "Stopped. It goes on from here the next time."
+msgstr "Leállítva. Legközelebb innen megy tovább."
+
+msgid "Done."
+msgstr "Kész."
+
+msgid "Paused"
+msgstr "Szünetel"
+
+msgid "photo-describe is writing just now: waiting for it"
+msgstr "Épp a photo-describe ír, megvárom"
+
+msgid "The model is being loaded…"
+msgstr "A modell betöltése…"
+
+msgid "Still about {}, until {}"
+msgstr "Még kb. {}, várhatóan eddig: {}"
+
+msgid "{n} picture could not be described; it comes again the next time."
+msgid_plural "{n} pictures could not be described; they come again the next time."
+msgstr[0] "{n} képet nem sikerült leírni, legközelebb újra sorra kerül."
+msgstr[1] "{n} képet nem sikerült leírni, legközelebb újra sorra kerülnek."
+
+msgid "In the background"
+msgstr "Háttérben"
+
+msgid "Describe"
+msgstr "Leírás indítása"
+
+msgid "Show"
+msgstr "Mutasd"
+
+msgid "Descriptions are not finished: {}"
+msgstr "Befejezetlen AI-leírás: {}"
+
+msgid "Leave it"
+msgstr "Hagyjuk"
+
+msgid "{n} day {} h"
+msgid_plural "{n} days {} h"
+msgstr[0] "{n} nap {} óra"
+msgstr[1] "{n} nap {} óra"
+
+msgid "{} h {} min"
+msgstr "{} óra {} perc"
+
+msgid "{} min"
+msgstr "{} perc"
+
+msgid "{} s"
+msgstr "{} mp"
+
+msgid "Descriptions stopped: {}"
+msgstr "Az AI-leírás leállt: {}"
+
+msgid "{n} picture described"
+msgid_plural "{n} pictures described"
+msgstr[0] "{n} kép leírva"
+msgstr[1] "{n} kép leírva"
+
+msgid "Ollama, LM Studio and Lemonade on this computer are found by themselves. Another address, if there is one:"
+msgstr "Az Ollamát, az LM Studiót és a Lemonade-et ezen a gépen magától megtalálja. Más cím, ha van:"
+
+msgid "Also a server in my own network (the pictures go there)"
+msgstr "A saját hálózatom szervere is lehet (a képek oda mennek)"
+
+msgid "The longer side of the picture for the model"
+msgstr "A modellnek küldött kép hosszabb oldala"
+
+msgid "The whole picture"
+msgstr "Az eredeti méret"
+
+msgid "Larger pictures show small things and texts better, but take longer."
+msgstr "A nagyobb képen jobban látszanak az apró részletek és feliratok, de tovább tart."
+
+msgid "Own question (a text file as for photo-describe --prompt). Empty: the usual one."
+msgstr "Saját kérés (szövegfájl, mint a photo-describe --prompt kapcsolójánál). Üresen: a szokásos."
+
+msgid "Own system prompt (as for photo-describe --system). Empty: none."
+msgstr "Saját system prompt (mint a photo-describe --system kapcsolójánál). Üresen: nincs."
+
+msgid "Models in the internet are not used: no picture leaves your computer or your network."
+msgstr "Internetes modellt nem használ: a képek nem hagyják el a gépedet, illetve a hálózatodat."
+
 msgid "New field:"
 msgstr "Új mező:"
 
@@ -667,9 +790,6 @@ msgstr "Képeket keres: {}"
 
 msgid "Looks into the pictures: {}"
 msgstr "Képek adatait olvassa: {}"
-
-msgid "Paused"
-msgstr "Szünetel"
 
 msgid "Waits until the copying is done"
 msgstr "A másolás végére vár"

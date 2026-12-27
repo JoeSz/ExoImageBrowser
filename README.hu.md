@@ -22,6 +22,7 @@ legyen mentésed.
 - **Extra adatok törlése** (fényképező, hely, címkék), HEIC-ből is, a fájlokból vagy tiszta másolatba, és **minden mező szerkesztése**: EXIF, IPTC, XMP
 - **Átnevezés mintával** (F2, ha több kép van kijelölve) és **mappákba rendezés dátum szerint**, mindkettő előnézettel
 - **Hasonló képek** (Ctrl+F5): azonos fájlok, kisebb másolatok, sorozatfelvételek, csoportonként, elöl a legjobbal; te döntöd el, mi megy
+- **AI-leírás** egész mappákhoz: cím, leírás, címkék, kategória, minőség és olvasható szöveg egy, a gépeden futó modelltől (Ollama, LM Studio, Lemonade), előre becsült idővel; leállítható, és később onnan megy tovább. Az adatbázis a photo-describe-é
 - **Skinek**: más színek és ikonok mappából vagy zip fájlból (Beállítások → Megjelenés), ugyanaz a formátum, mint az ExoImageViewerben; tizenöt a programmal jön (az ikonok licence mellettük van)
 - **Összehasonlítás** (F8): két-négy kép egymás mellett, közös nagyítással
 - **Két panel** (Ctrl+F4): két mappa egymás mellett, F5 átmásol, F6 áthelyez a másikba

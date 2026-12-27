@@ -43,6 +43,129 @@ msgstr "{} braucht eine neuere Version des Programms."
 msgid "{} cannot be used: {}"
 msgstr "{} kann nicht verwendet werden: {}"
 
+msgid "Descriptions by AI…"
+msgstr "KI-Beschreibungen…"
+
+msgid "Descriptions by AI"
+msgstr "KI-Beschreibungen"
+
+msgid "{} pictures, {} of them to be described"
+msgstr "{} Bilder, davon {} noch zu beschreiben"
+
+msgid "How long it takes is known after the first pictures."
+msgstr "Wie lange es dauert, ist nach den ersten Bildern bekannt."
+
+msgid "About {}, as fast as the last time with this model."
+msgstr "Etwa {}, so schnell wie zuletzt mit diesem Modell."
+
+msgid "Model"
+msgstr "Modell"
+
+msgid "Looking for models…"
+msgstr "Modelle werden gesucht…"
+
+msgid "No model that sees pictures was found. Start Ollama, LM Studio or Lemonade, or enter an address in the settings. {}"
+msgstr "Es wurde kein Modell gefunden, das Bilder sieht. Starten Sie Ollama, LM Studio oder Lemonade, oder geben Sie in den Einstellungen eine Adresse an. {}"
+
+msgid "Also those that have a description (what was written by hand stays)"
+msgstr "Auch die mit Beschreibung (von Hand Geschriebenes bleibt)"
+
+msgid "The model runs on your computer, no picture leaves it."
+msgstr "Das Modell läuft auf Ihrem Rechner, kein Bild verlässt ihn."
+
+msgid "The model runs on another computer in your network: small copies of the pictures go there."
+msgstr "Das Modell läuft auf einem anderen Rechner in Ihrem Netzwerk: Verkleinerte Kopien der Bilder gehen dorthin."
+
+msgid "Title, description and tags are written in English into the database of photo-describe; the pictures themselves are not changed. You can stop at any time and go on later."
+msgstr "Titel, Beschreibung und Tags kommen auf Englisch in die Datenbank von photo-describe; die Bilder selbst werden nicht verändert. Sie können jederzeit anhalten und später weitermachen."
+
+msgid "Stopped: {}"
+msgstr "Angehalten: {}"
+
+msgid "Stopped. It goes on from here the next time."
+msgstr "Angehalten. Beim nächsten Mal geht es hier weiter."
+
+msgid "Done."
+msgstr "Fertig."
+
+msgid "Paused"
+msgstr "Angehalten"
+
+msgid "photo-describe is writing just now: waiting for it"
+msgstr "photo-describe schreibt gerade: es wird gewartet"
+
+msgid "The model is being loaded…"
+msgstr "Das Modell wird geladen…"
+
+msgid "Still about {}, until {}"
+msgstr "Noch etwa {}, bis {}"
+
+msgid "{n} picture could not be described; it comes again the next time."
+msgid_plural "{n} pictures could not be described; they come again the next time."
+msgstr[0] "{n} Bild konnte nicht beschrieben werden; es kommt beim nächsten Mal wieder dran."
+msgstr[1] "{n} Bilder konnten nicht beschrieben werden; sie kommen beim nächsten Mal wieder dran."
+
+msgid "In the background"
+msgstr "Im Hintergrund"
+
+msgid "Describe"
+msgstr "Beschreiben"
+
+msgid "Show"
+msgstr "Anzeigen"
+
+msgid "Descriptions are not finished: {}"
+msgstr "Beschreibungen nicht fertig: {}"
+
+msgid "Leave it"
+msgstr "Nicht weitermachen"
+
+msgid "{n} day {} h"
+msgid_plural "{n} days {} h"
+msgstr[0] "{n} Tag {} Std."
+msgstr[1] "{n} Tage {} Std."
+
+msgid "{} h {} min"
+msgstr "{} Std. {} Min."
+
+msgid "{} min"
+msgstr "{} Min."
+
+msgid "{} s"
+msgstr "{} Sek."
+
+msgid "Descriptions stopped: {}"
+msgstr "Beschreibungen angehalten: {}"
+
+msgid "{n} picture described"
+msgid_plural "{n} pictures described"
+msgstr[0] "{n} Bild beschrieben"
+msgstr[1] "{n} Bilder beschrieben"
+
+msgid "Ollama, LM Studio and Lemonade on this computer are found by themselves. Another address, if there is one:"
+msgstr "Ollama, LM Studio und Lemonade auf diesem Rechner werden von selbst gefunden. Eine andere Adresse, falls vorhanden:"
+
+msgid "Also a server in my own network (the pictures go there)"
+msgstr "Auch ein Server in meinem Netzwerk (die Bilder gehen dorthin)"
+
+msgid "The longer side of the picture for the model"
+msgstr "Längere Seite des Bildes für das Modell"
+
+msgid "The whole picture"
+msgstr "Das ganze Bild"
+
+msgid "Larger pictures show small things and texts better, but take longer."
+msgstr "Größere Bilder zeigen Kleines und Texte besser, dauern aber länger."
+
+msgid "Own question (a text file as for photo-describe --prompt). Empty: the usual one."
+msgstr "Eigene Frage (Textdatei wie bei photo-describe --prompt). Leer: die übliche."
+
+msgid "Own system prompt (as for photo-describe --system). Empty: none."
+msgstr "Eigener System-Prompt (wie bei photo-describe --system). Leer: keiner."
+
+msgid "Models in the internet are not used: no picture leaves your computer or your network."
+msgstr "Modelle im Internet werden nicht verwendet: Kein Bild verlässt Ihren Rechner oder Ihr Netzwerk."
+
 msgid "New field:"
 msgstr "Neues Feld:"
 
@@ -667,9 +790,6 @@ msgstr "Sucht nach Bildern: {}"
 
 msgid "Looks into the pictures: {}"
 msgstr "Liest die Bilder: {}"
-
-msgid "Paused"
-msgstr "Angehalten"
 
 msgid "Waits until the copying is done"
 msgstr "Wartet auf das Ende des Kopierens"

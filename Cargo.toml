@@ -1,6 +1,6 @@
 [package]
 name = "exoimagebrowser"
-version = "0.9.1"
+version = "0.10.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Image browser: look through, sort and tidy up pictures; works with ExoImageViewer or alone"
@@ -53,6 +53,11 @@ flate2 = "1"
 thiserror = "2"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 sys-locale = "0.3"
+# Descriptions by a language model: HTTP to its server; keys lie in the store of the system. (The same crates as in the
+# plugin ai-assistant of the viewer.)
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+keyring = "4.2"
+base64 = "0.23"
 # Files and paths on the clipboard, and the system's own dialog for a folder; both as in the viewer.
 arboard = { version = "3.7", default-features = false, features = ["wayland-data-control"] }
 rfd = "0.18"
