@@ -109,6 +109,7 @@ impl App {
         }
         self.look_for_models();
         self.describe_scoped();
+        self.show_places();
         ui.set_describe_open(true);
     }
 

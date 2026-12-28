@@ -16,6 +16,7 @@ mod naming;
 mod notes;
 mod options;
 mod panes;
+mod places;
 mod preview;
 mod search;
 mod skins;
@@ -157,6 +158,8 @@ struct State {
     tidy: tidy::Tidy,
     describing: describing::Describing,
     digikam: digikam::Digikam,
+    /// The data for names of places, while it is being loaded.
+    places: places::Loading,
     comparing: matrix::Comparing,
     typed: (String, Option<Instant>),
     sorting: bool,
@@ -319,6 +322,7 @@ impl App {
                 tidy: Default::default(),
                 describing: Default::default(),
                 digikam: Default::default(),
+                places: Default::default(),
                 comparing: Default::default(),
                 typed: (String::new(), None),
                 sorting: false,
@@ -361,6 +365,8 @@ impl App {
         ui.set_sort_targets(app.sort_targets.clone().into());
         ui.set_filters(app.filter_rows.clone().into());
         app.connect(ui);
+        app.connect_places(&ui.global::<Places>());
+        app.show_places();
         app.show_skin();
         app.show_left();
         app.plan_index();
@@ -505,6 +511,7 @@ impl App {
                 News::ToDescribe { asked, all, todo, texts } => self.to_describe(asked, all, todo, texts),
                 News::Describing(progress) => self.described(&progress),
                 News::Digikam(went) => self.digikam_told(went),
+                News::Places(step) => self.places_told(step),
                 News::Matrix(made, ended) => self.matrix_news(*made, ended),
                 News::MatrixPictures(pictures) => self.matrix_pictures(pictures),
                 News::Trial(original, made) => self.trial_ready(original, made),

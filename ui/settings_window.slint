@@ -5,6 +5,7 @@ import { ScrollView } from "std-widgets.slint";
 import { Button, CheckBox, ComboBox, Field, ProgressIndicator } from "controls.slint";
 import { Page, PageList } from "page_list.slint";
 import { Look, Plain, ProgramIcon } from "theme.slint";
+import { Places, PlacesRow } from "places.slint";
 import { Tr } from "tr.slint";
 export { Tr }
 
@@ -236,8 +237,6 @@ export component SettingsWindow inherits Window {
     in property <bool> ai-kde-shown;
     in-out property <bool> ai-digikam;
     in property <bool> ai-digikam-shown;
-    // The database with the names of places; "" = there is none.
-    in property <string> ai-places;
     // 1024, 2048, 4096, the whole picture.
     in-out property <int> ai-side;
     in-out property <string> ai-question;
@@ -587,11 +586,9 @@ export component SettingsWindow inherits Window {
                                     text: @tr("Also for digiKam, while it is closed (tags below AI/; your own ones stay)");
                                     checked <=> root.ai-digikam;
                                 }
-                                Text {
-                                    text: root.ai-places != "" ? @tr("Names of places from the coordinates: {} (GeoNames, CC BY 4.0)", root.ai-places) : @tr("Names of places from the coordinates: the data is missing. photo-describe --geo-setup fetches it.");
-                                    color: Plain.foreground;
-                                    opacity: 0.7;
-                                    wrap: word-wrap;
+                                PlacesRow {
+                                    ink: Plain.foreground.with-alpha(0.7);
+                                    size: 12px;
                                 }
                                 Text {
                                     text: @tr("Models in the internet are not used: no picture leaves your computer or your network.");

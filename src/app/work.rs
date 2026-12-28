@@ -104,6 +104,8 @@ pub enum News {
     },
     Describing(Box<crate::describing::run::Progress>),
     Digikam(super::digikam::Went),
+    /// How far the data for names of places is.
+    Places(crate::describing::geo_load::Step),
     /// What there is of a comparison of models; true: that is all.
     Matrix(Box<crate::describing::matrix::Matrix>, bool),
     MatrixPictures(Vec<Option<image::RgbaImage>>),

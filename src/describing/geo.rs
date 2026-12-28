@@ -1,11 +1,74 @@
-// The name of a place from its coordinates, without the internet: from the database that `photo-describe --geo-setup` has made of
-// the data of GeoNames (https://www.geonames.org, CC BY 4.0). The rules are those of the script (40-geo.sh).
+// The name of a place from its coordinates, without the internet: from the database that this program (geo_load.rs) or
+// `photo-describe --geo-setup` has made of the data of GeoNames (https://www.geonames.org, CC BY 4.0). The rules are those of the script (40-geo.sh).
 
 use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
 use std::path::{Path, PathBuf};
 
 /// No town within so many kilometres: no name.
 const FARTHEST: f64 = 25.0;
+
+/// Countries in Hungarian and German, as in the script; "" and the others stay in English.
+const COUNTRIES: &[(&str, &str, &str)] = &[
+    ("AL", "Albánia", ""),
+    ("AT", "Ausztria", "Österreich"),
+    ("BA", "Bosznia-Hercegovina", ""),
+    ("BE", "Belgium", ""),
+    ("BG", "Bulgária", ""),
+    ("CA", "Kanada", ""),
+    ("CH", "Svájc", "Schweiz"),
+    ("CN", "Kína", ""),
+    ("CY", "Ciprus", ""),
+    ("CZ", "Csehország", "Tschechien"),
+    ("DE", "Németország", "Deutschland"),
+    ("DK", "Dánia", ""),
+    ("EE", "Észtország", ""),
+    ("EG", "Egyiptom", ""),
+    ("ES", "Spanyolország", "Spanien"),
+    ("FI", "Finnország", ""),
+    ("FR", "Franciaország", "Frankreich"),
+    ("GB", "Egyesült Királyság", ""),
+    ("GR", "Görögország", "Griechenland"),
+    ("HR", "Horvátország", "Kroatien"),
+    ("HU", "Magyarország", "Ungarn"),
+    ("IE", "Írország", ""),
+    ("IS", "Izland", ""),
+    ("IT", "Olaszország", "Italien"),
+    ("JP", "Japán", ""),
+    ("LT", "Litvánia", ""),
+    ("LU", "Luxemburg", ""),
+    ("LV", "Lettország", ""),
+    ("ME", "Montenegró", ""),
+    ("MK", "Észak-Macedónia", ""),
+    ("MT", "Málta", ""),
+    ("NL", "Hollandia", "Niederlande"),
+    ("NO", "Norvégia", ""),
+    ("PL", "Lengyelország", "Polen"),
+    ("PT", "Portugália", ""),
+    ("RO", "Románia", ""),
+    ("RS", "Szerbia", ""),
+    ("SE", "Svédország", ""),
+    ("SI", "Szlovénia", ""),
+    ("SK", "Szlovákia", ""),
+    ("TN", "Tunézia", ""),
+    ("TR", "Törökország", ""),
+    ("UA", "Ukrajna", ""),
+    ("US", "Egyesült Államok", ""),
+];
+
+/// The name of a country in the language of a description.
+pub fn country<'a>(code: &str, english: &'a str, language: &str) -> &'a str {
+    let known = COUNTRIES.iter().find(|(known, _, _)| *known == code);
+    let name = known.map_or("", |(_, hu, de)| match language {
+        "hu" => hu,
+        "de" => de,
+        _ => "",
+    });
+    if name.is_empty() {
+        english
+    } else {
+        name
+    }
+}
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Place {
@@ -89,6 +152,16 @@ pub mod tests {
         )
         .unwrap();
         file
+    }
+
+    #[test]
+    fn countries_in_the_language_of_the_text() {
+        let name = |language| country("HU", "Hungary", language);
+        assert_eq!(
+            [name("hu"), name("de"), name("en"), name("")],
+            ["Magyarország", "Ungarn", "Hungary", "Hungary"]
+        );
+        assert_eq!((country("BR", "Brazil", "hu"), country("RO", "Romania", "de")), ("Brazil", "Romania"));
     }
 
     #[test]

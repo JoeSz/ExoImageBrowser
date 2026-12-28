@@ -248,7 +248,7 @@ msgid "Into the files:"
 msgstr "In die Dateien:"
 
 msgid "Write title, description and tags into the pictures, too (what you have written there stays)"
-msgstr "Titel, Beschreibung und Tags auch in die Bilder schreiben (was Sie dort geschrieben haben, bleibt)"
+msgstr "Texte auch in die Bilder schreiben (was Sie dort geschrieben haben, bleibt)"
 
 msgid "Also for digiKam, while it is closed (tags below AI/; your own ones stay)"
 msgstr "Auch für digiKam, wenn es geschlossen ist (Tags unter AI/; Ihre eigenen bleiben)"
@@ -274,8 +274,31 @@ msgstr "Tags und Beschreibungen auch für Dolphin (Ihre eigenen bleiben)"
 msgid "Names of places from the coordinates: {} (GeoNames, CC BY 4.0)"
 msgstr "Ortsnamen aus den Koordinaten: {} (GeoNames, CC BY 4.0)"
 
-msgid "Names of places from the coordinates: the data is missing. photo-describe --geo-setup fetches it."
-msgstr "Ortsnamen aus den Koordinaten: Die Daten fehlen, photo-describe --geo-setup lädt sie herunter."
+msgid "Names of places: {} % loaded"
+msgstr "Ortsnamen: {} % geladen"
+
+msgid "Names of places: the data is being prepared…"
+msgstr "Ortsnamen: Die Daten werden vorbereitet…"
+
+msgid "Names of places could not be loaded: {}"
+msgstr "Die Ortsnamen konnten nicht geladen werden: {}"
+
+msgid "Names of places from the coordinates need data that is not there yet. It is loaded once from GeoNames (14 MB, CC BY 4.0) into: {}. Nothing about your pictures is sent."
+msgstr "Für Ortsnamen aus den Koordinaten fehlen noch die Daten. Sie werden einmal von GeoNames (14 MB, CC BY 4.0) hierher geladen: {}. Über Ihre Bilder wird nichts gesendet."
+
+msgid "Load (14 MB)"
+msgstr "Laden (14 MB)"
+
+msgid "Try again"
+msgstr "Erneut versuchen"
+
+msgid "The names of places are ready."
+msgstr "Die Ortsnamen sind bereit."
+
+msgid "The names of places are ready, {n} picture has got one."
+msgid_plural "The names of places are ready, {n} pictures have got one."
+msgstr[0] "Die Ortsnamen sind bereit, {n} Bild hat einen bekommen."
+msgstr[1] "Die Ortsnamen sind bereit, {n} Bilder haben einen bekommen."
 
 msgid "When the texts are written into the pictures: copyright and author for photos of a camera or a phone that have none ({{year}} is the year of the picture). Empty: nothing."
 msgstr "Wenn die Texte auch in die Bilder kommen: Copyright und Autor für Fotos einer Kamera oder eines Telefons, die keine haben ({{year}} ist das Jahr des Bildes). Leer: nichts."

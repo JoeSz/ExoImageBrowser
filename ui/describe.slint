@@ -4,6 +4,7 @@ import { Look, Label, Button, Check, Bar } from "theme.slint";
 import { Shade, Card } from "dialogs.slint";
 import { Choice } from "names.slint";
 import { ComboBox } from "controls.slint";
+import { Places, PlacesRow } from "places.slint";
 
 export struct DescribeForm {
     // 0 the selected pictures, 1 the folder, 2 with everything below.
@@ -196,6 +197,10 @@ export component Describe inherits Shade {
                     Check {
                         text: @tr("Write title, description and tags into the pictures, too (what you have written there stays)");
                         on <=> root.form.files;
+                    }
+                    if Places.state != 0: PlacesRow {
+                        ink: Look.quiet;
+                        size: 12px;
                     }
                     Small {
                         text: (root.state.network ? @tr("The model runs on another computer in your network: small copies of the pictures go there.") : @tr("The model runs on your computer, no picture leaves it.")) + " " + @tr("Title, description and tags are written into the database of photo-describe, first in English, because the models see better in it. You can stop at any time and go on later.");

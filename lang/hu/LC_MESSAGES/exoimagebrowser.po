@@ -274,8 +274,31 @@ msgstr "Címkék és leírás a Dolphinnak is (a sajátjaid megmaradnak)"
 msgid "Names of places from the coordinates: {} (GeoNames, CC BY 4.0)"
 msgstr "Helynevek a koordinátákból: {} (GeoNames, CC BY 4.0)"
 
-msgid "Names of places from the coordinates: the data is missing. photo-describe --geo-setup fetches it."
-msgstr "Helynevek a koordinátákból: hiányzik hozzá az adat, a photo-describe --geo-setup letölti."
+msgid "Names of places: {} % loaded"
+msgstr "Helynevek: {} % letöltve"
+
+msgid "Names of places: the data is being prepared…"
+msgstr "Helynevek: az adatok előkészítése…"
+
+msgid "Names of places could not be loaded: {}"
+msgstr "A helyneveket nem sikerült letölteni: {}"
+
+msgid "Names of places from the coordinates need data that is not there yet. It is loaded once from GeoNames (14 MB, CC BY 4.0) into: {}. Nothing about your pictures is sent."
+msgstr "A helynevekhez a koordinátákból még hiányzik az adat. Egyszer kell letölteni a GeoNames-től (14 MB, CC BY 4.0) ide: {}. A képeidről semmi nem megy ki."
+
+msgid "Load (14 MB)"
+msgstr "Letöltés (14 MB)"
+
+msgid "Try again"
+msgstr "Újra"
+
+msgid "The names of places are ready."
+msgstr "A helynevek készen állnak."
+
+msgid "The names of places are ready, {n} picture has got one."
+msgid_plural "The names of places are ready, {n} pictures have got one."
+msgstr[0] "A helynevek készen állnak, {n} kép kapott helynevet."
+msgstr[1] "A helynevek készen állnak, {n} kép kapott helynevet."
 
 msgid "When the texts are written into the pictures: copyright and author for photos of a camera or a phone that have none ({{year}} is the year of the picture). Empty: nothing."
 msgstr "Ha a szövegek a képfájlokba is kerülnek: copyright és szerző azokba a fényképezővel vagy telefonnal készült képekbe, amelyekben nincs ilyen ({{year}} a kép éve). Üresen: semmi."

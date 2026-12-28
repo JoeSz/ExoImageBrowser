@@ -8,6 +8,14 @@ with the image viewer [ExoImageViewer](https://github.com/JoeSz/ExoImageViewer).
 **This is an early version.** It never deletes anything without the trash unless you ask for it, and every move can be undone, but keep a
 backup of photos that matter.
 
+![The main window: folder tree, pictures, sidebar](docs/guide/pictures/main-en.webp)
+
+**User guide:** [English](docs/guide/en.md) · [Magyar](docs/guide/hu.md) · [Deutsch](docs/guide/de.md)
+
+| Search and filters | Pictures that are alike, turned copies too | Quick sorting |
+|---|---|---|
+| ![Searching with the filters](docs/guide/pictures/search-en.webp) | ![Pictures that are alike, in groups](docs/guide/pictures/alike-en.webp) | ![Quick sorting](docs/guide/pictures/sort-en.webp) |
+
 ## What it can do
 
 - Folder tree with drives; pictures and whole folders can be dragged onto it, also from and into other programs
@@ -21,7 +29,7 @@ backup of photos that matter.
 - **Smaller JPEG and HEIC files** in their place: JPEG without loss, or both with a chosen quality (JPEG by a jpegli in Rust), tried side by side first; the originals go into the bin
 - **Taking the extra data out** (camera, place, tags), also of HEIC, from the files or into clean copies, and **every field to edit**: EXIF, IPTC, XMP
 - **New names from a pattern** (F2 with several selected) and **sorting into folders by date**, both with a preview
-- **Descriptions by AI** for whole folders: title, description, tags, category, quality and readable text from a model on your computer (Ollama, LM Studio, Lemonade), with the time it will take, and translated into Hungarian or German by a dictionary that you can change; can be stopped and goes on later. The database is that of photo-describe
+- **Descriptions by AI** for whole folders: title, description, tags, category, quality and readable text from a model on your computer (Ollama, LM Studio, Lemonade), with the time it will take, and translated into Hungarian or German by a dictionary that you can change; can be stopped and goes on later. Names of places come from the coordinates, with data that one button loads once from [GeoNames](https://www.geonames.org) (CC BY 4.0). The database is that of photo-describe
 - **Similar pictures** (Ctrl+F5): the same file twice, smaller copies, turned ones, photos taken in one go, group by group with the best one first; you decide what goes
 - **Skins**: other colours and icons from a folder or a zip file (Settings → Appearance), the same format as in ExoImageViewer; fifteen come with the program (the licences of the icons lie beside them)
 - **Compare** (F8) two to four pictures side by side with one zoom

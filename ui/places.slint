@@ -1,0 +1,48 @@
+// The data for the names of places: whether it is there, and one button that loads it (src/app/places.rs). The same in the
+// settings and in the window for describing.
+
+import { Button } from "controls.slint";
+
+export global Places {
+    // 0 it is there, 1 it is missing, 2 it is being loaded, 3 the database is being made, 4 it has failed.
+    in property <int> state;
+    in property <int> percent;
+    // Where it is, or where it goes.
+    in property <string> file;
+    in property <string> problem;
+    callback load();
+    callback stop();
+}
+
+export component PlacesRow inherits HorizontalLayout {
+    in property <color> ink;
+    in property <length> size: 13px;
+    spacing: 10px;
+    Text {
+        horizontal-stretch: 1;
+        min-width: 0px;
+        text: Places.state == 0 ? @tr("Names of places from the coordinates: {} (GeoNames, CC BY 4.0)", Places.file)
+            : Places.state == 2 ? @tr("Names of places: {} % loaded", Places.percent)
+            : Places.state == 3 ? @tr("Names of places: the data is being prepared…")
+            : (Places.state == 4 ? @tr("Names of places could not be loaded: {}", Places.problem) + "\n" : "")
+                + @tr("Names of places from the coordinates need data that is not there yet. It is loaded once from GeoNames (14 MB, CC BY 4.0) into: {}. Nothing about your pictures is sent.", Places.file);
+        color: root.ink;
+        font-size: root.size;
+        wrap: word-wrap;
+        vertical-alignment: center;
+    }
+    if Places.state != 0: VerticalLayout {
+        alignment: center;
+        Button {
+            text: Places.state == 1 ? @tr("Load (14 MB)") : Places.state == 4 ? @tr("Try again") : @tr("Cancel");
+            enabled: Places.state != 3;
+            clicked => {
+                if (Places.state == 2) {
+                    Places.stop();
+                } else {
+                    Places.load();
+                }
+            }
+        }
+    }
+}

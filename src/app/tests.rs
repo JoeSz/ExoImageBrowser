@@ -418,6 +418,26 @@ fn numbers_send_to_the_favourites_like_in_the_viewer() {
 }
 
 #[test]
+fn the_data_for_names_of_places_is_loaded_by_one_button() {
+    let b = bench(1);
+    let own = b.dir.path("data/geo/geo.db");
+    // (Not on a computer that has the script: there it would go to the script.)
+    if crate::describing::geo_load::target(&b.dir.path("data")) != own {
+        return;
+    }
+    let places = b.ui.global::<Places>();
+    assert_eq!((places.get_state(), places.get_file().as_str()), (1, own.to_string_lossy().as_ref()));
+    // Nobody answers there: the button is there again, and says why.
+    b.app.load_places("http://127.0.0.1:9");
+    assert_eq!(places.get_state(), 2);
+    b.until("failed", |_| places.get_state() == 4);
+    assert!(places.get_problem().contains("127.0.0.1:9") && !own.exists());
+    b.dir.file("data/geo/geo.db", b"x");
+    b.app.places_told(crate::describing::geo_load::Step::Ready(2));
+    assert!(places.get_state() == 0 && b.ui.get_toast().contains("2 pictures"));
+}
+
+#[test]
 fn a_folder_is_dragged_into_another_one_and_the_window_follows() {
     let b = bench(2);
     // "from" is open and goes into "to": afterwards it is open at its new place.

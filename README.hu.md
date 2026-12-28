@@ -8,6 +8,14 @@ Nézd át a fényképeidet, rendezd őket mappákba, dobd ki, ami nem kell. Linu
 **Ez egy korai változat.** Magától semmit nem töröl a Kuka megkerülésével, és minden áthelyezés visszavonható, de a fontos fényképekről
 legyen mentésed.
 
+![A főablak: mappafa, képek, oldalsáv](docs/guide/pictures/main-hu.webp)
+
+**Használati útmutató:** [Magyar](docs/guide/hu.md) · [English](docs/guide/en.md) · [Deutsch](docs/guide/de.md)
+
+| Keresés és szűrők | Hasonló képek, az elforgatottak is | Gyors válogatás |
+|---|---|---|
+| ![Keresés a szűrőkkel](docs/guide/pictures/search-hu.webp) | ![Hasonló képek csoportokban](docs/guide/pictures/alike-hu.webp) | ![Gyors válogatás](docs/guide/pictures/sort-hu.webp) |
+
 ## Mit tud
 
 - Mappafa a meghajtókkal; képek és egész mappák húzhatók rá, más programokból és más programokba is
@@ -22,7 +30,7 @@ legyen mentésed.
 - **Extra adatok törlése** (fényképező, hely, címkék), HEIC-ből is, a fájlokból vagy tiszta másolatba, és **minden mező szerkesztése**: EXIF, IPTC, XMP
 - **Átnevezés mintával** (F2, ha több kép van kijelölve) és **mappákba rendezés dátum szerint**, mindkettő előnézettel
 - **Hasonló képek** (Ctrl+F5): azonos fájlok, kisebb és elforgatott másolatok, sorozatfelvételek, csoportonként, elöl a legjobbal; te döntöd el, mi megy
-- **AI-leírás** egész mappákhoz: cím, leírás, címkék, kategória, minőség és olvasható szöveg egy, a gépeden futó modelltől (Ollama, LM Studio, Lemonade), előre becsült idővel, a végén magyar vagy német fordítással, szerkeszthető szótárral; leállítható, és később onnan megy tovább. Az adatbázis a photo-describe-é
+- **AI-leírás** egész mappákhoz: cím, leírás, címkék, kategória, minőség és olvasható szöveg egy, a gépeden futó modelltől (Ollama, LM Studio, Lemonade), előre becsült idővel, a végén magyar vagy német fordítással, szerkeszthető szótárral; leállítható, és később onnan megy tovább. A helynevek a koordinátákból jönnek, az adatukat egy gomb tölti le egyszer a [GeoNames](https://www.geonames.org)-től (CC BY 4.0). Az adatbázis a photo-describe-é
 - **Skinek**: más színek és ikonok mappából vagy zip fájlból (Beállítások → Megjelenés), ugyanaz a formátum, mint az ExoImageViewerben; tizenöt a programmal jön (az ikonok licence mellettük van)
 - **Összehasonlítás** (F8): két-négy kép egymás mellett, közös nagyítással
 - **Két panel** (Ctrl+F4): két mappa egymás mellett, F5 átmásol, F6 áthelyez a másikba

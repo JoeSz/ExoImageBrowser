@@ -83,7 +83,7 @@ Own system prompt (as for photo-describe --system). Empty: none. | Saját system
 Models in the internet are not used: no picture leaves your computer or your network. | Internetes modellt nem használ: a képek nem hagyják el a gépedet, illetve a hálózatodat. | Modelle im Internet werden nicht verwendet: Kein Bild verlässt Ihren Rechner oder Ihr Netzwerk.
 Tags for KDE: | KDE-címkék: | Tags für KDE:
 Into the files: | A képfájlokba: | In die Dateien:
-Write title, description and tags into the pictures, too (what you have written there stays) | A cím, a leírás és a címkék a képfájlokba is (amit te írtál bele, megmarad) | Titel, Beschreibung und Tags auch in die Bilder schreiben (was Sie dort geschrieben haben, bleibt)
+Write title, description and tags into the pictures, too (what you have written there stays) | A cím, a leírás és a címkék a képfájlokba is (amit te írtál bele, megmarad) | Texte auch in die Bilder schreiben (was Sie dort geschrieben haben, bleibt)
 Also for digiKam, while it is closed (tags below AI/; your own ones stay) | A digiKamnak is, amikor be van zárva (a címkék az AI/ alá; a sajátjaid megmaradnak) | Auch für digiKam, wenn es geschlossen ist (Tags unter AI/; Ihre eigenen bleiben)
 digiKam is open. It gets the descriptions as soon as it is closed. | A digiKam nyitva van. Amint bezárod, megkapja a leírásokat. | digiKam ist geöffnet. Es erhält die Beschreibungen, sobald es geschlossen ist.
 digiKam uses a MySQL database; the descriptions can only be written into an SQLite one. | A digiKam MySQL-adatbázist használ, a leírásokat csak SQLite-ba tudom írni. | digiKam verwendet eine MySQL-Datenbank; die Beschreibungen können nur in eine SQLite-Datenbank geschrieben werden.
@@ -92,7 +92,14 @@ digiKam knows none of the described pictures. Let it read your folders once. | A
 Nothing was written for digiKam: {} | A digiKamba nem sikerült írni: {} | Für digiKam konnte nichts geschrieben werden: {}
 Tags and descriptions also for Dolphin (your own ones stay) | Címkék és leírás a Dolphinnak is (a sajátjaid megmaradnak) | Tags und Beschreibungen auch für Dolphin (Ihre eigenen bleiben)
 Names of places from the coordinates: {} (GeoNames, CC BY 4.0) | Helynevek a koordinátákból: {} (GeoNames, CC BY 4.0) | Ortsnamen aus den Koordinaten: {} (GeoNames, CC BY 4.0)
-Names of places from the coordinates: the data is missing. photo-describe --geo-setup fetches it. | Helynevek a koordinátákból: hiányzik hozzá az adat, a photo-describe --geo-setup letölti. | Ortsnamen aus den Koordinaten: Die Daten fehlen, photo-describe --geo-setup lädt sie herunter.
+Names of places: {} % loaded | Helynevek: {} % letöltve | Ortsnamen: {} % geladen
+Names of places: the data is being prepared… | Helynevek: az adatok előkészítése… | Ortsnamen: Die Daten werden vorbereitet…
+Names of places could not be loaded: {} | A helyneveket nem sikerült letölteni: {} | Die Ortsnamen konnten nicht geladen werden: {}
+Names of places from the coordinates need data that is not there yet. It is loaded once from GeoNames (14 MB, CC BY 4.0) into: {}. Nothing about your pictures is sent. | A helynevekhez a koordinátákból még hiányzik az adat. Egyszer kell letölteni a GeoNames-től (14 MB, CC BY 4.0) ide: {}. A képeidről semmi nem megy ki. | Für Ortsnamen aus den Koordinaten fehlen noch die Daten. Sie werden einmal von GeoNames (14 MB, CC BY 4.0) hierher geladen: {}. Über Ihre Bilder wird nichts gesendet.
+Load (14 MB) | Letöltés (14 MB) | Laden (14 MB)
+Try again | Újra | Erneut versuchen
+The names of places are ready. | A helynevek készen állnak. | Die Ortsnamen sind bereit.
+The names of places are ready, {n} picture has got one. || The names of places are ready, {n} pictures have got one. | A helynevek készen állnak, {n} kép kapott helynevet. || A helynevek készen állnak, {n} kép kapott helynevet. | Die Ortsnamen sind bereit, {n} Bild hat einen bekommen. || Die Ortsnamen sind bereit, {n} Bilder haben einen bekommen.
 When the texts are written into the pictures: copyright and author for photos of a camera or a phone that have none ({{year}} is the year of the picture). Empty: nothing. | Ha a szövegek a képfájlokba is kerülnek: copyright és szerző azokba a fényképezővel vagy telefonnal készült képekbe, amelyekben nincs ilyen ({{year}} a kép éve). Üresen: semmi. | Wenn die Texte auch in die Bilder kommen: Copyright und Autor für Fotos einer Kamera oder eines Telefons, die keine haben ({{year}} ist das Jahr des Bildes). Leer: nichts.
 New field: | Új mező: | Neues Feld:
 Add | Hozzáadás | Hinzufügen

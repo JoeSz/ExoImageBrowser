@@ -38,6 +38,7 @@ impl App {
         self.fill_settings(&window);
         self.list_skins();
         self.show_integration();
+        self.show_places();
         self.show_index_state();
         window.invoke_show_page(page);
         if let Err(error) = window.show() {
@@ -62,6 +63,7 @@ impl App {
             }
         });
         self.connect_skins(window);
+        self.connect_places_of(window);
         let weak = Rc::downgrade(self);
         window.on_toggle_integration(move || {
             if let Some(app) = weak.upgrade() {
@@ -137,10 +139,6 @@ impl App {
         window.set_ai_digikam(settings.describe_digikam);
         // (Also one that cannot be used: the reason is told when it is tried.)
         window.set_ai_digikam_shown(!matches!(crate::describing::digikam::find(), Ok(None)));
-        let geo = crate::describing::geo::usual(&self.data);
-        window.set_ai_places(
-            geo.iter().find(|file| file.is_file()).map(|file| text_of(file)).unwrap_or_default(),
-        );
         let side = SIDES.iter().position(|side| *side == settings.describe_side).unwrap_or(1);
         window.set_ai_side(side as i32);
         let file = |file: &Option<PathBuf>| file.as_deref().map(text_of).unwrap_or_default();

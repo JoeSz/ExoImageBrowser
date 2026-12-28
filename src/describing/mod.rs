@@ -5,6 +5,7 @@ pub mod answer;
 pub mod ask;
 pub mod digikam;
 pub mod geo;
+pub mod geo_load;
 pub mod goals;
 pub mod labels;
 pub mod matrix;

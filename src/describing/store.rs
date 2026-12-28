@@ -133,14 +133,23 @@ impl Store {
     /// Gives the pictures with coordinates the names of their places; one that was only recognised in the picture has to go.
     /// Returns how many have changed.
     pub fn name_places(&mut self, geo: &Geo, wanted: impl Fn(&Path) -> bool) -> rusqlite::Result<usize> {
-        type One = (String, f64, f64, String, String, String);
+        type One = (String, f64, f64, String, String, String, String);
         let known: Vec<One> = {
             let mut rows = self.db.prepare(
-                "SELECT path, lat, lon, coalesce(place, ''), coalesce(place_src, ''), coalesce(tags, '') FROM photos
+                "SELECT path, lat, lon, coalesce(place, ''), coalesce(place_src, ''), coalesce(tags, ''),
+                     coalesce(lang, '') FROM photos
                  WHERE lat IS NOT NULL AND lon IS NOT NULL AND instr(coalesce(edited, ''), ';tags;') = 0",
             )?;
             let rows = rows.query_map([], |row| {
-                Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?))
+                Ok((
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?,
+                    row.get(5)?,
+                    row.get(6)?,
+                ))
             })?;
             rows.collect::<rusqlite::Result<_>>()?
         };
@@ -148,11 +157,12 @@ impl Store {
         let has = |tags: &str, name: &str| tags.split(';').any(|tag| tag == name);
         let all = self.db.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let mut changed = 0;
-        for (path, lat, lon, old, from, tags) in known {
+        for (path, lat, lon, old, from, tags, language) in known {
             if !wanted(Path::new(&path)) || (from == "gps" && !old.is_empty() && has(&tags, &word(&old))) {
                 continue;
             }
-            let Some(place) = geo.find(lat, lon) else { continue };
+            let Some(mut place) = geo.find(lat, lon) else { continue };
+            place.country = super::geo::country(&place.code, &place.country, &language).to_string();
             let mut new: Vec<String> =
                 tags.split(';').filter(|tag| !tag.is_empty()).map(str::to_string).collect();
             if from == "model" {

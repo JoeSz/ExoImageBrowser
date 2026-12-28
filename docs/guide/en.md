@@ -1,0 +1,150 @@
+# ExoImageBrowser: user guide
+
+Languages: English · [Magyar](hu.md) · [Deutsch](de.md)
+
+ExoImageBrowser is for looking through, sorting and tidying up your photos, on Linux, Windows and macOS. It works alone, or together with the image viewer [ExoImageViewer](https://github.com/JoeSz/ExoImageViewer).
+
+![The main window: folder tree, pictures, sidebar](pictures/main-en.webp)
+
+## First steps
+
+Nothing has to be installed: unpack the program and start it. At the left there is the **folder tree**, in the middle the pictures, at the right the sidebar with what is known about a picture. A click on a folder shows its pictures; the arrow or a double click opens it in the tree.
+
+If it shall be in the menu of the system, too: **Settings → General → Integrate into the system**. On Linux it also goes into "Open with" of folders, on Windows into their menu. The same button takes it out again. A newer AppImage in the same folder keeps the entry.
+
+**The program never deletes anything by itself.** What you delete goes into the bin, and **Ctrl+Z** takes back the last 50 steps. Keep a backup of important photos all the same.
+
+## Keys and mouse
+
+| Key | What it does |
+|---|---|
+| **arrows**, **PageUp**, **PageDown**, **Home**, **End** | go through the pictures; with **Shift** they are selected |
+| **Enter**, double click | open in the image viewer |
+| **F3** | large preview |
+| **Space**, **Insert** | select or not; Insert also goes on to the next one |
+| **Ctrl+A**, **Esc**, **\*** | all, none, the other ones |
+| **+**, **-** | select, deselect by a pattern (`*.png IMG_21*`) |
+| **Ctrl+C**, **Ctrl+X**, **Ctrl+V** | copy, cut, paste files |
+| **F5**, **F6** | copy, move to a folder; with two panes to the other one |
+| **Ctrl+1 … Ctrl+0**, **Alt+1 … Alt+0** | copy, move to a favourite folder |
+| **Delete**, **Shift+Delete** | into the bin; delete for good (asks first) |
+| **Ctrl+Z**, **Ctrl+Shift+Z** | undo; the previous selection again |
+| **F2** | rename; several pictures with a pattern |
+| **F7** | new folder |
+| **Q**, **Shift+Q** | mark or not; only the marked ones |
+| **Ctrl+F** | search |
+| **Ctrl+I** | title, tags, day, place, author |
+| **Ctrl+F3** | quick sorting |
+| **Ctrl+F4**, **Tab** | two panes; go to the other one |
+| **Ctrl+F5**, **Ctrl+F6** | pictures that are alike; pictures like this one |
+| **F8** | compare |
+| **F4** or **Ctrl+E** | edit in another program |
+| **Ctrl+F1**, **Ctrl+F2** | pictures, list |
+| **F9**, **Alt+Enter** | folder tree, sidebar |
+| **F11** | full screen |
+| **Backspace**, **Alt+Left**, **Alt+Right** | one folder up, back, forward |
+| **Ctrl+L** | type the path |
+| **Ctrl+R** | read again |
+| **Ctrl+,** | settings |
+| **Shift+F10** | menu |
+| **Ctrl+Q** | quit |
+
+The mouse: a click selects, **Ctrl** and **Shift** add as usual. **Drag with the right button** over pictures to select all that you touch; from an empty place the left button draws a frame. A short right click on a picture selects it or not, a long one opens the menu. **Ctrl** + wheel changes the size of the pictures.
+
+## Moving pictures by dragging
+
+![Dragging a folder in the tree](pictures/drag-en.webp)
+
+Pictures and whole folders can be dragged onto the tree, the path, the tile of a folder, the bin or "New folder", also from and into other programs. Usually they are moved, with **Ctrl** copied; **Settings → General** can turn that around.
+
+While dragging, an amber frame with "from here" shows where it began, and below the target a place opens for it. Hold still above a closed folder, and it opens.
+
+**You have changed your mind?** Press **Esc**, or let go where you took it from. A folder can also be let go above the pictures. Then nothing happens, and folders that opened on the way close again.
+
+A copy to another disk is checked before the original goes. When there is a file with the same name already, you see both pictures side by side and are asked what to do.
+
+## Quick sorting
+
+![Quick sorting](pictures/sort-en.webp)
+
+**Ctrl+F3**: one picture is shown large, and one key sends it to its place.
+
+- **1 … 0**: move to this favourite folder, with **Ctrl** copy. A right click in the tree makes a folder a favourite one ("Make it a favourite folder"), or **Settings → Favourite folders**.
+- **R**: to the same place as the one before.
+- **Space**: it stays, the next one comes.
+- **X**: a reject. It is only marked; at the end all of them go into the bin together.
+- **Delete**: into the bin at once.
+
+## Search and filters
+
+![Searching with the filters](pictures/search-en.webp)
+
+**Ctrl+F** searches in the folder you are in and below it, or after a click on **Here** it searches **Everywhere**. File names are found in every folder. When nothing fits exactly, words with a letter or two wrong are understood, too.
+
+It can do more where a folder is in the **index**: titles, descriptions, tags, dates, places, cameras, stars. The index is made in the background, at first of your folder for pictures. A right click in the tree takes in another folder ("Take into the index").
+
+| You type | It finds |
+|---|---|
+| `dog beach` | both words |
+| `"cool morning"` | exactly this |
+| `-cat` | without this |
+| `year:2024`, `year:2020-2024` | taken then |
+| `tag:dog+sea` | has both tags |
+| `place:"Lake Balaton"` | taken there |
+| `stars:4+` | at least 4 stars |
+| `media:video`, `ext:png` | videos, PNG files |
+
+The same with a click: the tab **Filters** beside the folder tree shows every value with its number of pictures. **Ctrl** + click leaves it out, **Shift** + click on a tag wants it together with the others.
+
+## Pictures that are alike, and comparing
+
+![Pictures that are alike, in groups](pictures/alike-en.webp)
+
+**Ctrl+F5** puts pictures that are alike into groups: the same file twice, smaller or turned copies, photos taken one after the other. The best one comes first in each group. The slider says how much alike they have to be. **Select the others** takes all but the best of each group; what happens with them is your decision.
+
+**Ctrl+F6** looks for pictures like the current one. **F8** puts two to four pictures side by side: the wheel zooms all of them, **Delete** sends the current one into the bin.
+
+**Settings → Pictures that are alike** can make sure that one picture of a group always stays, and names folders nothing is deleted from.
+
+## Title, tags, day, place
+
+**Ctrl+I** changes what is written about one picture or many at once: title, description, tags, stars, the day it was taken, place, author, copyright. It goes into the file, so other programs see it, too. For a camera with a wrong clock the time can be moved. **The files** in the menu has more:
+
+- **All fields (EXIF, IPTC, XMP)…**: every single one.
+- **Take the extra data out…**: the place, or everything, from the files or into clean copies.
+- **Make the files smaller…**: smaller JPEG and HEIC files in their place, without loss or with a quality you choose. Try it with one picture first.
+- **Into folders by date…**: four ways to part them, with a preview.
+
+**New names from a pattern:** select several pictures and press **F2**. For example `{date} {place} {number:3}`.
+
+## Descriptions by AI
+
+![The window for descriptions by AI](pictures/ai-en.webp)
+
+Right click on a folder, or on the selected pictures: **Descriptions by AI…** A model writes title, description and tags, judges the quality and reads the text on the picture. All of it can be searched afterwards.
+
+- The model runs on your own computer: **Ollama**, **LM Studio** or **Lemonade** is needed, with a model that sees pictures. No picture leaves your computer.
+- The descriptions are made in English and then translated into Hungarian or German. You choose both models.
+- Stop at any time, it goes on from there later. What you have written by hand stays.
+- **Names of places** are made of the coordinates, without the internet. The data for it is needed once: the button **Load (14 MB)** does everything (GeoNames, CC BY 4.0).
+- **Compare models…**: several models describe the same pictures, and you see the results side by side.
+- **Settings → Descriptions by AI** can also write them into the pictures, and give them to Dolphin and digiKam.
+
+The database of the descriptions is the one of photo-describe; both programs can be used in turn.
+
+## Appearance
+
+**Settings → Appearance**: light, dark or the colours of the system, and **skins** with other colours and icons. Fifteen come with the program; your own ones belong into the folder that is shown there. How the pictures lie is chosen on the page **View**: a grid, columns or filled rows.
+
+## Command line
+
+```bash
+exoimagebrowser --search dog year:2024 place:"Lake Balaton"   # prints the pictures
+exoimagebrowser --search dog --open                           # shows them in the window
+exoimagebrowser --index-only                                  # brings the index up to date
+exoimagebrowser --help                                        # everything it can do
+```
+
+## Where are the settings?
+
+Beside the program, in the folder `exoimagebrowser-data`, if it can write there; otherwise in your user folder. **Settings → General** shows the exact place. The index can be made anew at any time, what counts is in the pictures themselves.
