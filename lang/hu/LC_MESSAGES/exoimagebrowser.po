@@ -716,6 +716,18 @@ msgstr "Legjobb"
 msgid "Same file"
 msgstr "Azonos fájl"
 
+msgid "Chosen by you"
+msgstr "Te választottad"
+
+msgid "First show the pictures that are alike (Ctrl+F5), then choose the best one of a group"
+msgstr "Előbb jelenítsd meg a hasonló képeket (Ctrl+F5), aztán válaszd ki egy csoport legjobbját"
+
+msgid "This is the best one, or not (Ctrl+B)"
+msgstr "Ez a legjobb / mégsem (Ctrl+B)"
+
+msgid "The best one (B)"
+msgstr "Ez a legjobb (B)"
+
 msgid "This one"
 msgstr "Ez az"
 

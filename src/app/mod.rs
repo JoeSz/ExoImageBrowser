@@ -166,6 +166,8 @@ struct State {
     on_their_way: sorting::OnTheirWay,
     rejects: marks::Marks,
     marks: marks::Marks,
+    /// Of pictures that are alike: the user says that these are the best ones.
+    best: marks::Marks,
     /// The other pictures are not shown.
     only_marked: bool,
     /// The next folder was opened after the last picture: its first one is the current one.
@@ -329,6 +331,7 @@ impl App {
                 on_their_way: Default::default(),
                 rejects: marks::Marks::open(&data.join("rejected.json")),
                 marks: marks::Marks::open(&data.join("marked.json")),
+                best: marks::Marks::open(&data.join("best.json")),
                 only_marked: false,
                 go_on: false,
                 reads: 0,
@@ -429,6 +432,7 @@ impl App {
         on!(ui.on_alike_moved, |app, percent| app.set_alike_percent(percent));
         on!(ui.on_compare_activate, |app, i| app.compare_activate(i));
         on!(ui.on_compare_bin, |app, i| app.compare_bin(i));
+        on!(ui.on_compare_best, |app, i| app.compare_best(i));
         on!(ui.on_notes_edited, |app| app.notes_edited());
         on!(ui.on_notes_save, |app, target| app.save_notes(target));
         on!(ui.on_notes_from_file, |app| app.notes_from_file());

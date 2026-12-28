@@ -88,11 +88,54 @@ impl App {
         self.look();
     }
 
+    /// The current picture is the best one of its group.
+    pub(super) fn best_this(self: &Rc<App>) {
+        let current = {
+            let st = self.st.borrow();
+            st.grid.pick.focus().and_then(|i| st.grid.files.get(i)).map(|file| file.path.clone())
+        };
+        if let Some(current) = self.choose_best(current) {
+            // (It goes to the beginning of its group, and stays the current one.)
+            self.st.borrow_mut().wanted = Some(current);
+        }
+    }
+
+    /// This one is the best of its group from now on; if it is that already, the program decides again. None: there are no
+    /// groups now.
+    pub(super) fn choose_best(self: &Rc<App>, path: Option<PathBuf>) -> Option<PathBuf> {
+        let group = |st: &super::State| -> Option<(PathBuf, usize)> {
+            let path = path.clone().filter(|_| st.looking.alike.as_ref().is_some_and(|a| a.to.is_none()))?;
+            let group = st.grid.alike.get(&path)?.group;
+            Some((path, group))
+        };
+        let found = group(&self.st.borrow());
+        let Some((path, group)) = found else {
+            self.toast(self.ui().global::<Tr>().invoke_no_groups(), false);
+            return None;
+        };
+        {
+            let mut st = self.st.borrow_mut();
+            let on = !st.best.has(&path);
+            let others = st.grid.alike.iter().filter(|(_, like)| like.group == group);
+            let others: Vec<PathBuf> = others.map(|(path, _)| path.clone()).collect();
+            st.best.set(&others, false);
+            st.best.set(std::slice::from_ref(&path), on);
+        }
+        self.find(true);
+        Some(path)
+    }
+
     pub(super) fn asked_alike(&self) -> Option<Asked> {
         let percent = self.alike_percent();
         let st = self.st.borrow();
         let alike = st.looking.alike.as_ref()?;
-        Some(Asked { to: alike.to.clone(), percent, exact: alike.exact, join_raw: st.settings.join_raw })
+        Some(Asked {
+            to: alike.to.clone(),
+            percent,
+            exact: alike.exact,
+            join_raw: st.settings.join_raw,
+            best: st.best.all().clone(),
+        })
     }
 
     /// The bar above the pictures.

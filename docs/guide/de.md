@@ -37,6 +37,7 @@ Soll das Programm auch im Menü des Systems stehen: **Einstellungen → Allgemei
 | **Strg+F3** | schnell sortieren |
 | **Strg+F4**, **Tab** | zwei Fenster nebeneinander; in das andere wechseln |
 | **Strg+F5**, **Strg+F6** | ähnliche Bilder; ähnliche wie dieses |
+| **Strg+B** | bei ähnlichen Bildern: das ist das beste der Gruppe |
 | **F8** | vergleichen |
 | **F4** oder **Strg+E** | in einem anderen Programm bearbeiten |
 | **Strg+F1**, **Strg+F2** | Bilder, Liste |
@@ -101,6 +102,8 @@ Dasselbe per Klick: Der Reiter **Filter** neben dem Ordnerbaum zeigt jeden Wert 
 ![Ähnliche Bilder in Gruppen](pictures/alike-de.webp)
 
 **Strg+F5** fasst ähnliche Bilder in Gruppen zusammen: gleiche Dateien, kleinere oder gedrehte Kopien, kurz nacheinander aufgenommene Fotos. In jeder Gruppe steht das beste vorn. Der Regler bestimmt, wie ähnlich sie sein müssen. **Die anderen auswählen** nimmt alle außer dem besten; was damit geschieht, entscheiden Sie.
+
+Halten Sie ein anderes Bild für das beste, wählen Sie es aus und drücken Sie **Strg+B** (oder **Das ist das beste** im Menü; beim Vergleichen die Schaltfläche oder **B**). Das Programm merkt es sich, auch nach dem Verschieben oder Umbenennen. Ein zweites Mal gedrückt, entscheidet es wieder selbst.
 
 **Strg+F6** sucht Bilder, die dem aktuellen ähneln. **F8** stellt zwei bis vier Bilder nebeneinander: Das Mausrad vergrößert alle gemeinsam, **Entf** legt das aktuelle in den Papierkorb. Eine gedrehte Kopie wird wie das erste Bild ausgerichtet gezeigt, mit einem Hinweis, um wie viel sie gedreht wurde; die Datei bleibt unverändert.
 

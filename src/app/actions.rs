@@ -93,6 +93,7 @@ impl App {
             "search" => self.ui().invoke_focus_search(),
             "alike" => self.toggle_alike(),
             "alike-this" => self.alike_this(),
+            "alike-best" => self.best_this(),
             "alike-end" => self.end_alike(),
             "alike-exact" => self.toggle_exact(),
             "alike-others" => self.select_others(),
@@ -666,7 +667,9 @@ impl App {
         }
         if let Job::Erase(files) = job {
             let gone: Vec<PathBuf> = files.iter().filter(|file| !file.exists()).cloned().collect();
-            self.st.borrow_mut().marks.set(&gone, false);
+            let mut st = self.st.borrow_mut();
+            st.marks.set(&gone, false);
+            st.best.set(&gone, false);
         }
         let mut parts: Vec<SharedString> = Vec::new();
         match job {
@@ -873,6 +876,7 @@ impl App {
                 "v" => self.act("paste"),
                 "e" => self.act("edit"),
                 "i" => self.act("notes"),
+                "b" => self.act("alike-best"),
                 "," => self.act("settings"),
                 "q" => {
                     let _ = self.ui().hide();

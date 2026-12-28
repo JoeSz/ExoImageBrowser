@@ -474,6 +474,7 @@ export component MainWindow inherits Window {
     in property <bool> compare-trial;
     callback compare-activate(int);
     callback compare-bin(int);
+    callback compare-best(int);
 
     // Search and index
     callback search-typed(string);
@@ -903,6 +904,13 @@ export component MainWindow inherits Window {
                 enabled: root.has-current;
                 activated => {
                     root.act("alike-this");
+                }
+            }
+            if root.alike == 1: MenuItem {
+                title: @tr("This is the best one, or not (Ctrl+B)");
+                enabled: root.has-current;
+                activated => {
+                    root.act("alike-best");
                 }
             }
             MenuItem {
@@ -2126,6 +2134,10 @@ export component MainWindow inherits Window {
         bin(i) => {
             keys.focus();
             root.compare-bin(i);
+        }
+        best(i) => {
+            keys.focus();
+            root.compare-best(i);
         }
         close => {
             root.act("close-compare");

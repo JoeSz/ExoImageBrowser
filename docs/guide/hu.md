@@ -37,6 +37,7 @@ Ha a rendszer menüjében is ott legyen: **Beállítások → Általános → In
 | **Ctrl+F3** | gyors válogatás |
 | **Ctrl+F4**, **Tab** | két panel; váltás köztük |
 | **Ctrl+F5**, **Ctrl+F6** | hasonló képek; hasonlók ehhez |
+| **Ctrl+B** | a hasonló képek közt: ez a legjobb a csoportban |
 | **F8** | összehasonlítás |
 | **F4** vagy **Ctrl+E** | szerkesztés másik programban |
 | **Ctrl+F1**, **Ctrl+F2** | képek, lista |
@@ -101,6 +102,8 @@ Ugyanezek kattintással is mennek: a mappafa melletti **Szűrők** fülön minde
 ![Hasonló képek csoportokban](pictures/alike-hu.webp)
 
 A **Ctrl+F5** csoportokba teszi a hasonló képeket: azonos fájlokat, kisebb vagy elforgatott másolatokat, egymás után készült fotókat. Minden csoport elején a legjobb áll. A csúszkával állítod, mennyire hasonlítsanak. **A többit kijelöli** minden csoportból a legjobbat hagyja ki; hogy mi legyen a kijelöltekkel, te döntöd el.
+
+Ha szerinted egy másik kép a legjobb, válaszd ki, és nyomj **Ctrl+B**-t (vagy a menüben **Ez a legjobb**, az összehasonlításban a gomb vagy a **B**). A program megjegyzi, áthelyezés és átnevezés után is. Még egyszer megnyomva megint ő dönt.
 
 A **Ctrl+F6** az aktuális képhez hasonlókat keresi. Az **F8** két-négy képet tesz egymás mellé: a görgő mindet egyszerre nagyítja, a **Delete** az aktuálisat a Kukába küldi. Az elforgatott másolatot az elsővel egy irányban mutatja, és kiírja, mennyivel fordította el; a fájl nem változik.
 

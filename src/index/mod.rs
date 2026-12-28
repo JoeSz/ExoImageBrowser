@@ -25,7 +25,7 @@ use rusqlite::types::Value;
 use rusqlite::{
     params, params_from_iter, Connection, ErrorCode, OptionalExtension, Transaction, TransactionBehavior,
 };
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf, MAIN_SEPARATOR};
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -74,6 +74,8 @@ pub struct Likeness {
     pub exact: bool,
     /// RAW + JPEG are one.
     pub join_raw: bool,
+    /// These are the best ones of their groups, whatever they look like: the user has said so.
+    pub best: BTreeSet<PathBuf>,
 }
 
 /// The place of a picture among those that are alike.
@@ -86,6 +88,8 @@ pub struct Like {
     pub percent: Option<u8>,
     /// It is the same picture, but it lies another way.
     pub turned: bool,
+    /// It is the best one because the user has said so.
+    pub chosen: bool,
 }
 
 /// A line of the filters: a field, one of its values (perhaps a code) and how many pictures have it.
@@ -752,6 +756,7 @@ impl Index {
                 },
                 faults: words(8).split(';').filter(|fault| !fault.is_empty()).count(),
                 burst: row.get::<_, Option<i64>>(9).ok().flatten().unwrap_or(0),
+                chosen: wish.best.contains(&file.path),
             };
             known.insert(file.path.clone(), (candidate, row.get(6)?));
             files.push(file);
@@ -788,7 +793,8 @@ impl Index {
                     || (files[*i].size == files[best].size && self.is_same(&files, &mut sums, best, *i));
                 let (percent, turns) = all[best].compared(&all[*i]).unwrap_or((0, 0));
                 let percent = if same { None } else { Some(percent) };
-                let like = Like { group: number, first: *i == best, percent, turned: !same && turns > 0 };
+                let turned = !same && turns > 0;
+                let like = Like { group: number, first: *i == best, percent, turned, chosen: all[*i].chosen };
                 found.alike.insert(files[*i].path.clone(), like);
                 found.pixels.insert(files[*i].path.clone(), all[*i].pixels);
                 found.files.push(files[*i].clone());
@@ -1285,13 +1291,14 @@ mod tests {
             percent: 90,
             exact: true,
             join_raw: true,
+            best: BTreeSet::new(),
         };
         let names = |found: &Found| found.files.iter().map(Entry::name).collect::<Vec<_>>();
         let found = index.find_alike(&Search::default(), &wish(None)).unwrap();
         assert_eq!(names(&found), ["a.jpg", "copy.jpg"]);
         assert_eq!(
             found.alike[&root.join("b/copy.jpg")],
-            Like { group: 0, first: false, percent: None, turned: false }
+            Like { group: 0, first: false, percent: None, turned: false, chosen: false }
         );
         // Like one of them: that one comes first, and alone when there is no other.
         assert_eq!(
@@ -1354,7 +1361,7 @@ mod tests {
         assert_eq!((index.printed().unwrap(), index.to_print(0, 9).unwrap().len()), (5, 0));
         index.db.execute("UPDATE images SET print = substr(print, 1, 48) WHERE id > ?1", [ids[2]]).unwrap();
         assert_eq!((index.printed().unwrap(), index.to_print(0, 9).unwrap().len()), (3, 2));
-        let wish = Likeness { to: None, percent: 90, exact: false, join_raw: false };
+        let wish = Likeness { to: None, percent: 90, exact: false, join_raw: false, best: BTreeSet::new() };
         assert_eq!(index.find_alike(&Search::default(), &wish).unwrap().files.len(), 4);
     }
 

@@ -154,15 +154,17 @@ pub struct Candidate {
     pub faults: usize,
     /// Photos taken in one go; 0: none.
     pub burst: i64,
+    /// The user has said that this is the best one.
+    pub chosen: bool,
 }
 
 impl Candidate {
-    /// The larger, the better: what photo-describe says, then the most pixels, the sharpest, the largest file (the
+    /// The larger, the better: the user's own choice, what photo-describe says, then the most pixels, the sharpest, the largest file (the
     /// original, not one that was compressed again).
-    fn worth(&self) -> (i64, u64, i64, u64) {
+    fn worth(&self) -> (bool, i64, u64, i64, u64) {
         let pixels = self.pixels.map_or(0, |(w, h)| u64::from(w) * u64::from(h));
         let sharp = self.print.map_or(0, |print| (print.sharp * 100.0) as i64);
-        (i64::from(self.quality) * 10 - self.faults as i64, pixels, sharp, self.size)
+        (self.chosen, i64::from(self.quality) * 10 - self.faults as i64, pixels, sharp, self.size)
     }
 
     fn ratio(&self) -> f32 {
@@ -470,6 +472,10 @@ mod tests {
         let found = groups(&all, 92);
         assert_eq!((found.len(), found[0][0]), (2, 0));
         assert_eq!(found[1].len(), 2);
+        // What the user says counts most, however small it is.
+        all[3].chosen = true;
+        assert_eq!(groups(&all, 92)[0][0], 3);
+        all[3].chosen = false;
         assert_eq!(like(&all, 2, 92).len(), 2);
         assert!(like(&all, 6, 80).is_empty() && groups(&[], 90).is_empty());
     }

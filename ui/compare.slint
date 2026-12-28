@@ -12,6 +12,8 @@ export struct ComparePicture {
     // It lies another way in its file, and is shown turned by so many degrees; 0: as it is.
     turned: int,
     broken: bool,
+    // It is one of a group, and the user has not called it the best one.
+    can-be-best: bool,
 }
 
 export component Compare inherits Rectangle {
@@ -21,6 +23,7 @@ export component Compare inherits Rectangle {
     in property <bool> trial;
     callback activate(int);
     callback bin(int);
+    callback best(int);
     callback close();
 
     property <float> zoom: 1;
@@ -110,30 +113,33 @@ export component Compare inherits Rectangle {
                 }
             }
             HorizontalLayout {
-                height: 58px;
+                // Four lines of text, or two buttons one above the other: also a narrow picture has room for both.
+                height: 84px;
                 padding-left: 12px;
                 padding-right: 9px;
                 spacing: 9px;
                 VerticalLayout {
                     alignment: center;
                     horizontal-stretch: 1;
-                    HorizontalLayout {
+                    Label {
+                        text: (i + 1) + "  " + picture.name;
+                        color: Look.canvas-text;
+                        font-weight: 600;
+                        overflow: elide;
+                    }
+                    if picture.note != "" || picture.turned > 0: HorizontalLayout {
                         spacing: 9px;
-                        Label {
-                            text: (i + 1) + "  " + picture.name;
-                            color: Look.canvas-text;
-                            font-weight: 600;
-                            overflow: elide;
-                        }
                         if picture.note != "": Label {
                             text: picture.note;
                             color: Look.canvas-accent;
                             font-size: 12px;
+                            overflow: elide;
                         }
                         if picture.turned > 0: Label {
                             text: @tr("shown turned by {}°", picture.turned);
                             color: Look.mark;
                             font-size: 12px;
+                            overflow: elide;
                         }
                         Rectangle {
                             horizontal-stretch: 1;
@@ -154,6 +160,13 @@ export component Compare inherits Rectangle {
                 }
                 if !root.trial: VerticalLayout {
                     alignment: center;
+                    spacing: 6px;
+                    if picture.can-be-best: Button {
+                        text: @tr("The best one (B)");
+                        clicked => {
+                            root.best(i);
+                        }
+                    }
                     Button {
                         text: @tr("Into the bin");
                         clicked => {

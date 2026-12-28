@@ -1,4 +1,5 @@
-// Pictures that are remembered by their path, over restarts: the rejects, and the marked ones (Q). A mark is something
+// Pictures that are remembered by their path, over restarts: the rejects, the marked ones (Q), and those the user calls the
+// best of their group (Ctrl+B). A mark is something
 // else than the selection: it stays until it is taken off, and goes along when the picture is moved or renamed.
 
 use super::{App, Tr};
@@ -25,6 +26,10 @@ impl Marks {
 
     pub fn has(&self, path: &Path) -> bool {
         self.paths.contains(path)
+    }
+
+    pub fn all(&self) -> &BTreeSet<PathBuf> {
+        &self.paths
     }
 
     pub fn set(&mut self, paths: &[PathBuf], on: bool) {
@@ -113,6 +118,7 @@ impl App {
             })
             .collect();
         st.marks.moved(&ways);
+        st.best.moved(&ways);
         let binned: Vec<&PathBuf> = steps
             .iter()
             .filter_map(|step| match step {
@@ -122,8 +128,10 @@ impl App {
             .collect();
         if undone {
             st.marks.came_back(&binned);
+            st.best.came_back(&binned);
         } else {
             st.marks.went_to_bin(&binned);
+            st.best.went_to_bin(&binned);
         }
     }
 }

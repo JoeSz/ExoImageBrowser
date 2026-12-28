@@ -1255,6 +1255,43 @@ fn pictures_that_are_alike_come_in_groups() {
 }
 
 #[test]
+fn the_user_says_which_one_is_the_best() {
+    let b = similar();
+    b.with(Key::Control, "b");
+    assert!(b.ui.get_toast().contains("Ctrl+F5"), "there are no groups yet");
+    b.with_key(Key::Control, Key::F5);
+    b.until("groups", |b| b.names().len() == 4);
+    assert_eq!(b.names()[..2], ["a.png", "a small.png"]);
+    b.click(b.tile(1), LEFT);
+    b.with(Key::Control, "b");
+    b.until("it is the first one", |b| b.names()[..2] == ["a small.png", "a.png"]);
+    assert_eq!(b.notes()[0].1, "Chosen by you");
+    b.until("and still the current one", |b| b.selected() == [0]);
+    b.app.act("alike-others");
+    assert_eq!(b.selected(), [1, 3]);
+    // It is remembered, and goes along with a new name.
+    let known = || marks::Marks::open(&b.dir.path("data/best.json")).all().clone();
+    assert!(known().contains(&b.dir.path("from/a small.png")));
+    let (was, now) = (b.dir.path("from/a small.png"), b.dir.path("from/a tiny.png"));
+    b.app.marks_follow(&[crate::ops::Back::Move { now: now.clone(), was: was.clone() }], false);
+    assert!(known().contains(&now) && !known().contains(&was));
+    b.app.marks_follow(&[crate::ops::Back::Move { now, was }], true);
+    // While comparing another one takes its place, and once more takes the choice back.
+    b.click(b.tile(0), LEFT);
+    b.key(Key::F8);
+    let shown = |b: &Bench, name: &str| b.ui.get_compared().iter().find(|one| one.name == name).unwrap();
+    assert!(!shown(&b, "a small.png").can_be_best && shown(&b, "a.png").can_be_best);
+    let place = b.ui.get_compared().iter().position(|one| one.name == "a.png").unwrap();
+    b.app.compare_best(place as i32);
+    b.until("the other one", |b| shown(b, "a.png").note == "Chosen by you");
+    assert_eq!(known().len(), 1);
+    b.app.compare_activate(place as i32);
+    b.text("b");
+    b.until("the program decides again", |b| shown(b, "a.png").note == "Best");
+    assert!(known().is_empty());
+}
+
+#[test]
 fn a_turned_copy_and_a_search_from_outside() {
     let b = similar();
     let copy = image::DynamicImage::ImageRgb8(drawing(2, 200)).rotate90();

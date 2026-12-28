@@ -230,6 +230,10 @@ Looks at the pictures: {} / {} | Képek megnézése: {} / {} | Bilder werden ang
 There are no pictures that are alike here | Itt nincsenek hasonló képek | Hier gibt es keine ähnlichen Bilder
 Best | Legjobb | Bestes
 Same file | Azonos fájl | Gleiche Datei
+Chosen by you | Te választottad | Von Ihnen gewählt
+First show the pictures that are alike (Ctrl+F5), then choose the best one of a group | Előbb jelenítsd meg a hasonló képeket (Ctrl+F5), aztán válaszd ki egy csoport legjobbját | Zeigen Sie zuerst die ähnlichen Bilder an (Strg+F5), dann wählen Sie das beste einer Gruppe
+This is the best one, or not (Ctrl+B) | Ez a legjobb / mégsem (Ctrl+B) | Das ist das beste / doch nicht (Strg+B)
+The best one (B) | Ez a legjobb (B) | Das beste (B)
 This one | Ez az | Dieses
 The program is portable: it runs from any folder without installing. Integration only adds it to the start menu and, for folders, to the programs that can open them. Removing it deletes these entries again. | A program hordozható: telepítés nélkül fut bármelyik mappából. Az integráció csak felveszi a Start menübe és a mappák „Megnyitás ezzel” listájába. Eltávolításkor ezek a bejegyzések újra törlődnek. | Das Programm ist portabel: Es läuft ohne Installation aus jedem Ordner. Die Integration fügt es nur dem Startmenü und bei Ordnern „Öffnen mit“ hinzu. Beim Entfernen werden diese Einträge wieder gelöscht.
 The program is portable: it runs from any folder without installing. Integration only adds it to the Start menu and to the menu of folders, for your user only and without administrator rights. Removing it deletes these entries again. | A program hordozható: telepítés nélkül fut bármelyik mappából. Az integráció csak felveszi a Start menübe és a mappák menüjébe, csak a saját felhasználódnak és rendszergazdai jog nélkül. Eltávolításkor ezek a bejegyzések újra törlődnek. | Das Programm ist portabel: Es läuft ohne Installation aus jedem Ordner. Die Integration fügt es nur dem Startmenü und dem Menü von Ordnern hinzu, nur für Ihr Benutzerkonto und ohne Administratorrechte. Beim Entfernen werden diese Einträge wieder gelöscht.

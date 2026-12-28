@@ -437,6 +437,9 @@ impl App {
         self.show_alike();
         self.select_wanted();
         self.preview_follows();
+        if self.is_comparing() {
+            self.show_compare();
+        }
         self.tell_how(similar, some);
     }
 

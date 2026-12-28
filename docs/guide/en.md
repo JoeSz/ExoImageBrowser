@@ -37,6 +37,7 @@ If it shall be in the menu of the system, too: **Settings → General → Integr
 | **Ctrl+F3** | quick sorting |
 | **Ctrl+F4**, **Tab** | two panes; go to the other one |
 | **Ctrl+F5**, **Ctrl+F6** | pictures that are alike; pictures like this one |
+| **Ctrl+B** | among pictures that are alike: this is the best one of its group |
 | **F8** | compare |
 | **F4** or **Ctrl+E** | edit in another program |
 | **Ctrl+F1**, **Ctrl+F2** | pictures, list |
@@ -101,6 +102,8 @@ The same with a click: the tab **Filters** beside the folder tree shows every va
 ![Pictures that are alike, in groups](pictures/alike-en.webp)
 
 **Ctrl+F5** puts pictures that are alike into groups: the same file twice, smaller or turned copies, photos taken one after the other. The best one comes first in each group. The slider says how much alike they have to be. **Select the others** takes all but the best of each group; what happens with them is your decision.
+
+If you think that another picture is the best one, choose it and press **Ctrl+B** (or **This is the best one** in the menu; while comparing the button, or **B**). The program remembers it, also when the picture is moved or renamed. Press it once more, and the program decides again.
 
 **Ctrl+F6** looks for pictures like the current one. **F8** puts two to four pictures side by side: the wheel zooms all of them, **Delete** sends the current one into the bin. A turned copy is shown the same way up as the first one, with a note by how much it was turned; the file is not changed.
 

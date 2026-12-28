@@ -716,6 +716,18 @@ msgstr "Bestes"
 msgid "Same file"
 msgstr "Gleiche Datei"
 
+msgid "Chosen by you"
+msgstr "Von Ihnen gewählt"
+
+msgid "First show the pictures that are alike (Ctrl+F5), then choose the best one of a group"
+msgstr "Zeigen Sie zuerst die ähnlichen Bilder an (Strg+F5), dann wählen Sie das beste einer Gruppe"
+
+msgid "This is the best one, or not (Ctrl+B)"
+msgstr "Das ist das beste / doch nicht (Strg+B)"
+
+msgid "The best one (B)"
+msgstr "Das beste (B)"
+
 msgid "This one"
 msgstr "Dieses"
 

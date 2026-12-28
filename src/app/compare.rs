@@ -22,10 +22,11 @@ pub struct State {
     pub turns: HashMap<PathBuf, usize>,
 }
 
-/// "best", "same file", "97 %", "97 %, turned"; `one`: they are measured with the picture that was asked for.
+/// "best", "chosen by you", "same file", "97 %", "97 %, turned"; `one`: they are measured with the picture that was asked for.
 pub fn note(tr: &Tr, like: &crate::index::Like, one: bool) -> slint::SharedString {
     match like.percent {
         _ if like.first && one => tr.invoke_this_one(),
+        _ if like.first && like.chosen => tr.invoke_best_chosen(),
         _ if like.first => tr.invoke_best(),
         None => tr.invoke_same_file(),
         Some(percent) if like.turned => tr.invoke_turned(i32::from(percent)),
@@ -125,6 +126,7 @@ impl App {
                 note: note.or_else(|| Some(self::note(&tr, like?, one))).unwrap_or_default(),
                 turned: st.compare.turns.get(path).map_or(0, |turns| (*turns).min(4 - turns) as i32 * 90),
                 broken: matches!(large, Some(None)),
+                can_be_best: !one && like.is_some_and(|like| !(like.first && like.chosen)),
             }
         };
         ui.set_compared(model(st.compare.paths.iter().map(row).collect()));
@@ -138,6 +140,11 @@ impl App {
             compare.active = (i.max(0) as usize).min(compare.paths.len().saturating_sub(1));
         }
         self.show_compare();
+    }
+
+    pub(super) fn compare_best(self: &Rc<App>, i: i32) {
+        let path = self.st.borrow().compare.paths.get(i.max(0) as usize).cloned();
+        self.choose_best(path);
     }
 
     /// This one goes into the bin; with only one left there is nothing to compare any more.
@@ -182,6 +189,7 @@ impl App {
             b"+" => self.ui().invoke_zoom_compare(1.5),
             b"-" => self.ui().invoke_zoom_compare(1.0 / 1.5),
             b"0" => self.ui().invoke_reset_compare(),
+            _ if text.eq_ignore_ascii_case("b") => self.compare_best(active),
             _ if text.eq_ignore_ascii_case("q") => {
                 let path = self.st.borrow().compare.paths.get(active as usize).cloned();
                 self.toggle_marks(&path.into_iter().collect::<Vec<_>>());
