@@ -117,18 +117,27 @@ impl App {
             let size = ui.window().size();
             let missing =
                 paths.into_iter().filter(|p| decode::is_shown(p) && !st.preview.pictures.contains_key(p));
-            Wish { paths: missing.collect(), width: size.width.max(200), height: size.height.max(200) }
+            Wish {
+                paths: missing.collect(),
+                width: size.width.max(200),
+                height: size.height.max(200),
+                align: false,
+            }
         };
         if !wish.paths.is_empty() {
             let _ = self.large.send(wish);
         }
     }
 
-    pub(super) fn large_ready(&self, path: PathBuf, picture: Option<Image>) {
+    pub(super) fn large_ready(&self, path: PathBuf, picture: Option<Image>, turns: usize) {
         if self.is_comparing() {
             let known = self.st.borrow().compare.paths.contains(&path);
             if known {
-                self.st.borrow_mut().compare.pictures.insert(path, picture);
+                let compare = &mut self.st.borrow_mut().compare;
+                compare.turns.insert(path.clone(), turns);
+                compare.pictures.insert(path, picture);
+            }
+            if known {
                 self.show_compare();
             }
             return;

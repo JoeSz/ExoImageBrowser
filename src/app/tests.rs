@@ -1267,6 +1267,21 @@ fn a_turned_copy_and_a_search_from_outside() {
     let note = |name: &str| notes.iter().find(|(known, _)| known == name).unwrap().1.clone();
     assert!(note("b turned.jpg").ends_with(" %, turned"), "{notes:?}");
     assert!(note("b small.jpg").ends_with(" %"), "{notes:?}");
+    // Compared, it lies like the best one; its file is not touched.
+    let before = std::fs::read(b.dir.path("from/b turned.jpg")).unwrap();
+    let place = b.names().iter().position(|name| name == "b turned.jpg").unwrap();
+    b.click(b.tile(place), LEFT);
+    b.key(Key::F8);
+    let shown = |b: &Bench, name: &str| b.ui.get_compared().iter().find(|one| one.name == name);
+    b.until("turned back", |b| shown(b, "b turned.jpg").is_some_and(|one| one.turned == 90));
+    let size = shown(&b, "b turned.jpg").unwrap().picture.size();
+    assert!(size.width > size.height, "{size:?}");
+    b.until("the others as they are", |b| {
+        b.ui.get_compared().iter().all(|one| one.picture.size().width >= 200)
+    });
+    assert!(b.ui.get_compared().iter().all(|one| one.turned == 0 || one.name == "b turned.jpg"));
+    assert_eq!(std::fs::read(b.dir.path("from/b turned.jpg")).unwrap(), before);
+    b.key(Key::Escape);
     // From the command line, in one folder and everywhere.
     let search = |folder: Option<&str>, text: &str| {
         let folder = folder.map(|folder| b.dir.path(folder));

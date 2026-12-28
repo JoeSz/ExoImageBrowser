@@ -238,6 +238,7 @@ Integrate into the system | Integrálás a rendszerbe | In das System integriere
 Integrated into the system. | A rendszerbe integrálva. | In das System integriert.
 Not integrated. | Nincs integrálva. | Nicht integriert.
 Integrated for another copy of the program ({}). Integrate again to use this one. | A program egy másik másolata van integrálva ({}). Integráld újra, ha ezt szeretnéd használni. | Für eine andere Kopie des Programms integriert ({}). Integrieren Sie erneut, um diese Kopie zu verwenden.
+shown turned by {}° | {}°-kal elforgatva látszik | um {}° gedreht gezeigt
 {} %, turned | {} %, elforgatva | {} %, gedreht
 There are no others to select | Nincs mit kijelölni | Es gibt keine anderen zum Auswählen
 {n} picture stays, because of the settings || {n} pictures stay, because of the settings | {n} kép marad, a beállítások miatt || {n} kép marad, a beállítások miatt | {n} Bild bleibt, wegen der Einstellungen || {n} Bilder bleiben, wegen der Einstellungen

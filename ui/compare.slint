@@ -9,6 +9,8 @@ export struct ComparePicture {
     details: string,
     // "best", "97 %"
     note: string,
+    // It lies another way in its file, and is shown turned by so many degrees; 0: as it is.
+    turned: int,
     broken: bool,
 }
 
@@ -126,6 +128,11 @@ export component Compare inherits Rectangle {
                         if picture.note != "": Label {
                             text: picture.note;
                             color: Look.canvas-accent;
+                            font-size: 12px;
+                        }
+                        if picture.turned > 0: Label {
+                            text: @tr("shown turned by {}°", picture.turned);
+                            color: Look.mark;
                             font-size: 12px;
                         }
                         Rectangle {

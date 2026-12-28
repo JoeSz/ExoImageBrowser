@@ -102,7 +102,7 @@ The same with a click: the tab **Filters** beside the folder tree shows every va
 
 **Ctrl+F5** puts pictures that are alike into groups: the same file twice, smaller or turned copies, photos taken one after the other. The best one comes first in each group. The slider says how much alike they have to be. **Select the others** takes all but the best of each group; what happens with them is your decision.
 
-**Ctrl+F6** looks for pictures like the current one. **F8** puts two to four pictures side by side: the wheel zooms all of them, **Delete** sends the current one into the bin.
+**Ctrl+F6** looks for pictures like the current one. **F8** puts two to four pictures side by side: the wheel zooms all of them, **Delete** sends the current one into the bin. A turned copy is shown the same way up as the first one, with a note by how much it was turned; the file is not changed.
 
 **Settings → Pictures that are alike** can make sure that one picture of a group always stays, and names folders nothing is deleted from.
 

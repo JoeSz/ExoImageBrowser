@@ -4,6 +4,7 @@ use super::grid::{image_of, Pixels};
 use crate::decode;
 use crate::describe::{self, Went};
 use crate::dirs::{self, Listing};
+use crate::index::alike::{Candidate, Print};
 use crate::index::{self, details::Details};
 use crate::names::Facts;
 use crate::ops::{self, Answer, Bin, Journal, Mode, NoBin, Outcome, Progress, Question, UndoOutcome};
@@ -53,6 +54,8 @@ pub enum News {
     Large {
         path: PathBuf,
         picture: Option<image::RgbaImage>,
+        /// It was turned so many times to the right, to lie like the first one that it is compared with.
+        turns: usize,
     },
     Started(Job),
     Progress(Progress),
@@ -438,6 +441,29 @@ pub struct Wish {
     pub paths: Vec<PathBuf>,
     pub width: u32,
     pub height: u32,
+    /// Copies that lie another way are turned like the first picture.
+    pub align: bool,
+}
+
+/// What a picture looks like, for `Wish::align`.
+fn looks(picture: &image::RgbaImage) -> Candidate {
+    let longest = picture.width().max(picture.height()).max(1);
+    let side = |n: u32| (n * 256 / longest).max(1);
+    let small = image::imageops::thumbnail(picture, side(picture.width()), side(picture.height()));
+    Candidate { print: Some(Print::of(&small)), pixels: Some(picture.dimensions()), ..Candidate::default() }
+}
+
+/// How often the picture has to be turned to the right (by 90 degrees) to lie like the first one, and that done.
+fn aligned(first: &Candidate, picture: image::RgbaImage) -> (image::RgbaImage, usize) {
+    use image::imageops::{rotate180, rotate270, rotate90};
+    let turns = first.compared(&looks(&picture)).map_or(0, |(_, turns)| turns);
+    let picture = match turns {
+        1 => rotate90(&picture),
+        2 => rotate180(&picture),
+        3 => rotate270(&picture),
+        _ => picture,
+    };
+    (picture, turns)
 }
 
 pub fn large_pictures(tell: Tell) -> Sender<Wish> {
@@ -445,14 +471,25 @@ pub fn large_pictures(tell: Tell) -> Sender<Wish> {
     thread::spawn(move || {
         let mut next = asked.recv().ok();
         while let Some(wish) = next.take() {
-            for path in wish.paths {
+            let mut first = None;
+            for (i, path) in wish.paths.into_iter().enumerate() {
                 if let Some(newer) = asked.try_iter().last() {
                     next = Some(newer);
                     break;
                 }
                 let read = || decode::fitting(&path, wish.width, wish.height);
-                let picture = std::panic::catch_unwind(read).ok().flatten();
-                tell.tell(News::Large { path, picture });
+                let mut picture = std::panic::catch_unwind(read).ok().flatten();
+                let mut turns = 0;
+                if wish.align && i == 0 {
+                    first = picture.as_ref().map(looks);
+                } else if let Some(first) = &first {
+                    picture = picture.map(|other| {
+                        let (other, turned) = aligned(first, other);
+                        turns = turned;
+                        other
+                    });
+                }
+                tell.tell(News::Large { path, picture, turns });
             }
             if next.is_none() {
                 next = asked.recv().ok();

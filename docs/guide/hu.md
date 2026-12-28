@@ -102,7 +102,7 @@ Ugyanezek kattintással is mennek: a mappafa melletti **Szűrők** fülön minde
 
 A **Ctrl+F5** csoportokba teszi a hasonló képeket: azonos fájlokat, kisebb vagy elforgatott másolatokat, egymás után készült fotókat. Minden csoport elején a legjobb áll. A csúszkával állítod, mennyire hasonlítsanak. **A többit kijelöli** minden csoportból a legjobbat hagyja ki; hogy mi legyen a kijelöltekkel, te döntöd el.
 
-A **Ctrl+F6** az aktuális képhez hasonlókat keresi. Az **F8** két-négy képet tesz egymás mellé: a görgő mindet egyszerre nagyítja, a **Delete** az aktuálisat a Kukába küldi.
+A **Ctrl+F6** az aktuális képhez hasonlókat keresi. Az **F8** két-négy képet tesz egymás mellé: a görgő mindet egyszerre nagyítja, a **Delete** az aktuálisat a Kukába küldi. Az elforgatott másolatot az elsővel egy irányban mutatja, és kiírja, mennyivel fordította el; a fájl nem változik.
 
 A **Beállítások → Hasonló képek** oldalon megadhatod, hogy törléskor egy kép mindig maradjon meg a csoportból, és azokat a mappákat is, amelyekből ilyenkor semmi ne törlődjön.
 

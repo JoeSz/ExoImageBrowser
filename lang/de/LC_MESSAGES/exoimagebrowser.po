@@ -740,6 +740,9 @@ msgstr "Nicht integriert."
 msgid "Integrated for another copy of the program ({}). Integrate again to use this one."
 msgstr "Für eine andere Kopie des Programms integriert ({}). Integrieren Sie erneut, um diese Kopie zu verwenden."
 
+msgid "shown turned by {}°"
+msgstr "um {}° gedreht gezeigt"
+
 msgid "{} %, turned"
 msgstr "{} %, gedreht"
 

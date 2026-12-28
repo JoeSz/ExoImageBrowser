@@ -102,7 +102,7 @@ Dasselbe per Klick: Der Reiter **Filter** neben dem Ordnerbaum zeigt jeden Wert 
 
 **Strg+F5** fasst ähnliche Bilder in Gruppen zusammen: gleiche Dateien, kleinere oder gedrehte Kopien, kurz nacheinander aufgenommene Fotos. In jeder Gruppe steht das beste vorn. Der Regler bestimmt, wie ähnlich sie sein müssen. **Die anderen auswählen** nimmt alle außer dem besten; was damit geschieht, entscheiden Sie.
 
-**Strg+F6** sucht Bilder, die dem aktuellen ähneln. **F8** stellt zwei bis vier Bilder nebeneinander: Das Mausrad vergrößert alle gemeinsam, **Entf** legt das aktuelle in den Papierkorb.
+**Strg+F6** sucht Bilder, die dem aktuellen ähneln. **F8** stellt zwei bis vier Bilder nebeneinander: Das Mausrad vergrößert alle gemeinsam, **Entf** legt das aktuelle in den Papierkorb. Eine gedrehte Kopie wird wie das erste Bild ausgerichtet gezeigt, mit einem Hinweis, um wie viel sie gedreht wurde; die Datei bleibt unverändert.
 
 Unter **Einstellungen → Ähnliche Bilder** legen Sie fest, dass beim Löschen immer ein Bild der Gruppe bleibt, und aus welchen Ordnern dabei nichts gelöscht wird.
 

@@ -740,6 +740,9 @@ msgstr "Nincs integrálva."
 msgid "Integrated for another copy of the program ({}). Integrate again to use this one."
 msgstr "A program egy másik másolata van integrálva ({}). Integráld újra, ha ezt szeretnéd használni."
 
+msgid "shown turned by {}°"
+msgstr "{}°-kal elforgatva látszik"
+
 msgid "{} %, turned"
 msgstr "{} %, elforgatva"
 

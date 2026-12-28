@@ -18,6 +18,8 @@ pub struct State {
     pub active: usize,
     /// None: it cannot be shown.
     pub pictures: HashMap<PathBuf, Option<Image>>,
+    /// Those that lie another way in their file are shown turned: so many times by 90 degrees.
+    pub turns: HashMap<PathBuf, usize>,
 }
 
 /// "best", "same file", "97 %", "97 %, turned"; `one`: they are measured with the picture that was asked for.
@@ -72,7 +74,7 @@ impl App {
 
     pub(super) fn compare_these(&self, paths: Vec<PathBuf>) {
         self.st.borrow_mut().compare = State { paths: paths.clone(), ..State::default() };
-        let _ = self.large.send(Wish { paths, width: SIDE, height: SIDE });
+        let _ = self.large.send(Wish { paths, width: SIDE, height: SIDE, align: true });
         self.ui().invoke_reset_compare();
         self.show_compare();
     }
@@ -100,7 +102,10 @@ impl App {
             let i = st.grid.place_of(path);
             let file = i.map(|i| &st.grid.files[i]);
             let large = st.compare.pictures.get(path);
-            let small = || i.and_then(|i| st.grid.picture(i));
+            let like = st.grid.alike.get(path);
+            // (A small one that lies another way would only jump.)
+            let small =
+                || i.filter(|_| !like.is_some_and(|like| like.turned)).and_then(|i| st.grid.picture(i));
             let details = i.zip(file).map(|(i, file)| {
                 let size = texts::size(file.whole_size(), st.comma);
                 [st.grid.pixels_text(i), size, texts::date(file.modified)].join("  ·  ")
@@ -117,9 +122,8 @@ impl App {
                 name: crate::dirs::name_of(path).into(),
                 folder: super::text_of(path.parent().unwrap_or(path)),
                 details: details.unwrap_or_default().into(),
-                note: note
-                    .or_else(|| Some(self::note(&tr, st.grid.alike.get(path)?, one)))
-                    .unwrap_or_default(),
+                note: note.or_else(|| Some(self::note(&tr, like?, one))).unwrap_or_default(),
+                turned: st.compare.turns.get(path).map_or(0, |turns| (*turns).min(4 - turns) as i32 * 90),
                 broken: matches!(large, Some(None)),
             }
         };

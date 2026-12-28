@@ -482,7 +482,9 @@ impl App {
                 News::Folders { folder, inside } => self.folders_read(&folder, inside),
                 News::Counted { folder, pictures, empty } => self.counted(&folder, pictures, empty),
                 News::Changed { right } => self.folder_changed(right),
-                News::Large { path, picture } => self.large_ready(path, picture.as_ref().map(image_of)),
+                News::Large { path, picture, turns } => {
+                    self.large_ready(path, picture.as_ref().map(image_of), turns)
+                }
                 News::Started(job) => self.job_started(&job),
                 News::Progress(progress) => {
                     let ui = self.ui();
