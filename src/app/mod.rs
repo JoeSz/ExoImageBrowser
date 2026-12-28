@@ -122,6 +122,8 @@ struct State {
     subfolders: Vec<PathBuf>,
     /// The search of the pane.
     looking: search::Looking,
+    /// The same search on the disk itself, where the index does not know the folder.
+    names: search::Names,
     folder_rows: Rc<VecModel<Folder>>,
     /// The pane that is not active.
     other: panes::Pane,
@@ -134,6 +136,12 @@ struct State {
     index_goes: Option<(PathBuf, PathBuf)>,
     /// What is being dragged: pictures out of the grid, or a folder of the tree.
     dragged: Vec<PathBuf>,
+    /// Folders of the tree that opened only because something was held above them.
+    sprung: Vec<PathBuf>,
+    /// It was said of this folder that only file names are looked through.
+    only_names: Option<PathBuf>,
+    /// The tree goes to the open folder as soon as it is known where that is.
+    to_reveal: bool,
     /// What F5 or F6 sends, while the window asks where to; true: a copy.
     sending: Option<(Vec<PathBuf>, bool)>,
     /// To be deleted when the user says yes.
@@ -288,6 +296,7 @@ impl App {
                 asked: HashSet::new(),
                 subfolders: vec![],
                 looking: Default::default(),
+                names: Default::default(),
                 index: Default::default(),
                 about: None,
                 index_goes: None,
@@ -295,6 +304,9 @@ impl App {
                 other,
                 mouse: mouse::Mouse::None,
                 dragged: vec![],
+                sprung: vec![],
+                only_names: None,
+                to_reveal: false,
                 sending: None,
                 erasing: vec![],
                 cut: vec![],
@@ -478,6 +490,7 @@ impl App {
                 News::Undone(outcome) => self.undone(outcome),
                 News::NextFolder { after, next } => self.next_folder_found(&after, next),
                 News::Found { round, found } => self.in_round(round, |app| app.found(found)),
+                News::Named { round, walk, named } => self.in_round(round, |app| app.named(walk, named)),
                 News::Counts { round, counts } => {
                     // (Only of the active pane: there is one list.)
                     if self.st.borrow().round.load(std::sync::atomic::Ordering::Relaxed) == round {

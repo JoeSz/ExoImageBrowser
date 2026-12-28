@@ -69,6 +69,13 @@ pub enum News {
         round: u64,
         found: Result<index::Found, String>,
     },
+    /// File names that were found on the disk itself.
+    Named {
+        round: u64,
+        /// Which of the walks this is from (search::Names).
+        walk: u64,
+        named: index::names::Named,
+    },
     /// The numbers beside the filters.
     Counts {
         round: u64,

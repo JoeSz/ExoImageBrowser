@@ -83,14 +83,28 @@ impl App {
             st.dragged = files.clone();
             (files, what)
         };
-        self.load_drag(files, what, self.drag_image(i));
+        let mut from = files.iter().map(|file| file.parent().unwrap_or(file).to_path_buf());
+        let first = from.next().unwrap_or_default();
+        // (Out of a search they may come from everywhere.)
+        let source = if from.all(|other| other == first) { first } else { PathBuf::new() };
+        self.load_drag(files, what, self.drag_image(i), (&source, &source));
     }
 
-    /// Slint takes these along when the mouse moves on.
-    fn load_drag(&self, files: Vec<PathBuf>, what: slint::SharedString, picture: Image) {
+    /// Slint takes these along when the mouse moves on. `source`: the row of the tree it begins at, and the folder it all
+    /// comes from.
+    fn load_drag(
+        &self,
+        files: Vec<PathBuf>,
+        what: slint::SharedString,
+        picture: Image,
+        source: (&Path, &Path),
+    ) {
         let ui = self.ui();
         let drops = ui.global::<super::Drops>();
         drops.set_what(what);
+        drops.set_source(super::text_of(source.0));
+        drops.set_folder(source.0 != source.1);
+        drops.set_source_name(super::text_of(source.1));
         drops.set_copies(self.st.borrow().settings.drag_copies);
         drops.set_picture(picture);
         let mut data = DataTransfer::default();
@@ -100,7 +114,8 @@ impl App {
 
     pub(super) fn grab_folder(&self, folder: &Path) {
         self.st.borrow_mut().dragged = vec![folder.to_path_buf()];
-        self.load_drag(vec![folder.to_path_buf()], name_of(folder).into(), Image::default());
+        let above = folder.parent().unwrap_or(folder);
+        self.load_drag(vec![folder.to_path_buf()], name_of(folder).into(), Image::default(), (folder, above));
     }
 
     /// Not into the folder they are in; a folder also not into itself.
@@ -136,12 +151,23 @@ impl App {
 
     pub(super) fn drag_finished(&self) {
         self.timers.spring.stop();
-        self.st.borrow_mut().dragged.clear();
+        let sprung = {
+            let mut st = self.st.borrow_mut();
+            st.dragged.clear();
+            std::mem::take(&mut st.sprung)
+        };
+        // Folders that only opened on the way close again.
+        if !sprung.is_empty() {
+            sprung.iter().for_each(|folder| self.st.borrow_mut().tree.close(folder));
+            self.show_tree();
+        }
     }
 
     /// Dropped on a folder, on the bin or on "New folder".
     pub(super) fn dropped(self: &Rc<App>, target: &str, data: &DataTransfer, copy: bool) {
         self.timers.spring.stop();
+        // (What it was dropped into stays open.)
+        self.st.borrow_mut().sprung.retain(|folder| !Path::new(target).starts_with(folder));
         let own = self.st.borrow().dragged.clone();
         let files: Vec<PathBuf> = if own.is_empty() {
             data.file_paths().map(|paths| paths.map(|p| p.to_path_buf()).collect()).unwrap_or_default()

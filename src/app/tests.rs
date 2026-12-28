@@ -277,7 +277,9 @@ fn a_closed_folder_opens_while_dragging() {
     let to = b.row("to").unwrap();
     b.drag(0, to);
     b.until("opened", |b| b.row("deep").is_some());
+    // (Below "to" there is a place for what is dragged: the rows after it are lower by one now.)
     let deep = b.row("deep").unwrap();
+    let deep = (deep.0, deep.1 + 30.0);
     b.slowly(to, deep);
     b.up(deep, LEFT);
     b.until("moved", |b| b.files().contains(&"to/deep/p0.png".to_string()));
@@ -422,13 +424,31 @@ fn a_folder_is_dragged_into_another_one_and_the_window_follows() {
     let (from, to) = (b.row("from").unwrap(), b.row("to").unwrap());
     b.down(from, LEFT);
     b.slowly(from, to);
-    assert_eq!(b.ui.global::<Drops>().get_what(), "from");
+    let drops = b.ui.global::<Drops>();
+    assert_eq!(drops.get_what(), "from");
+    assert_eq!(drops.get_source(), b.dir.path("from").to_string_lossy().as_ref());
+    assert_eq!(drops.get_source_name(), b.dir.root().to_string_lossy().as_ref());
     b.up(to, LEFT);
     b.until("moved", |b| b.files() == ["to/from/p0.png", "to/from/p1.png"]);
     b.until("followed", |b| b.app.st.borrow().folder == b.dir.path("to/from"));
     b.app.act("undo");
     b.until("back", |b| b.app.st.borrow().folder == b.dir.path("from"));
     b.until("read", |b| b.app.st.borrow().grid.files.len() == 2);
+    // Let go above the pictures, or where it was: nothing happens.
+    b.app.open_folder(&b.dir.path("to"), folders::Way::New);
+    b.until("the other one", |b| b.app.st.borrow().folder == b.dir.path("to"));
+    let from = b.row("from").unwrap();
+    let before = b.files();
+    for place in [(700.0, 500.0), from] {
+        b.down(from, LEFT);
+        b.slowly(from, (from.0 + 20.0, from.1 + 40.0));
+        b.slowly((from.0 + 20.0, from.1 + 40.0), place);
+        assert_eq!(b.ui.global::<Drops>().get_target(), "");
+        b.up(place, LEFT);
+    }
+    let start = std::time::Instant::now();
+    b.until("a moment", |_| start.elapsed().as_millis() > 300);
+    assert_eq!(b.files(), before);
     // Not into itself, and a drive does not move at all.
     b.app.grab_folder(&b.dir.path("to"));
     assert!(!b.app.takes(&b.dir.path("to/deep").to_string_lossy()));
@@ -1060,17 +1080,34 @@ fn the_folder_with_all_below_follows_what_is_done() {
 #[test]
 fn a_folder_outside_is_taken_into_the_index() {
     let b = bench(2);
+    // Names are found anyway, also with a mistake; what is written about the pictures is not.
     b.app.search_for("p1");
+    b.until("by its name", |b| b.names() == ["p1.png"] && b.ui.get_toast().contains("file name"));
+    b.app.search_for("p1 stars:4");
     b.until("told", |b| b.ui.get_message_button());
+    b.app.open_folder(b.dir.root(), folders::Way::New);
+    std::fs::copy(b.dir.path("from/p0.png"), b.dir.path("to/In the park.png")).unwrap();
+    b.app.search_for("prak");
+    b.until("similar", |b| b.names() == ["In the park.png"] && b.ui.get_toast().contains("similar"));
+    std::fs::remove_file(b.dir.path("to/In the park.png")).unwrap();
+    b.app.open_folder(&b.dir.path("from"), folders::Way::New);
+    b.app.search_for("p1 -stars:4 -media:video");
+    b.until("found without it", |b| b.names() == ["p1.png"]);
+    b.app.search_for("p1");
     assert_eq!(b.app.watch_state(&b.dir.path("from")), 0);
     b.app.act("watch");
-    b.until("found", |b| b.names() == ["p1.png"]);
+    b.until("found", |b| b.names() == ["p1.png"] && b.app.st.borrow().index.all == 2);
     assert!(!b.ui.get_message_button());
     assert_eq!((b.app.watch_state(&b.dir.path("from")), b.app.watch_state(b.dir.root())), (1, 0));
     let watched = Settings::load(&b.dir.path("data")).watched.unwrap();
     assert!(watched.contains(&b.dir.path("from")));
     b.app.folder_act("unwatch", &b.dir.path("from"));
-    b.until("gone", |b| b.app.st.borrow().index.all == 0 && b.names().is_empty());
+    b.until("gone", |b| b.app.st.borrow().index.all == 0);
+    // (Its name is still found; and not any more when the file is gone.)
+    b.until("by its name", |b| b.names() == ["p1.png"]);
+    b.click(b.tile(0), LEFT);
+    b.key(Key::Delete);
+    b.until("nothing", |b| b.names().is_empty() && b.ui.get_message_button());
 }
 
 #[test]

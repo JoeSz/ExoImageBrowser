@@ -501,6 +501,7 @@ export component Grid inherits Rectangle {
             here := DropPlace {
                 path: root.folder;
                 name: root.folder-name;
+                takes: !(Drops.own && Drops.folder);
             }
             flick := Flickable {
                 interactive: false;
@@ -633,6 +634,20 @@ export component Grid inherits Rectangle {
                     }
                 }
             }
+        }
+    }
+    if Drops.own && Drops.folder: Rectangle {
+        width: min(parent.width - 24px, away.preferred-width + 36px);
+        height: 44px;
+        border-radius: 10px;
+        border-width: 1px;
+        border-color: Look.mark;
+        background: Look.panel;
+        away := Label {
+            width: parent.width - 24px;
+            text: @tr("Let go here: nothing happens");
+            horizontal-alignment: center;
+            overflow: elide;
         }
     }
     if root.message != "": VerticalLayout {

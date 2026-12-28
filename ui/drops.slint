@@ -5,6 +5,11 @@ export global Drops {
     in-out property <bool> own;
     // What is dragged: "3 pictures", or the name of a folder.
     in property <string> what;
+    // The row of the tree it comes from, and the name of the folder: where it stays when nothing is done.
+    in property <string> source;
+    in property <string> source-name;
+    // A folder of the tree. The pictures do not take it: let go there, it stays where it is.
+    in property <bool> folder;
     // Copies unless Shift is held (a setting); otherwise moves unless Ctrl is held.
     in property <bool> copies;
     // Shift is held; Slint tells no difference between that and nothing.
@@ -32,8 +37,11 @@ export component DropPlace inherits DropArea {
     in property <string> path;
     in property <string> name;
     in property <bool> takes: true;
+    pure function accepts() -> bool {
+        root.takes && root.path != "" && (Drops.own ? Drops.takes(root.path) : root.path != "bin")
+    }
     can-drop(event) => {
-        if (!root.takes || root.path == "" || (Drops.own && !Drops.takes(root.path)) || (!Drops.own && root.path == "bin")) {
+        if (!root.accepts()) {
             return DragAction.none;
         }
         // From another program: always a copy, the original stays where it is.
@@ -46,6 +54,10 @@ export component DropPlace inherits DropArea {
     }
     dropped(event) => {
         Drops.target = "";
+        // (With the drag of the system, on Linux, this comes also where `can-drop` has said no.)
+        if (!root.accepts()) {
+            return DragAction.none;
+        }
         Drops.dropped(root.path, event.data, Drops.copy);
         return Drops.copy ? DragAction.copy : DragAction.move;
     }

@@ -16,7 +16,7 @@ legyen mentésed.
 - **Videók** kis képpel és hosszal: Linuxon és macOS-en az `ffmpeg`-től (vagy az `ffmpegthumbnailer`-től, ez csak képet ad), Windowson magától a rendszertől; nélkülük videójelet kapnak
 - **Gyors válogatás** (Ctrl+F3): egy kép nagyban, egy számbillentyű a tíz kedvenc mappa egyikébe küldi, és már jön a következő
 - **Keresés** (Ctrl+F) a háttérben készülő indexben: szavak, címkék, dátum, hely, fényképező, csillag (`év:2024 hely:"Lake Balaton" -tag:macska`);
-  szűrők darabszámokkal, és a photo-describe leírásai, ha használod
+  a fájlneveket index nélküli mappákban is megtalálja, egy-két elütött betűvel is; szűrők darabszámokkal, és a photo-describe leírásai, ha használod
 - **Cím, leírás, címkék, csillag, idő, hely, szerző** (Ctrl+I), egy vagy sok képre egyszerre, a képfájlba írva; a visszavonás a régieket hozza vissza
 - **JPEG és HEIC képek tömörítése** a helyükön: a JPEG veszteségmentesen is, vagy mindkettő választott minőséggel (a JPEG a jpegli Rust-változatával), előbb egymás melletti próbával; az eredetik a Kukába kerülnek
 - **Extra adatok törlése** (fényképező, hely, címkék), HEIC-ből is, a fájlokból vagy tiszta másolatba, és **minden mező szerkesztése**: EXIF, IPTC, XMP

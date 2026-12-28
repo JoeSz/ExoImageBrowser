@@ -93,6 +93,9 @@ impl App {
                 });
             }
             let missing = self.st.borrow_mut().tree.reveal(folder);
+            if !self.aside.get() {
+                self.st.borrow_mut().to_reveal = !missing.is_empty();
+            }
             for folder in missing {
                 work::read_folders(folder, self.tell.clone());
             }
@@ -121,6 +124,7 @@ impl App {
     /// Reads the folder that is shown (again), or asks the index again.
     pub(super) fn read_again(&self) {
         if self.st.borrow().looking.is_on() {
+            self.names_again();
             return self.find(true);
         }
         let mut st = self.st.borrow_mut();
@@ -152,7 +156,12 @@ impl App {
                 let mut st = self.st.borrow_mut();
                 st.on_their_way.listed(read);
                 st.tree.fill(&folder, Ok(folders.clone()));
-                let message = if st.only_marked { tr.invoke_none_marked() } else { tr.invoke_empty() };
+                let message = match () {
+                    () if st.only_marked => tr.invoke_none_marked(),
+                    // (The folders are there to be seen.)
+                    () if !folders.is_empty() => "".into(),
+                    () => tr.invoke_empty(),
+                };
                 (files, folders, message)
             }
             Err(error) => {
@@ -338,6 +347,8 @@ impl App {
                 st.tree.open(folder)
             }
         };
+        // (Somebody looks around here: the tree stays where it is.)
+        self.st.borrow_mut().to_reveal = false;
         if read {
             work::read_folders(folder.to_path_buf(), self.tell.clone());
         }
@@ -347,7 +358,10 @@ impl App {
     pub(super) fn folders_read(&self, folder: &Path, inside: io::Result<Vec<PathBuf>>) {
         self.st.borrow_mut().tree.fill(folder, inside);
         self.show_tree();
-        self.reveal_in_tree();
+        // Only when the open folder was not to be seen until now. (Opening another one in the tree does not scroll.)
+        if self.st.borrow().to_reveal && self.reveal_in_tree() {
+            self.st.borrow_mut().to_reveal = false;
+        }
     }
 
     pub(super) fn counted(self: &Rc<App>, folder: &Path, pictures: usize, empty: bool) {
@@ -401,15 +415,18 @@ impl App {
         super::update(&self.tree_rows, rows);
     }
 
-    pub(super) fn reveal_in_tree(&self) {
+    /// False: it is not there (yet).
+    pub(super) fn reveal_in_tree(&self) -> bool {
         if self.aside.get() {
-            return;
+            return false;
         }
         let folder = text_of(&self.st.borrow().folder);
         let rows = &self.tree_rows;
-        if let Some(i) = slint::Model::iter(&**rows).position(|row| row.path == folder) {
+        let place = slint::Model::iter(&**rows).position(|row| row.path == folder);
+        if let Some(i) = place {
             self.ui().invoke_show_tree_row(i as i32);
         }
+        place.is_some()
     }
 
     fn show_folders(&self) {
@@ -486,6 +503,7 @@ impl App {
             let folder = folder.clone();
             self.later(&self.timers.spring, 650, move |app| {
                 if !app.st.borrow().tree.is_open(&folder) {
+                    app.st.borrow_mut().sprung.push(folder.clone());
                     app.toggle_folder(&folder);
                 }
             });
@@ -546,7 +564,8 @@ impl App {
             work::read_folders(folder, self.tell.clone());
         }
         self.show_tree();
-        self.reveal_in_tree();
+        let there = self.reveal_in_tree();
+        self.st.borrow_mut().to_reveal = !there;
         self.save();
     }
 

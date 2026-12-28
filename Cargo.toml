@@ -1,6 +1,6 @@
 [package]
 name = "exoimagebrowser"
-version = "0.15.0"
+version = "0.15.1"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Image browser: look through, sort and tidy up pictures; works with ExoImageViewer or alone"

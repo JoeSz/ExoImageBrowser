@@ -800,8 +800,29 @@ msgstr "Nichts gefunden"
 msgid "Nothing was found yet; the index is not complete"
 msgstr "Noch nichts gefunden; der Index ist nicht fertig"
 
-msgid "This folder is not in the index, so nothing can be found in it"
-msgstr "Dieser Ordner ist nicht im Index, deshalb kann darin nichts gefunden werden"
+msgid "No file name fits. This folder is not in the index: descriptions, tags and dates cannot be searched in it"
+msgstr "Kein Dateiname passt. Dieser Ordner ist nicht im Index: Beschreibungen, Schlagwörter und Daten können hier nicht durchsucht werden"
+
+msgid "Looking through the file names…"
+msgstr "Dateinamen werden durchsucht…"
+
+msgid "Found by the file name. This folder is not in the index: descriptions, tags and dates are not searched"
+msgstr "Nach dem Dateinamen gefunden. Dieser Ordner ist nicht im Index: Beschreibungen, Schlagwörter und Daten werden nicht durchsucht"
+
+msgid "Nothing fits exactly, these are similar"
+msgstr "Nichts passt genau, diese sind ähnlich"
+
+msgid "goes here"
+msgstr "kommt hierher"
+
+msgid "Let go here: nothing happens"
+msgstr "Hier loslassen: Es passiert nichts"
+
+msgid "from here"
+msgstr "von hier"
+
+msgid "{} from: {}  ·  Esc, or back to where it was: nothing happens"
+msgstr "{} aus: {}  ·  Esc oder zurück an den alten Platz: Es passiert nichts"
 
 msgid "Take this folder into the index"
 msgstr "Diesen Ordner in den Index aufnehmen"

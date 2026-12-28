@@ -800,8 +800,29 @@ msgstr "Nincs találat"
 msgid "Nothing was found yet; the index is not complete"
 msgstr "Még nincs találat; az index nincs kész"
 
-msgid "This folder is not in the index, so nothing can be found in it"
-msgstr "Ez a mappa nincs az indexben, ezért nem lehet benne keresni"
+msgid "No file name fits. This folder is not in the index: descriptions, tags and dates cannot be searched in it"
+msgstr "Nincs ilyen fájlnév. Ez a mappa nincs az indexben, ezért leírásra, címkére és dátumra itt nem lehet keresni"
+
+msgid "Looking through the file names…"
+msgstr "Fájlnevek keresése…"
+
+msgid "Found by the file name. This folder is not in the index: descriptions, tags and dates are not searched"
+msgstr "Fájlnév alapján. Ez a mappa nincs az indexben, leírásra, címkére és dátumra itt nem keres"
+
+msgid "Nothing fits exactly, these are similar"
+msgstr "Pontos találat nincs, ezek hasonlók"
+
+msgid "goes here"
+msgstr "ide kerül"
+
+msgid "Let go here: nothing happens"
+msgstr "Itt elengedve nem történik semmi"
+
+msgid "from here"
+msgstr "innen"
+
+msgid "{} from: {}  ·  Esc, or back to where it was: nothing happens"
+msgstr "{} innen: {}  ·  Esc, vagy tedd vissza a helyére: nem történik semmi"
 
 msgid "Take this folder into the index"
 msgstr "Mappa felvétele az indexbe"

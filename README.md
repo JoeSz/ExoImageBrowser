@@ -16,7 +16,7 @@ backup of photos that matter.
 - **Videos** with a small picture and their length: from `ffmpeg` (or `ffmpegthumbnailer`, picture only) on Linux and macOS, from the system itself on Windows; without them they have a sign
 - **Quick sorting** (Ctrl+F3): one picture large, a number key sends it to one of ten favourite folders, and the next one is there
 - **Search** (Ctrl+F) in an index that is made in the background: words, tags, dates, places, cameras, stars (`year:2024 place:"Lake Balaton" -tag:cat`);
-  filters with numbers, and the descriptions of photo-describe if you use it
+  file names also in folders without an index, and with a letter or two wrong; filters with numbers, and the descriptions of photo-describe if you use it
 - **Title, description, tags, stars, day, place, author** (Ctrl+I), of one picture or of many at once, written into the files; undo brings the old ones back
 - **Smaller JPEG and HEIC files** in their place: JPEG without loss, or both with a chosen quality (JPEG by a jpegli in Rust), tried side by side first; the originals go into the bin
 - **Taking the extra data out** (camera, place, tags), also of HEIC, from the files or into clean copies, and **every field to edit**: EXIF, IPTC, XMP

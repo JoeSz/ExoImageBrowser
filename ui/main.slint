@@ -1930,7 +1930,7 @@ export component MainWindow inherits Window {
                     horizontal-stretch: 1;
                     min-width: 0px;
                     preferred-width: 0px;
-                    text: Look.hint != "" ? Look.hint : root.selected-text + (root.hover >= 0 ? root.hover-text : root.current-text);
+                    text: Drops.own ? @tr("{} from: {}  ·  Esc, or back to where it was: nothing happens", Drops.what, Drops.source-name) : Look.hint != "" ? Look.hint : root.selected-text + (root.hover >= 0 ? root.hover-text : root.current-text);
                     font-size: 12px;
                     overflow: elide;
                 }
@@ -2134,7 +2134,7 @@ export component MainWindow inherits Window {
     // At the mouse while pictures are dragged over a folder.
     if Drops.target != "": Rectangle {
         // (Beside the small picture that is dragged.)
-        x: clamp(Drops.x + 92px, 4px, root.width - self.width - 4px);
+        x: clamp(Drops.x + (Drops.picture.width > 0 ? 92px : 18px), 4px, root.width - self.width - 4px);
         y: clamp(Drops.y + 14px, 4px, root.height - self.height - 4px);
         width: drop-text.preferred-width + 22px;
         height: 30px;

@@ -143,7 +143,16 @@ export global Tr {
         @tr("Nothing was found")
     }
     public pure function not-in-index() -> string {
-        @tr("This folder is not in the index, so nothing can be found in it")
+        @tr("No file name fits. This folder is not in the index: descriptions, tags and dates cannot be searched in it")
+    }
+    public pure function looking-for-names() -> string {
+        @tr("Looking through the file names…")
+    }
+    public pure function only-names() -> string {
+        @tr("Found by the file name. This folder is not in the index: descriptions, tags and dates are not searched")
+    }
+    public pure function only-similar() -> string {
+        @tr("Nothing fits exactly, these are similar")
     }
     public pure function index-is-growing() -> string {
         @tr("Nothing was found yet; the index is not complete")

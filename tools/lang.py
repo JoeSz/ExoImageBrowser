@@ -258,7 +258,14 @@ Search only in this folder and below it, or everywhere | Csak ebben a mappában 
 With the folders inside | Almappákkal is | Mit den Unterordnern
 Nothing was found | Nincs találat | Nichts gefunden
 Nothing was found yet; the index is not complete | Még nincs találat; az index nincs kész | Noch nichts gefunden; der Index ist nicht fertig
-This folder is not in the index, so nothing can be found in it | Ez a mappa nincs az indexben, ezért nem lehet benne keresni | Dieser Ordner ist nicht im Index, deshalb kann darin nichts gefunden werden
+No file name fits. This folder is not in the index: descriptions, tags and dates cannot be searched in it | Nincs ilyen fájlnév. Ez a mappa nincs az indexben, ezért leírásra, címkére és dátumra itt nem lehet keresni | Kein Dateiname passt. Dieser Ordner ist nicht im Index: Beschreibungen, Schlagwörter und Daten können hier nicht durchsucht werden
+Looking through the file names… | Fájlnevek keresése… | Dateinamen werden durchsucht…
+Found by the file name. This folder is not in the index: descriptions, tags and dates are not searched | Fájlnév alapján. Ez a mappa nincs az indexben, leírásra, címkére és dátumra itt nem keres | Nach dem Dateinamen gefunden. Dieser Ordner ist nicht im Index: Beschreibungen, Schlagwörter und Daten werden nicht durchsucht
+Nothing fits exactly, these are similar | Pontos találat nincs, ezek hasonlók | Nichts passt genau, diese sind ähnlich
+goes here | ide kerül | kommt hierher
+Let go here: nothing happens | Itt elengedve nem történik semmi | Hier loslassen: Es passiert nichts
+from here | innen | von hier
+{} from: {}  ·  Esc, or back to where it was: nothing happens | {} innen: {}  ·  Esc, vagy tedd vissza a helyére: nem történik semmi | {} aus: {}  ·  Esc oder zurück an den alten Platz: Es passiert nichts
 Take this folder into the index | Mappa felvétele az indexbe | Diesen Ordner in den Index aufnehmen
 Take into the index | Felvétel az indexbe | In den Index aufnehmen
 Take out of the index | Kivétel az indexből | Aus dem Index nehmen

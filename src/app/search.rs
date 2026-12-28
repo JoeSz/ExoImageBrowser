@@ -6,6 +6,7 @@ use super::work::{self, News, Tell};
 use super::{language, text_of, App, FilterRow, Tr};
 use crate::dirs::{self, Entry};
 use crate::index::keeper::{root_of, Order, Phase, Plan, Status};
+use crate::index::names::{self, Named};
 use crate::index::query::{self, Click, Field};
 use crate::index::words::{self, Language};
 use crate::index::{Count, Found, Index, Likeness, Search};
@@ -17,6 +18,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{channel, Sender};
+use std::sync::Arc;
 
 /// What a pane looks for.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -35,6 +37,23 @@ impl Looking {
     pub fn is_on(&self) -> bool {
         self.below || self.alike.is_some() || !self.text.trim().is_empty()
     }
+}
+
+/// What was found on the disk itself, for a folder the index does not know (yet), and what the index has said.
+#[derive(Default)]
+pub struct Names {
+    /// The search it belongs to; another one: it is old.
+    round: Option<u64>,
+    /// The walk through the folders that is going on, or was the last one. It ends when nobody has this any more.
+    walk: Arc<u64>,
+    named: Named,
+    /// These are from a walk before: they stay until the new one is at its end.
+    old: bool,
+    /// Files have come or gone since the walk has begun.
+    again: bool,
+    index: Option<Found>,
+    /// It was said that these are only similar.
+    told: bool,
 }
 
 /// For the thread that asks the index; a new wish of a pane takes the place of the one before.
@@ -88,7 +107,7 @@ pub fn finder(tell: Tell) -> Sender<Wish> {
                 if ask.pictures {
                     let found = match &ask.alike {
                         Some(alike) => index.find_alike(&ask.search, alike),
-                        None => index.find(&ask.search),
+                        None => index.find_or_similar(&ask.search),
                     };
                     let found = found.map_err(|error| error.to_string());
                     tell.tell(News::Found { round: ask.round, found });
@@ -274,6 +293,7 @@ impl App {
             // Answers to older questions are not wanted any more.
             st.rounds += 1;
             st.round.store(st.rounds, Ordering::Relaxed);
+            st.names = Names::default();
         }
         self.show_looking();
         ui.invoke_to_start();
@@ -300,14 +320,103 @@ impl App {
         }
         let folder = (!st.looking.everywhere).then(|| real(&st.folder));
         let search = Search { folder, text: st.looking.text.clone() };
-        let ask = Ask { round: st.round.load(Ordering::Relaxed), search, alike, pictures, filters };
+        let round = st.round.load(Ordering::Relaxed);
+        let unknown = search.folder.clone().filter(|_| pictures && alike.is_none() && !self.knows_all(&st));
+        let ask = Ask { round, search, alike, pictures, filters };
         let _ = self.finder.send(Wish::Ask(ask));
+        let begun = st.names.round == Some(round) && !st.names.again;
+        let (text, exclude) = (st.looking.text.clone(), st.settings.exclude.clone());
+        let (now, tell) = (st.round.clone(), self.tell.clone());
+        drop(st);
+        let Some(folder) = unknown.filter(|_| !begun) else { return };
+        let walk = {
+            let names = &mut self.st.borrow_mut().names;
+            if names.round != Some(round) {
+                *names = Names { round: Some(round), told: names.told, ..Names::default() };
+            }
+            names.again = false;
+            names.walk = Arc::new(*names.walk + 1);
+            Arc::downgrade(&names.walk)
+        };
+        std::thread::spawn(move || {
+            let number = walk.upgrade().map_or(0, |walk| *walk);
+            let go_on = || now.load(Ordering::Relaxed) == round && walk.strong_count() > 0;
+            let tell = |named| tell.tell(News::Named { round, walk: number, named });
+            names::look(&folder, &text, &exclude, go_on, tell);
+        });
+    }
+
+    /// Files have come or gone: they are looked for once more.
+    pub(super) fn names_again(&self) {
+        let names = &mut self.st.borrow_mut().names;
+        (names.old, names.again) = (true, true);
+        for files in [&mut names.named.files, &mut names.named.similar] {
+            files.retain(|file| file.path.exists());
+        }
+    }
+
+    /// The index knows every file of this folder and below.
+    fn knows_all(&self, st: &super::State) -> bool {
+        self.is_watched(&st.folder, &st.settings) && st.index.phase != Phase::Looking
+    }
+
+    /// The names are looked for on the disk for this search.
+    fn names_count(&self) -> bool {
+        let st = self.st.borrow();
+        st.names.round == Some(st.round.load(Ordering::Relaxed))
+    }
+
+    pub(super) fn named(self: &Rc<App>, walk: u64, named: Named) {
+        if !self.names_count() {
+            return;
+        }
+        let index = {
+            let names = &mut self.st.borrow_mut().names;
+            if *names.walk != walk || (names.old && !named.done) {
+                return;
+            }
+            (names.named, names.old) = (named, false);
+            names.index.clone()
+        };
+        // (Otherwise the index has not answered yet: then both come together.)
+        if let Some(index) = index {
+            self.show_found(Ok(index));
+        }
+    }
+
+    /// Both together: what fits exactly, and only when there is nothing of that what is similar.
+    fn joined(&self, index: Found) -> Found {
+        let st = self.st.borrow();
+        let named = &st.names.named;
+        let exact = !named.files.is_empty() || !(index.similar || index.files.is_empty());
+        if !exact && !named.done {
+            return Found::default();
+        }
+        let mut all = if exact && index.similar { Found::default() } else { index };
+        let known: std::collections::HashSet<PathBuf> =
+            all.files.iter().map(|file| file.path.clone()).collect();
+        let more = if exact { &named.files } else { &named.similar };
+        all.files.extend(more.iter().filter(|file| !known.contains(&file.path)).cloned());
+        all.similar = !exact;
+        all
     }
 
     pub(super) fn found(self: &Rc<App>, found: Result<Found, String>) {
+        if self.names_count() {
+            if let Ok(found) = &found {
+                self.st.borrow_mut().names.index = Some(found.clone());
+            }
+        }
+        self.show_found(found);
+    }
+
+    fn show_found(self: &Rc<App>, found: Result<Found, String>) {
         if !self.st.borrow().looking.is_on() {
             return;
         }
+        let found = if self.names_count() { found.map(|found| self.joined(found)) } else { found };
+        let similar = found.as_ref().is_ok_and(|found| found.similar && !found.files.is_empty());
+        let some = found.as_ref().is_ok_and(|found| !found.files.is_empty());
         if !self.aside.get() {
             // (The folder was not read at all: nothing else would stop the word about it.)
             self.timers.slow.stop();
@@ -328,6 +437,33 @@ impl App {
         self.show_alike();
         self.select_wanted();
         self.preview_follows();
+        self.tell_how(similar, some);
+    }
+
+    /// Once for a search: that these are only similar, or that only names were looked through.
+    fn tell_how(&self, similar: bool, some: bool) {
+        let only_names = self.names_count() && {
+            let st = self.st.borrow();
+            st.names.named.done && !self.is_watched(&st.folder, &st.settings) && !st.looking.text.is_empty()
+        };
+        if !some || !(similar || only_names) {
+            return;
+        }
+        {
+            let st = &mut *self.st.borrow_mut();
+            // (Of names only once for a folder: it does not change while one is typing.)
+            let known = if similar {
+                std::mem::replace(&mut st.names.told, true)
+            } else {
+                st.only_names.replace(st.folder.clone()).as_ref() == Some(&st.folder)
+            };
+            if known {
+                return;
+            }
+        }
+        let ui = self.ui();
+        let tr = ui.global::<Tr>();
+        self.toast(if similar { tr.invoke_only_similar() } else { tr.invoke_only_names() }, false);
     }
 
     /// Nothing was found: perhaps the folder is not in the index at all.
@@ -336,6 +472,7 @@ impl App {
         let tr = ui.global::<Tr>();
         let st = self.st.borrow();
         match () {
+            () if self.names_count() && !st.names.named.done => tr.invoke_looking_for_names(),
             () if !st.looking.everywhere && !self.is_watched(&st.folder, &st.settings) => {
                 tr.invoke_not_in_index()
             }

@@ -11,6 +11,7 @@
 pub mod alike;
 pub mod details;
 pub mod keeper;
+pub mod names;
 pub mod query;
 pub mod words;
 
@@ -52,12 +53,14 @@ pub struct Search {
     pub text: String,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Found {
     pub files: Vec<Entry>,
     /// Only when pictures that are alike were looked for: the files are in the order of their groups then.
     pub alike: HashMap<PathBuf, Like>,
     pub pixels: HashMap<PathBuf, Option<(u32, u32)>>,
+    /// Nothing fits exactly; these are only similar (see names.rs).
+    pub similar: bool,
 }
 
 /// Pictures that are alike.
@@ -116,6 +119,12 @@ pub fn is_left_out(folder: &Path, exclude: &[String]) -> bool {
     protected || named || crate::dirs::name_of(folder).starts_with('.')
 }
 
+/// Endings that mean the same kind of file.
+fn endings(typed: &str) -> Vec<&str> {
+    let alike: &[&[&str]] = &[&["jpg", "jpeg", "jpe"], &["tif", "tiff"], &["heic", "heif"]];
+    alike.iter().find(|all| all.contains(&typed)).map_or(vec![typed], |all| all.to_vec())
+}
+
 /// This file will never be an index again (and not only now, because it is in use or the disk is full).
 fn is_useless(error: &rusqlite::Error) -> bool {
     match error {
@@ -164,6 +173,10 @@ impl Index {
         db.busy_timeout(Duration::from_secs(10))?;
         let flags = FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC;
         db.create_scalar_function("fold", 1, flags, |call| Ok(fold(call.get_raw(0).as_str().unwrap_or(""))))?;
+        db.create_scalar_function("similar", 2, flags, |call| {
+            let text = |i: usize| call.get_raw(i).as_str().unwrap_or("");
+            Ok(names::similar(text(0), text(1)))
+        })?;
         let is_video = |path: &str| decode::is_video(Path::new(path));
         db.create_scalar_function("is_video", 1, flags, move |call| {
             Ok(is_video(call.get_raw(0).as_str().unwrap_or("")))
@@ -594,10 +607,7 @@ impl Index {
             Field::People => number(&self.pd("people")),
             Field::Stars => number("i.rating"),
             Field::Ending => {
-                let typed = value.trim_start_matches('.');
-                let alike: &[&[&str]] = &[&["jpg", "jpeg", "jpe"], &["tif", "tiff"], &["heic", "heif"]];
-                let endings =
-                    alike.iter().find(|all| all.contains(&typed)).map_or(vec![typed], |all| all.to_vec());
+                let endings = endings(value.trim_start_matches('.'));
                 let each = vec!["lower(i.path) LIKE '%.' || ?"; endings.len()].join(" OR ");
                 (each, endings.into_iter().map(|e| Value::from(e.replace(['%', '_'], ""))).collect())
             }
@@ -609,7 +619,19 @@ impl Index {
         }
     }
 
-    fn conditions(&self, folder: Option<&Path>, terms: &[Term]) -> Condition {
+    /// The word, or one that is written nearly the same.
+    fn similar_word(&self, word: &str) -> Condition {
+        let exact = self.word(word);
+        let texts = ["title", "description", "tags"]
+            .map(|c| format!("coalesce({}, '')", self.pd(c)))
+            .join(" || ' ' || ");
+        let mut values = exact.1;
+        values.push(fold(word).into());
+        (format!("({} OR similar(?, i.words || ' ' || fold({texts})))", exact.0), values)
+    }
+
+    /// `similar`: a letter or two of a word may be wrong.
+    fn conditions(&self, folder: Option<&Path>, terms: &[Term], similar: bool) -> Condition {
         let (mut all, mut values) = (vec!["1".to_string()], Vec::new());
         if let Some(folder) = folder.map(Path::to_string_lossy) {
             all.push("(i.dir = ? OR substr(i.dir, 1, length(?)) = ?)".into());
@@ -619,6 +641,7 @@ impl Index {
         let mut any: BTreeMap<Field, Vec<Condition>> = BTreeMap::new();
         for term in terms {
             let condition = match term.field {
+                None if similar && !term.not => self.similar_word(&term.value),
                 None => self.word(&term.value),
                 Some(field) => {
                     let (condition, values) = self.field(field, &term.value);
@@ -647,7 +670,21 @@ impl Index {
     }
 
     pub fn find(&self, search: &Search) -> rusqlite::Result<Found> {
-        let (condition, values) = self.conditions(search.folder.as_deref(), &query::parse(&search.text));
+        self.find_so(search, false)
+    }
+
+    /// When nothing fits: what is written nearly the same.
+    pub fn find_or_similar(&self, search: &Search) -> rusqlite::Result<Found> {
+        let found = self.find(search)?;
+        if !found.files.is_empty() || !names::has_words(&query::parse(&search.text)) {
+            return Ok(found);
+        }
+        Ok(Found { similar: true, ..self.find_so(search, true)? })
+    }
+
+    fn find_so(&self, search: &Search, similar: bool) -> rusqlite::Result<Found> {
+        let (condition, values) =
+            self.conditions(search.folder.as_deref(), &query::parse(&search.text), similar);
         let sql = format!(
             "SELECT i.path, i.size, i.modified, i.width, i.height, i.done, i.seconds {} WHERE {condition}",
             self.from()
@@ -687,7 +724,8 @@ impl Index {
 
     /// The found pictures that have others like them, group after group; or those like one of them.
     pub fn find_alike(&self, search: &Search, wish: &Likeness) -> rusqlite::Result<Found> {
-        let (condition, values) = self.conditions(search.folder.as_deref(), &query::parse(&search.text));
+        let (condition, values) =
+            self.conditions(search.folder.as_deref(), &query::parse(&search.text), false);
         let columns = ["quality", "issues", "burst_id"].map(|c| self.pd(c)).join(", ");
         let sql = format!(
             "SELECT i.path, i.size, i.modified, i.width, i.height, i.print, i.sum, {columns} {} WHERE {condition}
@@ -840,7 +878,7 @@ impl Index {
         folder: Option<&Path>,
         terms: &[Term],
     ) -> rusqlite::Result<HashMap<(Field, String), usize>> {
-        let (condition, values) = self.conditions(folder, terms);
+        let (condition, values) = self.conditions(folder, terms, false);
         let columns =
             ["kind", "quality", "issues", "cats", "country", "place", "burst_id", "sim_id", "path", "tags"];
         let columns = columns.map(|c| self.pd(c)).join(", ");
@@ -1285,6 +1323,23 @@ mod tests {
         let index = Index::open(&file, None).unwrap();
         assert_eq!((index.progress().unwrap(), index.printed().unwrap()), ((5, 5), 0));
         assert_eq!(index.to_print(0, 9).unwrap().len(), 5);
+    }
+
+    #[test]
+    fn similar_words_when_nothing_fits() {
+        let dir = Temp::new();
+        let index = index(&dir, None);
+        let find = |text: &str| {
+            let found = index.find_or_similar(&Search { folder: None, text: text.into() }).unwrap();
+            (found.similar, found.files.len())
+        };
+        assert_eq!(find("nyaralas"), (false, 3));
+        assert_eq!(
+            (find("nyarlás"), find("siofk"), find("nyarlás -kutya")),
+            ((true, 3), (true, 1), (true, 2))
+        );
+        assert_eq!((find("valami").1, find("xy")), (0, (false, 0)));
+        assert!(index.find(&Search { folder: None, text: "nyarlás".into() }).unwrap().files.is_empty());
     }
 
     #[test]

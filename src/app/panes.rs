@@ -4,7 +4,7 @@
 
 use super::folders::Way;
 use super::mouse::Mouse;
-use super::search::Looking;
+use super::search::{Looking, Names};
 use super::{App, Folder, Grid, State};
 use crate::dirs::Sort;
 use slint::VecModel;
@@ -23,6 +23,7 @@ pub struct Pane {
     pub grid: Grid,
     subfolders: Vec<PathBuf>,
     looking: Looking,
+    names: Names,
     folder_rows: Rc<VecModel<Folder>>,
     mouse: Mouse,
     sort: Sort,
@@ -40,6 +41,7 @@ impl Pane {
             grid: Grid::new(comma),
             subfolders: vec![],
             looking: Looking::default(),
+            names: Names::default(),
             folder_rows: Rc::default(),
             mouse: Mouse::None,
             sort,
@@ -68,6 +70,7 @@ impl State {
         swap(&mut self.grid, &mut other.grid);
         swap(&mut self.subfolders, &mut other.subfolders);
         swap(&mut self.looking, &mut other.looking);
+        swap(&mut self.names, &mut other.names);
         swap(&mut self.folder_rows, &mut other.folder_rows);
         swap(&mut self.mouse, &mut other.mouse);
         swap(&mut self.settings.sort, &mut other.sort);
