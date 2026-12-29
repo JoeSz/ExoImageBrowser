@@ -1,5 +1,6 @@
 // Descriptions by a language model: the window for it, and the run that goes on behind the main window (src/describing).
 
+use super::extensions::{service, service_name};
 use super::ollama::{self, Told, TRANSLATOR};
 use super::work::News;
 use super::{model, name_of, App, DescribeForm, DescribeState, Tr};
@@ -10,6 +11,7 @@ use crate::describing::geo;
 use crate::describing::goals::Rights;
 use crate::describing::run::{self, Job, Progress, Switch};
 use crate::describing::store::Store;
+use crate::plugins::{self, CLOUD_AI, LOCAL_AI};
 use crate::settings::Settings;
 use slint::ComponentHandle;
 use std::path::{Path, PathBuf};
@@ -27,6 +29,8 @@ pub struct Offered {
     pub kind: Kind,
     pub url: String,
     pub model: Model,
+    /// The pictures go into the internet.
+    pub internet: bool,
 }
 
 #[derive(Default)]
@@ -55,8 +59,29 @@ pub(super) fn farthest(settings: &Settings) -> Place {
     }
 }
 
-/// All that there are, and why the own server gave none.
-fn models(own: &str, farthest: Place) -> (Vec<Offered>, String) {
+/// All that there are, and why the own server gave none, or the service in the internet. Those on this computer come first.
+fn models(own: &str, service: &str, farthest: Place) -> (Vec<Offered>, String) {
+    let (mut found, mut why) =
+        if plugins::is_on(LOCAL_AI) { near(own, farthest) } else { Default::default() };
+    if plugins::is_on(CLOUD_AI) {
+        match Server::new(Kind::OpenAi, service, farthest).and_then(|server| server.models()) {
+            Ok(all) => found.extend(all.into_iter().map(|model| Offered {
+                server: service_name(service),
+                kind: Kind::OpenAi,
+                url: service.into(),
+                model,
+                internet: true,
+            })),
+            Err(error) => why = error,
+        }
+    }
+    if !plugins::is_on(LOCAL_AI) && !plugins::is_on(CLOUD_AI) {
+        why = format!("{}{LOCAL_AI}", plugins::OFF);
+    }
+    (found, why)
+}
+
+fn near(own: &str, farthest: Place) -> (Vec<Offered>, String) {
     let own = own.trim().trim_end_matches('/');
     let kind = if own.ends_with("/v1") { Kind::OpenAi } else { Kind::Ollama };
     let own = (!own.is_empty()).then_some((own, own, kind));
@@ -73,6 +98,7 @@ fn models(own: &str, farthest: Place) -> (Vec<Offered>, String) {
                 kind,
                 url: url.into(),
                 model,
+                internet: false,
             })),
             // Only the own address: nobody has to have all the others.
             Err(error) if own.is_some_and(|own| own.0 == server) => why = format!("{server}: {error}"),
@@ -119,13 +145,14 @@ impl App {
     }
 
     pub(super) fn look_for_models(&self) {
-        let (own, farthest, needed) = {
+        let (own, service, farthest, needed) = {
             let mut st = self.st.borrow_mut();
             st.describing.models.clear();
             st.describing.translators.clear();
             st.describing.state.looking = true;
             let needed = ollama::needed(&st.settings, &self.data);
-            (st.settings.describe_server.clone(), farthest(&st.settings), needed)
+            let service = service(&st.settings);
+            (st.settings.describe_server.clone(), service, farthest(&st.settings), needed)
         };
         self.ui().set_describe_models(model(vec![]));
         self.ui().set_describe_translators(model(vec![]));
@@ -133,7 +160,7 @@ impl App {
         let tell = self.tell.clone();
         std::thread::spawn(move || {
             let started = ollama::start(needed.as_ref());
-            let (models, why) = models(&own, farthest);
+            let (models, why) = models(&own, &service, farthest);
             // (The own one that does not start is worth more than a server that is not there.)
             let why = started.err().unwrap_or(why);
             tell.tell(News::Ollama(Told::Runs(ollama::runs())));
@@ -150,21 +177,35 @@ impl App {
             let mut st = self.st.borrow_mut();
             let see: Vec<Offered> =
                 found.iter().filter(|one| one.model.sees != Some(false)).cloned().collect();
-            let place = |all: &[Offered], name: &str| all.iter().position(|one| one.model.name == name);
-            let usual = place(&see, &st.settings.describe_model).or_else(|| place(&see, USUAL)).unwrap_or(0);
+            // One in the internet only if it was used before: nothing goes there by itself.
+            let before = |all: &[Offered], name: &str, server: &str| {
+                all.iter().position(|one| one.model.name == name && one.url == server)
+            };
+            let place = |all: &[Offered], name: &str| {
+                all.iter().position(|one| one.model.name == name && !one.internet)
+            };
+            let near = |all: &[Offered]| all.iter().position(|one| !one.internet);
+            let (name, server) = (&st.settings.describe_model, &st.settings.describe_model_server);
+            let usual = before(&see, name, server).or_else(|| place(&see, name));
+            let usual = usual.or_else(|| place(&see, USUAL)).or_else(|| near(&see));
             // Without the usual one the model that describes translates, too.
-            let translator =
-                place(&found, &st.settings.describe_translator).or_else(|| place(&found, TRANSLATOR));
-            let translator = translator.or_else(|| place(&found, &see.get(usual)?.model.name)).unwrap_or(0);
+            let (name, server) = (&st.settings.describe_translator, &st.settings.describe_translator_server);
+            let translator = before(&found, name, server).or_else(|| place(&found, name));
+            let translator = translator.or_else(|| place(&found, TRANSLATOR));
+            let translator = translator.or_else(|| before(&found, &see[usual?].model.name, &see[usual?].url));
+            // (-1: none of them; the user has to choose.)
+            let index = |place: Option<usize>| place.map_or(-1, |place| place as i32);
+            let (usual, translator) = (index(usual), index(translator));
             st.describing.state.looking = false;
-            st.describing.state.problem = why.into();
+            st.describing.state.off = !plugins::is_on(LOCAL_AI);
+            st.describing.state.problem = self.plugin_words(&why);
             ui.set_describe_models(names(&see));
             ui.set_describe_translators(names(&found));
             (st.describing.models, st.describing.translators) = (see, found);
             (usual, translator)
         };
         let form = ui.get_describe_form();
-        ui.set_describe_form(DescribeForm { model: usual as i32, translator: translator as i32, ..form });
+        ui.set_describe_form(DescribeForm { model: usual, translator, ..form });
         self.show_describing();
         self.describe_model_chosen();
     }
@@ -225,7 +266,16 @@ impl App {
     /// How long it will take with this model.
     pub(super) fn describe_model_chosen(&self) {
         let database = self.describe_database();
-        let network = self.chosen_model().is_some_and(|one| place_of_server(&one.url) != Some(Place::Here));
+        let place = |one: &Offered| match place_of_server(&one.url) {
+            _ if one.internet => 2,
+            Some(Place::Here) => 0,
+            _ => 1,
+        };
+        let chosen = self.chosen_model();
+        let where_to = chosen.as_ref().map_or(0, place);
+        let service = chosen.filter(|one| one.internet).map(|one| one.server).unwrap_or_default();
+        let translator = self.chosen_translator().filter(|one| one.internet && where_to < 2);
+        let translator = translator.map(|one| one.server).unwrap_or_default();
         let seconds = self.chosen_model().filter(|_| database.is_file()).and_then(|one| {
             // (Two at a time: the time of one is not the time from one to the next.)
             Store::open_to_read(&database).ok()?.seconds(&one.model.name).ok()?.map(|seconds| seconds / 1.6)
@@ -235,14 +285,25 @@ impl App {
             let todo = f64::from(st.describing.state.todo.max(0));
             let text = seconds.map(|seconds| self.time_text(seconds * todo)).unwrap_or_default();
             st.describing.state.time = text;
-            st.describing.state.network = network;
+            st.describing.state.place = where_to;
+            st.describing.state.service = service.into();
+            st.describing.state.translated_at = translator.into();
         }
         self.show_describing();
     }
 
     fn chosen_model(&self) -> Option<Offered> {
-        let index = self.ui().get_describe_form().model.max(0) as usize;
+        let index = usize::try_from(self.ui().get_describe_form().model).ok()?;
         self.st.borrow().describing.models.get(index).cloned()
+    }
+
+    /// None: no translation is wanted.
+    fn chosen_translator(&self) -> Option<Offered> {
+        let form = self.ui().get_describe_form();
+        let index = usize::try_from(form.translator).ok().filter(|_| form.language > 0);
+        let chosen = index.and_then(|index| self.st.borrow().describing.translators.get(index).cloned());
+        // (Without another one the model that describes translates, too.)
+        chosen.or_else(|| self.chosen_model().filter(|_| form.language > 0))
     }
 
     fn time_text(&self, seconds: f64) -> slint::SharedString {
@@ -269,15 +330,16 @@ impl App {
         let database = self.describe_database();
         let new = !database.is_file();
         let switch = Switch::default();
+        let translator = self.chosen_translator();
         let (job, farthest) = {
             let mut st = self.st.borrow_mut();
             let st = &mut *st;
             st.settings.describe_model = offered.model.name.clone();
+            st.settings.describe_model_server = offered.url.clone();
             st.settings.describe_translate = Some(to.to_string());
-            let translator =
-                st.describing.translators.get(form.translator.max(0) as usize).filter(|_| !to.is_empty());
-            let translation = translator.cloned().map(|one| {
+            let translation = translator.filter(|_| !to.is_empty()).map(|one| {
                 st.settings.describe_translator = one.model.name.clone();
+                st.settings.describe_translator_server = one.url.clone();
                 run::Translation { kind: one.kind, url: one.url, model: one.model, to: to.into() }
             });
             // To go on after a restart; not for a few chosen ones, and not when all are done again.

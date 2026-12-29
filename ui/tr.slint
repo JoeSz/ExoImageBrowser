@@ -163,6 +163,21 @@ export global Tr {
     public pure function encrypted-stays() -> string {
         @tr("Encrypted pictures cannot be changed here.")
     }
+    public pure function encrypted-off() -> string {
+        @tr("Encrypted pictures are opened by an extension that is switched off: Settings → Extensions.")
+    }
+    public pure function ai-off() -> string {
+        @tr("The extensions for AI are switched off: Settings → Extensions.")
+    }
+    public pure function no-key() -> string {
+        @tr("There is no key for this service yet: Settings → Extensions.")
+    }
+    public pure function plugin-missing() -> string {
+        @tr("It is not there. It comes with the program, in the folder plugins beside it: take that along, too.")
+    }
+    public pure function plugin-older() -> string {
+        @tr("This extension was made for an older version of the program.")
+    }
     public pure function version-there(version: string) -> string {
         @tr("Version {} is there.", version)
     }

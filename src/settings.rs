@@ -81,6 +81,14 @@ pub struct Settings {
     /// Into photos that say nothing about it: "Copyright (c) {year} Name", and the author; "" = nothing.
     pub describe_copyright: String,
     pub describe_creator: String,
+    /// The plugins that the user has switched on, and those of ours that he has switched off; by the names of their folders.
+    pub plugins_on: Vec<String>,
+    pub plugins_off: Vec<String>,
+    /// The service in the internet for the plugin "cloud-ai"; "" = OpenAI. (Its key is not here.)
+    pub describe_cloud_server: String,
+    /// Where the two models are that were used last.
+    pub describe_model_server: String,
+    pub describe_translator_server: String,
     /// The Ollama that was set up with one question: where it is, and its models; None: the usual places.
     pub ollama_folder: Option<PathBuf>,
     pub ollama_models: Option<PathBuf>,
@@ -168,6 +176,11 @@ impl Default for Settings {
             describe_files: false,
             describe_copyright: String::new(),
             describe_creator: String::new(),
+            plugins_on: vec![],
+            plugins_off: vec![],
+            describe_cloud_server: String::new(),
+            describe_model_server: String::new(),
+            describe_translator_server: String::new(),
             ollama_folder: None,
             ollama_models: None,
             ollama_by_itself: true,

@@ -7,6 +7,7 @@ mod alike;
 mod compare;
 mod describing;
 mod digikam;
+mod extensions;
 mod folders;
 mod front;
 mod grid;
@@ -221,6 +222,7 @@ pub fn run(target: Target, search: Option<Search>) -> Result<(), slint::Platform
     let went = ui.run();
     app.remember_window();
     app.end_ollama();
+    crate::plugins::end_all();
     went?;
     Ok(())
 }
@@ -250,6 +252,7 @@ impl App {
         wake: Arc<dyn Fn() + Send + Sync>,
     ) -> Rc<App> {
         let settings = Settings::load(data);
+        crate::plugins::use_these(data, extensions::switched(&settings));
         crate::video::use_tools(settings.ffmpeg.as_deref());
         let language = language(settings.language.as_deref());
         if language != "en" {
@@ -540,6 +543,7 @@ impl App {
                 News::Digikam(went) => self.digikam_told(went),
                 News::Places(step) => self.places_told(step),
                 News::Ollama(told) => self.ollama_told(told),
+                News::Key(there) => self.key_told(there),
                 News::Version(there) => self.version_told(there),
                 News::Password(path, went) => self.password_tried(&path, went),
                 News::Matrix(made, ended) => self.matrix_news(*made, ended),

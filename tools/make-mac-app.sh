@@ -20,6 +20,7 @@ main() {
     cp target/release/exoimagebrowser "$app/Contents/MacOS/"
     cp LICENSE "$app/Contents/Resources/"
     bash tools/pack-skins.sh "$app/Contents/Resources"
+    bash tools/pack-plugins.sh target/release "$app/Contents/Resources"
     # The biggest picture of the Windows icon; sips and iconutil are part of macOS.
     mkdir "$folder/icon.iconset"
     for size in 16 32 128 256; do
@@ -44,6 +45,7 @@ main() {
 		</dict>
 		</plist>
 	PLIST
+    for plugin in "$app"/Contents/Resources/plugins/*/; do codesign --force --sign - "$plugin$(basename "$plugin")"; done
     codesign --force --deep --sign - "$app"
     ditto -c -k --keepParent "$app" "$OUTPUT/exoimagebrowser-$version-macos-$ARCH.zip"
     ls -l "$OUTPUT"

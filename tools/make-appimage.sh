@@ -76,6 +76,7 @@ main() {
 
     cp "$PROGRAM" "$app/usr/bin/"
     bash tools/pack-skins.sh "$app/usr/bin"
+    bash tools/pack-plugins.sh "$BUILT" "$app/usr/bin"
     cp LICENSE "$app/usr/share/licenses/exoimagebrowser/"
     printf '[Paths]\nPrefix = ../lib/exoimagebrowser\nPlugins = qt6/plugins\n' > "$app/usr/bin/qt.conf"
     sources=("$PROGRAM")

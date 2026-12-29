@@ -109,6 +109,8 @@ pub enum News {
     Digikam(super::digikam::Went),
     /// How far the data for names of places is.
     Places(crate::describing::geo_load::Step),
+    /// Whether the service in the internet has a key.
+    Key(Result<bool, String>),
     /// The version of the last release, or why it is not known.
     Version(Result<String, String>),
     /// A password was tried with this encrypted picture.

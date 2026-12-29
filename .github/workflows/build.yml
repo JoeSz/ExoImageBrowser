@@ -16,7 +16,7 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   # The state of ExoImageViewer whose shared code (crates/exoimage-core) is built in.
-  VIEWER: "40c6b9667966af1ab25dd2635694d808fc60e7f8"
+  VIEWER: "2e065e8c40f90c656460e4e31cc5473803064c61"
 
 # The two projects lie beside each other, as Cargo.toml expects it.
 defaults:
@@ -79,7 +79,9 @@ jobs:
       - name: Tests
         env:
           QT_QPA_PLATFORM: offscreen
-        run: bash tools/ci-run.sh cargo test --release --no-fail-fast --features "$FEATURES"
+        run: |
+          bash tools/ci-run.sh cargo build --release -p local-ai -p cloud-ai -p encrypted-pictures
+          bash tools/ci-run.sh cargo test --release --no-fail-fast --workspace --features "$FEATURES"
 
       # The programs are built even if a test fails, so that there is something to try. A release needs all of it.
       - name: Linux program
@@ -154,7 +156,9 @@ jobs:
 
       - name: Tests
         id: tests
-        run: bash tools/ci-run.sh cargo test --release --no-fail-fast
+        run: |
+          bash tools/ci-run.sh cargo build --release -p local-ai -p cloud-ai -p encrypted-pictures
+          bash tools/ci-run.sh cargo test --release --no-fail-fast --workspace
 
       # Built even if a test fails, so that there is something to try. A release needs all of it.
       - name: App

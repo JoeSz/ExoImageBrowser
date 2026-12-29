@@ -1,0 +1,13 @@
+api = 2
+type = "program"
+name = "AI in the internet"
+names = { de = "KI im Internet", hu = "AI az interneten" }
+version = "1.0.0"
+file = "cloud-ai"
+keep_running = true
+
+[[action]]
+id = "ask"
+label = "Descriptions and translations by a service in the internet, with your own key. Small copies of the pictures go there"
+labels = { de = "Beschreibungen und Übersetzungen mit einem Dienst im Internet und eigenem Schlüssel. Kleine Kopien der Bilder gehen dorthin", hu = "Leírások és fordítás egy internetes szolgáltatással, a saját kulcsoddal. A képek kicsinyített másolata oda kerül" }
+output = "data"

@@ -4,6 +4,54 @@ msgstr ""
 "Language: de\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Extensions"
+msgstr "Erweiterungen"
+
+msgid "The service in the internet (OpenAI, or another one with its language), and your key for it:"
+msgstr "Der Dienst im Internet (OpenAI oder ein anderer mit dessen Schnittstelle) und Ihr Schlüssel dafür:"
+
+msgid "A key is kept. Type another one to replace it."
+msgstr "Ein Schlüssel ist gespeichert. Ein neuer ersetzt ihn."
+
+msgid "Keep"
+msgstr "Speichern"
+
+msgid "Remove the key"
+msgstr "Schlüssel entfernen"
+
+msgid "The key lies in the password store of the system. A model in the internet is only used if you choose it in the window for descriptions; then small copies of the pictures go to that service, and it may cost money."
+msgstr "Der Schlüssel liegt im Passwortspeicher des Systems. Ein Modell im Internet wird nur verwendet, wenn Sie es im Fenster für Beschreibungen wählen; dann gehen kleine Kopien der Bilder an diesen Dienst, und das kann Geld kosten."
+
+msgid "Extensions of others belong into this folder; they are off until you switch them on: {}"
+msgstr "Erweiterungen anderer gehören in diesen Ordner; sie sind aus, bis Sie sie einschalten: {}"
+
+msgid "The extension for models in the internet is on: small copies of pictures go there only if you choose such a model."
+msgstr "Die Erweiterung für Modelle im Internet ist an: Kleine Kopien von Bildern gehen nur dorthin, wenn Sie ein solches Modell wählen."
+
+msgid "Only models in the internet were found. Choose one if small copies of the pictures may go there."
+msgstr "Es wurden nur Modelle im Internet gefunden. Wählen Sie eines, wenn kleine Kopien der Bilder dorthin gehen dürfen."
+
+msgid "The model runs in the internet: small copies of the pictures go to {}."
+msgstr "Das Modell läuft im Internet: Kleine Kopien der Bilder gehen an {}."
+
+msgid "The descriptions go to {} in the internet for the translation; the pictures stay here."
+msgstr "Die Beschreibungen gehen zur Übersetzung an {} im Internet; die Bilder bleiben hier."
+
+msgid "Encrypted pictures are opened by an extension that is switched off: Settings → Extensions."
+msgstr "Verschlüsselte Bilder öffnet eine Erweiterung, die ausgeschaltet ist: Einstellungen → Erweiterungen."
+
+msgid "The extensions for AI are switched off: Settings → Extensions."
+msgstr "Die Erweiterungen für KI sind ausgeschaltet: Einstellungen → Erweiterungen."
+
+msgid "There is no key for this service yet: Settings → Extensions."
+msgstr "Für diesen Dienst gibt es noch keinen Schlüssel: Einstellungen → Erweiterungen."
+
+msgid "It is not there. It comes with the program, in the folder plugins beside it: take that along, too."
+msgstr "Sie fehlt. Sie kommt mit dem Programm, im Ordner „plugins“ daneben: Nehmen Sie ihn mit."
+
+msgid "This extension was made for an older version of the program."
+msgstr "Diese Erweiterung ist für eine ältere Version des Programms gemacht."
+
 msgid "Version {}"
 msgstr "Version {}"
 

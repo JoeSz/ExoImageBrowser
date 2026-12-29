@@ -34,6 +34,7 @@ legyen mentésed.
 - **Skinek**: más színek és ikonok mappából vagy zip fájlból (Beállítások → Megjelenés), ugyanaz a formátum, mint az ExoImageViewerben; tizenöt a programmal jön (az ikonok licence mellettük van)
 - **Összehasonlítás** (F8): két-négy kép egymás mellett, közös nagyítással
 - **Titkosított képek** (`foto.jpg.age`): lakattal látszanak, a jelszóval pedig rendesen; csak a memóriában fejti vissza őket
+- **Bővítmények** (Beállítások → Bővítmények): a helyi AI, az internetes AI (ki van kapcsolva, amíg be nem kapcsolod, és a saját kulcsoddal megy) és a titkosított képek külön-külön kikapcsolható pluginek
 - **Két panel** (Ctrl+F4): két mappa egymás mellett, F5 átmásol, F6 áthelyez a másikba
 - Másolás, áthelyezés, átnevezés, Kuka, vágólap; napló az utolsó 50 műveletről, a Ctrl+Z visszavonja őket
 - Másik lemezre másolva ellenőriz, mielőtt az eredeti törlődne; foglalt névnél kérdez, a két képpel egymás mellett

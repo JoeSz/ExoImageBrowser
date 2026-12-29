@@ -1,0 +1,13 @@
+api = 2
+type = "program"
+name = "Encrypted pictures"
+names = { de = "Verschlüsselte Bilder", hu = "Titkosított képek" }
+version = "1.0.0"
+file = "encrypted-pictures"
+keep_running = true
+
+[[action]]
+id = "open"
+label = "Opens pictures that are encrypted with a password (photo.jpg.age), only in the memory"
+labels = { de = "Öffnet mit einem Passwort verschlüsselte Bilder (foto.jpg.age), nur im Speicher", hu = "Megnyitja a jelszóval titkosított képeket (foto.jpg.age), csak a memóriában" }
+output = "data"

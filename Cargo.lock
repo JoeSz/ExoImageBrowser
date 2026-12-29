@@ -1057,6 +1057,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "cloud-ai"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "keyring",
+ "libc",
+ "serde",
+ "serde_json",
+ "ureq",
+ "windows-sys 0.59.0",
+]
+
+[[package]]
 name = "clru"
 version = "0.6.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1584,6 +1597,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
+name = "encrypted-pictures"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "libc",
+ "ring",
+ "scrypt",
+ "serde",
+ "serde_json",
+ "windows-sys 0.59.0",
+]
+
+[[package]]
 name = "endi"
 version = "1.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1714,6 +1740,7 @@ dependencies = [
  "jxl-oxide",
  "kamadak-exif",
  "libc",
+ "libloading",
  "libwebp-sys",
  "png",
  "rawler",
@@ -1725,6 +1752,7 @@ dependencies = [
  "tar",
  "thiserror 2.0.24",
  "tiny-skia 0.12.0",
+ "toml 1.2.3+spec-1.1.0",
  "turbojpeg",
  "ureq",
  "webp",
@@ -1735,7 +1763,7 @@ dependencies = [
 
 [[package]]
 name = "exoimagebrowser"
-version = "0.19.2"
+version = "0.20.0"
 dependencies = [
  "arboard",
  "base64",
@@ -1746,7 +1774,6 @@ dependencies = [
  "heifer",
  "image",
  "kamadak-exif",
- "keyring",
  "libc",
  "md5",
  "natord",
@@ -3999,6 +4026,18 @@ name = "litrs"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "02b614978e47ce529faee66579f2b2fe19c94aa96d910a6a9a8043b2b02d8175"
+
+[[package]]
+name = "local-ai"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "libc",
+ "serde",
+ "serde_json",
+ "ureq",
+ "windows-sys 0.59.0",
+]
 
 [[package]]
 name = "lock_api"

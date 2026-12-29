@@ -1,0 +1,143 @@
+// The page "Extensions" of the settings: which plugins are there, which are switched on, and the key for the models in the internet
+// (src/app/extensions.rs).
+
+import { Button, CheckBox, Field } from "controls.slint";
+import { Plain } from "theme.slint";
+
+export struct PluginRow {
+    id: string,
+    name: string,
+    about: string,
+    version: string,
+    on: bool,
+    // Why it cannot be used.
+    problem: string,
+}
+
+export global Extensions {
+    in property <[PluginRow]> rows;
+    in property <string> folder;
+    // Models in the internet: switched on; the service; whether it has a key.
+    in property <bool> cloud;
+    in-out property <string> service;
+    in property <bool> has-key;
+    in property <bool> busy;
+    in property <string> problem;
+    callback switched(string, bool);
+    callback open-folder();
+    // The address of the service, and a new key.
+    callback keep(string, string);
+    callback remove-key(string);
+}
+
+component Words inherits Text {
+    color: Plain.foreground;
+    wrap: word-wrap;
+}
+
+export component ExtensionsPage inherits VerticalLayout {
+    property <string> key;
+    padding: 12px;
+    spacing: 10px;
+    alignment: start;
+    for row in Extensions.rows: Rectangle {
+        border-radius: 6px;
+        border-width: 1px;
+        border-color: Plain.border;
+        VerticalLayout {
+            padding: 10px;
+            spacing: 5px;
+            HorizontalLayout {
+                spacing: 8px;
+                box := CheckBox {
+                    horizontal-stretch: 1;
+                    text: row.name;
+                    enabled: row.problem == "" || row.on;
+                    checked: row.on;
+                    changed checked => {
+                        Extensions.switched(row.id, self.checked);
+                    }
+                }
+                Words {
+                    text: row.version;
+                    opacity: 0.6;
+                }
+            }
+            Words {
+                text: row.about;
+                opacity: 0.75;
+                font-size: 12px;
+            }
+            if row.problem != "": Words {
+                text: row.problem;
+                color: #d43c3c;
+                font-size: 12px;
+            }
+        }
+    }
+    if Extensions.cloud: VerticalLayout {
+        spacing: 8px;
+        Words {
+            text: @tr("The service in the internet (OpenAI, or another one with its language), and your key for it:");
+        }
+        Field {
+            text <=> Extensions.service;
+            placeholder-text: "https://api.openai.com/v1";
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            key-field := Field {
+                secret: true;
+                placeholder-text: Extensions.has-key ? @tr("A key is kept. Type another one to replace it.") : "sk-…";
+                edited(text) => {
+                    root.key = text;
+                }
+            }
+            Button {
+                text: Extensions.busy ? @tr("Is being checked…") : @tr("Keep");
+                enabled: !Extensions.busy;
+                clicked => {
+                    Extensions.keep(Extensions.service, root.key);
+                    root.key = "";
+                    key-field.text = "";
+                }
+            }
+            if Extensions.has-key: Button {
+                text: @tr("Remove the key");
+                clicked => {
+                    Extensions.remove-key(Extensions.service);
+                }
+            }
+        }
+        Words {
+            text: @tr("The key lies in the password store of the system. A model in the internet is only used if you choose it in the window for descriptions; then small copies of the pictures go to that service, and it may cost money.");
+            opacity: 0.75;
+            font-size: 12px;
+        }
+        if Extensions.problem != "": Words {
+            text: Extensions.problem;
+            color: #d43c3c;
+            font-size: 12px;
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        Words {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            vertical-alignment: center;
+            text: @tr("Extensions of others belong into this folder; they are off until you switch them on: {}", Extensions.folder);
+            opacity: 0.75;
+            font-size: 12px;
+        }
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: @tr("Open folder");
+                clicked => {
+                    Extensions.open-folder();
+                }
+            }
+        }
+    }
+}

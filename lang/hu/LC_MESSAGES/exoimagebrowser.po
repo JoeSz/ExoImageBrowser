@@ -4,6 +4,54 @@ msgstr ""
 "Language: hu\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Extensions"
+msgstr "Bővítmények"
+
+msgid "The service in the internet (OpenAI, or another one with its language), and your key for it:"
+msgstr "Az internetes szolgáltatás (OpenAI, vagy más, amelyik ugyanazt a nyelvet beszéli), és a kulcsod hozzá:"
+
+msgid "A key is kept. Type another one to replace it."
+msgstr "Van elmentett kulcs. Ha újat írsz be, lecseréli."
+
+msgid "Keep"
+msgstr "Mentés"
+
+msgid "Remove the key"
+msgstr "A kulcs törlése"
+
+msgid "The key lies in the password store of the system. A model in the internet is only used if you choose it in the window for descriptions; then small copies of the pictures go to that service, and it may cost money."
+msgstr "A kulcs a rendszer jelszótárába kerül. Internetes modellt csak akkor használ, ha a leírás ablakában azt választod; ilyenkor a képek kicsinyített másolata ehhez a szolgáltatáshoz megy, és ez pénzbe kerülhet."
+
+msgid "Extensions of others belong into this folder; they are off until you switch them on: {}"
+msgstr "Mások bővítményeit ebbe a mappába tedd; ki vannak kapcsolva, amíg be nem kapcsolod őket: {}"
+
+msgid "The extension for models in the internet is on: small copies of pictures go there only if you choose such a model."
+msgstr "Az internetes modellek bővítménye be van kapcsolva: a képek kicsinyített másolata csak akkor megy ki, ha ilyen modellt választasz."
+
+msgid "Only models in the internet were found. Choose one if small copies of the pictures may go there."
+msgstr "Csak internetes modellt találtam. Válassz egyet, ha a képek kicsinyített másolata kimehet oda."
+
+msgid "The model runs in the internet: small copies of the pictures go to {}."
+msgstr "A modell az interneten fut: a képek kicsinyített másolata ide megy: {}."
+
+msgid "The descriptions go to {} in the internet for the translation; the pictures stay here."
+msgstr "A leírások szövege fordításra ide megy az interneten: {}. A képek itt maradnak."
+
+msgid "Encrypted pictures are opened by an extension that is switched off: Settings → Extensions."
+msgstr "A titkosított képeket egy bővítmény nyitja meg, és az most ki van kapcsolva: Beállítások → Bővítmények."
+
+msgid "The extensions for AI are switched off: Settings → Extensions."
+msgstr "Az AI bővítményei ki vannak kapcsolva: Beállítások → Bővítmények."
+
+msgid "There is no key for this service yet: Settings → Extensions."
+msgstr "Ehhez a szolgáltatáshoz még nincs kulcs: Beállítások → Bővítmények."
+
+msgid "It is not there. It comes with the program, in the folder plugins beside it: take that along, too."
+msgstr "Nincs meg. A programmal együtt jön, a mellette lévő „plugins” mappában: azt is vidd magaddal."
+
+msgid "This extension was made for an older version of the program."
+msgstr "Ez a bővítmény a program egy régebbi verziójához készült."
+
 msgid "Version {}"
 msgstr "{} verzió"
 

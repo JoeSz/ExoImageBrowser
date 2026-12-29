@@ -1,0 +1,14 @@
+api = 2
+type = "program"
+name = "AI on this computer"
+names = { de = "KI auf diesem Rechner", hu = "AI ezen a gépen" }
+version = "1.0.0"
+file = "local-ai"
+keep_running = true
+
+# (In no menu: the program itself asks.)
+[[action]]
+id = "ask"
+label = "Descriptions and translations by Ollama, LM Studio or Lemonade, on this computer or in your own network"
+labels = { de = "Beschreibungen und Übersetzungen mit Ollama, LM Studio oder Lemonade, auf diesem Rechner oder im eigenen Netzwerk", hu = "Leírások és fordítás az Ollama, az LM Studio vagy a Lemonade modelljeivel, ezen a gépen vagy a saját hálózatodban" }
+output = "data"

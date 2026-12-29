@@ -281,6 +281,8 @@ export component Field inherits Rectangle {
     in-out property <string> text <=> line.text;
     in property <string> placeholder-text <=> line.placeholder-text;
     in property <bool> read-only <=> line.read-only;
+    // A password or a key: only dots are seen.
+    in property <bool> secret;
     callback edited(string);
     horizontal-stretch: 1;
     vertical-stretch: 0;
@@ -289,6 +291,7 @@ export component Field inherits Rectangle {
     forward-focus: line;
     VerticalLayout {
         line := LineEdit {
+            input-type: root.secret ? InputType.password : InputType.text;
             edited(text) => {
                 root.edited(text);
             }

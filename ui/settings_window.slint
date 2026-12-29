@@ -7,6 +7,7 @@ import { Page, PageList } from "page_list.slint";
 import { Look, Plain, ProgramIcon } from "theme.slint";
 import { Places, PlacesRow } from "places.slint";
 import { Ollama, OllamaBox } from "ollama.slint";
+import { Extensions, ExtensionsPage } from "extensions.slint";
 import { Tr } from "tr.slint";
 export { Tr }
 
@@ -287,7 +288,7 @@ export component SettingsWindow inherits Window {
         Look.apply();
     }
     pure function page-title(page: int) -> string {
-        page == 0 ? @tr("General") : page == 1 ? @tr("View") : page == 2 ? @tr("Index") : page == 3 ? @tr("Pictures that are alike") : page == 4 ? @tr("Programs") : page == 5 ? @tr("Appearance") : page == 6 ? @tr("Descriptions by AI") : @tr("Favourite folders")
+        page == 0 ? @tr("General") : page == 1 ? @tr("View") : page == 2 ? @tr("Index") : page == 3 ? @tr("Pictures that are alike") : page == 4 ? @tr("Programs") : page == 5 ? @tr("Appearance") : page == 6 ? @tr("Descriptions by AI") : page == 7 ? @tr("Extensions") : @tr("Favourite folders")
     }
 
     keys := FocusScope {
@@ -309,7 +310,7 @@ export component SettingsWindow inherits Window {
                     entries: [
                         { title: @tr("Program"), page: -1 }, { title: root.page-title(0), page: 0 },
                         { title: root.page-title(1), page: 1 }, { title: root.page-title(5), page: 5 }, { title: @tr("Files"), page: -1 }, { title: root.page-title(2), page: 2 }, { title: root.page-title(3), page: 3 }, { title: root.page-title(6), page: 6 },
-                        { title: root.page-title(8), page: 8 }, { title: root.page-title(4), page: 4 },
+                        { title: root.page-title(8), page: 8 }, { title: root.page-title(4), page: 4 }, { title: root.page-title(7), page: 7 },
                     ];
                 }
                 VerticalLayout {
@@ -604,7 +605,7 @@ export component SettingsWindow inherits Window {
                                             size: 12px;
                                         }
                                         Text {
-                                            text: @tr("Models in the internet are not used: no picture leaves your computer or your network.");
+                                            text: Extensions.cloud ? @tr("The extension for models in the internet is on: small copies of pictures go there only if you choose such a model.") : @tr("Models in the internet are not used: no picture leaves your computer or your network.");
                                             color: Plain.foreground;
                                             opacity: 0.7;
                                             wrap: word-wrap;
@@ -776,6 +777,21 @@ export component SettingsWindow inherits Window {
                                     color: Plain.foreground;
                                     opacity: 0.7;
                                     wrap: word-wrap;
+                                }
+                            }
+                        }
+
+                        Page {
+                            number: 7;
+                            shown: list.page;
+                            VerticalLayout {
+                                ScrollView {
+                                    min-height: 530px;
+                                    content-width: self.visible-width;
+                                    content-height: max(self.visible-height, extensions.preferred-height);
+                                    extensions := ExtensionsPage {
+                                        width: parent.visible-width;
+                                    }
                                 }
                             }
                         }

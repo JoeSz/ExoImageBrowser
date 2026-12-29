@@ -40,6 +40,7 @@ impl App {
         self.show_integration();
         self.show_places();
         self.open_ollama();
+        self.open_extensions();
         self.show_index_state();
         window.invoke_show_page(page);
         if let Err(error) = window.show() {
@@ -66,6 +67,7 @@ impl App {
         self.connect_skins(window);
         self.connect_places_of(window);
         self.connect_ollama_of(window);
+        self.connect_extensions(window);
         let weak = Rc::downgrade(self);
         window.on_toggle_integration(move || {
             if let Some(app) = weak.upgrade() {

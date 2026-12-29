@@ -105,7 +105,8 @@ fn folders(settings: &Settings, data: &Path) -> (PathBuf, PathBuf) {
 /// The one that was set up, if it may start by itself. For `ollama::make_sure`, on another thread.
 pub(super) fn needed(settings: &Settings, data: &Path) -> Option<(PathBuf, PathBuf)> {
     let all = folders(settings, data);
-    (settings.ollama_by_itself && ollama::is_there(&all.0)).then_some(all)
+    let wanted = settings.ollama_by_itself && crate::plugins::is_on(crate::plugins::LOCAL_AI);
+    (wanted && ollama::is_there(&all.0)).then_some(all)
 }
 
 /// Waits until it answers; nothing if it is not needed, or if one runs already. Not on the thread of the window.
@@ -132,6 +133,8 @@ impl App {
         let state = match () {
             () if now.stop.is_some() => 3,
             () if now.asks.is_some() => 2,
+            // (Without its plugin nobody could ask it.)
+            () if !crate::plugins::is_on(crate::plugins::LOCAL_AI) => 0,
             () if ollama::is_there(&folder) => 4,
             () if ollama::is_possible() && now.runs == Some(false) => 1,
             () => 0,
@@ -319,8 +322,14 @@ impl App {
                     (st.setup.stop, st.setup.problem) = (None, why.to_string());
                     for one in wanted {
                         match one {
-                            Wanted::Describes(name) => st.settings.describe_model = name,
-                            Wanted::Translates(name) => st.settings.describe_translator = name,
+                            Wanted::Describes(name) => {
+                                st.settings.describe_model = name;
+                                st.settings.describe_model_server = ADDRESS.into();
+                            }
+                            Wanted::Translates(name) => {
+                                st.settings.describe_translator = name;
+                                st.settings.describe_translator_server = ADDRESS.into();
+                            }
                         }
                     }
                 }

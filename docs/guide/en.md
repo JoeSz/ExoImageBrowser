@@ -127,7 +127,7 @@ If you think that another picture is the best one, choose it and press **Ctrl+B*
 
 Right click on a folder, or on the selected pictures: **Descriptions by AI…** A model writes title, description and tags, judges the quality and reads the text on the picture. All of it can be searched afterwards.
 
-- The model runs on your own computer: **Ollama**, **LM Studio** or **Lemonade** is needed, with a model that sees pictures. No picture leaves your computer.
+- The model runs on your own computer: **Ollama**, **LM Studio** or **Lemonade** is needed, with a model that sees pictures. No picture leaves your computer. (A model in the internet needs an extension of its own, see **Extensions**.)
 - **If you have no such program yet:** in this window and under **Settings → Descriptions by AI** the button **Set it up for me…** loads, sets up and starts Ollama with a model that understands pictures, after one single question. It says how much is loaded and where it goes; you can stop it, and it goes on from there later. It starts when it is needed, ends together with the program, and one button removes it again. ExoImageViewer uses the same one, nothing is loaded twice.
 - The models that are offered are only recommendations: every model of ollama.com can be loaded by its name.
 - The descriptions are made in English and then translated into Hungarian or German. You choose both models.
@@ -147,6 +147,16 @@ Pictures that are encrypted with a password (such as `holiday.jpg.age`, the form
 - **Safety:** the password and the decrypted picture are only in the memory, until the program ends. **Forget the passwords of encrypted pictures** in the menu does that earlier. Neither their small pictures nor their data go into the store of small pictures, the index or the database; they can only be searched by name.
 - They can be moved, copied, renamed and deleted like the others. No description, stars or tags can be written into them, and the descriptions by AI leave them out.
 - Opening one takes about a second, because the password is slow on purpose; one is opened at a time, beginning with those that can be seen.
+
+## Extensions
+
+**Settings → Extensions** shows which extensions are switched on. A switch acts at once.
+
+- **AI on this computer:** descriptions and translations by the models of Ollama, LM Studio or Lemonade. It cannot reach the internet.
+- **AI in the internet:** the same by a service in the internet (OpenAI, or another one with its language), with your own key. **It is off until you switch it on.** Then you enter the service and the key here; the key lies in the password store of the system. A model in the internet is only used if you choose it in the window for descriptions, which says where the pictures go. It may cost money.
+- **Encrypted pictures:** opens pictures that are encrypted with a password. If you switch it off, the passwords are forgotten at once, and a lock stands in place of the pictures.
+
+The extensions lie in the folder `plugins` beside the program: if you copy the program to another place, take it along. Extensions of others belong into the folder that is named on the page; they are off until you switch them on. [How to write one](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md).
 
 ## Appearance
 

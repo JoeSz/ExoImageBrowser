@@ -127,7 +127,7 @@ A **Ctrl+I** egy vagy sok kép adatait írja át egyszerre: cím, leírás, cím
 
 Jobb kattintás egy mappán, vagy a kijelölt képeken: **AI-leírás…** Egy modell címet, leírást és címkéket ír, megállapítja a minőséget, és kiolvassa a képen lévő szöveget. Ezekre utána keresni is lehet.
 
-- A modell a saját gépeden fut: **Ollama**, **LM Studio** vagy **Lemonade** kell hozzá, benne egy olyan modellel, amelyik látja a képet. A képek nem hagyják el a gépedet.
+- A modell a saját gépeden fut: **Ollama**, **LM Studio** vagy **Lemonade** kell hozzá, benne egy olyan modellel, amelyik látja a képet. A képek nem hagyják el a gépedet. (Internetes modellhez külön bővítmény kell, lásd **Bővítmények**.)
 - **Ha még nincs ilyen programod:** az ablakban és a **Beállítások → AI-leírás** oldalon a **Beállítás helyettem…** gomb egyetlen kérdés után letölti, beállítja és elindítja az Ollamát egy képet értő modellel. Kiírja, mennyit tölt le és hová; leállíthatod, később onnan folytatja. Akkor indul, amikor kell, a programmal együtt leáll, és egy gombbal eltávolítható. Az ExoImageViewer ugyanezt használja, nem kell kétszer letölteni.
 - A felajánlott modellek csak ajánlások: az ollama.com bármelyik modelljét letöltheted a neve alapján.
 - A leírás angolul készül, a végén magyarra vagy németre fordítja. Mindkét modellt te választod ki.
@@ -147,6 +147,16 @@ A jelszóval titkosított képek (például `nyaralás.jpg.age`, az **age** form
 - **Biztonság:** a jelszó és a visszafejtett kép csak a memóriában van, a program bezárásáig. A menü **A titkosított képek jelszavának elfelejtése** pontja előbb is törli. Sem a kis képük, sem az adataik nem kerülnek a gyorsítótárba, az indexbe vagy az adatbázisba; keresni csak a nevükre lehet.
 - Áthelyezni, másolni, átnevezni és törölni úgy lehet, mint a többit. Leírást, csillagot vagy címkét nem lehet beléjük írni, és az AI-leírás kihagyja őket.
 - Egy kép megnyitása kb. 1 másodperc, mert a jelszó szándékosan lassú; egyszerre egyet nyit meg, a láthatókkal kezdve.
+
+## Bővítmények
+
+A **Beállítások → Bővítmények** oldalon látod, melyik bővítmény van bekapcsolva. A kapcsoló azonnal hat.
+
+- **AI ezen a gépen:** leírás és fordítás az Ollama, az LM Studio vagy a Lemonade modelljeivel. Az internetre nem tud kimenni.
+- **AI az interneten:** ugyanez egy internetes szolgáltatással (OpenAI, vagy más, amelyik ugyanazt a nyelvet beszéli), a saját kulcsoddal. **Alapból ki van kapcsolva.** Ha bekapcsolod, itt adod meg a szolgáltatást és a kulcsot; a kulcs a rendszer jelszótárába kerül. Internetes modellt csak akkor használ, ha a leírás ablakában te választod ki, és ott kiírja, hová mennek a képek. Ez pénzbe kerülhet.
+- **Titkosított képek:** a jelszóval titkosított képek megnyitása. Ha kikapcsolod, a jelszavak azonnal törlődnek, és a képek helyén lakat marad.
+
+A bővítmények a program melletti `plugins` mappában vannak: ha a programot átmásolod máshová, ezt is vidd magaddal. Mások bővítményeit az oldalon kiírt mappába tedd; ezek ki vannak kapcsolva, amíg be nem kapcsolod őket. [Így készül egy bővítmény](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) (angolul).
 
 ## Megjelenés
 

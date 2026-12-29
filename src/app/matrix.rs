@@ -56,7 +56,7 @@ impl App {
         {
             let mut st = self.st.borrow_mut();
             let st = &mut *st;
-            let chosen = ui.get_describe_form().model.max(0) as usize;
+            let chosen = usize::try_from(ui.get_describe_form().model).ok();
             let all = &st.describing.models;
             let few = all.len() <= 3;
             let settings = &st.settings;
@@ -70,7 +70,14 @@ impl App {
                     .filter(|(file, _)| file.is_some() && *file != settings.describe_question),
             );
             st.comparing = Comparing {
-                models: all.iter().cloned().enumerate().map(|(n, one)| (one, few || n == chosen)).collect(),
+                // (One in the internet only if the user wants it.)
+                models: all
+                    .iter()
+                    .cloned()
+                    .enumerate()
+                    .map(|(n, one)| (n, few && !one.internet, one))
+                    .map(|(n, on, one)| (one, on || Some(n) == chosen))
+                    .collect(),
                 sides: SIDES.map(|side| side == settings.describe_side),
                 questions,
                 count: 1,
@@ -321,6 +328,7 @@ impl App {
             let st = &mut *st;
             let Some(column) = st.comparing.shown.columns.get(index.max(0) as usize) else { return };
             st.settings.describe_model = column.model.clone();
+            st.settings.describe_model_server = column.server.clone();
             st.settings.describe_side = column.side;
             st.settings.describe_question = column.question.clone();
             column.name()
@@ -328,13 +336,10 @@ impl App {
         self.save();
         self.show_matrix();
         let ui = self.ui();
-        let place = self
-            .st
-            .borrow()
-            .describing
-            .models
-            .iter()
-            .position(|one| one.model.name == self.st.borrow().settings.describe_model);
+        let place = self.st.borrow().describing.models.iter().position(|one| {
+            let st = self.st.borrow();
+            one.model.name == st.settings.describe_model && one.url == st.settings.describe_model_server
+        });
         if let Some(place) = place {
             let form = ui.get_describe_form();
             ui.set_describe_form(super::DescribeForm { model: place as i32, ..form });

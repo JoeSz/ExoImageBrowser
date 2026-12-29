@@ -30,8 +30,13 @@ export struct DescribeState {
     time: string,
     // The models are being looked for; why there is none.
     looking: bool,
-    // The model runs on another computer of the own network.
-    network: bool,
+    // The extension for the models on this computer is off: then nothing is said about Ollama, and nothing offered for it.
+    off: bool,
+    // Where the model runs: 0 on this computer, 1 in the own network, 2 in the internet; and which service that is.
+    place: int,
+    service: string,
+    // Only the translation is made in the internet: at this service.
+    translated-at: string,
     problem: string,
     // A run: how far it is.
     running: bool,
@@ -165,10 +170,16 @@ export component Describe inherits Shade {
                             horizontal-stretch: 0;
                             model: [@tr("None"), "Magyar", "Deutsch"];
                             current-index <=> root.form.language;
+                            changed current-index => {
+                                root.model-chosen();
+                            }
                         }
                         if root.form.language > 0: ComboBox {
                             model: root.translators;
                             current-index <=> root.form.translator;
+                            changed current-index => {
+                                root.model-chosen();
+                            }
                         }
                     }
                     if root.models.length == 0 && Ollama.state != 2 && Ollama.state != 3: HorizontalLayout {
@@ -176,7 +187,7 @@ export component Describe inherits Shade {
                         Small {
                             horizontal-stretch: 1;
                             min-width: 0px;
-                            text: root.state.looking ? @tr("Looking for models…") : Ollama.runs ? @tr("Ollama runs, but it has no model that sees pictures yet. {}", root.state.problem) : @tr("No model that sees pictures was found. Start Ollama, LM Studio or Lemonade, or enter an address in the settings. {}", root.state.problem);
+                            text: root.state.looking ? @tr("Looking for models…") : root.state.off && root.state.problem != "" ? root.state.problem : Ollama.runs && !root.state.off ? @tr("Ollama runs, but it has no model that sees pictures yet. {}", root.state.problem) : @tr("No model that sees pictures was found. Start Ollama, LM Studio or Lemonade, or enter an address in the settings. {}", root.state.problem);
                         }
                         VerticalLayout {
                             alignment: center;
@@ -188,7 +199,11 @@ export component Describe inherits Shade {
                             }
                         }
                     }
-                    if Ollama.state == 2 || Ollama.state == 3 || (root.models.length == 0 && !root.state.looking): OllamaBox {
+                    // (There are models, but not all that were asked for: no key for the service, or the own server does not answer.)
+                    if root.models.length > 0 && root.state.problem != "": Small {
+                        text: root.state.problem;
+                    }
+                    if Ollama.state == 2 || Ollama.state == 3 || (root.models.length == 0 && !root.state.looking && !root.state.off): OllamaBox {
                         ink: Look.text;
                         quiet: Look.quiet;
                     }
@@ -207,8 +222,17 @@ export component Describe inherits Shade {
                         ink: Look.quiet;
                         size: 12px;
                     }
+                    if root.models.length > 0 && root.form.model < 0: Small {
+                        text: @tr("Only models in the internet were found. Choose one if small copies of the pictures may go there.");
+                        color: Look.mark;
+                    }
+                    if root.state.place == 2 || root.state.translated-at != "": Small {
+                        text: root.state.place == 2 ? @tr("The model runs in the internet: small copies of the pictures go to {}.", root.state.service) : @tr("The descriptions go to {} in the internet for the translation; the pictures stay here.", root.state.translated-at);
+                        color: Look.mark;
+                        font-weight: 600;
+                    }
                     Small {
-                        text: (root.state.network ? @tr("The model runs on another computer in your network: small copies of the pictures go there.") : @tr("The model runs on your computer, no picture leaves it.")) + " " + @tr("Title, description and tags are written into the database of photo-describe, first in English, because the models see better in it. You can stop at any time and go on later.");
+                        text: (root.state.place == 2 || root.form.model < 0 ? "" : root.state.place == 1 ? @tr("The model runs on another computer in your network: small copies of the pictures go there.") : @tr("The model runs on your computer, no picture leaves it.")) + (root.state.place == 2 || root.form.model < 0 ? "" : " ") + @tr("Title, description and tags are written into the database of photo-describe, first in English, because the models see better in it. You can stop at any time and go on later.");
                     }
                 }
                 if root.state.running || root.state.ended: VerticalLayout {
@@ -298,7 +322,7 @@ export component Describe inherits Shade {
                             root.closed();
                         }
                     }
-                    if !root.state.running && !root.state.ended && (root.state.todo > 0 || (root.to-translate && root.state.todo == 0)) && root.models.length > 0: Button {
+                    if !root.state.running && !root.state.ended && (root.state.todo > 0 || (root.to-translate && root.state.todo == 0)) && root.models.length > 0 && root.form.model >= 0: Button {
                         text: root.state.todo > 0 ? @tr("Describe") : @tr("Translate");
                         main: true;
                         clicked => {

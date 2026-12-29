@@ -1,32 +1,29 @@
 // Encrypted pictures ("photo.jpg.age", the format of age: age-encryption.org/v1, with a password). They are decrypted into the
 // memory and nowhere else: no small picture of them goes into a store, nothing about them into the index or a database. The
 // passwords are only in the memory, too, until the program ends or the user wants them forgotten. The question for one:
-// src/app/sealed.rs. (How the files are read is the same as in ExoImageViewer, plugins/secret-files/age.rs.)
+// src/app/sealed.rs. What decrypts is a plugin, "encrypted-pictures": it writes into memory of this program.
 
 use crate::index::details::{self, Details};
-use base64::prelude::{Engine, BASE64_STANDARD, BASE64_STANDARD_NO_PAD};
+use crate::plugins::{self, ENCRYPTED};
 use exoimage_core::filetypes::{kind_of, Kind};
 use exoimage_core::image_io::{load_data, read_about, with_content, Origin};
+use exoimage_core::plugins::messages::FileName;
+use exoimage_core::plugins::shared_memory::SharedMemory;
 use image::{DynamicImage, RgbaImage};
-use ring::aead::{Aad, LessSafeKey, Nonce, UnboundKey, CHACHA20_POLY1305};
-use ring::hkdf::{KeyType, Salt, HKDF_SHA256};
-use ring::{digest, hmac};
 use std::collections::HashMap;
-use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::SystemTime;
 
 const ENDING: &str = "age";
-const INTRO: &str = "age-encryption.org/v1";
-const ARMOR: &str = "-----BEGIN AGE ENCRYPTED FILE-----";
-const CHUNK: usize = 64 * 1024;
-const TAG: usize = 16;
-/// More is not tried: a file could stop the computer with it. (Usual are 18: about a second and 256 MB of memory.)
-const MOST_SLOWNESS: u8 = 22;
-/// No picture file is larger.
-const LONGEST: u64 = 1 << 30;
-const LONGEST_KEY_FILE: u64 = 16 << 20;
+/// (To write encrypted pictures for the tests.)
+#[cfg(test)]
+#[path = "../plugins/encrypted-pictures/age.rs"]
+#[allow(dead_code)]
+mod age;
+
+/// The answer of the plugin.
+const WRONG: &str = "wrong password";
 
 // ---------- names ----------
 
@@ -71,11 +68,10 @@ pub enum Refused {
     Failed(String),
 }
 
-type FileKey = [u8; 16];
-
 /// A picture that a password has opened. The slow part does not come a second time.
 struct Opened {
-    key: FileKey,
+    /// As the plugin has said it; None: the file is damaged.
+    key: Option<String>,
     changed: Option<SystemTime>,
     pixels: Option<(u32, u32)>,
     details: Option<Details>,
@@ -129,232 +125,139 @@ pub fn has_passwords() -> bool {
 
 /// The passwords, and everything that was opened with them.
 pub fn forget() {
-    let mut now = state();
-    *now = State { round: now.round + 1, ..State::default() };
+    {
+        let mut now = state();
+        *now = State { round: now.round + 1, ..State::default() };
+    }
+    // (Its memory may still hold something.)
+    plugins::end(ENCRYPTED);
 }
 
 /// Takes about a second. If it opens this picture, it is kept for the others, too.
 pub fn try_password(path: &Path, password: &str, key_file: &Path) -> Result<(), Refused> {
     let secret = Secret { password: password.into(), key_file: key_file.into() };
     let round = state().round;
-    let words = words(&secret).map_err(Refused::Failed)?;
-    let (data, changed) = content(path).map_err(Refused::Failed)?;
-    let head = Head::read(&data).map_err(Refused::Failed)?;
-    let key = head.open(&words).map_err(Refused::Failed)?.ok_or(Refused::Wrong)?;
+    let changed = changed(path);
+    let plain = decrypted(path, None, std::slice::from_ref(&secret))?;
     let mut now = state();
     if now.round == round {
         now.numbers += 1;
         let number = now.numbers;
         now.known.retain(|(_, one)| *one != secret);
         now.known.insert(0, (number, secret));
+        let key = Some(plain.key);
         now.opened.insert(path.into(), Opened { key, changed, pixels: None, details: None });
     }
     Ok(())
 }
 
+fn as_json(secret: &Secret) -> serde_json::Value {
+    serde_json::json!({ "password": secret.password, "key-file": FileName::from(secret.key_file.as_path()) })
+}
+
 /// What the viewer gets, so that nobody has to type them twice: the list of its plugin "secret-files". Only through a pipe,
 /// never into a command line or a file. None: there are none.
 pub fn for_viewer() -> Option<String> {
-    let now = state();
-    let all = now.known.iter().map(|(_, secret)| {
-        let path = secret.key_file.to_string_lossy();
-        #[cfg(unix)]
-        let file = {
-            use std::os::unix::ffi::OsStrExt;
-            let bytes = secret.key_file.to_str().is_none().then(|| secret.key_file.as_os_str().as_bytes());
-            bytes.map_or_else(
-                || serde_json::json!({ "path": path }),
-                |bytes| serde_json::json!({ "path": path, "path_bytes": bytes }),
-            )
-        };
-        #[cfg(not(unix))]
-        let file = serde_json::json!({ "path": path });
-        serde_json::json!({ "password": secret.password, "key-file": file })
-    });
-    let all: Vec<_> = all.collect();
+    let all: Vec<_> = state().known.iter().map(|(_, secret)| as_json(secret)).collect();
     (!all.is_empty()).then(|| serde_json::Value::from(all).to_string())
-}
-
-/// What the key is made of: the sum of the key file as text, then the password.
-fn words(secret: &Secret) -> Result<Vec<u8>, String> {
-    let mut words = Vec::new();
-    if !secret.key_file.as_os_str().is_empty() {
-        let mut data = Vec::new();
-        let file = std::fs::File::open(&secret.key_file).map_err(|error| error.to_string())?;
-        file.take(LONGEST_KEY_FILE + 1).read_to_end(&mut data).map_err(|error| error.to_string())?;
-        if data.is_empty() || data.len() as u64 > LONGEST_KEY_FILE {
-            return Err("key file: empty or longer than 16 MB".into());
-        }
-        let sum = digest::digest(&digest::SHA256, &data);
-        words.extend(sum.as_ref().iter().flat_map(|byte| format!("{byte:02x}").into_bytes()));
-    }
-    words.extend_from_slice(secret.password.as_bytes());
-    Ok(words)
-}
-
-// ---------- the format ----------
-
-fn content(path: &Path) -> Result<(Vec<u8>, Option<SystemTime>), String> {
-    let text = |error: std::io::Error| error.to_string();
-    let meta = std::fs::metadata(path).map_err(text)?;
-    if meta.len() > LONGEST {
-        return Err("too large".into());
-    }
-    let mut data = std::fs::read(path).map_err(text)?;
-    if data.starts_with(ARMOR.as_bytes()) {
-        let all = String::from_utf8(data).map_err(|_| "damaged")?;
-        let inside: String = all.lines().map(str::trim).filter(|line| !line.starts_with("-----")).collect();
-        data = BASE64_STANDARD.decode(inside).map_err(|_| "damaged")?;
-    }
-    Ok((data, meta.modified().ok()))
-}
-
-fn cipher(key: &[u8; 32]) -> LessSafeKey {
-    LessSafeKey::new(UnboundKey::new(&CHACHA20_POLY1305, key).expect("32 bytes"))
-}
-
-struct Long32;
-
-impl KeyType for Long32 {
-    fn len(&self) -> usize {
-        32
-    }
-}
-
-fn derived(from: &[u8], salt: &[u8], purpose: &[u8]) -> [u8; 32] {
-    let mut key = [0; 32];
-    let extracted = Salt::new(HKDF_SHA256, salt).extract(from);
-    extracted.expand(&[purpose], Long32).and_then(|long| long.fill(&mut key)).expect("32 bytes are allowed");
-    key
-}
-
-/// The number of a chunk, and whether it is the last one.
-fn nonce(number: u64, last: bool) -> Nonce {
-    let mut bytes = [0; 12];
-    bytes[3..11].copy_from_slice(&number.to_be_bytes());
-    bytes[11] = last.into();
-    Nonce::assume_unique_for_key(bytes)
-}
-
-fn key_of(words: &[u8], salt: &[u8], slowness: u8) -> Result<LessSafeKey, String> {
-    let params = scrypt::Params::new(slowness, 8, 1, 32).map_err(|error| error.to_string())?;
-    let mut key = [0; 32];
-    let salt = [b"age-encryption.org/v1/scrypt", salt].concat();
-    let _alone = SLOW.lock().unwrap_or_else(PoisonError::into_inner);
-    scrypt::scrypt(words, &salt, &params, &mut key).map_err(|error| error.to_string())?;
-    Ok(cipher(&key))
-}
-
-/// What stands before the picture.
-struct Head<'a> {
-    salt: Vec<u8>,
-    slowness: u8,
-    /// The key of the file, encrypted with the password.
-    body: Vec<u8>,
-    signed: &'a [u8],
-    sum: Vec<u8>,
-    rest: &'a [u8],
-}
-
-impl Head<'_> {
-    fn read(data: &[u8]) -> Result<Head<'_>, String> {
-        let mut at = 0;
-        let mut line = || -> Option<&str> {
-            let end = at + data.get(at..data.len().min(at + 4096))?.iter().position(|byte| *byte == b'\n')?;
-            let line = std::str::from_utf8(&data[at..end]).ok()?;
-            at = end + 1;
-            Some(line)
-        };
-        if line() != Some(INTRO) {
-            return Err("not encrypted".into());
-        }
-        let words: Vec<&str> = line().ok_or("damaged")?.split(' ').collect();
-        let ["->", "scrypt", salt, slowness] = words[..] else { return Err("not for a password".into()) };
-        let base64 = |text: &str| BASE64_STANDARD_NO_PAD.decode(text).map_err(|_| "damaged".to_string());
-        let slowness: u8 = slowness.parse().map_err(|_| "damaged")?;
-        if !(1..=MOST_SLOWNESS).contains(&slowness) {
-            return Err("too slow".into());
-        }
-        let salt = base64(salt)?;
-        let body = base64(line().ok_or("damaged")?)?;
-        let end = line().ok_or("damaged")?;
-        let sum = base64(end.strip_prefix("--- ").ok_or("damaged")?)?;
-        let signed = &data[..at - end.len() - 1 + 3];
-        Ok(Head { salt, slowness, body, signed, sum, rest: &data[at..] })
-    }
-
-    /// The key of the file; None: the wrong password.
-    fn open(&self, words: &[u8]) -> Result<Option<FileKey>, String> {
-        let mut body = self.body.clone();
-        let key = key_of(words, &self.salt, self.slowness)?;
-        let Ok(key) = key.open_in_place(nonce(0, false), Aad::empty(), &mut body) else { return Ok(None) };
-        let key = FileKey::try_from(&*key).map_err(|_| "damaged")?;
-        let check = hmac::Key::new(hmac::HMAC_SHA256, &derived(&key, &[], b"header"));
-        hmac::verify(&check, self.signed, &self.sum).map_err(|_| "damaged")?;
-        Ok(Some(key))
-    }
-
-    fn plain(&self, key: &FileKey) -> Option<Vec<u8>> {
-        let (start, rest) = self.rest.split_first_chunk::<16>()?;
-        let key = cipher(&derived(key, start, b"payload"));
-        let count = rest.len().div_ceil(CHUNK + TAG);
-        let mut out = Vec::with_capacity(rest.len());
-        for (n, chunk) in rest.chunks(CHUNK + TAG).enumerate() {
-            let mut chunk = chunk.to_vec();
-            let open = key.open_in_place(nonce(n as u64, n + 1 == count), Aad::empty(), &mut chunk).ok()?;
-            // Only a file without anything in it ends with an empty chunk.
-            if open.is_empty() && n > 0 {
-                return None;
-            }
-            out.extend_from_slice(open);
-        }
-        (count > 0).then_some(out)
-    }
 }
 
 // ---------- pictures ----------
 
-/// The key of this file, with the passwords that are known.
-fn file_key(path: &Path, changed: Option<SystemTime>, head: &Head) -> Option<FileKey> {
-    let (round, secrets, newest) = {
-        let mut now = state();
-        if let Some(opened) = now.opened.get(path) {
-            if opened.changed == changed {
-                return Some(opened.key);
-            }
-            now.opened.remove(path);
+struct Plain {
+    data: Vec<u8>,
+    key: String,
+}
+
+fn changed(path: &Path) -> Option<SystemTime> {
+    std::fs::metadata(path).and_then(|meta| meta.modified()).ok()
+}
+
+/// The file inside, with its key if that is known (then it is not slow), else with the first of these passwords that fits.
+fn decrypted(path: &Path, key: Option<&str>, secrets: &[Secret]) -> Result<Plain, Refused> {
+    let failed = |error: std::io::Error| Refused::Failed(error.to_string());
+    // (What comes out is always shorter than the file.)
+    let length = std::fs::metadata(path).map_err(failed)?.len() as usize;
+    let memory = SharedMemory::create(length).map_err(failed)?;
+    let file = serde_json::to_string(&FileName::from(path)).unwrap_or_default();
+    let mut set = vec![("file", file), ("memory", memory.name().to_string()), ("length", length.to_string())];
+    let _alone;
+    match key {
+        Some(key) => set.push(("key", key.to_string())),
+        None => {
+            let all: Vec<_> = secrets.iter().map(as_json).collect();
+            set.push(("passwords", serde_json::Value::from(all).to_string()));
+            _alone = SLOW.lock().unwrap_or_else(PoisonError::into_inner);
         }
+    }
+    let answer = plugins::order(ENCRYPTED, "open", set, Arc::default(), None);
+    let answer = answer.map_err(|why| if why == WRONG { Refused::Wrong } else { Refused::Failed(why) })?;
+    let count = answer["length"].as_u64().map_or(usize::MAX, |count| count as usize);
+    let key = answer["key"].as_str().unwrap_or_default().to_string();
+    if count > length || key.is_empty() {
+        return Err(Refused::Failed("the plugin has ended".into()));
+    }
+    // SAFETY: the plugin has answered, so it does not write any more.
+    Ok(Plain { data: unsafe { memory.bytes(0, count) }.to_vec(), key })
+}
+
+/// The file inside, with what is known. What fits, and what does not, is remembered.
+fn content(path: &Path, changed: Option<SystemTime>) -> Option<Vec<u8>> {
+    let (round, key, secrets, newest) = {
+        let mut now = state();
+        let known = now.opened.get(path).map(|opened| (opened.changed == changed, opened.key.clone()));
+        let key = match known {
+            // (Damaged, and still the same.)
+            Some((true, None)) => return None,
+            Some((true, key)) => key,
+            _ => {
+                now.opened.remove(path);
+                None
+            }
+        };
         let tried = now.tried.get(path).filter(|(then, _)| *then == changed).map_or(0, |(_, number)| *number);
-        let new: Vec<Secret> =
-            now.known.iter().filter(|(number, _)| *number > tried).map(|(_, one)| one.clone()).collect();
-        (now.round, new, now.numbers)
+        let new = now.known.iter().filter(|(number, _)| *number > tried).map(|(_, one)| one.clone());
+        let new: Vec<Secret> = new.collect();
+        (now.round, key, new, now.numbers)
     };
-    let found = secrets.iter().find_map(|secret| head.open(&words(secret).ok()?).ok()?);
+    if key.is_none() && secrets.is_empty() {
+        return None;
+    }
+    let went = decrypted(path, key.as_deref(), &secrets);
     let mut now = state();
     if now.round != round {
         return None;
     }
-    match found {
-        Some(key) => {
-            now.opened.insert(path.into(), Opened { key, changed, pixels: None, details: None });
+    match went {
+        Ok(plain) => {
+            if key.is_none() {
+                let key = Some(plain.key);
+                now.opened.insert(path.into(), Opened { key, changed, pixels: None, details: None });
+            }
+            Some(plain.data)
         }
-        None => {
+        Err(Refused::Wrong) => {
             now.tried.insert(path.into(), (changed, newest));
+            None
+        }
+        Err(Refused::Failed(why)) => {
+            // (The plugin was switched off, or could not run: the next time.)
+            if why == "damaged" || why == "not encrypted" {
+                now.opened.insert(path.into(), Opened { key: None, changed, pixels: None, details: None });
+            }
+            None
         }
     }
-    found
 }
 
 /// The picture, upright; None: no password fits, or it is damaged. Waits: not on the thread of the window.
 fn picture(path: &Path) -> Option<DynamicImage> {
     let name = name_inside(path)?;
-    if !has_passwords() {
+    if !has_passwords() || !plugins::is_on(ENCRYPTED) {
         return None;
     }
-    let (data, changed) = content(path).ok()?;
-    let head = Head::read(&data).ok()?;
-    let key = file_key(path, changed, &head)?;
-    let mut plain = Arc::new(head.plain(&key)?);
+    let changed = changed(path);
+    let mut plain = Arc::new(content(path, changed)?);
     let known = state().opened.get(path).is_some_and(|opened| opened.details.is_some());
     let mut about = None;
     if !known {
@@ -363,7 +266,7 @@ fn picture(path: &Path) -> Option<DynamicImage> {
     }
     let origin = Origin {
         path: path.to_path_buf(),
-        size: data.len() as u64,
+        size: plain.len() as u64,
         modified: changed.unwrap_or(SystemTime::UNIX_EPOCH),
     };
     let picture = load_data(Arc::unwrap_or_clone(plain), &name, origin).ok()?.into_image();
@@ -404,9 +307,13 @@ pub fn details(path: &Path) -> Details {
 
 #[cfg(test)]
 pub mod tests {
+    use super::age::{cipher, derived, key_of, nonce, FileKey, CHUNK, INTRO};
     use super::*;
     use crate::ops::testing::Temp;
     use crate::{decode, index};
+    use base64::prelude::{Engine, BASE64_STANDARD_NO_PAD};
+    use ring::aead::{Aad, LessSafeKey};
+    use ring::{digest, hmac};
 
     /// The passwords belong to the whole program: these tests come one after the other.
     pub static ALONE: Mutex<()> = Mutex::new(());

@@ -127,7 +127,7 @@ Unter **Einstellungen → Ähnliche Bilder** legen Sie fest, dass beim Löschen 
 
 Rechtsklick auf einen Ordner oder auf die ausgewählten Bilder: **KI-Beschreibungen…** Ein Modell schreibt Titel, Beschreibung und Schlagwörter, beurteilt die Qualität und liest Text im Bild. Danach können Sie nach allem suchen.
 
-- Das Modell läuft auf Ihrem Rechner: Nötig ist **Ollama**, **LM Studio** oder **Lemonade** mit einem Modell, das Bilder sieht. Kein Bild verlässt Ihren Rechner.
+- Das Modell läuft auf Ihrem Rechner: Nötig ist **Ollama**, **LM Studio** oder **Lemonade** mit einem Modell, das Bilder sieht. Kein Bild verlässt Ihren Rechner. (Für ein Modell im Internet braucht es eine eigene Erweiterung, siehe **Erweiterungen**.)
 - **Wenn Sie noch kein solches Programm haben:** In diesem Fenster und unter **Einstellungen → KI-Beschreibungen** lädt die Schaltfläche **Für mich einrichten…** nach einer einzigen Frage Ollama mit einem Modell, das Bilder versteht, richtet es ein und startet es. Sie sehen vorher, wie viel geladen wird und wohin; Sie können anhalten, später geht es dort weiter. Es startet, wenn es gebraucht wird, endet zusammen mit dem Programm und lässt sich mit einer Schaltfläche wieder entfernen. ExoImageViewer verwendet dasselbe, nichts wird zweimal geladen.
 - Die angebotenen Modelle sind nur Empfehlungen: Jedes Modell von ollama.com lässt sich über seinen Namen laden.
 - Beschrieben wird auf Englisch, danach wird ins Deutsche oder Ungarische übersetzt. Beide Modelle wählen Sie selbst.
@@ -147,6 +147,16 @@ Mit einem Passwort verschlüsselte Bilder (zum Beispiel `urlaub.jpg.age`, das Fo
 - **Sicherheit:** Das Passwort und das entschlüsselte Bild sind nur im Speicher, bis das Programm endet. **Passwörter verschlüsselter Bilder vergessen** im Menü löscht sie schon vorher. Weder die kleinen Bilder noch ihre Daten kommen in den Zwischenspeicher, den Index oder die Datenbank; suchen lassen sie sich nur nach dem Namen.
 - Verschieben, kopieren, umbenennen und löschen geht wie bei den anderen. Beschreibungen, Sterne oder Schlagwörter lassen sich nicht hineinschreiben, und die KI-Beschreibungen lassen sie aus.
 - Das Öffnen dauert etwa eine Sekunde, weil das Passwort absichtlich langsam ist; es wird immer nur ein Bild geöffnet, zuerst die sichtbaren.
+
+## Erweiterungen
+
+Unter **Einstellungen → Erweiterungen** sehen Sie, welche Erweiterungen eingeschaltet sind. Ein Schalter wirkt sofort.
+
+- **KI auf diesem Rechner:** Beschreibungen und Übersetzungen mit den Modellen von Ollama, LM Studio oder Lemonade. Das Internet kann sie nicht erreichen.
+- **KI im Internet:** dasselbe mit einem Dienst im Internet (OpenAI oder ein anderer mit dessen Schnittstelle) und Ihrem eigenen Schlüssel. **Sie ist aus, bis Sie sie einschalten.** Dann geben Sie hier den Dienst und den Schlüssel an; der Schlüssel liegt im Passwortspeicher des Systems. Ein Modell im Internet wird nur verwendet, wenn Sie es im Fenster für Beschreibungen wählen; dort steht auch, wohin die Bilder gehen. Das kann Geld kosten.
+- **Verschlüsselte Bilder:** öffnet mit einem Passwort verschlüsselte Bilder. Schalten Sie sie aus, werden die Passwörter sofort vergessen, und an der Stelle der Bilder steht ein Schloss.
+
+Die Erweiterungen liegen im Ordner `plugins` neben dem Programm: Kopieren Sie das Programm an einen anderen Ort, nehmen Sie ihn mit. Erweiterungen anderer gehören in den Ordner, der auf der Seite genannt ist; sie sind aus, bis Sie sie einschalten. [So entsteht eine Erweiterung](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) (englisch).
 
 ## Aussehen
 

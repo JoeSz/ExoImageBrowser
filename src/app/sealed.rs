@@ -3,6 +3,7 @@
 use super::work::{self, For, News};
 use super::{App, Tr};
 use crate::dirs::name_of;
+use crate::plugins::{self, ENCRYPTED};
 use crate::sealed::{self, Refused};
 use slint::ComponentHandle;
 use std::path::{Path, PathBuf};
@@ -19,6 +20,9 @@ fn typed(text: &str) -> PathBuf {
 impl App {
     pub(super) fn ask_password(&self, path: &Path) {
         let ui = self.ui();
+        if !plugins::is_on(ENCRYPTED) {
+            return self.toast(ui.global::<Tr>().invoke_encrypted_off(), false);
+        }
         self.st.borrow_mut().password_for = Some(path.to_path_buf());
         ui.set_password_name(name_of(path).into());
         ui.set_password("".into());
@@ -70,7 +74,7 @@ impl App {
             let tr = ui.global::<Tr>();
             ui.set_password_busy(false);
             ui.set_password_problem(match went {
-                Err(Refused::Failed(why)) => tr.invoke_not_opened(why.into()),
+                Err(Refused::Failed(why)) => tr.invoke_not_opened(self.plugin_words(&why)),
                 _ => tr.invoke_wrong_password(),
             });
         }
@@ -88,7 +92,7 @@ impl App {
     }
 
     /// Other pictures can be seen now than before.
-    fn sealed_changed(self: &Rc<App>) {
+    pub(super) fn sealed_changed(self: &Rc<App>) {
         self.ui().set_has_passwords(sealed::has_passwords());
         for loader in &self.loaders {
             loader.again(sealed::is_sealed);

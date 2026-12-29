@@ -34,6 +34,7 @@ backup of photos that matter.
 - **Skins**: other colours and icons from a folder or a zip file (Settings → Appearance), the same format as in ExoImageViewer; fifteen come with the program (the licences of the icons lie beside them)
 - **Compare** (F8) two to four pictures side by side with one zoom
 - **Encrypted pictures** (`photo.jpg.age`): shown with a lock, and with their password as usual; decrypted only in the memory
+- **Extensions** (Settings → Extensions): AI on this computer, AI in the internet (off until you switch it on, with your own key) and encrypted pictures are plugins that can be switched off one by one
 - **Two panes** (Ctrl+F4): two folders side by side, F5 copies and F6 moves to the other one
 - Copy, move, rename, trash, clipboard; a journal of the last 50 steps, Ctrl+Z takes them back
 - Checks every copy to another disk before the original goes; asks when a name is taken, with both pictures side by side

@@ -6,6 +6,22 @@ import sys
 BASE = pathlib.Path(__file__).resolve().parent.parent
 # English | Hungarian | German; plurals: the forms are separated by " || ".
 TEXTS = """
+Extensions | Bővítmények | Erweiterungen
+The service in the internet (OpenAI, or another one with its language), and your key for it: | Az internetes szolgáltatás (OpenAI, vagy más, amelyik ugyanazt a nyelvet beszéli), és a kulcsod hozzá: | Der Dienst im Internet (OpenAI oder ein anderer mit dessen Schnittstelle) und Ihr Schlüssel dafür:
+A key is kept. Type another one to replace it. | Van elmentett kulcs. Ha újat írsz be, lecseréli. | Ein Schlüssel ist gespeichert. Ein neuer ersetzt ihn.
+Keep | Mentés | Speichern
+Remove the key | A kulcs törlése | Schlüssel entfernen
+The key lies in the password store of the system. A model in the internet is only used if you choose it in the window for descriptions; then small copies of the pictures go to that service, and it may cost money. | A kulcs a rendszer jelszótárába kerül. Internetes modellt csak akkor használ, ha a leírás ablakában azt választod; ilyenkor a képek kicsinyített másolata ehhez a szolgáltatáshoz megy, és ez pénzbe kerülhet. | Der Schlüssel liegt im Passwortspeicher des Systems. Ein Modell im Internet wird nur verwendet, wenn Sie es im Fenster für Beschreibungen wählen; dann gehen kleine Kopien der Bilder an diesen Dienst, und das kann Geld kosten.
+Extensions of others belong into this folder; they are off until you switch them on: {} | Mások bővítményeit ebbe a mappába tedd; ki vannak kapcsolva, amíg be nem kapcsolod őket: {} | Erweiterungen anderer gehören in diesen Ordner; sie sind aus, bis Sie sie einschalten: {}
+The extension for models in the internet is on: small copies of pictures go there only if you choose such a model. | Az internetes modellek bővítménye be van kapcsolva: a képek kicsinyített másolata csak akkor megy ki, ha ilyen modellt választasz. | Die Erweiterung für Modelle im Internet ist an: Kleine Kopien von Bildern gehen nur dorthin, wenn Sie ein solches Modell wählen.
+Only models in the internet were found. Choose one if small copies of the pictures may go there. | Csak internetes modellt találtam. Válassz egyet, ha a képek kicsinyített másolata kimehet oda. | Es wurden nur Modelle im Internet gefunden. Wählen Sie eines, wenn kleine Kopien der Bilder dorthin gehen dürfen.
+The model runs in the internet: small copies of the pictures go to {}. | A modell az interneten fut: a képek kicsinyített másolata ide megy: {}. | Das Modell läuft im Internet: Kleine Kopien der Bilder gehen an {}.
+The descriptions go to {} in the internet for the translation; the pictures stay here. | A leírások szövege fordításra ide megy az interneten: {}. A képek itt maradnak. | Die Beschreibungen gehen zur Übersetzung an {} im Internet; die Bilder bleiben hier.
+Encrypted pictures are opened by an extension that is switched off: Settings → Extensions. | A titkosított képeket egy bővítmény nyitja meg, és az most ki van kapcsolva: Beállítások → Bővítmények. | Verschlüsselte Bilder öffnet eine Erweiterung, die ausgeschaltet ist: Einstellungen → Erweiterungen.
+The extensions for AI are switched off: Settings → Extensions. | Az AI bővítményei ki vannak kapcsolva: Beállítások → Bővítmények. | Die Erweiterungen für KI sind ausgeschaltet: Einstellungen → Erweiterungen.
+There is no key for this service yet: Settings → Extensions. | Ehhez a szolgáltatáshoz még nincs kulcs: Beállítások → Bővítmények. | Für diesen Dienst gibt es noch keinen Schlüssel: Einstellungen → Erweiterungen.
+It is not there. It comes with the program, in the folder plugins beside it: take that along, too. | Nincs meg. A programmal együtt jön, a mellette lévő „plugins” mappában: azt is vidd magaddal. | Sie fehlt. Sie kommt mit dem Programm, im Ordner „plugins“ daneben: Nehmen Sie ihn mit.
+This extension was made for an older version of the program. | Ez a bővítmény a program egy régebbi verziójához készült. | Diese Erweiterung ist für eine ältere Version des Programms gemacht.
 Version {} | {} verzió | Version {}
 Look through pictures, sort them, find them again and tidy up: with ExoImageViewer, or alone. | Képek nézegetése, rendezése, keresése és rendrakás: az ExoImageViewerrel együtt vagy önállóan. | Bilder ansehen, sortieren, wiederfinden und aufräumen: mit ExoImageViewer oder allein.
 User guide | Útmutató | Anleitung
