@@ -98,8 +98,9 @@ fn program_in(folder: &Path, name: &str) -> Option<PathBuf> {
     };
     let files = std::fs::read_dir(folder).ok()?.flatten().map(|entry| entry.path());
     let newest = files.filter_map(|file| Some((version(&file)?, file))).max().map(|(_, file)| file);
-    // (Both of one version are not made in the same minute.)
-    let one_go = std::time::Duration::from_secs(30 * 60);
+    // (An AppImage is packed some minutes after the plain program of the same version, which starts faster.)
+    let packed = newest.as_deref().is_some_and(|file| file.extension().is_some_and(|e| e == "AppImage"));
+    let one_go = std::time::Duration::from_secs(if packed { 10 * 60 } else { 0 });
     let made = |file: &Path| std::fs::metadata(file).and_then(|meta| meta.modified()).ok();
     let later =
         |newest: &Path| made(newest).zip(made(&exact)).is_some_and(|(newest, exact)| newest > exact + one_go);
@@ -237,6 +238,14 @@ mod tests {
         assert_eq!(program_in(dir.root(), "viewer").as_ref(), Some(&exact));
         made(1_000_000_000);
         assert!(program_in(dir.root(), "viewer").is_some_and(|file| file != exact));
+        // One minute older: another version, but with an AppImage it is still the same one.
+        let now = std::time::UNIX_EPOCH.elapsed().unwrap().as_secs();
+        made(now - 60);
+        assert_eq!(program_in(dir.root(), "viewer").as_ref() == Some(&exact), cfg!(target_os = "linux"));
+        if cfg!(target_os = "linux") {
+            std::fs::remove_file(dir.path("viewer-0.11.0-linux-x86_64.AppImage")).unwrap();
+            assert!(program_in(dir.root(), "viewer").is_some_and(|file| file != exact));
+        }
     }
 
     #[test]
