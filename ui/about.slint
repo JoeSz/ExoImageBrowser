@@ -1,0 +1,130 @@
+// What this program is, where it comes from, and whether there is a newer version (src/app/about.rs).
+
+import { Look, Label, Button, ProgramIcon } from "theme.slint";
+import { Shade, Card } from "dialogs.slint";
+
+component Link inherits Label {
+    callback clicked();
+    color: Look.accent-ink;
+    overflow: elide;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => {
+        root.clicked();
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+    if touch.has-hover: Rectangle {
+        y: parent.height - 1px;
+        width: min(root.preferred-width, root.width);
+        x: 0px;
+        height: 1px;
+        background: Look.accent-ink;
+    }
+}
+
+export component AboutProgram inherits Shade {
+    in property <string> version;
+    in property <string> page;
+    // What the question for a newer version has brought.
+    in property <string> news;
+    in property <bool> checking;
+    in property <bool> newer;
+    // "page", "guide", "licence", "check", "releases", "issues"
+    callback act(string);
+    callback closed();
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape || event.text == Key.Return) {
+                root.closed();
+            }
+            accept
+        }
+        Card {
+            width: min(480px, parent.width - 30px);
+            height: box.preferred-height;
+            box := VerticalLayout {
+                padding: 20px;
+                spacing: 12px;
+                HorizontalLayout {
+                    spacing: 16px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            width: 72px;
+                            height: 72px;
+                            source: ProgramIcon.picture;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 1;
+                        spacing: 3px;
+                        Label {
+                            text: "ExoImageBrowser";
+                            font-size: 21px;
+                            font-weight: 700;
+                        }
+                        Label {
+                            text: @tr("Version {}", root.version);
+                            color: Look.quiet;
+                        }
+                    }
+                }
+                Label {
+                    text: @tr("Look through pictures, sort them, find them again and tidy up: with ExoImageViewer, or alone.");
+                    wrap: word-wrap;
+                }
+                Link {
+                    text: root.page;
+                    clicked => {
+                        root.act("page");
+                    }
+                }
+                Label {
+                    text: "© 2026 Joe Szalai  ·  GPL-3.0-or-later  ·  Rust + Slint";
+                    color: Look.quiet;
+                    font-size: 12px;
+                }
+                if root.news != "": Label {
+                    text: root.news;
+                    font-weight: root.newer ? 600 : 400;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    padding-top: 5px;
+                    spacing: 8px;
+                    Button {
+                        text: @tr("User guide");
+                        clicked => {
+                            root.act("guide");
+                        }
+                    }
+                    Button {
+                        text: root.checking ? @tr("Is being checked…") : root.newer ? @tr("To the new version") : @tr("Newer version?");
+                        clicked => {
+                            root.act(root.newer ? "releases" : "check");
+                        }
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                    }
+                    Button {
+                        text: @tr("Close");
+                        main: true;
+                        clicked => {
+                            root.closed();
+                        }
+                    }
+                }
+            }
+        }
+    }
+    init => {
+        keys.focus();
+    }
+}

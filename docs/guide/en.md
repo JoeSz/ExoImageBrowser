@@ -38,6 +38,7 @@ If it shall be in the menu of the system, too: **Settings → General → Integr
 | **Ctrl+F4**, **Tab** | two panes; go to the other one |
 | **Ctrl+F5**, **Ctrl+F6** | pictures that are alike; pictures like this one |
 | **Ctrl+B** | among pictures that are alike: this is the best one of its group |
+| **F1** | about: version, GitHub page, user guide, whether there is a newer version |
 | **F8** | compare |
 | **F4** or **Ctrl+E** | edit in another program |
 | **Ctrl+F1**, **Ctrl+F2** | pictures, list |

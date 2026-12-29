@@ -1,6 +1,7 @@
 // The window: takes what the mouse and the keys do, asks the logic, shows what comes out.
 // Everything that may take time runs in the background (work.rs) and comes back as `News`.
 
+mod about;
 mod actions;
 mod alike;
 mod compare;
@@ -472,6 +473,7 @@ impl App {
         on!(ui.on_matrix_take, |app, index| app.matrix_take(index));
         on!(ui.on_purge, |app| app.ask_purge());
         on!(ui.on_password_done, |app| app.password_typed());
+        on!(ui.on_about_act, |app, what| app.about_act(&what));
         on!(ui.on_password_browse, |app| app.password_browse());
         on!(ui.on_password_closed, |app| app.close_password());
         on!(ui.on_names_edited, |app| app.names_edited());
@@ -538,6 +540,7 @@ impl App {
                 News::Digikam(went) => self.digikam_told(went),
                 News::Places(step) => self.places_told(step),
                 News::Ollama(told) => self.ollama_told(told),
+                News::Version(there) => self.version_told(there),
                 News::Password(path, went) => self.password_tried(&path, went),
                 News::Matrix(made, ended) => self.matrix_news(*made, ended),
                 News::MatrixPictures(pictures) => self.matrix_pictures(pictures),

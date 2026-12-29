@@ -4,6 +4,33 @@ msgstr ""
 "Language: de\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Version {}"
+msgstr "Version {}"
+
+msgid "Look through pictures, sort them, find them again and tidy up: with ExoImageViewer, or alone."
+msgstr "Bilder ansehen, sortieren, wiederfinden und aufräumen: mit ExoImageViewer oder allein."
+
+msgid "User guide"
+msgstr "Anleitung"
+
+msgid "To the new version"
+msgstr "Zur neuen Version"
+
+msgid "Newer version?"
+msgstr "Neuere Version?"
+
+msgid "About ExoImageBrowser… (F1)"
+msgstr "Über ExoImageBrowser… (F1)"
+
+msgid "Version {} is there."
+msgstr "Version {} ist da."
+
+msgid "This is the newest version."
+msgstr "Das ist die neueste Version."
+
+msgid "GitHub does not answer: {}"
+msgstr "GitHub antwortet nicht: {}"
+
 msgid "This picture is encrypted. The password is tried with the other encrypted pictures, too. It stays only in the memory, until the program ends."
 msgstr "Dieses Bild ist verschlüsselt. Das Passwort wird auch bei den anderen verschlüsselten Bildern versucht. Es bleibt nur im Speicher, bis das Programm endet."
 

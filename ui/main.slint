@@ -19,6 +19,7 @@ import { Tr } from "tr.slint";
 import { Places } from "places.slint";
 import { Ollama } from "ollama.slint";
 import { PasswordQuestion } from "sealed.slint";
+import { AboutProgram } from "about.slint";
 export { Look, Icons, ProgramIcon, Drops, Tr, Places, Ollama, SettingsWindow }
 
 export struct Facts {
@@ -423,6 +424,14 @@ export component MainWindow inherits Window {
     callback describe-look-again();
     callback describe-start();
     callback describe-closed();
+    // About this program.
+    in-out property <bool> about-open;
+    in property <string> program-version;
+    in property <string> program-page;
+    in property <string> version-news;
+    in property <bool> version-newer;
+    in-out property <bool> version-checking;
+    callback about-act(string);
     // The password of an encrypted picture.
     in-out property <bool> password-open;
     in property <string> password-name;
@@ -591,7 +600,7 @@ export component MainWindow inherits Window {
     callback target-digit(string) -> bool;
     in-out property <bool> journal-open;
     in property <[JournalRow]> journal;
-    property <bool> dialog-open: root.prompt-open || root.conflict-open || root.confirm-open || root.targets-open || root.journal-open || root.notes-open || root.names-open || root.by-date-open || root.fields-open || root.clean-open || root.shrink-open || root.describe-open || root.matrix-open || root.report-open || root.password-open;
+    property <bool> dialog-open: root.prompt-open || root.conflict-open || root.confirm-open || root.targets-open || root.journal-open || root.notes-open || root.names-open || root.by-date-open || root.fields-open || root.clean-open || root.shrink-open || root.describe-open || root.matrix-open || root.report-open || root.password-open || root.about-open;
 
     // Large preview
     in-out property <bool> preview-open;
@@ -965,6 +974,12 @@ export component MainWindow inherits Window {
                 title: @tr("Settings… (Ctrl+,)");
                 activated => {
                     root.act("settings");
+                }
+            }
+            MenuItem {
+                title: @tr("About ExoImageBrowser… (F1)");
+                activated => {
+                    root.act("about");
                 }
             }
         }
@@ -2366,6 +2381,20 @@ export component MainWindow inherits Window {
         }
         closed => {
             root.describe-closed();
+        }
+    }
+    if root.about-open: AboutProgram {
+        version: root.program-version;
+        page: root.program-page;
+        news: root.version-news;
+        checking: root.version-checking;
+        newer: root.version-newer;
+        act(what) => {
+            root.about-act(what);
+        }
+        closed => {
+            root.about-open = false;
+            root.focus-keys();
         }
     }
     if root.password-open: PasswordQuestion {

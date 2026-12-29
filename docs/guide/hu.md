@@ -38,6 +38,7 @@ Ha a rendszer menüjében is ott legyen: **Beállítások → Általános → In
 | **Ctrl+F4**, **Tab** | két panel; váltás köztük |
 | **Ctrl+F5**, **Ctrl+F6** | hasonló képek; hasonlók ehhez |
 | **Ctrl+B** | a hasonló képek közt: ez a legjobb a csoportban |
+| **F1** | névjegy: verzió, GitHub oldal, útmutató, van-e újabb verzió |
 | **F8** | összehasonlítás |
 | **F4** vagy **Ctrl+E** | szerkesztés másik programban |
 | **Ctrl+F1**, **Ctrl+F2** | képek, lista |

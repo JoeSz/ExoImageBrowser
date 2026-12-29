@@ -55,6 +55,7 @@ impl App {
             "clean" => self.open_clean(),
             "shrink" => self.open_shrink(None),
             "describe" => self.open_describe(None),
+            "about" => self.open_about(),
             "forget-passwords" => self.forget_passwords(),
             "describe-pause" => self.describe_pause(),
             "describe-stop" => self.describe_stop(),
@@ -943,6 +944,7 @@ impl App {
             () if is(Key::Delete) => self.act(if shift { "erase" } else { "bin" }),
             () if is(Key::Backspace) => self.go(0),
             () if is(Key::Return) => self.act("open"),
+            () if is(Key::F1) => self.act("about"),
             () if is(Key::Insert) || text == " " => {
                 self.select(|pick, _| pick.toggle_focus());
                 if is(Key::Insert) {

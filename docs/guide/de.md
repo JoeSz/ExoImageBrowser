@@ -38,6 +38,7 @@ Soll das Programm auch im Menü des Systems stehen: **Einstellungen → Allgemei
 | **Strg+F4**, **Tab** | zwei Fenster nebeneinander; in das andere wechseln |
 | **Strg+F5**, **Strg+F6** | ähnliche Bilder; ähnliche wie dieses |
 | **Strg+B** | bei ähnlichen Bildern: das ist das beste der Gruppe |
+| **F1** | Über das Programm: Version, GitHub-Seite, Anleitung, ob es eine neuere Version gibt |
 | **F8** | vergleichen |
 | **F4** oder **Strg+E** | in einem anderen Programm bearbeiten |
 | **Strg+F1**, **Strg+F2** | Bilder, Liste |

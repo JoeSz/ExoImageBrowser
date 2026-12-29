@@ -6,6 +6,15 @@ import sys
 BASE = pathlib.Path(__file__).resolve().parent.parent
 # English | Hungarian | German; plurals: the forms are separated by " || ".
 TEXTS = """
+Version {} | {} verzió | Version {}
+Look through pictures, sort them, find them again and tidy up: with ExoImageViewer, or alone. | Képek nézegetése, rendezése, keresése és rendrakás: az ExoImageViewerrel együtt vagy önállóan. | Bilder ansehen, sortieren, wiederfinden und aufräumen: mit ExoImageViewer oder allein.
+User guide | Útmutató | Anleitung
+To the new version | Az új verzióhoz | Zur neuen Version
+Newer version? | Van újabb verzió? | Neuere Version?
+About ExoImageBrowser… (F1) | Az ExoImageBrowser névjegye… (F1) | Über ExoImageBrowser… (F1)
+Version {} is there. | Megjelent a(z) {} verzió. | Version {} ist da.
+This is the newest version. | Ez a legújabb verzió. | Das ist die neueste Version.
+GitHub does not answer: {} | A GitHub nem válaszol: {} | GitHub antwortet nicht: {}
 This picture is encrypted. The password is tried with the other encrypted pictures, too. It stays only in the memory, until the program ends. | Ez a kép titkosított. A jelszót a többi titkosított képen is kipróbálja. Csak a memóriában marad meg, a program bezárásáig. | Dieses Bild ist verschlüsselt. Das Passwort wird auch bei den anderen verschlüsselten Bildern versucht. Es bleibt nur im Speicher, bis das Programm endet.
 Password | Jelszó | Passwort
 Key file, if there is one | Kulcsfájl, ha van | Schlüsseldatei, falls vorhanden

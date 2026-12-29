@@ -4,6 +4,33 @@ msgstr ""
 "Language: hu\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Version {}"
+msgstr "{} verzió"
+
+msgid "Look through pictures, sort them, find them again and tidy up: with ExoImageViewer, or alone."
+msgstr "Képek nézegetése, rendezése, keresése és rendrakás: az ExoImageViewerrel együtt vagy önállóan."
+
+msgid "User guide"
+msgstr "Útmutató"
+
+msgid "To the new version"
+msgstr "Az új verzióhoz"
+
+msgid "Newer version?"
+msgstr "Van újabb verzió?"
+
+msgid "About ExoImageBrowser… (F1)"
+msgstr "Az ExoImageBrowser névjegye… (F1)"
+
+msgid "Version {} is there."
+msgstr "Megjelent a(z) {} verzió."
+
+msgid "This is the newest version."
+msgstr "Ez a legújabb verzió."
+
+msgid "GitHub does not answer: {}"
+msgstr "A GitHub nem válaszol: {}"
+
 msgid "This picture is encrypted. The password is tried with the other encrypted pictures, too. It stays only in the memory, until the program ends."
 msgstr "Ez a kép titkosított. A jelszót a többi titkosított képen is kipróbálja. Csak a memóriában marad meg, a program bezárásáig."
 

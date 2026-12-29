@@ -163,6 +163,15 @@ export global Tr {
     public pure function encrypted-stays() -> string {
         @tr("Encrypted pictures cannot be changed here.")
     }
+    public pure function version-there(version: string) -> string {
+        @tr("Version {} is there.", version)
+    }
+    public pure function version-newest() -> string {
+        @tr("This is the newest version.")
+    }
+    public pure function version-unknown(why: string) -> string {
+        @tr("GitHub does not answer: {}", why)
+    }
     public pure function ollama-ready() -> string {
         @tr("Ollama is set up: pictures can be described now.")
     }
