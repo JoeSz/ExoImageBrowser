@@ -81,6 +81,11 @@ pub struct Settings {
     /// Into photos that say nothing about it: "Copyright (c) {year} Name", and the author; "" = nothing.
     pub describe_copyright: String,
     pub describe_creator: String,
+    /// The Ollama that was set up with one question: where it is, and its models; None: the usual places.
+    pub ollama_folder: Option<PathBuf>,
+    pub ollama_models: Option<PathBuf>,
+    /// It starts when a model is needed.
+    pub ollama_by_itself: bool,
     /// The longer side of what the model gets; 0: the whole picture.
     pub describe_side: u32,
     /// Text files instead of the usual question, and with a system prompt.
@@ -163,6 +168,9 @@ impl Default for Settings {
             describe_files: false,
             describe_copyright: String::new(),
             describe_creator: String::new(),
+            ollama_folder: None,
+            ollama_models: None,
+            ollama_by_itself: true,
             describe_side: 2048,
             describe_question: None,
             describe_system: None,

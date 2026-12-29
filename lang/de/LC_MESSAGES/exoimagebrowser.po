@@ -4,6 +4,108 @@ msgstr ""
 "Language: de\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Everything at once: Ollama and a model that understands pictures are loaded, set up and started."
+msgstr "Alles auf einmal: Ollama und ein Modell, das Bilder versteht, werden geladen, eingerichtet und gestartet."
+
+msgid "Set it up for me…"
+msgstr "Für mich einrichten…"
+
+msgid "Ollama (the program in which the model runs) and a model of the family Qwen3.5, which sees pictures. Both are free. Nothing else on the computer is changed, and it can be removed again with one button. It starts when it is needed and ends together with this program."
+msgstr "Ollama (das Programm, in dem das Modell läuft) und ein Modell der Familie Qwen3.5, das Bilder sieht. Beides ist kostenlos. Sonst wird am Computer nichts geändert, und mit einer Schaltfläche lässt es sich wieder entfernen. Es startet, wenn es gebraucht wird, und endet zusammen mit diesem Programm."
+
+msgid "With qwen3.5:9b: more exact, for a graphics card with 8 GB (recommended)"
+msgstr "Mit qwen3.5:9b: genauer, für eine Grafikkarte mit 8 GB (empfohlen)"
+
+msgid "With qwen3.5:4b: smaller and faster"
+msgstr "Mit qwen3.5:4b: kleiner und schneller"
+
+msgid "Without a model: I have one, or choose it later"
+msgstr "Ohne Modell: Ich habe eines oder wähle es später"
+
+msgid "Also qwen3.6:35b-a3b, which translates better ({} GB more, for 32 GB of memory)"
+msgstr "Auch qwen3.6:35b-a3b, das besser übersetzt ({} GB mehr, für 32 GB Speicher)"
+
+msgid "These are only recommendations: every other model of ollama.com can be loaded later, too."
+msgstr "Das sind nur Empfehlungen: Später lässt sich auch jedes andere Modell von ollama.com laden."
+
+msgid "Download: about {0} GB. Room on the disk: about {1} GB, free are {2} GB."
+msgstr "Download: etwa {0} GB. Platz auf der Festplatte: etwa {1} GB, frei sind {2} GB."
+
+msgid "Folder of the program"
+msgstr "Ordner des Programms"
+
+msgid "Folder of the models"
+msgstr "Ordner der Modelle"
+
+msgid "No graphics card was found that helps with it: a description would take some minutes."
+msgstr "Es wurde keine Grafikkarte gefunden, die dabei hilft: Eine Beschreibung würde einige Minuten dauern."
+
+msgid "There is not enough room on the disk. Choose another folder."
+msgstr "Auf der Festplatte ist nicht genug Platz. Bitte wählen Sie einen anderen Ordner."
+
+msgid "No, thanks"
+msgstr "Nein, danke"
+
+msgid "Yes, load it and set it up"
+msgstr "Ja, laden und einrichten"
+
+msgid "Is being stopped…"
+msgstr "Wird angehalten…"
+
+msgid "Ollama is loaded and unpacked…"
+msgstr "Ollama wird geladen und entpackt…"
+
+msgid "The model is loaded…"
+msgstr "Das Modell wird geladen…"
+
+msgid "The model is started for the first time. With a new graphics card this can take some minutes, but only once…"
+msgstr "Das Modell wird zum ersten Mal gestartet. Mit einer neuen Grafikkarte kann das einige Minuten dauern, aber nur einmal…"
+
+msgid "The model for translations is loaded…"
+msgstr "Das Modell für Übersetzungen wird geladen…"
+
+msgid "Is being prepared…"
+msgstr "Wird vorbereitet…"
+
+msgid "You can go on working and close this window. What has come so far stays if you stop."
+msgstr "Sie können weiterarbeiten und dieses Fenster schließen. Wenn Sie anhalten, bleibt das bisher Geladene erhalten."
+
+msgid "Remove all of it? ExoImageViewer uses it, too, and models in its folder go with it: {}"
+msgstr "Alles entfernen? Auch ExoImageViewer verwendet es, und Modelle in seinem Ordner werden mit gelöscht: {}"
+
+msgid "Ollama was set up by this program or by ExoImageViewer: {}"
+msgstr "Ollama wurde von diesem Programm oder von ExoImageViewer eingerichtet: {}"
+
+msgid "Yes, remove it"
+msgstr "Ja, entfernen"
+
+msgid "Remove…"
+msgstr "Entfernen…"
+
+msgid "Start Ollama by itself when it is needed"
+msgstr "Ollama von selbst starten, wenn es gebraucht wird"
+
+msgid "Load another model (its name on ollama.com)"
+msgstr "Ein anderes Modell laden (sein Name auf ollama.com)"
+
+msgid "Load down"
+msgstr "Laden"
+
+msgid "Load a model (its name on ollama.com)"
+msgstr "Ein Modell laden (sein Name auf ollama.com)"
+
+msgid "Ollama runs, but it has no model that sees pictures yet. {}"
+msgstr "Ollama läuft, hat aber noch kein Modell, das Bilder sieht. {}"
+
+msgid "Ollama is set up: pictures can be described now."
+msgstr "Ollama ist eingerichtet: Bilder können jetzt beschrieben werden."
+
+msgid "Ollama could not be set up: {}"
+msgstr "Ollama konnte nicht eingerichtet werden: {}"
+
+msgid "This is no name of a model: {}"
+msgstr "Das ist kein Modellname: {}"
+
 msgid "Length"
 msgstr "Länge"
 

@@ -117,6 +117,13 @@ pub fn viewer(chosen: Option<&str>) -> Option<PathBuf> {
     near.iter().find_map(|place| program_in(place, "exoimageviewer")).or_else(|| on_path.next())
 }
 
+/// Where the viewer keeps what belongs to it: beside its program, or in the folder of the user.
+pub fn viewer_folders(chosen: Option<&str>) -> Vec<PathBuf> {
+    let beside = viewer(chosen).and_then(|file| file.parent().map(Path::to_path_buf));
+    let home = crate::settings::user_folder().with_file_name("exoimageviewer");
+    beside.into_iter().filter(|folder| folder.is_absolute()).chain([home]).collect()
+}
+
 pub fn open_with<P: AsRef<Path>>(program: &Path, files: &[P]) -> io::Result<()> {
     let mut process = Process::new(program);
     process.args(files.iter().map(AsRef::as_ref));

@@ -1,6 +1,6 @@
 [package]
 name = "exoimagebrowser"
-version = "0.17.0"
+version = "0.18.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Image browser: look through, sort and tidy up pictures; works with ExoImageViewer or alone"
@@ -23,7 +23,7 @@ path = "src/main.rs"
 slint = { version = "1.19", default-features = false, features = ["std", "accessibility", "compat-1-2"] }
 # What ExoImageViewer and this program share: image files, their data, file types, small pictures. Built into both.
 # (Its source lies beside this folder, see README.md.)
-exoimage-core = { path = "../ExoImageViewer/crates/exoimage-core" }
+exoimage-core = { path = "../ExoImageViewer/crates/exoimage-core", features = ["setup"] }
 # Reads the camera's data (what the shared code gives is of this crate).
 kamadak-exif = "0.6"
 # Our own store of small pictures.

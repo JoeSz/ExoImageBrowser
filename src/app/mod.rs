@@ -14,6 +14,7 @@ mod matrix;
 mod mouse;
 mod naming;
 mod notes;
+mod ollama;
 mod options;
 mod panes;
 mod places;
@@ -161,6 +162,8 @@ struct State {
     /// The data for names of places, while it is being loaded.
     places: places::Loading,
     comparing: matrix::Comparing,
+    /// Ollama, while the user is asked about it, or while it is being set up.
+    setup: ollama::Setup,
     typed: (String, Option<Instant>),
     sorting: bool,
     on_their_way: sorting::OnTheirWay,
@@ -206,8 +209,10 @@ pub fn run(target: Target, search: Option<Search>) -> Result<(), slint::Platform
     if let Some(search) = search {
         app.search_wanted(&search);
     }
-    ui.run()?;
+    let went = ui.run();
     app.remember_window();
+    app.end_ollama();
+    went?;
     Ok(())
 }
 
@@ -326,6 +331,7 @@ impl App {
                 digikam: Default::default(),
                 places: Default::default(),
                 comparing: Default::default(),
+                setup: Default::default(),
                 typed: (String::new(), None),
                 sorting: false,
                 on_their_way: Default::default(),
@@ -370,6 +376,7 @@ impl App {
         app.connect(ui);
         app.connect_places(&ui.global::<Places>());
         app.show_places();
+        app.connect_ollama(&ui.global::<Ollama>());
         app.show_skin();
         app.show_left();
         app.plan_index();
@@ -518,6 +525,7 @@ impl App {
                 News::Describing(progress) => self.described(&progress),
                 News::Digikam(went) => self.digikam_told(went),
                 News::Places(step) => self.places_told(step),
+                News::Ollama(told) => self.ollama_told(told),
                 News::Matrix(made, ended) => self.matrix_news(*made, ended),
                 News::MatrixPictures(pictures) => self.matrix_pictures(pictures),
                 News::Trial(original, made) => self.trial_ready(original, made),

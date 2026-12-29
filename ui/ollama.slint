@@ -1,0 +1,276 @@
+// Ollama with a model that sees pictures, set up with one question; how far that is; and another model for an Ollama that runs
+// (src/app/ollama.rs). The same in the settings and in the window for describing.
+
+import { Button, CheckBox, ComboBox, Field, ProgressIndicator } from "controls.slint";
+
+export global Ollama {
+    // 0 nothing to offer, 1 it is offered, 2 the question, 3 it works, 4 it was set up here.
+    in property <int> state;
+    // An Ollama answers: models can be loaded into it.
+    in property <bool> runs;
+    // The model: 0 the better one, 1 the smaller one, 2 none; the sizes belong to them (in GB).
+    in-out property <int> choice;
+    in property <[int]> download;
+    in property <[int]> room;
+    // And a large one for translations; 0: it is there.
+    in-out property <bool> translator;
+    in property <int> translator-size;
+    in property <int> free;
+    in property <bool> no-card;
+    in-out property <string> folder;
+    in-out property <string> models;
+    // 0 it begins, 1 the program, 2 the model, 3 its first start, 4 the one for translations.
+    in property <int> step;
+    in property <float> share;
+    in property <bool> stopping;
+    in property <string> problem;
+    in-out property <bool> by-itself;
+    callback ask();
+    callback go(int, bool);
+    callback refuse();
+    callback halt();
+    callback remove();
+    callback folders-edited(string, string);
+    // true: the folder of the models.
+    callback browse(bool);
+    callback load-model(string);
+    callback turned(bool);
+}
+
+component Words inherits Text {
+    font-size: 12px;
+    wrap: word-wrap;
+    vertical-alignment: center;
+}
+
+component FolderRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <color> ink;
+    in-out property <string> text <=> field.text;
+    callback edited();
+    callback browse();
+    spacing: 6px;
+    Words {
+        width: 150px;
+        text: root.label;
+        color: root.ink;
+    }
+    field := Field {
+        min-width: 0px;
+        edited => {
+            root.edited();
+        }
+    }
+    Button {
+        text: "…";
+        accessible-label: @tr("Choose from the disk");
+        clicked => {
+            root.browse();
+        }
+    }
+}
+
+export component OllamaBox inherits VerticalLayout {
+    in property <color> ink;
+    in property <color> quiet;
+    // In the settings: also what is there already.
+    in property <bool> all;
+    property <bool> removes;
+    // (Where there is no model yet, the usual one stands there already.)
+    property <string> typed: root.all ? "" : "qwen3.5:9b";
+    property <int> more: Ollama.translator ? Ollama.translator-size : 0;
+    property <int> needed: Ollama.room[Ollama.choice] + root.more;
+    property <bool> enough: Ollama.free > root.needed;
+    spacing: 8px;
+    if Ollama.state == 1: HorizontalLayout {
+        spacing: 10px;
+        Words {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            text: @tr("Everything at once: Ollama and a model that understands pictures are loaded, set up and started.");
+            color: root.ink;
+        }
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: @tr("Set it up for me…");
+                primary: true;
+                clicked => {
+                    Ollama.ask();
+                }
+            }
+        }
+    }
+    if Ollama.state == 2: VerticalLayout {
+        spacing: 8px;
+        Words {
+            text: @tr("Ollama (the program in which the model runs) and a model of the family Qwen3.5, which sees pictures. Both are free. Nothing else on the computer is changed, and it can be removed again with one button. It starts when it is needed and ends together with this program.");
+            color: root.ink;
+        }
+        ComboBox {
+            model: [@tr("With qwen3.5:9b: more exact, for a graphics card with 8 GB (recommended)"), @tr("With qwen3.5:4b: smaller and faster"), @tr("Without a model: I have one, or choose it later")];
+            current-index <=> Ollama.choice;
+        }
+        if Ollama.translator-size > 0: CheckBox {
+            text: @tr("Also qwen3.6:35b-a3b, which translates better ({} GB more, for 32 GB of memory)", Ollama.translator-size);
+            checked <=> Ollama.translator;
+        }
+        Words {
+            text: @tr("These are only recommendations: every other model of ollama.com can be loaded later, too.");
+            color: root.quiet;
+        }
+        Words {
+            text: @tr("Download: about {0} GB. Room on the disk: about {1} GB, free are {2} GB.", Ollama.download[Ollama.choice] + root.more, root.needed, Ollama.free);
+            color: root.enough ? root.ink : #d43c3c;
+            font-weight: 700;
+        }
+        FolderRow {
+            label: @tr("Folder of the program");
+            ink: root.ink;
+            text <=> Ollama.folder;
+            edited => {
+                Ollama.folders-edited(Ollama.folder, Ollama.models);
+            }
+            browse => {
+                Ollama.browse(false);
+            }
+        }
+        FolderRow {
+            label: @tr("Folder of the models");
+            ink: root.ink;
+            text <=> Ollama.models;
+            edited => {
+                Ollama.folders-edited(Ollama.folder, Ollama.models);
+            }
+            browse => {
+                Ollama.browse(true);
+            }
+        }
+        if Ollama.no-card: Words {
+            text: @tr("No graphics card was found that helps with it: a description would take some minutes.");
+            color: #d43c3c;
+        }
+        if !root.enough: Words {
+            text: @tr("There is not enough room on the disk. Choose another folder.");
+            color: #d43c3c;
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            Button {
+                text: @tr("No, thanks");
+                clicked => {
+                    Ollama.refuse();
+                }
+            }
+            Button {
+                text: @tr("Yes, load it and set it up");
+                primary: true;
+                enabled: root.enough;
+                clicked => {
+                    Ollama.go(Ollama.choice, Ollama.translator);
+                }
+            }
+        }
+    }
+    if Ollama.state == 3: VerticalLayout {
+        spacing: 8px;
+        Words {
+            text: Ollama.stopping ? @tr("Is being stopped…")
+                : Ollama.step == 1 ? @tr("Ollama is loaded and unpacked…")
+                : Ollama.step == 2 ? @tr("The model is loaded…")
+                : Ollama.step == 3 ? @tr("The model is started for the first time. With a new graphics card this can take some minutes, but only once…")
+                : Ollama.step == 4 ? @tr("The model for translations is loaded…")
+                : @tr("Is being prepared…");
+            color: root.ink;
+        }
+        ProgressIndicator {
+            progress: Ollama.share;
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            Words {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                text: @tr("You can go on working and close this window. What has come so far stays if you stop.");
+                color: root.quiet;
+            }
+            VerticalLayout {
+                alignment: center;
+                Button {
+                    text: @tr("Stop");
+                    enabled: !Ollama.stopping;
+                    clicked => {
+                        Ollama.halt();
+                    }
+                }
+            }
+        }
+    }
+    if Ollama.state == 4 && root.all: HorizontalLayout {
+        spacing: 8px;
+        Words {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            text: root.removes ? @tr("Remove all of it? ExoImageViewer uses it, too, and models in its folder go with it: {}", Ollama.folder) : @tr("Ollama was set up by this program or by ExoImageViewer: {}", Ollama.folder);
+            color: root.ink;
+        }
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: root.removes ? @tr("Yes, remove it") : @tr("Remove…");
+                clicked => {
+                    if (root.removes) {
+                        Ollama.remove();
+                    }
+                    root.removes = !root.removes;
+                }
+            }
+        }
+        if root.removes: VerticalLayout {
+            alignment: center;
+            Button {
+                text: @tr("No, thanks");
+                clicked => {
+                    root.removes = false;
+                }
+            }
+        }
+    }
+    if Ollama.state == 4 && (root.all || !Ollama.runs): CheckBox {
+        text: @tr("Start Ollama by itself when it is needed");
+        checked <=> Ollama.by-itself;
+        changed checked => {
+            Ollama.turned(self.checked);
+        }
+    }
+    if Ollama.runs && Ollama.state != 2 && Ollama.state != 3: HorizontalLayout {
+        spacing: 6px;
+        Words {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            text: root.all ? @tr("Load another model (its name on ollama.com)") : @tr("Load a model (its name on ollama.com)");
+            color: root.ink;
+        }
+        Field {
+            width: 190px;
+            horizontal-stretch: 0;
+            text: root.all ? "" : "qwen3.5:9b";
+            placeholder-text: "qwen3.5:9b";
+            edited(text) => {
+                root.typed = text;
+            }
+        }
+        Button {
+            text: @tr("Load down");
+            enabled: root.typed != "";
+            clicked => {
+                Ollama.load-model(root.typed);
+            }
+        }
+    }
+    if Ollama.problem != "": Words {
+        text: Ollama.problem;
+        color: #d43c3c;
+    }
+}

@@ -5,6 +5,7 @@ import { Shade, Card } from "dialogs.slint";
 import { Choice } from "names.slint";
 import { ComboBox } from "controls.slint";
 import { Places, PlacesRow } from "places.slint";
+import { Ollama, OllamaBox } from "ollama.slint";
 
 export struct DescribeForm {
     // 0 the selected pictures, 1 the folder, 2 with everything below.
@@ -170,12 +171,12 @@ export component Describe inherits Shade {
                             current-index <=> root.form.translator;
                         }
                     }
-                    if root.models.length == 0: HorizontalLayout {
+                    if root.models.length == 0 && Ollama.state != 2 && Ollama.state != 3: HorizontalLayout {
                         spacing: 9px;
                         Small {
                             horizontal-stretch: 1;
                             min-width: 0px;
-                            text: root.state.looking ? @tr("Looking for models…") : @tr("No model that sees pictures was found. Start Ollama, LM Studio or Lemonade, or enter an address in the settings. {}", root.state.problem);
+                            text: root.state.looking ? @tr("Looking for models…") : Ollama.runs ? @tr("Ollama runs, but it has no model that sees pictures yet. {}", root.state.problem) : @tr("No model that sees pictures was found. Start Ollama, LM Studio or Lemonade, or enter an address in the settings. {}", root.state.problem);
                         }
                         VerticalLayout {
                             alignment: center;
@@ -186,6 +187,10 @@ export component Describe inherits Shade {
                                 }
                             }
                         }
+                    }
+                    if Ollama.state == 2 || Ollama.state == 3 || (root.models.length == 0 && !root.state.looking): OllamaBox {
+                        ink: Look.text;
+                        quiet: Look.quiet;
                     }
                     Check {
                         text: @tr("Also those that have a description (what was written by hand stays)");

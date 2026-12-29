@@ -127,6 +127,8 @@ Unter **Einstellungen → Ähnliche Bilder** legen Sie fest, dass beim Löschen 
 Rechtsklick auf einen Ordner oder auf die ausgewählten Bilder: **KI-Beschreibungen…** Ein Modell schreibt Titel, Beschreibung und Schlagwörter, beurteilt die Qualität und liest Text im Bild. Danach können Sie nach allem suchen.
 
 - Das Modell läuft auf Ihrem Rechner: Nötig ist **Ollama**, **LM Studio** oder **Lemonade** mit einem Modell, das Bilder sieht. Kein Bild verlässt Ihren Rechner.
+- **Wenn Sie noch kein solches Programm haben:** In diesem Fenster und unter **Einstellungen → KI-Beschreibungen** lädt die Schaltfläche **Für mich einrichten…** nach einer einzigen Frage Ollama mit einem Modell, das Bilder versteht, richtet es ein und startet es. Sie sehen vorher, wie viel geladen wird und wohin; Sie können anhalten, später geht es dort weiter. Es startet, wenn es gebraucht wird, endet zusammen mit dem Programm und lässt sich mit einer Schaltfläche wieder entfernen. ExoImageViewer verwendet dasselbe, nichts wird zweimal geladen.
+- Die angebotenen Modelle sind nur Empfehlungen: Jedes Modell von ollama.com lässt sich über seinen Namen laden.
 - Beschrieben wird auf Englisch, danach wird ins Deutsche oder Ungarische übersetzt. Beide Modelle wählen Sie selbst.
 - Sie können jederzeit anhalten, später geht es dort weiter. Von Hand Geschriebenes bleibt.
 - **Ortsnamen** entstehen aus den Koordinaten, ohne Internet. Die Daten dafür werden einmal gebraucht: Die Schaltfläche **Laden (14 MB)** erledigt alles (GeoNames, CC BY 4.0).

@@ -109,6 +109,8 @@ pub enum News {
     Digikam(super::digikam::Went),
     /// How far the data for names of places is.
     Places(crate::describing::geo_load::Step),
+    /// How far the setup of Ollama is.
+    Ollama(super::ollama::Told),
     /// What there is of a comparison of models; true: that is all.
     Matrix(Box<crate::describing::matrix::Matrix>, bool),
     MatrixPictures(Vec<Option<image::RgbaImage>>),
@@ -145,6 +147,10 @@ pub enum For {
     Setting(i32),
     /// A question for comparing models.
     MatrixQuestion,
+    /// Where Ollama goes, or its models.
+    Ollama {
+        models: bool,
+    },
 }
 
 /// Shows the system's dialog; the window goes on behind it.

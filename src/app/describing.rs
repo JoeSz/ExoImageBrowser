@@ -1,5 +1,6 @@
 // Descriptions by a language model: the window for it, and the run that goes on behind the main window (src/describing).
 
+use super::ollama::{self, Told, TRANSLATOR};
 use super::work::News;
 use super::{model, name_of, App, DescribeForm, DescribeState, Tr};
 use crate::ai::net::{place_of_server, Place};
@@ -16,7 +17,6 @@ use std::rc::Rc;
 
 /// The usual model of the script.
 const USUAL: &str = "qwen3.5:9b";
-const TRANSLATOR: &str = "qwen3.6:35b-a3b";
 /// In the order of the list; "" = no translation.
 const LANGUAGES: [&str; 3] = ["", "hu", "de"];
 
@@ -110,6 +110,7 @@ impl App {
         self.look_for_models();
         self.describe_scoped();
         self.show_places();
+        self.open_ollama();
         ui.set_describe_open(true);
     }
 
@@ -118,19 +119,24 @@ impl App {
     }
 
     pub(super) fn look_for_models(&self) {
-        let (own, farthest) = {
+        let (own, farthest, needed) = {
             let mut st = self.st.borrow_mut();
             st.describing.models.clear();
             st.describing.translators.clear();
             st.describing.state.looking = true;
-            (st.settings.describe_server.clone(), farthest(&st.settings))
+            let needed = ollama::needed(&st.settings, &self.data);
+            (st.settings.describe_server.clone(), farthest(&st.settings), needed)
         };
         self.ui().set_describe_models(model(vec![]));
         self.ui().set_describe_translators(model(vec![]));
         self.show_describing();
         let tell = self.tell.clone();
         std::thread::spawn(move || {
+            let started = ollama::start(needed.as_ref());
             let (models, why) = models(&own, farthest);
+            // (The own one that does not start is worth more than a server that is not there.)
+            let why = started.err().unwrap_or(why);
+            tell.tell(News::Ollama(Told::Runs(ollama::runs())));
             tell.tell(News::Models(models, why));
         });
     }
@@ -289,6 +295,7 @@ impl App {
                 question: text(&st.settings.describe_question),
                 system: text(&st.settings.describe_system),
                 again: form.again,
+                ollama: ollama::needed(&st.settings, &self.data),
                 places: geo::usual(&self.data),
                 kde: st.settings.describe_kde,
                 files: form.files,
@@ -318,8 +325,15 @@ impl App {
         self.show_describing();
         self.ui().set_describe_left("".into());
         let tell = self.tell.clone();
-        std::thread::spawn(move || match Server::new(offered.kind, &offered.url, farthest) {
-            Ok(server) => {
+        let server = move || {
+            // (Another server needs no Ollama.)
+            if offered.url == ollama::ADDRESS {
+                ollama::start(job.ollama.as_ref())?;
+            }
+            Server::new(offered.kind, &offered.url, farthest).map(|server| (server, job))
+        };
+        std::thread::spawn(move || match server() {
+            Ok((server, job)) => {
                 run::run(&job, &server, &switch, &|progress| tell.tell(News::Describing(Box::new(progress))))
             }
             Err(error) => {

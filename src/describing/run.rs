@@ -5,6 +5,7 @@ use super::translate::{Text, Translator, Words};
 use super::{answer, ask, geo::Geo, goals, labels, series, store::Described, store::Store};
 use crate::ai::server::{Kind, Model, Question, Server};
 use crate::{decode, describe, index::details};
+use exoimage_core::setup::{ollama, running::answers};
 use image::codecs::jpeg::JpegEncoder;
 use image::{imageops, GrayImage, RgbaImage};
 use std::collections::VecDeque;
@@ -71,6 +72,17 @@ pub struct Job {
     pub system: Option<String>,
     /// Also those that are known: the model looks at every one.
     pub again: bool,
+    /// The Ollama that was set up by us, if it may start by itself: its folder, and that of its models.
+    pub ollama: Option<(PathBuf, PathBuf)>,
+}
+
+impl Job {
+    /// Our Ollama has ended meanwhile (the viewer had started it, and was closed): it starts again. True: now it answers.
+    fn wake(&self) -> bool {
+        let gone = |_: &&(PathBuf, PathBuf)| !answers(ollama::ADDRESS);
+        let ours = self.ollama.as_ref().filter(gone);
+        ours.is_some_and(|(folder, models)| ollama::make_sure(folder, models).is_ok())
+    }
 }
 
 /// What the numbers are about.
@@ -350,7 +362,7 @@ impl Shared<'_> {
                 return Ok(());
             }
             paused += before.elapsed();
-            let new = match translator.all(part, &mut words, TEXTS) {
+            let new = match self.asked(|| translator.all(part, &mut words, TEXTS)) {
                 Ok(new) => {
                     in_a_row = 0;
                     new
@@ -421,7 +433,7 @@ impl Shared<'_> {
             // A damaged file may trip a decoder up.
             let one = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match self.known(&path) {
                 Some(done) => done.map(|()| None),
-                None => self.describe(&path).map(Some),
+                None => self.asked(|| self.describe(&path)).map(Some),
             }));
             let one = one.unwrap_or_else(|_| Err("the picture cannot be read".into()));
             if self.switch.stopped() {
@@ -485,6 +497,14 @@ impl Shared<'_> {
         let mut one = put_together(path, time, "(a képből)", 0.0, answer, &picture);
         (one.tags, one.hash) = (tags, hash);
         Some(self.keep(&one))
+    }
+
+    /// A second time if there was only nobody to ask.
+    fn asked<T>(&self, mut ask: impl FnMut() -> Result<T, String>) -> Result<T, String> {
+        match ask() {
+            Err(_) if !self.switch.stopped() && self.job.wake() => ask(),
+            said => said,
+        }
     }
 
     fn describe(&self, path: &Path) -> Result<Described, String> {
@@ -756,6 +776,7 @@ mod tests {
             question: None,
             system: Some("# note\nBe kind.".into()),
             again: false,
+            ollama: None,
         };
         let news = told(&job(vec![a.clone(), b.clone()]), &url, &go);
         let last = news.last().unwrap();
@@ -826,6 +847,7 @@ mod tests {
             question: None,
             system: None,
             again: false,
+            ollama: None,
         };
         let news = told(&job, &url, &Switch::default());
         let last = news.last().unwrap();
@@ -884,6 +906,7 @@ mod tests {
             question: None,
             system: None,
             again: false,
+            ollama: None,
         };
         let (url, _) =
             serve(vec![("/api/chat", said(r#"{"title":"A","description":"It broke off in the mid"#))]);
@@ -935,6 +958,7 @@ mod tests {
             question: None,
             system: None,
             again: false,
+            ollama: None,
         };
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(900));

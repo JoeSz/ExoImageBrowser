@@ -6,6 +6,40 @@ import sys
 BASE = pathlib.Path(__file__).resolve().parent.parent
 # English | Hungarian | German; plurals: the forms are separated by " || ".
 TEXTS = """
+Everything at once: Ollama and a model that understands pictures are loaded, set up and started. | Mindent egyben: letöltöm, beállítom és elindítom az Ollamát egy képet értő modellel. | Alles auf einmal: Ollama und ein Modell, das Bilder versteht, werden geladen, eingerichtet und gestartet.
+Set it up for me… | Beállítás helyettem… | Für mich einrichten…
+Ollama (the program in which the model runs) and a model of the family Qwen3.5, which sees pictures. Both are free. Nothing else on the computer is changed, and it can be removed again with one button. It starts when it is needed and ends together with this program. | Az Ollama (ebben a programban fut a modell) és egy modell a Qwen3.5 családból, amely látja a képeket. Mindkettő ingyenes. A gépen semmi más nem változik, és egy gombbal eltávolítható. Akkor indul, amikor kell, és ezzel a programmal együtt leáll. | Ollama (das Programm, in dem das Modell läuft) und ein Modell der Familie Qwen3.5, das Bilder sieht. Beides ist kostenlos. Sonst wird am Computer nichts geändert, und mit einer Schaltfläche lässt es sich wieder entfernen. Es startet, wenn es gebraucht wird, und endet zusammen mit diesem Programm.
+With qwen3.5:9b: more exact, for a graphics card with 8 GB (recommended) | qwen3.5:9b modellel: pontosabb, 8 GB-os videokártyához (ajánlott) | Mit qwen3.5:9b: genauer, für eine Grafikkarte mit 8 GB (empfohlen)
+With qwen3.5:4b: smaller and faster | qwen3.5:4b modellel: kisebb és gyorsabb | Mit qwen3.5:4b: kleiner und schneller
+Without a model: I have one, or choose it later | Modell nélkül: van sajátom, vagy később választok | Ohne Modell: Ich habe eines oder wähle es später
+Also qwen3.6:35b-a3b, which translates better ({} GB more, for 32 GB of memory) | A qwen3.6:35b-a3b is, ez jobban fordít (még {} GB, 32 GB memóriához) | Auch qwen3.6:35b-a3b, das besser übersetzt ({} GB mehr, für 32 GB Speicher)
+These are only recommendations: every other model of ollama.com can be loaded later, too. | Ezek csak ajánlások: később az ollama.com bármelyik modelljét letöltheted. | Das sind nur Empfehlungen: Später lässt sich auch jedes andere Modell von ollama.com laden.
+Download: about {0} GB. Room on the disk: about {1} GB, free are {2} GB. | Letöltés: kb. {0} GB. Hely a lemezen: kb. {1} GB, szabad: {2} GB. | Download: etwa {0} GB. Platz auf der Festplatte: etwa {1} GB, frei sind {2} GB.
+Folder of the program | A program mappája | Ordner des Programms
+Folder of the models | A modellek mappája | Ordner der Modelle
+No graphics card was found that helps with it: a description would take some minutes. | Nem találtam olyan videokártyát, amelyik segítene: egy leírás néhány percig tartana. | Es wurde keine Grafikkarte gefunden, die dabei hilft: Eine Beschreibung würde einige Minuten dauern.
+There is not enough room on the disk. Choose another folder. | Nincs elég hely a lemezen. Válassz másik mappát. | Auf der Festplatte ist nicht genug Platz. Bitte wählen Sie einen anderen Ordner.
+No, thanks | Nem, köszönöm | Nein, danke
+Yes, load it and set it up | Igen, töltse le és állítsa be | Ja, laden und einrichten
+Is being stopped… | Leállítom… | Wird angehalten…
+Ollama is loaded and unpacked… | Az Ollama letöltése és kicsomagolása… | Ollama wird geladen und entpackt…
+The model is loaded… | A modell letöltése… | Das Modell wird geladen…
+The model is started for the first time. With a new graphics card this can take some minutes, but only once… | A modell első indítása. Új videokártyával ez néhány percig is tarthat, de csak egyszer… | Das Modell wird zum ersten Mal gestartet. Mit einer neuen Grafikkarte kann das einige Minuten dauern, aber nur einmal…
+The model for translations is loaded… | A fordító modell letöltése… | Das Modell für Übersetzungen wird geladen…
+Is being prepared… | Előkészítés… | Wird vorbereitet…
+You can go on working and close this window. What has come so far stays if you stop. | Közben dolgozhatsz tovább, ez az ablak is bezárható. Ha leállítod, az eddig letöltött rész megmarad. | Sie können weiterarbeiten und dieses Fenster schließen. Wenn Sie anhalten, bleibt das bisher Geladene erhalten.
+Remove all of it? ExoImageViewer uses it, too, and models in its folder go with it: {} | Törlöd az egészet? Az ExoImageViewer is ezt használja, és a mappájában lévő modellek is törlődnek: {} | Alles entfernen? Auch ExoImageViewer verwendet es, und Modelle in seinem Ordner werden mit gelöscht: {}
+Ollama was set up by this program or by ExoImageViewer: {} | Az Ollamát ez a program vagy az ExoImageViewer állította be: {} | Ollama wurde von diesem Programm oder von ExoImageViewer eingerichtet: {}
+Yes, remove it | Igen, törlöm | Ja, entfernen
+Remove… | Törlés… | Entfernen…
+Start Ollama by itself when it is needed | Az Ollama magától induljon, amikor kell | Ollama von selbst starten, wenn es gebraucht wird
+Load another model (its name on ollama.com) | Másik modell letöltése (a neve az ollama.com oldalon) | Ein anderes Modell laden (sein Name auf ollama.com)
+Load down | Letöltés | Laden
+Load a model (its name on ollama.com) | Modell letöltése (a neve az ollama.com oldalon) | Ein Modell laden (sein Name auf ollama.com)
+Ollama runs, but it has no model that sees pictures yet. {} | Az Ollama fut, de még nincs benne képet látó modell. {} | Ollama läuft, hat aber noch kein Modell, das Bilder sieht. {}
+Ollama is set up: pictures can be described now. | Az Ollama készen áll: jöhetnek a leírások. | Ollama ist eingerichtet: Bilder können jetzt beschrieben werden.
+Ollama could not be set up: {} | Az Ollamát nem sikerült beállítani: {} | Ollama konnte nicht eingerichtet werden: {}
+This is no name of a model: {} | Ez nem egy modell neve: {} | Das ist kein Modellname: {}
 Length | Hossz | Länge
 Small pictures and length of videos come from ffmpeg. Empty: it is looked for; without it, ffmpegthumbnailer or the system itself is used. | A videók kis képe és hossza az ffmpeg-től jön. Üresen: megkeresi; ha nincs, az ffmpegthumbnailer vagy maga a rendszer adja. | Vorschaubilder und Länge von Videos kommen von ffmpeg. Leer: Es wird gesucht; fehlt es, liefern ffmpegthumbnailer oder das System selbst die Bilder.
 Appearance | Megjelenés | Aussehen

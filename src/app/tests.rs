@@ -45,6 +45,8 @@ fn window(dir: Temp) -> Bench {
     let target = Target { folder: Some(dir.path("from")), picture: None };
     let bin = Arc::new(FolderBin(Temp::new()));
     let app = App::new(&ui, &dir.path("data"), target, bin, None, Arc::new(|| {}));
+    // (No test starts the one of this computer.)
+    app.st.borrow_mut().settings.ollama_by_itself = false;
     app.drives_again(vec![dirs::Drive { path: dir.root().to_path_buf(), name: "disk".into() }]);
     for folder in app.st.borrow_mut().tree.reveal(&dir.path("from")) {
         work::read_folders(folder, app.tell.clone());
@@ -415,6 +417,85 @@ fn numbers_send_to_the_favourites_like_in_the_viewer() {
     );
     b.with(Key::Alt, "7");
     assert!(b.ui.get_toast().contains('7'));
+}
+
+#[test]
+fn ollama_is_set_up_with_one_question() {
+    use super::ollama::Wanted;
+    use exoimage_core::setup::{download::STOPPED, ollama::OFFERS};
+    use slint::Model;
+    let b = bench(1);
+    let folder = b.dir.path("programs/ollama");
+    let window = b.ui.global::<Ollama>();
+    window.invoke_ask();
+    assert_eq!(window.get_state(), 2);
+    window.invoke_folders_edited(folder.to_string_lossy().as_ref().into(), "".into());
+    assert_eq!(b.app.st.borrow().settings.ollama_folder.as_ref(), Some(&folder));
+    assert_eq!(b.app.st.borrow().settings.ollama_models, None);
+    let models = b.dir.path("models");
+    b.app.ollama_folder_chosen(true, &models);
+    assert_eq!(window.get_models().as_str(), models.to_string_lossy());
+    // More is loaded with the better model than with the smaller one, and the least without any.
+    let sizes: Vec<i32> = window.get_download().iter().collect();
+    assert!(sizes.len() == 3 && sizes[0] > sizes[1] && sizes[1] > sizes[2], "{sizes:?}");
+    assert_eq!(window.get_translator_size(), 23);
+    window.invoke_refuse();
+    assert_ne!(window.get_state(), 2);
+
+    // The work: how far it is, and what is used afterwards.
+    let see = OFFERS[0].model;
+    let (go, wait) = std::sync::mpsc::channel::<()>();
+    b.app.ollama_works(move |report, _| {
+        report(2, 1, 4);
+        let _ = wait.recv();
+        (vec![Wanted::Describes(see.into())], Err("the disk is full".into()))
+    });
+    b.until("a quarter", |_| window.get_state() == 3 && window.get_step() == 2 && window.get_share() == 0.25);
+    go.send(()).unwrap();
+    // The second model has failed, the first one is there.
+    b.until("the end", |_| window.get_state() != 3);
+    assert!(window.get_problem().contains("the disk is full"));
+    assert_eq!(Settings::load(&b.dir.path("data")).describe_model, see);
+
+    // Stopped by the user: nothing has gone wrong.
+    b.app.ollama_works(|_, stop| {
+        while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        (vec![], Err(STOPPED.into()))
+    });
+    window.invoke_halt();
+    assert!(window.get_stopping());
+    b.until("stopped", |_| window.get_state() != 3);
+    assert_eq!(window.get_problem(), "");
+    window.invoke_load_model("no name".into());
+    assert!(window.get_problem().contains("no name") && window.get_state() != 3);
+}
+
+#[test]
+fn an_ollama_that_was_set_up_is_known_and_can_go() {
+    let b = bench(1);
+    let program = if cfg!(windows) {
+        "ollama.exe"
+    } else if cfg!(target_os = "macos") {
+        "ollama"
+    } else {
+        "bin/ollama"
+    };
+    b.dir.file(&format!("set/app/{program}"), b"x");
+    b.dir.file("set/set-up-by-exoimage.txt", b"x");
+    let folder = b.dir.path("set");
+    b.app.st.borrow_mut().settings.ollama_folder = Some(folder.clone());
+    b.app.open_ollama();
+    let window = b.ui.global::<Ollama>();
+    assert!(window.get_state() == 4 && !window.get_by_itself());
+    // It starts only if the user wants that.
+    let needed = |b: &Bench| super::ollama::needed(&b.app.st.borrow().settings, &b.dir.path("data"));
+    assert_eq!(needed(&b), None);
+    window.invoke_turned(true);
+    assert_eq!(needed(&b).map(|all| all.0), Some(folder.clone()));
+    window.invoke_remove();
+    assert!(window.get_state() != 4 && !folder.exists());
 }
 
 #[test]

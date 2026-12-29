@@ -346,6 +346,7 @@ impl App {
             }
             For::Setting(field) => self.setting_chosen(field, path),
             For::MatrixQuestion => self.matrix_question(path),
+            For::Ollama { models } => self.ollama_folder_chosen(models, path),
         }
     }
 

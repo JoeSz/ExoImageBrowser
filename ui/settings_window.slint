@@ -6,6 +6,7 @@ import { Button, CheckBox, ComboBox, Field, ProgressIndicator } from "controls.s
 import { Page, PageList } from "page_list.slint";
 import { Look, Plain, ProgramIcon } from "theme.slint";
 import { Places, PlacesRow } from "places.slint";
+import { Ollama, OllamaBox } from "ollama.slint";
 import { Tr } from "tr.slint";
 export { Tr }
 
@@ -506,95 +507,109 @@ export component SettingsWindow inherits Window {
                         Page {
                             number: 6;
                             shown: list.page;
+                            // (Longer than a small screen is high, while the question about Ollama is shown.)
                             VerticalLayout {
-                                padding: 12px;
-                                spacing: 8px;
-                                alignment: start;
-                                Text {
-                                    text: @tr("Ollama, LM Studio and Lemonade on this computer are found by themselves. Another address, if there is one:");
-                                    color: Plain.foreground;
-                                    wrap: word-wrap;
-                                }
-                                Field {
-                                    text <=> root.ai-server;
-                                    placeholder-text: "http://192.168.1.20:11434";
-                                }
-                                CheckBox {
-                                    text: @tr("Also a server in my own network (the pictures go there)");
-                                    checked <=> root.ai-network;
-                                }
-                                SettingRow {
-                                    label: @tr("The longer side of the picture for the model");
-                                    ComboBox {
-                                        model: ["1024", "2048", "4096", @tr("The whole picture")];
-                                        current-index <=> root.ai-side;
+                                ScrollView {
+                                    min-height: 530px;
+                                    content-width: self.visible-width;
+                                    content-height: max(self.visible-height, ai.preferred-height);
+                                    ai := VerticalLayout {
+                                        width: parent.visible-width;
+                                        padding: 12px;
+                                        spacing: 8px;
+                                        alignment: start;
+                                        if Ollama.state != 0 || Ollama.runs || Ollama.problem != "": OllamaBox {
+                                            all: true;
+                                            ink: Plain.foreground;
+                                            quiet: Plain.foreground.with-alpha(0.7);
+                                        }
+                                        Text {
+                                            text: @tr("Ollama, LM Studio and Lemonade on this computer are found by themselves. Another address, if there is one:");
+                                            color: Plain.foreground;
+                                            wrap: word-wrap;
+                                        }
+                                        Field {
+                                            text <=> root.ai-server;
+                                            placeholder-text: "http://192.168.1.20:11434";
+                                        }
+                                        CheckBox {
+                                            text: @tr("Also a server in my own network (the pictures go there)");
+                                            checked <=> root.ai-network;
+                                        }
+                                        SettingRow {
+                                            label: @tr("The longer side of the picture for the model");
+                                            ComboBox {
+                                                model: ["1024", "2048", "4096", @tr("The whole picture")];
+                                                current-index <=> root.ai-side;
+                                            }
+                                        }
+                                        Text {
+                                            text: @tr("Larger pictures show small things and texts better, but take longer.");
+                                            color: Plain.foreground;
+                                            opacity: 0.7;
+                                            wrap: word-wrap;
+                                        }
+                                        Text {
+                                            text: @tr("Own question (a text file as for photo-describe --prompt). Empty: the usual one.");
+                                            color: Plain.foreground;
+                                            wrap: word-wrap;
+                                        }
+                                        BrowseField {
+                                            text <=> root.ai-question;
+                                            placeholder-text: "prompt.txt";
+                                            browse => {
+                                                root.browse(24);
+                                            }
+                                        }
+                                        Text {
+                                            text: @tr("Own system prompt (as for photo-describe --system). Empty: none.");
+                                            color: Plain.foreground;
+                                            wrap: word-wrap;
+                                        }
+                                        BrowseField {
+                                            text <=> root.ai-system;
+                                            placeholder-text: "system.txt";
+                                            browse => {
+                                                root.browse(25);
+                                            }
+                                        }
+                                        Text {
+                                            text: @tr("When the texts are written into the pictures: copyright and author for photos of a camera or a phone that have none ({{year}} is the year of the picture). Empty: nothing.");
+                                            color: Plain.foreground;
+                                            wrap: word-wrap;
+                                        }
+                                        HorizontalLayout {
+                                            spacing: 6px;
+                                            Field {
+                                                horizontal-stretch: 2;
+                                                text <=> root.ai-copyright;
+                                                placeholder-text: "Copyright (c) {year} …";
+                                            }
+                                            Field {
+                                                horizontal-stretch: 1;
+                                                text <=> root.ai-creator;
+                                                placeholder-text: @tr("Author");
+                                            }
+                                        }
+                                        if root.ai-kde-shown: CheckBox {
+                                            text: @tr("Tags and descriptions also for Dolphin (your own ones stay)");
+                                            checked <=> root.ai-kde;
+                                        }
+                                        if root.ai-digikam-shown: CheckBox {
+                                            text: @tr("Also for digiKam, while it is closed (tags below AI/; your own ones stay)");
+                                            checked <=> root.ai-digikam;
+                                        }
+                                        PlacesRow {
+                                            ink: Plain.foreground.with-alpha(0.7);
+                                            size: 12px;
+                                        }
+                                        Text {
+                                            text: @tr("Models in the internet are not used: no picture leaves your computer or your network.");
+                                            color: Plain.foreground;
+                                            opacity: 0.7;
+                                            wrap: word-wrap;
+                                        }
                                     }
-                                }
-                                Text {
-                                    text: @tr("Larger pictures show small things and texts better, but take longer.");
-                                    color: Plain.foreground;
-                                    opacity: 0.7;
-                                    wrap: word-wrap;
-                                }
-                                Text {
-                                    text: @tr("Own question (a text file as for photo-describe --prompt). Empty: the usual one.");
-                                    color: Plain.foreground;
-                                    wrap: word-wrap;
-                                }
-                                BrowseField {
-                                    text <=> root.ai-question;
-                                    placeholder-text: "prompt.txt";
-                                    browse => {
-                                        root.browse(24);
-                                    }
-                                }
-                                Text {
-                                    text: @tr("Own system prompt (as for photo-describe --system). Empty: none.");
-                                    color: Plain.foreground;
-                                    wrap: word-wrap;
-                                }
-                                BrowseField {
-                                    text <=> root.ai-system;
-                                    placeholder-text: "system.txt";
-                                    browse => {
-                                        root.browse(25);
-                                    }
-                                }
-                                Text {
-                                    text: @tr("When the texts are written into the pictures: copyright and author for photos of a camera or a phone that have none ({{year}} is the year of the picture). Empty: nothing.");
-                                    color: Plain.foreground;
-                                    wrap: word-wrap;
-                                }
-                                HorizontalLayout {
-                                    spacing: 6px;
-                                    Field {
-                                        horizontal-stretch: 2;
-                                        text <=> root.ai-copyright;
-                                        placeholder-text: "Copyright (c) {year} …";
-                                    }
-                                    Field {
-                                        horizontal-stretch: 1;
-                                        text <=> root.ai-creator;
-                                        placeholder-text: @tr("Author");
-                                    }
-                                }
-                                if root.ai-kde-shown: CheckBox {
-                                    text: @tr("Tags and descriptions also for Dolphin (your own ones stay)");
-                                    checked <=> root.ai-kde;
-                                }
-                                if root.ai-digikam-shown: CheckBox {
-                                    text: @tr("Also for digiKam, while it is closed (tags below AI/; your own ones stay)");
-                                    checked <=> root.ai-digikam;
-                                }
-                                PlacesRow {
-                                    ink: Plain.foreground.with-alpha(0.7);
-                                    size: 12px;
-                                }
-                                Text {
-                                    text: @tr("Models in the internet are not used: no picture leaves your computer or your network.");
-                                    color: Plain.foreground;
-                                    opacity: 0.7;
-                                    wrap: word-wrap;
                                 }
                             }
                         }

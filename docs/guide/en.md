@@ -127,6 +127,8 @@ If you think that another picture is the best one, choose it and press **Ctrl+B*
 Right click on a folder, or on the selected pictures: **Descriptions by AI…** A model writes title, description and tags, judges the quality and reads the text on the picture. All of it can be searched afterwards.
 
 - The model runs on your own computer: **Ollama**, **LM Studio** or **Lemonade** is needed, with a model that sees pictures. No picture leaves your computer.
+- **If you have no such program yet:** in this window and under **Settings → Descriptions by AI** the button **Set it up for me…** loads, sets up and starts Ollama with a model that understands pictures, after one single question. It says how much is loaded and where it goes; you can stop it, and it goes on from there later. It starts when it is needed, ends together with the program, and one button removes it again. ExoImageViewer uses the same one, nothing is loaded twice.
+- The models that are offered are only recommendations: every model of ollama.com can be loaded by its name.
 - The descriptions are made in English and then translated into Hungarian or German. You choose both models.
 - Stop at any time, it goes on from there later. What you have written by hand stays.
 - **Names of places** are made of the coordinates, without the internet. The data for it is needed once: the button **Load (14 MB)** does everything (GeoNames, CC BY 4.0).

@@ -127,6 +127,8 @@ A **Ctrl+I** egy vagy sok kép adatait írja át egyszerre: cím, leírás, cím
 Jobb kattintás egy mappán, vagy a kijelölt képeken: **AI-leírás…** Egy modell címet, leírást és címkéket ír, megállapítja a minőséget, és kiolvassa a képen lévő szöveget. Ezekre utána keresni is lehet.
 
 - A modell a saját gépeden fut: **Ollama**, **LM Studio** vagy **Lemonade** kell hozzá, benne egy olyan modellel, amelyik látja a képet. A képek nem hagyják el a gépedet.
+- **Ha még nincs ilyen programod:** az ablakban és a **Beállítások → AI-leírás** oldalon a **Beállítás helyettem…** gomb egyetlen kérdés után letölti, beállítja és elindítja az Ollamát egy képet értő modellel. Kiírja, mennyit tölt le és hová; leállíthatod, később onnan folytatja. Akkor indul, amikor kell, a programmal együtt leáll, és egy gombbal eltávolítható. Az ExoImageViewer ugyanezt használja, nem kell kétszer letölteni.
+- A felajánlott modellek csak ajánlások: az ollama.com bármelyik modelljét letöltheted a neve alapján.
 - A leírás angolul készül, a végén magyarra vagy németre fordítja. Mindkét modellt te választod ki.
 - Bármikor leállíthatod, később onnan folytatja. Amit kézzel írtál, megmarad.
 - **Helynevek:** a koordinátákból helynév lesz, internet nélkül. Az adat egyszer kell hozzá, a **Letöltés (14 MB)** gomb mindent elintéz (GeoNames, CC BY 4.0).

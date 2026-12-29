@@ -4,6 +4,108 @@ msgstr ""
 "Language: hu\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Everything at once: Ollama and a model that understands pictures are loaded, set up and started."
+msgstr "Mindent egyben: letöltöm, beállítom és elindítom az Ollamát egy képet értő modellel."
+
+msgid "Set it up for me…"
+msgstr "Beállítás helyettem…"
+
+msgid "Ollama (the program in which the model runs) and a model of the family Qwen3.5, which sees pictures. Both are free. Nothing else on the computer is changed, and it can be removed again with one button. It starts when it is needed and ends together with this program."
+msgstr "Az Ollama (ebben a programban fut a modell) és egy modell a Qwen3.5 családból, amely látja a képeket. Mindkettő ingyenes. A gépen semmi más nem változik, és egy gombbal eltávolítható. Akkor indul, amikor kell, és ezzel a programmal együtt leáll."
+
+msgid "With qwen3.5:9b: more exact, for a graphics card with 8 GB (recommended)"
+msgstr "qwen3.5:9b modellel: pontosabb, 8 GB-os videokártyához (ajánlott)"
+
+msgid "With qwen3.5:4b: smaller and faster"
+msgstr "qwen3.5:4b modellel: kisebb és gyorsabb"
+
+msgid "Without a model: I have one, or choose it later"
+msgstr "Modell nélkül: van sajátom, vagy később választok"
+
+msgid "Also qwen3.6:35b-a3b, which translates better ({} GB more, for 32 GB of memory)"
+msgstr "A qwen3.6:35b-a3b is, ez jobban fordít (még {} GB, 32 GB memóriához)"
+
+msgid "These are only recommendations: every other model of ollama.com can be loaded later, too."
+msgstr "Ezek csak ajánlások: később az ollama.com bármelyik modelljét letöltheted."
+
+msgid "Download: about {0} GB. Room on the disk: about {1} GB, free are {2} GB."
+msgstr "Letöltés: kb. {0} GB. Hely a lemezen: kb. {1} GB, szabad: {2} GB."
+
+msgid "Folder of the program"
+msgstr "A program mappája"
+
+msgid "Folder of the models"
+msgstr "A modellek mappája"
+
+msgid "No graphics card was found that helps with it: a description would take some minutes."
+msgstr "Nem találtam olyan videokártyát, amelyik segítene: egy leírás néhány percig tartana."
+
+msgid "There is not enough room on the disk. Choose another folder."
+msgstr "Nincs elég hely a lemezen. Válassz másik mappát."
+
+msgid "No, thanks"
+msgstr "Nem, köszönöm"
+
+msgid "Yes, load it and set it up"
+msgstr "Igen, töltse le és állítsa be"
+
+msgid "Is being stopped…"
+msgstr "Leállítom…"
+
+msgid "Ollama is loaded and unpacked…"
+msgstr "Az Ollama letöltése és kicsomagolása…"
+
+msgid "The model is loaded…"
+msgstr "A modell letöltése…"
+
+msgid "The model is started for the first time. With a new graphics card this can take some minutes, but only once…"
+msgstr "A modell első indítása. Új videokártyával ez néhány percig is tarthat, de csak egyszer…"
+
+msgid "The model for translations is loaded…"
+msgstr "A fordító modell letöltése…"
+
+msgid "Is being prepared…"
+msgstr "Előkészítés…"
+
+msgid "You can go on working and close this window. What has come so far stays if you stop."
+msgstr "Közben dolgozhatsz tovább, ez az ablak is bezárható. Ha leállítod, az eddig letöltött rész megmarad."
+
+msgid "Remove all of it? ExoImageViewer uses it, too, and models in its folder go with it: {}"
+msgstr "Törlöd az egészet? Az ExoImageViewer is ezt használja, és a mappájában lévő modellek is törlődnek: {}"
+
+msgid "Ollama was set up by this program or by ExoImageViewer: {}"
+msgstr "Az Ollamát ez a program vagy az ExoImageViewer állította be: {}"
+
+msgid "Yes, remove it"
+msgstr "Igen, törlöm"
+
+msgid "Remove…"
+msgstr "Törlés…"
+
+msgid "Start Ollama by itself when it is needed"
+msgstr "Az Ollama magától induljon, amikor kell"
+
+msgid "Load another model (its name on ollama.com)"
+msgstr "Másik modell letöltése (a neve az ollama.com oldalon)"
+
+msgid "Load down"
+msgstr "Letöltés"
+
+msgid "Load a model (its name on ollama.com)"
+msgstr "Modell letöltése (a neve az ollama.com oldalon)"
+
+msgid "Ollama runs, but it has no model that sees pictures yet. {}"
+msgstr "Az Ollama fut, de még nincs benne képet látó modell. {}"
+
+msgid "Ollama is set up: pictures can be described now."
+msgstr "Az Ollama készen áll: jöhetnek a leírások."
+
+msgid "Ollama could not be set up: {}"
+msgstr "Az Ollamát nem sikerült beállítani: {}"
+
+msgid "This is no name of a model: {}"
+msgstr "Ez nem egy modell neve: {}"
+
 msgid "Length"
 msgstr "Hossz"
 

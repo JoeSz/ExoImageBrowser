@@ -191,7 +191,7 @@ impl App {
     }
 
     fn matrix_begin(&self) {
-        let (ways, scope, count, farthest, system, switch) = {
+        let (ways, scope, count, farthest, system, switch, needed) = {
             let mut st = self.st.borrow_mut();
             let st = &mut *st;
             let now = &mut st.comparing;
@@ -224,6 +224,7 @@ impl App {
                 farthest(&st.settings),
                 system,
                 switch,
+                super::ollama::needed(&st.settings, &self.data),
             )
         };
         self.show_matrix();
@@ -234,6 +235,10 @@ impl App {
             let pictures = some_of(all, count);
             let small = pictures.iter().map(|path| decode::fitting(path, 340, 240)).collect();
             tell.tell(News::MatrixPictures(small));
+            // (If it does not start, every answer of it says so.)
+            if let Err(why) = super::ollama::start(needed.as_ref()) {
+                eprintln!("exoimagebrowser: {why}");
+            }
             let made = matrix::run(&pictures, &ways, farthest, &system, &switch, &|matrix| {
                 tell.tell(News::Matrix(Box::new(matrix.clone()), false));
             });

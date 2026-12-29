@@ -151,6 +151,15 @@ export global Tr {
     public pure function only-names() -> string {
         @tr("Found by the file name. This folder is not in the index: descriptions, tags and dates are not searched")
     }
+    public pure function ollama-ready() -> string {
+        @tr("Ollama is set up: pictures can be described now.")
+    }
+    public pure function ollama-failed(why: string) -> string {
+        @tr("Ollama could not be set up: {}", why)
+    }
+    public pure function no-model-name(name: string) -> string {
+        @tr("This is no name of a model: {}", name)
+    }
     public pure function places-ready(n: int) -> string {
         n == 0 ? @tr("The names of places are ready.") : @tr("The names of places are ready, {n} picture has got one." | "The names of places are ready, {n} pictures have got one." % n)
     }
