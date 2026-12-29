@@ -141,7 +141,7 @@ Die Datenbank der Beschreibungen ist dieselbe wie bei photo-describe; beide Prog
 
 Mit einem Passwort verschlüsselte Bilder (zum Beispiel `urlaub.jpg.age`, das Format **age**; auch ExoImageViewer erstellt sie) stehen zwischen den anderen, mit einem Schloss an der Stelle des Bildes.
 
-- **Öffnen:** Doppelklick oder **Enter**, dann das Passwort und, falls vorhanden, die Schlüsseldatei. Passt das Passwort, erscheint das normale kleine Bild mit einem kleinen Schloss in der rechten oberen Ecke. Es wird auch bei den anderen verschlüsselten Bildern versucht.
+- **Öffnen:** Doppelklick oder **Enter**, dann das Passwort und, falls vorhanden, die Schlüsseldatei. Passt das Passwort, erscheint das normale kleine Bild mit einem kleinen grünen Schloss in der rechten oberen Ecke. Es wird auch bei den anderen verschlüsselten Bildern versucht.
 - Danach ist das Bild auch in der großen Vorschau (**F3**) und beim Vergleichen (**F8**) zu sehen. Ein weiterer Doppelklick öffnet es in ExoImageViewer, der das Passwort mitbekommt.
 - **Sicherheit:** Das Passwort und das entschlüsselte Bild sind nur im Speicher, bis das Programm endet. **Passwörter verschlüsselter Bilder vergessen** im Menü löscht sie schon vorher. Weder die kleinen Bilder noch ihre Daten kommen in den Zwischenspeicher, den Index oder die Datenbank; suchen lassen sie sich nur nach dem Namen.
 - Verschieben, kopieren, umbenennen und löschen geht wie bei den anderen. Beschreibungen, Sterne oder Schlagwörter lassen sich nicht hineinschreiben, und die KI-Beschreibungen lassen sie aus.

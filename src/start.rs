@@ -83,14 +83,11 @@ fn near(own: &Path, other: &str) -> Vec<PathBuf> {
     places
 }
 
-/// The program in this folder; if there are only some with a version in the name (exoimageviewer-0.28.1.exe,
-/// exoimageviewer-0.35.0-linux-x86_64.AppImage), the newest.
+/// The program in this folder. There may be some with a version in the name, too (exoimageviewer-0.28.1.exe,
+/// exoimageviewer-0.35.0-linux-x86_64.AppImage): the one with the highest is taken if the plain one is older or not there.
 fn program_in(folder: &Path, name: &str) -> Option<PathBuf> {
     let ending = std::env::consts::EXE_SUFFIX;
     let exact = folder.join(format!("{name}{ending}"));
-    if exact.is_file() {
-        return Some(exact);
-    }
     let version = |file: &PathBuf| -> Option<Vec<u32>> {
         let whole = file.file_name()?.to_str()?;
         let whole = whole.strip_prefix(name)?.strip_prefix('-')?;
@@ -100,7 +97,16 @@ fn program_in(folder: &Path, name: &str) -> Option<PathBuf> {
         version.split('.').map(|part| part.parse().ok()).collect()
     };
     let files = std::fs::read_dir(folder).ok()?.flatten().map(|entry| entry.path());
-    files.filter_map(|file| Some((version(&file)?, file))).max().map(|(_, file)| file)
+    let newest = files.filter_map(|file| Some((version(&file)?, file))).max().map(|(_, file)| file);
+    // (Both of one version are not made in the same minute.)
+    let one_go = std::time::Duration::from_secs(30 * 60);
+    let made = |file: &Path| std::fs::metadata(file).and_then(|meta| meta.modified()).ok();
+    let later =
+        |newest: &Path| made(newest).zip(made(&exact)).is_some_and(|(newest, exact)| newest > exact + one_go);
+    if exact.is_file() && !newest.as_deref().is_some_and(later) {
+        return Some(exact);
+    }
+    newest
 }
 
 /// The picture viewer: the chosen one, or ExoImageViewer beside this program or on the search path.
@@ -221,8 +227,16 @@ mod tests {
             let image = dir.file("viewer-0.11.0-linux-x86_64.AppImage", b"x");
             assert_eq!(program_in(dir.root(), "viewer"), Some(image));
         }
+        // The plain one, unless it was left there from an earlier time.
         let exact = file("viewer");
-        assert_eq!(program_in(dir.root(), "viewer"), Some(exact));
+        let made = |seconds: u64| {
+            let time = std::time::UNIX_EPOCH + std::time::Duration::from_secs(seconds);
+            std::fs::File::options().write(true).open(&exact).unwrap().set_modified(time).unwrap();
+        };
+        made(4_000_000_000);
+        assert_eq!(program_in(dir.root(), "viewer").as_ref(), Some(&exact));
+        made(1_000_000_000);
+        assert!(program_in(dir.root(), "viewer").is_some_and(|file| file != exact));
     }
 
     #[test]

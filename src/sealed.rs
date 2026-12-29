@@ -6,7 +6,7 @@
 use crate::index::details::{self, Details};
 use base64::prelude::{Engine, BASE64_STANDARD, BASE64_STANDARD_NO_PAD};
 use exoimage_core::filetypes::{kind_of, Kind};
-use exoimage_core::image_io::{load_data, read_about, Origin};
+use exoimage_core::image_io::{load_data, read_about, with_content, Origin};
 use image::{DynamicImage, RgbaImage};
 use ring::aead::{Aad, LessSafeKey, Nonce, UnboundKey, CHACHA20_POLY1305};
 use ring::hkdf::{KeyType, Salt, HKDF_SHA256};
@@ -354,9 +354,13 @@ fn picture(path: &Path) -> Option<DynamicImage> {
     let (data, changed) = content(path).ok()?;
     let head = Head::read(&data).ok()?;
     let key = file_key(path, changed, &head)?;
-    let plain = Arc::new(head.plain(&key)?);
+    let mut plain = Arc::new(head.plain(&key)?);
     let known = state().opened.get(path).is_some_and(|opened| opened.details.is_some());
-    let about = (!known).then(|| read_about(&name, Arc::clone(&plain)));
+    let mut about = None;
+    if !known {
+        let (found, same) = with_content(&name, plain, read_about);
+        (about, plain) = (Some(found), same);
+    }
     let origin = Origin {
         path: path.to_path_buf(),
         size: data.len() as u64,

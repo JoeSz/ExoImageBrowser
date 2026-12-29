@@ -141,7 +141,7 @@ The database of the descriptions is the one of photo-describe; both programs can
 
 Pictures that are encrypted with a password (such as `holiday.jpg.age`, the format **age**; ExoImageViewer makes them, too) are shown among the others, with a lock in place of the picture.
 
-- **Opening:** a double click or **Enter**, then the password, and the key file if there is one. If the password fits, the usual small picture appears, with a small lock in its upper right corner. It is tried with the other encrypted pictures, too.
+- **Opening:** a double click or **Enter**, then the password, and the key file if there is one. If the password fits, the usual small picture appears, with a small green lock in its upper right corner. It is tried with the other encrypted pictures, too.
 - After that it can be seen in the large preview (**F3**) and when comparing (**F8**). Another double click opens it in ExoImageViewer, which gets the password as well.
 - **Safety:** the password and the decrypted picture are only in the memory, until the program ends. **Forget the passwords of encrypted pictures** in the menu does that earlier. Neither their small pictures nor their data go into the store of small pictures, the index or the database; they can only be searched by name.
 - They can be moved, copied, renamed and deleted like the others. No description, stars or tags can be written into them, and the descriptions by AI leave them out.

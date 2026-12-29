@@ -141,7 +141,7 @@ A leírások adatbázisa ugyanaz, mint a photo-describe programé, a kettő felv
 
 A jelszóval titkosított képek (például `nyaralás.jpg.age`, az **age** formátum; az ExoImageViewer is ilyet készít) a többi közt látszanak, lakattal a kép helyén.
 
-- **Megnyitás:** dupla kattintás vagy **Enter**, aztán a jelszó, és ha van, a kulcsfájl. Ha a jelszó jó, a rendes kis kép jelenik meg, a jobb felső sarkában kis lakattal. A többi titkosított képen is magától kipróbálja.
+- **Megnyitás:** dupla kattintás vagy **Enter**, aztán a jelszó, és ha van, a kulcsfájl. Ha a jelszó jó, a rendes kis kép jelenik meg, a jobb felső sarkában kis zöld lakattal. A többi titkosított képen is magától kipróbálja.
 - Ezután a nagy előnézetben (**F3**) és az összehasonlításban (**F8**) is látszik. Újabb dupla kattintásra az ExoImageViewer nyitja meg, és a jelszót is megkapja.
 - **Biztonság:** a jelszó és a visszafejtett kép csak a memóriában van, a program bezárásáig. A menü **A titkosított képek jelszavának elfelejtése** pontja előbb is törli. Sem a kis képük, sem az adataik nem kerülnek a gyorsítótárba, az indexbe vagy az adatbázisba; keresni csak a nevükre lehet.
 - Áthelyezni, másolni, átnevezni és törölni úgy lehet, mint a többit. Leírást, csillagot vagy címkét nem lehet beléjük írni, és az AI-leírás kihagyja őket.

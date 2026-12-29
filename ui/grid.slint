@@ -60,18 +60,25 @@ component Picture inherits Rectangle {
         ink: Look.quiet;
     }
     // The lock of one that was opened stands in the corner, the other marks below it.
-    property <length> top: tile.sealed && tile.state != 4 ? 28px : 6px;
+    property <length> top: tile.sealed && tile.state != 4 ? max(root.width, root.height) * 0.18 + 4px : 6px;
+    // (Green with a soft shadow, as in ExoImageViewer: src/sealed.rs there, `with_sign`.)
     if tile.sealed && tile.state != 4: Rectangle {
-        x: parent.width - self.width - self.y;
-        y: root.height > 60px ? 6px : 1px;
-        width: root.height > 60px ? 20px : 12px;
-        height: self.width;
-        border-radius: self.width / 2;
-        background: #000000a0;
-        Icon {
-            size: parent.width * 0.7;
+        property <length> size: max(9px, min(max(root.width, root.height) * 0.18, min(root.width, root.height)));
+        x: parent.width - self.size * 0.98;
+        y: self.size * 0.05;
+        width: self.size;
+        height: self.size;
+        for by in [1.5px, 0.8px]: Icon {
+            x: (parent.width - self.width) / 2 + by / 2;
+            y: (parent.height - self.height) / 2 + by;
+            size: parent.size + by;
             symbol: Icons.lock;
-            ink: white;
+            ink: #00000060;
+        }
+        Icon {
+            size: parent.size;
+            symbol: Icons.lock;
+            ink: #34c759;
         }
     }
     if tile.rejected && root.height > 60px: Rectangle {
