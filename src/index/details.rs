@@ -1,7 +1,7 @@
 // What is known about a picture from its own file: the day, the camera, the place, and what was written about it.
 
 use exif::{In, Tag, Value};
-use exoimage_core::image_io::{read_exif, read_notes};
+use exoimage_core::image_io::{read_exif, read_notes, Notes};
 use std::path::Path;
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -45,16 +45,20 @@ fn look(path: &Path) -> Details {
     if !crate::decode::is_picture(path) {
         return Details::default();
     }
-    let notes = read_notes(path);
+    put_together(crate::decode::size(path), read_notes(path), read_exif(path).as_ref())
+}
+
+/// Of a picture: its size, what is written in it, and the data of the camera.
+pub fn put_together(size: Option<(u32, u32)>, notes: Notes, exif: Option<&exif::Exif>) -> Details {
     let mut details = Details {
-        size: crate::decode::size(path),
+        size,
         title: notes.title,
         description: if notes.description.is_empty() { notes.comment } else { notes.description },
         tags: notes.tags,
         rating: notes.rating,
         ..Details::default()
     };
-    let Some(exif) = read_exif(path) else { return details };
+    let Some(exif) = exif else { return details };
     let text = |tag: Tag| match &exif.get_field(tag, In::PRIMARY)?.value {
         Value::Ascii(parts) => {
             let text = parts.iter().map(|part| String::from_utf8_lossy(part)).collect::<Vec<_>>().join(" ");

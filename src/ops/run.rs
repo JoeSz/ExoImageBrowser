@@ -373,7 +373,7 @@ pub fn rename(names: &[(PathBuf, String)]) -> Outcome {
 
 /// "a" is taken -> "a (2)", then "a (3)", ...: free for the picture and for everything that goes with it.
 fn free_stem(from: &Path, dest: &Path) -> String {
-    let stem = from.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+    let stem = crate::sealed::stem(from);
     let group: Vec<PathBuf> = std::iter::once(from.to_path_buf()).chain(companions(from)).collect();
     let free = |new: &String| {
         group.iter().all(|p| fs::symlink_metadata(dest.join(with_stem(p, from, new))).is_err())
@@ -384,8 +384,7 @@ fn free_stem(from: &Path, dest: &Path) -> String {
 /// The name of `path` with the stem of the picture `of` replaced: `a.jpg.xmp` -> `a (2).jpg.xmp`.
 fn with_stem(path: &Path, of: &Path, new: &str) -> String {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let old = of.file_stem().unwrap_or_default().to_string_lossy();
-    match name.strip_prefix(&*old) {
+    match name.strip_prefix(&crate::sealed::stem(of)) {
         Some(rest) => format!("{new}{rest}"),
         None => name.into_owned(),
     }
@@ -604,6 +603,17 @@ mod tests {
         assert_eq!((asked, done.done), (1, 2));
         assert_eq!(done.skipped, [Skipped { path: files[0].clone(), reason: Reason::Same }]);
         assert!(files[0].exists(), "a file that is there already stays where it was");
+    }
+
+    #[test]
+    fn an_encrypted_picture_keeps_both_endings_and_takes_no_foreign_notes() {
+        let dir = Temp::new();
+        dir.file("a.jpg", b"a");
+        dir.file("a.jpg.xmp", b"notes of a.jpg");
+        let file = dir.file("a.jpg.age", b"secret");
+        let done = run(&[file], dir.root(), Mode::Copy, &bin(), never, &AtomicBool::new(false), |_| {});
+        assert_eq!(done.done, 1);
+        assert_eq!(dir.all(), ["a (2).jpg.age", "a.jpg", "a.jpg.age", "a.jpg.xmp"]);
     }
 
     #[test]

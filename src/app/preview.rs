@@ -2,16 +2,23 @@
 
 use super::work::Wish;
 use super::App;
-use crate::{decode, texts};
+use crate::{decode, sealed, texts};
 use slint::{ComponentHandle, Image};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Default)]
 pub struct State {
     open: bool,
     /// None: it cannot be shown.
     pictures: HashMap<PathBuf, Option<Image>>,
+}
+
+impl State {
+    /// These are read again.
+    pub(super) fn forget(&mut self, which: impl Fn(&Path) -> bool) {
+        self.pictures.retain(|path, _| !which(path));
+    }
 }
 
 impl App {
@@ -112,6 +119,7 @@ impl App {
             ui.set_preview_picture(shown.unwrap_or_default());
             ui.set_preview_broken(matches!(large, Some(None)));
             ui.set_preview_ready(large.is_some());
+            ui.set_preview_locked(sealed::is_locked(&file.path));
             ui.set_preview_selected(st.grid.pick.is_selected(i));
             ui.set_preview_marked(st.marks.has(&file.path));
             let size = ui.window().size();
@@ -130,6 +138,8 @@ impl App {
     }
 
     pub(super) fn large_ready(&self, path: PathBuf, picture: Option<Image>, turns: usize) {
+        // (Its password was forgotten meanwhile.)
+        let picture = picture.filter(|_| !sealed::is_locked(&path));
         if self.is_comparing() {
             let known = self.st.borrow().compare.paths.contains(&path);
             if known {

@@ -130,6 +130,30 @@ pub fn open_with<P: AsRef<Path>>(program: &Path, files: &[P]) -> io::Result<()> 
     spawn(process)
 }
 
+/// Only ExoImageViewer gets passwords.
+pub fn is_our_viewer(program: &Path) -> bool {
+    program
+        .file_name()
+        .is_some_and(|name| name.to_string_lossy().to_lowercase().starts_with("exoimageviewer"))
+}
+
+/// An encrypted picture that is open here: the viewer gets the passwords (`sealed::for_viewer`) through its input, so that
+/// they stand in no command line and in no file. The variable only says that they come; a viewer that does not know it asks
+/// the user as before.
+pub fn open_sealed(viewer: &Path, file: &Path, words: String) -> io::Result<()> {
+    use std::io::Write;
+    let mut process = Process::new(viewer);
+    process.arg(file).env("EXOIMAGE_PASSWORDS", "stdin").stdin(std::process::Stdio::piped());
+    let mut child = process.spawn()?;
+    std::thread::spawn(move || {
+        if let Some(mut input) = child.stdin.take() {
+            let _ = input.write_all(words.as_bytes());
+        }
+        child.wait()
+    });
+    Ok(())
+}
+
 /// With the program the system has for it.
 #[cfg(not(windows))]
 pub fn open(file: &Path) -> io::Result<()> {

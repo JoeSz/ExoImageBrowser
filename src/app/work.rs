@@ -109,6 +109,8 @@ pub enum News {
     Digikam(super::digikam::Went),
     /// How far the data for names of places is.
     Places(crate::describing::geo_load::Step),
+    /// A password was tried with this encrypted picture.
+    Password(PathBuf, Result<(), crate::sealed::Refused>),
     /// How far the setup of Ollama is.
     Ollama(super::ollama::Told),
     /// What there is of a comparison of models; true: that is all.
@@ -147,6 +149,8 @@ pub enum For {
     Setting(i32),
     /// A question for comparing models.
     MatrixQuestion,
+    /// The key file for an encrypted picture.
+    KeyFile,
     /// Where Ollama goes, or its models.
     Ollama {
         models: bool,
@@ -157,7 +161,8 @@ pub enum For {
 pub fn choose(what: For, start: PathBuf, tell: Tell) {
     let show = move || {
         let dialog = rfd::FileDialog::new();
-        let program = matches!(what, For::Setting(10 | 11 | 12 | 22 | 24 | 25) | For::MatrixQuestion);
+        let program =
+            matches!(what, For::Setting(10 | 11 | 12 | 22 | 24 | 25) | For::MatrixQuestion | For::KeyFile);
         let chosen = if program { dialog.pick_file() } else { dialog.set_directory(start).pick_folder() };
         if let Some(path) = chosen {
             tell.tell(News::Chosen(what, path));
@@ -337,7 +342,9 @@ pub fn about(tell: Tell) -> Sender<(PathBuf, Option<PathBuf>)> {
     thread::spawn(move || {
         while let Ok(first) = asked.recv() {
             let (path, describe) = asked.try_iter().last().unwrap_or(first);
-            let details = index::details::read(&path);
+            // (Of an encrypted one only the window gets to know what stands in it.)
+            let sealed = crate::sealed::is_sealed(&path);
+            let details = if sealed { crate::sealed::details(&path) } else { index::details::read(&path) };
             let described = index::described(&path, describe.as_deref());
             let mark = ops::shrink::mark_of(&path);
             tell.tell(News::About(path, Box::new(About { details, described, mark })));

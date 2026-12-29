@@ -33,6 +33,7 @@ legyen mentésed.
 - **AI-leírás** egész mappákhoz: cím, leírás, címkék, kategória, minőség és olvasható szöveg egy, a gépeden futó modelltől (Ollama, LM Studio, Lemonade; ha egyik sincs, egy kérdés után a program beállítja az Ollamát egy modellel), előre becsült idővel, a végén magyar vagy német fordítással, szerkeszthető szótárral; leállítható, és később onnan megy tovább. A helynevek a koordinátákból jönnek, az adatukat egy gomb tölti le egyszer a [GeoNames](https://www.geonames.org)-től (CC BY 4.0). Az adatbázis a photo-describe-é
 - **Skinek**: más színek és ikonok mappából vagy zip fájlból (Beállítások → Megjelenés), ugyanaz a formátum, mint az ExoImageViewerben; tizenöt a programmal jön (az ikonok licence mellettük van)
 - **Összehasonlítás** (F8): két-négy kép egymás mellett, közös nagyítással
+- **Titkosított képek** (`foto.jpg.age`): lakattal látszanak, a jelszóval pedig rendesen; csak a memóriában fejti vissza őket
 - **Két panel** (Ctrl+F4): két mappa egymás mellett, F5 átmásol, F6 áthelyez a másikba
 - Másolás, áthelyezés, átnevezés, Kuka, vágólap; napló az utolsó 50 műveletről, a Ctrl+Z visszavonja őket
 - Másik lemezre másolva ellenőriz, mielőtt az eredeti törlődne; foglalt névnél kérdez, a két képpel egymás mellett

@@ -18,6 +18,7 @@ import { Tr } from "tr.slint";
 
 import { Places } from "places.slint";
 import { Ollama } from "ollama.slint";
+import { PasswordQuestion } from "sealed.slint";
 export { Look, Icons, ProgramIcon, Drops, Tr, Places, Ollama, SettingsWindow }
 
 export struct Facts {
@@ -422,6 +423,17 @@ export component MainWindow inherits Window {
     callback describe-look-again();
     callback describe-start();
     callback describe-closed();
+    // The password of an encrypted picture.
+    in-out property <bool> password-open;
+    in property <string> password-name;
+    in-out property <string> password;
+    in-out property <string> password-key-file;
+    in property <string> password-problem;
+    in property <bool> password-busy;
+    in property <bool> has-passwords;
+    callback password-done();
+    callback password-browse();
+    callback password-closed();
     in-out property <bool> matrix-open;
     in property <MatrixState> matrix-state;
     in property <[MatrixChoice]> matrix-models;
@@ -579,7 +591,7 @@ export component MainWindow inherits Window {
     callback target-digit(string) -> bool;
     in-out property <bool> journal-open;
     in property <[JournalRow]> journal;
-    property <bool> dialog-open: root.prompt-open || root.conflict-open || root.confirm-open || root.targets-open || root.journal-open || root.notes-open || root.names-open || root.by-date-open || root.fields-open || root.clean-open || root.shrink-open || root.describe-open || root.matrix-open || root.report-open;
+    property <bool> dialog-open: root.prompt-open || root.conflict-open || root.confirm-open || root.targets-open || root.journal-open || root.notes-open || root.names-open || root.by-date-open || root.fields-open || root.clean-open || root.shrink-open || root.describe-open || root.matrix-open || root.report-open || root.password-open;
 
     // Large preview
     in-out property <bool> preview-open;
@@ -589,6 +601,7 @@ export component MainWindow inherits Window {
     in property <image> preview-picture;
     in property <bool> preview-ready;
     in property <bool> preview-broken;
+    in property <bool> preview-locked;
     in property <bool> preview-selected;
     in property <bool> preview-marked;
     callback preview-step(int);
@@ -940,6 +953,12 @@ export component MainWindow inherits Window {
                 enabled: root.can-undo;
                 activated => {
                     root.act("undo");
+                }
+            }
+            if root.has-passwords: MenuItem {
+                title: @tr("Forget the passwords of encrypted pictures");
+                activated => {
+                    root.act("forget-passwords");
                 }
             }
             MenuItem {
@@ -1756,6 +1775,7 @@ export component MainWindow inherits Window {
                         details: root.count > 0 ? root.preview-details : "";
                         picture: root.preview-picture;
                         broken: root.preview-broken;
+        locked: root.preview-locked;
                         video: root.sort-video;
                         empty: root.count == 0;
                         rejected: root.sort-rejected;
@@ -2113,6 +2133,7 @@ export component MainWindow inherits Window {
         picture: root.preview-picture;
         ready: root.preview-ready;
         broken: root.preview-broken;
+        locked: root.preview-locked;
         selected: root.preview-selected;
         marked: root.preview-marked;
         step(by) => {
@@ -2345,6 +2366,22 @@ export component MainWindow inherits Window {
         }
         closed => {
             root.describe-closed();
+        }
+    }
+    if root.password-open: PasswordQuestion {
+        name: root.password-name;
+        password <=> root.password;
+        key-file <=> root.password-key-file;
+        problem: root.password-problem;
+        busy: root.password-busy;
+        done => {
+            root.password-done();
+        }
+        browse => {
+            root.password-browse();
+        }
+        cancelled => {
+            root.password-closed();
         }
     }
     if root.matrix-open: Matrix {

@@ -71,6 +71,10 @@ pub fn is_jpeg(path: &Path) -> bool {
 
 /// What goes along with a picture: `a.jpg.xmp`, `a.xmp`, and of RAW + JPEG the other one.
 pub fn companions(picture: &Path) -> Vec<PathBuf> {
+    // (`a.jpg.xmp` belongs to `a.jpg`, not to the encrypted `a.jpg.age`.)
+    if crate::sealed::is_sealed(picture) {
+        return vec![];
+    }
     let (Some(folder), Some(stem)) = (picture.parent(), picture.file_stem()) else { return vec![] };
     let Ok(entries) = std::fs::read_dir(folder) else { return vec![] };
     let same_stem: Vec<PathBuf> = entries

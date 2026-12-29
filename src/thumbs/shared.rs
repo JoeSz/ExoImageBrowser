@@ -62,8 +62,9 @@ impl Cache for SharedStore {
     }
 
     fn write(&self, file: &Entry, side: u32, picture: &RgbaImage) {
-        // The store itself is a folder with pictures, too: none of them get small pictures.
-        if file.path.starts_with(&self.root) {
+        // The store itself is a folder with pictures, too: none of them get small pictures; and none of an encrypted one is
+        // written down.
+        if file.path.starts_with(&self.root) || crate::sealed::is_sealed(&file.path) {
             return;
         }
         let place = || {

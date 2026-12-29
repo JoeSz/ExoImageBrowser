@@ -151,6 +151,18 @@ export global Tr {
     public pure function only-names() -> string {
         @tr("Found by the file name. This folder is not in the index: descriptions, tags and dates are not searched")
     }
+    public pure function wrong-password() -> string {
+        @tr("This password does not fit.")
+    }
+    public pure function not-opened(why: string) -> string {
+        @tr("The picture cannot be opened: {}", why)
+    }
+    public pure function passwords-forgotten() -> string {
+        @tr("The passwords are forgotten.")
+    }
+    public pure function encrypted-stays() -> string {
+        @tr("Encrypted pictures cannot be changed here.")
+    }
     public pure function ollama-ready() -> string {
         @tr("Ollama is set up: pictures can be described now.")
     }

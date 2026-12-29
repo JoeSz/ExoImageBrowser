@@ -19,6 +19,7 @@ mod options;
 mod panes;
 mod places;
 mod preview;
+mod sealed;
 mod search;
 mod skins;
 mod sorting;
@@ -164,6 +165,8 @@ struct State {
     comparing: matrix::Comparing,
     /// Ollama, while the user is asked about it, or while it is being set up.
     setup: ollama::Setup,
+    /// The encrypted picture whose password is asked for.
+    password_for: Option<PathBuf>,
     typed: (String, Option<Instant>),
     sorting: bool,
     on_their_way: sorting::OnTheirWay,
@@ -209,6 +212,11 @@ pub fn run(target: Target, search: Option<Search>) -> Result<(), slint::Platform
     if let Some(search) = search {
         app.search_wanted(&search);
     }
+    // The program ends with its main window, also while the settings are open.
+    ui.window().on_close_requested(|| {
+        let _ = slint::quit_event_loop();
+        slint::CloseRequestResponse::HideWindow
+    });
     let went = ui.run();
     app.remember_window();
     app.end_ollama();
@@ -332,6 +340,7 @@ impl App {
                 places: Default::default(),
                 comparing: Default::default(),
                 setup: Default::default(),
+                password_for: None,
                 typed: (String::new(), None),
                 sorting: false,
                 on_their_way: Default::default(),
@@ -462,6 +471,9 @@ impl App {
         on!(ui.on_matrix_act, |app, what| app.matrix_act(&what));
         on!(ui.on_matrix_take, |app, index| app.matrix_take(index));
         on!(ui.on_purge, |app| app.ask_purge());
+        on!(ui.on_password_done, |app| app.password_typed());
+        on!(ui.on_password_browse, |app| app.password_browse());
+        on!(ui.on_password_closed, |app| app.close_password());
         on!(ui.on_names_edited, |app| app.names_edited());
         on!(ui.on_names_done, |app| app.names_done());
         on!(ui.on_by_date_edited, |app| app.by_date_edited());
@@ -526,6 +538,7 @@ impl App {
                 News::Digikam(went) => self.digikam_told(went),
                 News::Places(step) => self.places_told(step),
                 News::Ollama(told) => self.ollama_told(told),
+                News::Password(path, went) => self.password_tried(&path, went),
                 News::Matrix(made, ended) => self.matrix_news(*made, ended),
                 News::MatrixPictures(pictures) => self.matrix_pictures(pictures),
                 News::Trial(original, made) => self.trial_ready(original, made),

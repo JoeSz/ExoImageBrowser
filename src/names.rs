@@ -155,8 +155,7 @@ pub fn plan(files: &[PathBuf], facts: impl Fn(&Path) -> Facts, rule: &Rule) -> V
     let own: HashSet<String> = files.iter().map(|file| key(file)).collect();
     let mut given: HashSet<String> = HashSet::new();
     let name_of = |(i, file): (usize, &PathBuf)| {
-        let ending = file.extension().unwrap_or_default().to_string_lossy().into_owned();
-        let old = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+        let (old, ending) = (crate::sealed::stem(file), crate::sealed::ending(file));
         let mut stem = stem_of(&rule.pattern, &facts(file), &old, &ending, rule.first + i as u64);
         if !rule.find.is_empty() {
             stem = stem.replace(&rule.find, &rule.replace);
@@ -245,6 +244,17 @@ mod tests {
             Rule { find: "a".into(), replace: "x".into(), letters: Letters::Capital, ..rule("{name}") };
         assert_eq!(plan(&other), ["X.JPG", "B.JPG", "C.PNG"]);
         assert_eq!(plan(&Rule { letters: Letters::Small, ..rule("{name}") }), ["a.jpg", "b.jpg", "c.png"]);
+    }
+
+    #[test]
+    fn an_encrypted_picture_keeps_both_endings() {
+        let dir = Temp::new();
+        let files = [dir.file("a.jpg.age", b"x"), dir.file("b.jpg.age", b"x")];
+        let rule = Rule { pattern: "trip".into(), first: 1, ..Rule::default() };
+        assert_eq!(
+            plan(&files, |_| facts("2024-07-15 14:03:22", ""), &rule),
+            ["trip.jpg.age", "trip (2).jpg.age"]
+        );
     }
 
     #[test]

@@ -87,6 +87,10 @@ impl Cache for OwnStore {
     }
 
     fn write(&self, file: &Entry, side: u32, picture: &RgbaImage) {
+        // (Nothing of an encrypted one is written down.)
+        if crate::sealed::is_sealed(&file.path) {
+            return;
+        }
         let Some(data) = encoded(picture) else { return };
         let side = SIDES.into_iter().find(|s| *s >= side).unwrap_or(side);
         let db = self.db.lock().expect("thumbs store");

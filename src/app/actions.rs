@@ -7,7 +7,7 @@ use crate::dirs::{self, name_of};
 use crate::index::keeper::Order;
 use crate::layout::Direction;
 use crate::ops::{Answer, Back, Entry, Mode, Outcome, Question, Reason, Skipped, UndoOutcome, What};
-use crate::{decode, start, texts};
+use crate::{decode, sealed, start, texts};
 use slint::platform::Key;
 use slint::ComponentHandle;
 use std::collections::BTreeSet;
@@ -55,6 +55,7 @@ impl App {
             "clean" => self.open_clean(),
             "shrink" => self.open_shrink(None),
             "describe" => self.open_describe(None),
+            "forget-passwords" => self.forget_passwords(),
             "describe-pause" => self.describe_pause(),
             "describe-stop" => self.describe_stop(),
             "describe-go-on" => self.describe_go_on(),
@@ -225,7 +226,16 @@ impl App {
         if decode::is_video(&file) {
             return self.started(start::open(&file), "");
         }
+        if sealed::is_locked(&file) {
+            return self.ask_password(&file);
+        }
+        // (Nobody has to type a password twice; but only the viewer gets it, no other program.)
+        let words = Some(()).filter(|()| sealed::is_sealed(&file)).and_then(|()| sealed::for_viewer());
         match start::viewer(chosen.as_deref()) {
+            Some(viewer) if words.is_some() && start::is_our_viewer(&viewer) => {
+                let went = start::open_sealed(&viewer, &file, words.unwrap_or_default());
+                self.started(went, &viewer.to_string_lossy());
+            }
             Some(viewer) => self.started(start::open_with(&viewer, &[file]), &viewer.to_string_lossy()),
             None => self.open_preview(),
         }
@@ -233,8 +243,10 @@ impl App {
 
     fn edit(self: &Rc<App>) {
         let editor = self.st.borrow().settings.editor.clone();
-        let files = self.targets();
+        let some = !self.targets().is_empty();
+        let files = self.plain_targets();
         match editor {
+            _ if files.is_empty() && some => {}
             _ if files.is_empty() => self.toast(self.ui().global::<Tr>().invoke_nothing_chosen(), false),
             Some(editor) => self.started(start::open_with(Path::new(&editor), &files), &editor),
             None => {
@@ -346,6 +358,7 @@ impl App {
             }
             For::Setting(field) => self.setting_chosen(field, path),
             For::MatrixQuestion => self.matrix_question(path),
+            For::KeyFile => self.ui().set_password_key_file(text_of(path)),
             For::Ollama { models } => self.ollama_folder_chosen(models, path),
         }
     }
@@ -501,7 +514,7 @@ impl App {
         let Some(file) = file.into_iter().next() else {
             return self.toast(tr.invoke_nothing_chosen(), false);
         };
-        let stem = file.file_stem().unwrap_or_default().to_string_lossy().len();
+        let stem = crate::sealed::stem(&file).len();
         let name = name_of(&file);
         self.ask(Asking::Rename(file), tr.invoke_rename(), "".into(), &name, stem);
     }
@@ -1069,6 +1082,7 @@ impl App {
                 let ui = self.ui();
                 ui.set_full(!ui.get_full());
             }
+            () if is(&[Key::Return]) && self.current_is_locked() => self.act("open"),
             () if is(&[Key::Escape, Key::F3, Key::Return]) => self.close_preview(),
             () => return false,
         }

@@ -114,8 +114,9 @@ export global Icons {
     pure function pick(place: int, own: image) -> Symbol {
         root.other(place).width > 0 ? { picture: root.other(place), coloured: true } : { picture: own, coloured: false }
     }
-    // These two are never those of a skin.
+    // These are never those of a skin.
     out property <Symbol> check: { picture: @image-url("icons/check.svg"), coloured: false };
+    out property <Symbol> lock: { picture: @image-url("icons/lock.svg"), coloured: false };
     out property <Symbol> tw: { picture: @image-url("icons/tw.svg"), coloured: false };
     out property <Symbol> folder-tree: root.pick(0, @image-url("icons/left.svg"));
     out property <Symbol> go-previous: root.pick(1, @image-url("icons/back.svg"));
@@ -256,6 +257,10 @@ export component Button inherits Rectangle {
 
 // A line of text to type into.
 export component Entry inherits Rectangle {
+    // A password: only dots are seen.
+    in property <bool> secret;
+    // Stands there as long as nothing is typed.
+    in property <string> hint;
     in-out property <string> text <=> input.text;
     out property <bool> has-focus: input.has-focus;
     callback accepted();
@@ -284,6 +289,8 @@ export component Entry inherits Rectangle {
             color: Look.text;
             font-size: 13px;
             single-line: true;
+            input-type: root.secret ? InputType.password : InputType.text;
+            accessible-label: root.hint;
             vertical-alignment: center;
             selection-background-color: Look.accent;
             selection-foreground-color: Look.on-accent;
@@ -294,6 +301,16 @@ export component Entry inherits Rectangle {
                 root.edited();
             }
         }
+    }
+    if root.hint != "" && input.text == "": Text {
+        x: 10px;
+        width: parent.width - 20px;
+        text: root.hint;
+        color: Look.quiet;
+        font-size: 13px;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: none;
     }
 }
 

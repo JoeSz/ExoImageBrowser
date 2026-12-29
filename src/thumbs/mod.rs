@@ -5,6 +5,7 @@ pub mod shared;
 pub mod store;
 
 use crate::dirs::Entry;
+use crate::sealed::is_sealed;
 use image::RgbaImage;
 use std::collections::HashMap;
 use std::ops::Range;
@@ -61,6 +62,9 @@ struct Inner {
     /// Counts the changes of the list: a picture made for an old list is thrown away.
     round: u64,
     stop: bool,
+    /// Encrypted ones take a second each and much memory: only one of them at a time, so the others need not wait for them.
+    slow: Vec<bool>,
+    slow_busy: bool,
 }
 
 struct Shared {
@@ -118,8 +122,30 @@ impl Loader {
                     inner.pictures.extend(picture.map(|p| (i, p)));
                 }
             }
+            inner.slow = files.iter().map(|file| is_sealed(&file.path)).collect();
+            inner.slow_busy = false;
             inner.files = Arc::new(files);
             inner.side = side;
+            inner.round += 1;
+            inner.look_at(inner.visible.clone());
+        });
+    }
+
+    /// These are made again: a password was entered, or forgotten.
+    pub fn again(&self, which: impl Fn(&Path) -> bool) {
+        self.change(|inner| {
+            for i in 0..inner.files.len() {
+                let state = inner.states[i];
+                if state == State::Busy {
+                    // (What is being made now is thrown away.)
+                    inner.states[i] = State::Todo;
+                } else if state != State::Todo && which(&inner.files[i].path) {
+                    inner.states[i] = State::Todo;
+                    inner.pictures.remove(&i);
+                    inner.done -= 1;
+                }
+            }
+            inner.slow_busy = false;
             inner.round += 1;
             inner.look_at(inner.visible.clone());
         });
@@ -171,9 +197,11 @@ impl Inner {
 
     fn next(&mut self) -> Option<usize> {
         // On the screen; also one that was done, but is not in the memory any more.
+        let waits = |i: usize| self.slow_busy && self.slow.get(i) == Some(&true);
         let missing = |i: &usize| {
-            self.states[*i] == State::Todo
-                || (self.states[*i] == State::Done && !self.pictures.contains_key(i))
+            !waits(*i)
+                && (self.states[*i] == State::Todo
+                    || (self.states[*i] == State::Done && !self.pictures.contains_key(i)))
         };
         if let Some(i) = self.visible.clone().find(missing) {
             return Some(i);
@@ -185,8 +213,9 @@ impl Inner {
         while self.up > 0 && self.states[self.up - 1] != State::Todo {
             self.up -= 1;
         }
-        let below = (self.down < self.files.len()).then_some(self.down);
-        let above = self.up.checked_sub(1);
+        let free = |i: &usize| self.states[*i] == State::Todo && !waits(*i);
+        let below = (self.down..self.files.len()).find(free);
+        let above = (0..self.up).rev().find(free);
         match (below, above) {
             (Some(b), Some(a)) if self.visible.start - a < b + 1 - self.visible.end => Some(a),
             (Some(b), _) => Some(b),
@@ -209,10 +238,14 @@ fn work(shared: &Shared, make: Make, cache: Option<&dyn Cache>, news: &impl Fn()
         };
         let again = inner.states[i] == State::Done;
         inner.states[i] = State::Busy;
+        let slow = inner.slow.get(i) == Some(&true);
+        inner.slow_busy |= slow;
         let (files, side, round) = (inner.files.clone(), inner.side, inner.round);
         drop(inner);
 
         let file = &files[i];
+        // (Nothing of an encrypted one goes into a store.)
+        let cache = cache.filter(|_| !slow && !is_sealed(&file.path));
         let picture = cache.and_then(|cache| cache.read(file, side)).or_else(|| {
             // A damaged file may trip a decoder up; the others go on.
             let made = catch_unwind(AssertUnwindSafe(|| make(&file.path, side))).ok().flatten()?;
@@ -228,6 +261,10 @@ fn work(shared: &Shared, make: Make, cache: Option<&dyn Cache>, news: &impl Fn()
             inner.states[i] = if picture.is_some() { State::Done } else { State::Broken };
             if let Some(picture) = picture.filter(|_| inner.near().contains(&i)) {
                 inner.pictures.insert(i, Arc::new(picture));
+            }
+            if slow {
+                inner.slow_busy = false;
+                shared.work.notify_all();
             }
         }
         drop(inner);

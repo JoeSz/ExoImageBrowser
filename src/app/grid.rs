@@ -7,6 +7,7 @@ use crate::dirs::{self, Entry, Sort};
 use crate::index::Like;
 use crate::layout::{arrange, Arranged, Shape, View};
 use crate::pick::Pick;
+use crate::sealed;
 use crate::texts;
 use crate::thumbs::{side_for, Loader, Thumb};
 use slint::{Image, Model, Rgba8Pixel, SharedPixelBuffer, VecModel};
@@ -231,6 +232,10 @@ impl Grid {
             match loader.get(i) {
                 Thumb::Ready(picture) => {
                     self.pictures.insert(i, (image_of(&picture), side));
+                    // (Of an encrypted one the size is known only now.)
+                    if self.pixels[i].is_none() {
+                        self.pixels[i] = sealed::pixels(&self.files[i].path);
+                    }
                 }
                 Thumb::Broken => return true,
                 Thumb::Waiting => {}
@@ -285,6 +290,17 @@ impl Grid {
 
     pub fn ratio(&self, i: usize) -> f32 {
         self.pixels.get(i).copied().flatten().map_or(RATIO, |(w, h)| w as f32 / h.max(1) as f32)
+    }
+
+    /// Their small pictures are made again.
+    pub fn forget(&mut self, which: impl Fn(&std::path::Path) -> bool) {
+        let files = &self.files;
+        self.pictures.retain(|i, _| files.get(*i).is_some_and(|file| !which(&file.path)));
+        for (file, pixels) in files.iter().zip(&mut self.pixels) {
+            if which(&file.path) {
+                *pixels = None;
+            }
+        }
     }
 
     pub fn picture(&self, i: usize) -> Option<Image> {
@@ -345,6 +361,7 @@ impl Grid {
         let state = match () {
             _ if picture.is_some() => 1,
             _ if video => 3,
+            _ if broken && sealed::is_locked(&file.path) => 4,
             _ if broken => 2,
             _ => 0,
         };
@@ -372,6 +389,7 @@ impl Grid {
                 None => kind(file).into(),
             },
             video,
+            sealed: sealed::is_sealed(&file.path),
             date: texts::date(file.modified).into(),
         }
     }

@@ -106,6 +106,7 @@ impl App {
                 ratio: st.grid.ratio(i),
                 rejected: st.rejects.has(&st.grid.files[i].path),
                 video: decode::is_video(&st.grid.files[i].path),
+                locked: crate::sealed::is_locked(&st.grid.files[i].path),
             })
             .collect();
         super::update(&self.strip, strip);

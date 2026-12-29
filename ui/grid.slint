@@ -14,7 +14,7 @@ export struct Tile {
     picture: image,
     // The longer side of the real picture: a tiny one is not blown up.
     most: length,
-    // 0 on its way, 1 there, 2 damaged, 3 a video without a picture.
+    // 0 on its way, 1 there, 2 damaged, 3 a video without a picture, 4 encrypted and without a password.
     state: int,
     selected: bool,
     current: bool,
@@ -31,6 +31,8 @@ export struct Tile {
     kind: string,
     date: string,
     video: bool,
+    // Encrypted, also when a password has opened it.
+    sealed: bool,
 }
 
 export struct Folder {
@@ -52,9 +54,29 @@ component Picture inherits Rectangle {
         image-fit: cover;
         opacity: tile.rejected ? 0.35 : 1;
     }
+    if tile.state == 4: Icon {
+        size: min(46px, root.height * 0.6);
+        symbol: Icons.lock;
+        ink: Look.quiet;
+    }
+    // The lock of one that was opened stands in the corner, the other marks below it.
+    property <length> top: tile.sealed && tile.state != 4 ? 28px : 6px;
+    if tile.sealed && tile.state != 4: Rectangle {
+        x: parent.width - self.width - self.y;
+        y: root.height > 60px ? 6px : 1px;
+        width: root.height > 60px ? 20px : 12px;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: #000000a0;
+        Icon {
+            size: parent.width * 0.7;
+            symbol: Icons.lock;
+            ink: white;
+        }
+    }
     if tile.rejected && root.height > 60px: Rectangle {
         x: parent.width - self.width - 6px;
-        y: 6px;
+        y: root.top;
         width: mark.preferred-width + 12px;
         height: 18px;
         border-radius: 5px;
@@ -68,7 +90,7 @@ component Picture inherits Rectangle {
     }
     if tile.marked && root.height > 60px: Rectangle {
         x: parent.width - self.width - 6px;
-        y: tile.rejected ? 28px : 6px;
+        y: root.top + (tile.rejected ? 22px : 0px);
         width: 22px;
         height: 22px;
         border-radius: 11px;

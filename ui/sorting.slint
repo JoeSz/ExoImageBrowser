@@ -9,6 +9,7 @@ export struct StripPicture {
     ratio: float,
     rejected: bool,
     video: bool,
+    locked: bool,
 }
 
 export struct SortTarget {
@@ -93,6 +94,7 @@ export component Sorting inherits Rectangle {
     in property <image> picture;
     in property <bool> broken;
     in property <bool> video;
+    in property <bool> locked;
     in property <bool> empty;
     in property <bool> rejected;
     in property <bool> marked;
@@ -180,7 +182,7 @@ export component Sorting inherits Rectangle {
                 horizontal-alignment: center;
             }
             if root.broken && !root.empty: Label {
-                text: root.video ? @tr("Video: Enter plays it.") : @tr("This file cannot be shown.");
+                text: root.video ? @tr("Video: Enter plays it.") : root.locked ? @tr("Encrypted. Enter asks for the password.") : @tr("This file cannot be shown.");
                 color: Look.quiet;
                 horizontal-alignment: center;
             }
@@ -224,6 +226,11 @@ export component Sorting inherits Rectangle {
                         source: picture.picture;
                         image-fit: cover;
                         opacity: picture.rejected ? 0.3 : picture.index == root.index || strip-touch.has-hover ? 1 : 0.65;
+                    }
+                    if picture.locked: Icon {
+                        size: 22px;
+                        symbol: Icons.lock;
+                        ink: Look.quiet;
                     }
                     if picture.video: Label {
                         text: "▶";

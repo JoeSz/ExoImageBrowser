@@ -77,7 +77,11 @@ impl App {
 
     /// The selected pictures, or the current one.
     pub(super) fn open_notes(self: &Rc<App>) {
-        let files = self.targets();
+        let some = !self.targets().is_empty();
+        let files = self.plain_targets();
+        if some && files.is_empty() {
+            return;
+        }
         let ui = self.ui();
         let tr = ui.global::<Tr>();
         let mut editing = Editing { files, file: Values::default(), database: None };
@@ -271,7 +275,11 @@ impl App {
 
     /// The stars of the sidebar and of the menu: at once, for all that are selected.
     pub(super) fn rate(&self, stars: u8) {
-        let files = self.targets();
+        let some = !self.targets().is_empty();
+        let files = self.plain_targets();
+        if some && files.is_empty() {
+            return;
+        }
         if files.is_empty() {
             return self.toast(self.ui().global::<Tr>().invoke_nothing_chosen(), false);
         }

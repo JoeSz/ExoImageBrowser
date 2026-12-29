@@ -6,6 +6,16 @@ import sys
 BASE = pathlib.Path(__file__).resolve().parent.parent
 # English | Hungarian | German; plurals: the forms are separated by " || ".
 TEXTS = """
+This picture is encrypted. The password is tried with the other encrypted pictures, too. It stays only in the memory, until the program ends. | Ez a kép titkosított. A jelszót a többi titkosított képen is kipróbálja. Csak a memóriában marad meg, a program bezárásáig. | Dieses Bild ist verschlüsselt. Das Passwort wird auch bei den anderen verschlüsselten Bildern versucht. Es bleibt nur im Speicher, bis das Programm endet.
+Password | Jelszó | Passwort
+Key file, if there is one | Kulcsfájl, ha van | Schlüsseldatei, falls vorhanden
+Is being checked… | Ellenőrzés… | Wird geprüft…
+Encrypted. Enter asks for the password. | Titkosított. Enter: jelszó megadása. | Verschlüsselt. Enter fragt nach dem Passwort.
+Forget the passwords of encrypted pictures | A titkosított képek jelszavának elfelejtése | Passwörter verschlüsselter Bilder vergessen
+This password does not fit. | Ez a jelszó nem jó. | Dieses Passwort passt nicht.
+The picture cannot be opened: {} | A képet nem lehet megnyitni: {} | Das Bild lässt sich nicht öffnen: {}
+The passwords are forgotten. | A jelszavakat elfelejtettem. | Die Passwörter sind vergessen.
+Encrypted pictures cannot be changed here. | A titkosított képeket itt nem lehet módosítani. | Verschlüsselte Bilder lassen sich hier nicht ändern.
 Everything at once: Ollama and a model that understands pictures are loaded, set up and started. | Mindent egyben: letöltöm, beállítom és elindítom az Ollamát egy képet értő modellel. | Alles auf einmal: Ollama und ein Modell, das Bilder versteht, werden geladen, eingerichtet und gestartet.
 Set it up for me… | Beállítás helyettem… | Für mich einrichten…
 Ollama (the program in which the model runs) and a model of the family Qwen3.5, which sees pictures. Both are free. Nothing else on the computer is changed, and it can be removed again with one button. It starts when it is needed and ends together with this program. | Az Ollama (ebben a programban fut a modell) és egy modell a Qwen3.5 családból, amely látja a képeket. Mindkettő ingyenes. A gépen semmi más nem változik, és egy gombbal eltávolítható. Akkor indul, amikor kell, és ezzel a programmal együtt leáll. | Ollama (das Programm, in dem das Modell läuft) und ein Modell der Familie Qwen3.5, das Bilder sieht. Beides ist kostenlos. Sonst wird am Computer nichts geändert, und mit einer Schaltfläche lässt es sich wieder entfernen. Es startet, wenn es gebraucht wird, und endet zusammen mit diesem Programm.

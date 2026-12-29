@@ -4,6 +4,36 @@ msgstr ""
 "Language: hu\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "This picture is encrypted. The password is tried with the other encrypted pictures, too. It stays only in the memory, until the program ends."
+msgstr "Ez a kép titkosított. A jelszót a többi titkosított képen is kipróbálja. Csak a memóriában marad meg, a program bezárásáig."
+
+msgid "Password"
+msgstr "Jelszó"
+
+msgid "Key file, if there is one"
+msgstr "Kulcsfájl, ha van"
+
+msgid "Is being checked…"
+msgstr "Ellenőrzés…"
+
+msgid "Encrypted. Enter asks for the password."
+msgstr "Titkosított. Enter: jelszó megadása."
+
+msgid "Forget the passwords of encrypted pictures"
+msgstr "A titkosított képek jelszavának elfelejtése"
+
+msgid "This password does not fit."
+msgstr "Ez a jelszó nem jó."
+
+msgid "The picture cannot be opened: {}"
+msgstr "A képet nem lehet megnyitni: {}"
+
+msgid "The passwords are forgotten."
+msgstr "A jelszavakat elfelejtettem."
+
+msgid "Encrypted pictures cannot be changed here."
+msgstr "A titkosított képeket itt nem lehet módosítani."
+
 msgid "Everything at once: Ollama and a model that understands pictures are loaded, set up and started."
 msgstr "Mindent egyben: letöltöm, beállítom és elindítom az Ollamát egy képet értő modellel."
 

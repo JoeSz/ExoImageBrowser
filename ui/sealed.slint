@@ -1,0 +1,106 @@
+// The question for the password of an encrypted picture (src/app/sealed.rs).
+
+import { Look, Label, Button, Entry, Icon, Icons } from "theme.slint";
+import { Shade, Card } from "dialogs.slint";
+
+export component PasswordQuestion inherits Shade {
+    in property <string> name;
+    in-out property <string> password;
+    in-out property <string> key-file;
+    in property <string> problem;
+    // It is being tried, which takes about a second.
+    in property <bool> busy;
+    callback done();
+    callback browse();
+    callback cancelled();
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.cancelled();
+            }
+            // (Tab goes on to the next field.)
+            event.text == Key.Tab || event.text == Key.Backtab ? reject : accept
+        }
+        Card {
+            width: min(460px, parent.width - 30px);
+            height: box.preferred-height;
+            box := VerticalLayout {
+                padding: 18px;
+                spacing: 11px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    VerticalLayout {
+                        alignment: center;
+                        Icon {
+                            size: 18px;
+                            symbol: Icons.lock;
+                        }
+                    }
+                    Label {
+                        horizontal-stretch: 1;
+                        min-width: 0px;
+                        text: root.name;
+                        font-size: 15px;
+                        font-weight: 600;
+                        overflow: elide;
+                    }
+                }
+                Label {
+                    text: @tr("This picture is encrypted. The password is tried with the other encrypted pictures, too. It stays only in the memory, until the program ends.");
+                    color: Look.quiet;
+                    wrap: word-wrap;
+                }
+                input := Entry {
+                    secret: true;
+                    hint: @tr("Password");
+                    text <=> root.password;
+                    accepted => {
+                        root.done();
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    Entry {
+                        hint: @tr("Key file, if there is one");
+                        text <=> root.key-file;
+                        accepted => {
+                            root.done();
+                        }
+                    }
+                    Button {
+                        text: "…";
+                        clicked => {
+                            root.browse();
+                        }
+                    }
+                }
+                if root.problem != "": Label {
+                    text: root.problem;
+                    color: #e0737b;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    padding-top: 5px;
+                    spacing: 8px;
+                    alignment: end;
+                    Button {
+                        text: @tr("Cancel");
+                        clicked => {
+                            root.cancelled();
+                        }
+                    }
+                    Button {
+                        text: root.busy ? @tr("Is being checked…") : @tr("Open");
+                        main: true;
+                        clicked => {
+                            root.done();
+                        }
+                    }
+                }
+            }
+        }
+    }
+    init => {
+        input.focus();
+    }
+}

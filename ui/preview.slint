@@ -9,6 +9,8 @@ export component Preview inherits Rectangle {
     in property <image> picture;
     in property <bool> ready;
     in property <bool> broken;
+    // Encrypted, and no password fits.
+    in property <bool> locked;
     in property <bool> selected;
     in property <bool> marked;
     out property <length> room-width: room.width;
@@ -62,7 +64,7 @@ export component Preview inherits Rectangle {
                 image-fit: contain;
             }
             if root.broken: Label {
-                text: @tr("This file cannot be shown.");
+                text: root.locked ? @tr("Encrypted. Enter asks for the password.") : @tr("This file cannot be shown.");
                 color: Look.canvas-quiet;
                 horizontal-alignment: center;
             }

@@ -38,7 +38,8 @@ pub fn exact_date(time: SystemTime) -> String {
 
 /// "JPG", from the ending of the name.
 pub fn kind(path: &Path) -> String {
-    path.extension().unwrap_or_default().to_string_lossy().to_uppercase()
+    let inside = crate::sealed::name_inside(path);
+    inside.as_deref().unwrap_or(path).extension().unwrap_or_default().to_string_lossy().to_uppercase()
 }
 
 #[cfg(test)]

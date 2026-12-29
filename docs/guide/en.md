@@ -137,6 +137,16 @@ Right click on a folder, or on the selected pictures: **Descriptions by AI…** 
 
 The database of the descriptions is the one of photo-describe; both programs can be used in turn.
 
+## Encrypted pictures
+
+Pictures that are encrypted with a password (such as `holiday.jpg.age`, the format **age**; ExoImageViewer makes them, too) are shown among the others, with a lock in place of the picture.
+
+- **Opening:** a double click or **Enter**, then the password, and the key file if there is one. If the password fits, the usual small picture appears, with a small lock in its upper right corner. It is tried with the other encrypted pictures, too.
+- After that it can be seen in the large preview (**F3**) and when comparing (**F8**). Another double click opens it in ExoImageViewer, which gets the password as well.
+- **Safety:** the password and the decrypted picture are only in the memory, until the program ends. **Forget the passwords of encrypted pictures** in the menu does that earlier. Neither their small pictures nor their data go into the store of small pictures, the index or the database; they can only be searched by name.
+- They can be moved, copied, renamed and deleted like the others. No description, stars or tags can be written into them, and the descriptions by AI leave them out.
+- Opening one takes about a second, because the password is slow on purpose; one is opened at a time, beginning with those that can be seen.
+
 ## Appearance
 
 **Settings → Appearance**: light, dark or the colours of the system, and **skins** with other colours and icons. Fifteen come with the program; your own ones belong into the folder that is shown there. How the pictures lie is chosen on the page **View**: a grid, columns or filled rows.

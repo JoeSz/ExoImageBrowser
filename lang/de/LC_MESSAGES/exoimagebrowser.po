@@ -4,6 +4,36 @@ msgstr ""
 "Language: de\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "This picture is encrypted. The password is tried with the other encrypted pictures, too. It stays only in the memory, until the program ends."
+msgstr "Dieses Bild ist verschlüsselt. Das Passwort wird auch bei den anderen verschlüsselten Bildern versucht. Es bleibt nur im Speicher, bis das Programm endet."
+
+msgid "Password"
+msgstr "Passwort"
+
+msgid "Key file, if there is one"
+msgstr "Schlüsseldatei, falls vorhanden"
+
+msgid "Is being checked…"
+msgstr "Wird geprüft…"
+
+msgid "Encrypted. Enter asks for the password."
+msgstr "Verschlüsselt. Enter fragt nach dem Passwort."
+
+msgid "Forget the passwords of encrypted pictures"
+msgstr "Passwörter verschlüsselter Bilder vergessen"
+
+msgid "This password does not fit."
+msgstr "Dieses Passwort passt nicht."
+
+msgid "The picture cannot be opened: {}"
+msgstr "Das Bild lässt sich nicht öffnen: {}"
+
+msgid "The passwords are forgotten."
+msgstr "Die Passwörter sind vergessen."
+
+msgid "Encrypted pictures cannot be changed here."
+msgstr "Verschlüsselte Bilder lassen sich hier nicht ändern."
+
 msgid "Everything at once: Ollama and a model that understands pictures are loaded, set up and started."
 msgstr "Alles auf einmal: Ollama und ein Modell, das Bilder versteht, werden geladen, eingerichtet und gestartet."
 

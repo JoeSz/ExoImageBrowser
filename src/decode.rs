@@ -1,6 +1,7 @@
 // Pictures for the window. Reading them is the shared code of ExoImageViewer (exoimage-core): RAW, HEIC, SVG, JPEG XL,
 // Photoshop ... besides the usual formats, and JPEG at a part of its size where a small one is enough.
 
+use crate::sealed;
 use exoimage_core::filetypes::{kind_of, Kind};
 use exoimage_core::image_io::read_head;
 pub use exoimage_core::small::small_picture;
@@ -17,14 +18,17 @@ pub fn is_video(path: &Path) -> bool {
     kind_of(path) == Some(Kind::Video)
 }
 
-/// What the browser shows.
+/// What the browser shows. (An encrypted picture is no `is_picture`: nobody writes into it, describes it or compares it.)
 pub fn is_shown(path: &Path) -> bool {
-    is_picture(path) || is_video(path)
+    is_picture(path) || is_video(path) || sealed::is_sealed(path)
 }
 
 pub fn thumbnail(path: &Path, side: u32) -> Option<RgbaImage> {
     if is_video(path) {
         return crate::video::picture(path, side);
+    }
+    if sealed::is_sealed(path) {
+        return sealed::small(path, side);
     }
     is_picture(path).then(|| small_picture(path, side)).flatten()
 }
@@ -35,6 +39,9 @@ pub fn fitting(path: &Path, width: u32, height: u32) -> Option<RgbaImage> {
         // (Only to see what it is about: it is played by another program.)
         return crate::video::picture(path, width.max(height).min(1920));
     }
+    if sealed::is_sealed(path) {
+        return sealed::fitting(path, width, height);
+    }
     let (w, h) = size(path)?;
     let part = (f64::from(width) / f64::from(w)).min(f64::from(height) / f64::from(h)).min(1.0);
     small_picture(path, (f64::from(w.max(h)) * part).round().max(1.0) as u32)
@@ -44,6 +51,9 @@ pub fn fitting(path: &Path, width: u32, height: u32) -> Option<RgbaImage> {
 pub fn size(path: &Path) -> Option<(u32, u32)> {
     if is_video(path) {
         return crate::video::facts(path)?.size;
+    }
+    if sealed::is_sealed(path) {
+        return sealed::pixels(path);
     }
     if !is_picture(path) {
         return None;

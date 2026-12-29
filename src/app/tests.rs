@@ -473,6 +473,56 @@ fn ollama_is_set_up_with_one_question() {
 }
 
 #[test]
+fn an_encrypted_picture_is_seen_with_its_password() {
+    use crate::sealed::{self, tests::encrypted};
+    let _alone = sealed::tests::ALONE.lock();
+    sealed::forget();
+    let dir = Temp::new();
+    std::fs::create_dir_all(dir.path("from")).unwrap();
+    std::fs::create_dir_all(dir.path("to/deep")).unwrap();
+    let picture = |r: u8| {
+        let mut png = std::io::Cursor::new(Vec::new());
+        image::RgbImage::from_pixel(40, 30, image::Rgb([r, 0, 0]))
+            .write_to(&mut png, image::ImageFormat::Png)
+            .unwrap();
+        png.into_inner()
+    };
+    dir.file("from/a.png", &picture(10));
+    dir.file("from/b.png.age", &encrypted(&picture(200), b"one"));
+    dir.file("from/c.png.age", &encrypted(&picture(250), b"one"));
+    let _ = slint::platform::set_platform(Box::new(NoScreen));
+    let b = window(dir);
+    let tile = |b: &Bench, i: i32| {
+        use slint::Model;
+        b.ui.get_tiles().iter().find(|tile| tile.index == i).unwrap()
+    };
+    b.until("locks", |b| (tile(b, 0).state, tile(b, 1).state, tile(b, 2).state) == (1, 4, 4));
+    assert!(tile(&b, 1).sealed && !tile(&b, 0).sealed && tile(&b, 1).kind == "PNG");
+    // Opening one asks for the password; a wrong one is said.
+    b.click(b.tile(1), LEFT);
+    b.app.act("open");
+    assert!(b.ui.get_password_open() && b.ui.get_password_name() == "b.png.age");
+    let type_it = |text: &str| {
+        b.ui.set_password(text.into());
+        b.ui.invoke_password_done();
+        b.until("tried", |b| !b.ui.get_password_busy() || !b.ui.get_password_open());
+    };
+    type_it("two");
+    assert!(b.ui.get_password_open() && !b.ui.get_password_problem().is_empty());
+    type_it("one");
+    assert!(!b.ui.get_password_open() && b.ui.get_password().is_empty());
+    // It opens the other one, too, and both have their lock still.
+    b.until("both", |b| (tile(b, 1).state, tile(b, 2).state) == (1, 1));
+    assert!(tile(&b, 2).sealed && tile(&b, 2).pixels.contains("40"));
+    // Nobody writes into them.
+    b.app.rate(5);
+    assert!(!b.ui.get_toast().is_empty());
+    b.app.act("forget-passwords");
+    b.until("locked again", |b| (tile(b, 0).state, tile(b, 1).state, tile(b, 2).state) == (1, 4, 4));
+    assert!(!b.ui.get_has_passwords());
+}
+
+#[test]
 fn an_ollama_that_was_set_up_is_known_and_can_go() {
     let b = bench(1);
     let program = if cfg!(windows) {
