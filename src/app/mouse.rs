@@ -198,10 +198,11 @@ impl App {
             }
         }
         self.show();
-        self.ui().invoke_show_menu(x, y);
+        self.stop_playing();
+        self.ui().invoke_show_menu(x, y, i.is_some());
     }
 
-    fn moved(&self, x: f32, y: f32) {
+    fn moved(self: &Rc<App>, x: f32, y: f32) {
         let far = |(sx, sy): (f32, f32)| (x - sx).hypot(y - sy) > STILL;
         let mouse = self.st.borrow().mouse;
         match mouse {
@@ -252,6 +253,7 @@ impl App {
                     let summary = i.map(|i| self.st.borrow().grid.summary(i)).unwrap_or_default();
                     ui.set_hover_text(summary.into());
                     ui.set_hover(i.map_or(-1, |i| i as i32));
+                    self.rests_on(i);
                 }
             }
         }

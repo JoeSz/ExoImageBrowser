@@ -13,6 +13,8 @@ component FocusFrame inherits Rectangle {
 
 export component Button inherits Rectangle {
     in property <string> text;
+    // What it is, where the text is only a sign: it appears beside it.
+    in property <string> hint;
     in property <bool> primary;
     in property <bool> enabled: true;
     callback clicked();
@@ -27,7 +29,7 @@ export component Button inherits Rectangle {
     opacity: !root.enabled ? 0.45 : touch.pressed || (root.primary && touch.has-hover) ? 0.85 : 1;
     accessible-role: button;
     accessible-enabled: root.enabled;
-    accessible-label: root.text;
+    accessible-label: root.hint != "" ? root.hint : root.text;
     accessible-action-default => {
         if (root.enabled) {
             root.clicked();
@@ -57,6 +59,11 @@ export component Button inherits Rectangle {
         enabled: root.enabled;
         clicked => {
             root.clicked();
+        }
+        changed has-hover => {
+            if (root.hint != "") {
+                Look.point(self.has-hover, root.hint, root.hint, root.absolute-position, root.width, root.height);
+            }
         }
     }
     if focus.has-focus: FocusFrame { }

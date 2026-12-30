@@ -24,7 +24,7 @@ nélkül. Magában is működik, vagy együtt az [ExoImageViewer](https://github
 | ![Gyors válogatás](docs/guide/pictures/sort-hu.webp) | ![Hasonló képek csoportokban](docs/guide/pictures/alike-hu.webp) |
 | **Keresés, szűrőkkel és darabszámokkal** | **Összehasonlítás közös nagyítással** |
 | ![Keresés a szűrőkkel](docs/guide/pictures/search-hu.webp) | ![Két kép egymás mellett](docs/guide/pictures/compare-hu.webp) |
-| **Leírás egy modelltől, a saját gépeden** | **Tizenhat skin** |
+| **Leírás egy modelltől, a saját gépeden** | **Tizenhét skin** |
 | ![Az AI-leírás ablaka](docs/guide/pictures/ai-hu.webp) | ![A skinek oldala](docs/guide/pictures/appearance-hu.webp) |
 
 ## Mit tud

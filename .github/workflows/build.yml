@@ -17,8 +17,10 @@ env:
   CARGO_TERM_COLOR: always
   # The state of ExoImageViewer whose shared code (crates/exoimage-core) is built in.
   VIEWER: "bbaf0e3de3d647bd35ac2bc4b0c1e5755c7dc038"
+  # And the one of the settings window that all Exo programs share.
+  COMMON: "43984458d3e9620d89acd9872439481906936687"
 
-# The two projects lie beside each other, as Cargo.toml expects it.
+# The three projects lie beside each other, as Cargo.toml expects it.
 defaults:
   run:
     working-directory: ExoImageBrowser
@@ -56,6 +58,12 @@ jobs:
           repository: JoeSz/ExoImageViewer
           ref: ${{ env.VIEWER }}
           path: ExoImageViewer
+
+      - uses: actions/checkout@v7
+        with:
+          repository: JoeSz/exocommon
+          ref: ${{ env.COMMON }}
+          path: exocommon
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -142,6 +150,12 @@ jobs:
           repository: JoeSz/ExoImageViewer
           ref: ${{ env.VIEWER }}
           path: ExoImageViewer
+
+      - uses: actions/checkout@v7
+        with:
+          repository: JoeSz/exocommon
+          ref: ${{ env.COMMON }}
+          path: exocommon
 
       - name: Tools (nasm for libjpeg-turbo)
         run: brew install nasm

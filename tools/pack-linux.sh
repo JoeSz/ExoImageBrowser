@@ -20,7 +20,7 @@ main() {
     install -m 755 "$BUILT/exoimagebrowser" "$folder/exoimagebrowser/"
     install -m 644 "$BUILT/libexoimagebrowser_app.so" "$folder/exoimagebrowser/exoimagebrowser.app"
     install -m 644 LICENSE "$folder/exoimagebrowser/"
-    bash tools/pack-skins.sh "$folder/exoimagebrowser"
+    bash ../exocommon/tools/pack-skins.sh "$folder/exoimagebrowser"
     bash tools/pack-plugins.sh "$BUILT" "$folder/exoimagebrowser"
     tar --create --format=ustar --owner=0 --group=0 --numeric-owner -C "$folder" exoimagebrowser | gzip -9 > "$archive.new"
     mv -f "$archive.new" "$archive"

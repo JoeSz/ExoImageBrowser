@@ -456,9 +456,7 @@ impl App {
             return;
         }
         self.save();
-        if let Some(window) = self.options.borrow().as_ref() {
-            window.set_map_internet(on);
-        }
+        self.show_settings();
         self.map_from(on);
     }
 

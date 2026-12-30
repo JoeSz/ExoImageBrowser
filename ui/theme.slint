@@ -68,9 +68,16 @@ export global Look {
     out property <length> round: 10px;
     // What the button under the mouse does; the status bar shows it.
     in-out property <string> hint;
-    public function point(on: bool, text: string, before: string) {
+    // Where it stands: the text appears beside it, too (ui/main.slint). No width: only in the status bar.
+    out property <Point> hint-at;
+    out property <length> hint-wide;
+    out property <length> hint-high;
+    public function point(on: bool, text: string, before: string, at: Point, wide: length, high: length) {
         if (on) {
             root.hint = text;
+            root.hint-at = at;
+            root.hint-wide = wide;
+            root.hint-high = high;
         } else if (root.hint == text || root.hint == before) {
             root.hint = "";
         }
@@ -105,8 +112,6 @@ export struct Symbol {
 
 // The icons of the program: coloured, in the style of Papirus, like those of ExoImageViewer (ui/icons/color). A skin may bring its own; the numbers are the places in ICONS (src/app/skins.rs).
 export global Icons {
-    // For the small pictures in the list of skins: our own ones (SAMPLES in src/app/skins.rs).
-    out property <[image]> samples: [@image-url("icons/color/folder.svg"), @image-url("icons/color/similar-pictures.svg"), @image-url("icons/color/settings.svg")];
     // An empty picture, or none: our own one.
     in property <[image]> skin-light;
     in property <[image]> skin-dark;
@@ -195,19 +200,21 @@ export component IconButton inherits Rectangle {
         ink: root.on ? Look.accent-ink : Look.text;
     }
     touch := TouchArea {
-        enabled: root.enabled;
+        // (Also a pale one says what it is.)
         clicked => {
-            root.clicked();
+            if (root.enabled) {
+                root.clicked();
+            }
         }
         changed has-hover => {
-            Look.point(self.has-hover, root.hint, told);
+            Look.point(self.has-hover, root.hint, told, root.absolute-position, root.width, root.height);
             self.told = root.hint;
         }
         // (The text may change below the mouse.)
         property <string> now: root.hint;
         property <string> told;
         changed now => {
-            Look.point(self.has-hover, root.hint, told);
+            Look.point(self.has-hover, root.hint, told, root.absolute-position, root.width, root.height);
             self.told = root.hint;
         }
     }
@@ -221,6 +228,8 @@ export component Label inherits Text {
 
 export component Button inherits Rectangle {
     in property <string> text;
+    // What it is, where the text is only a sign: it appears beside it.
+    in property <string> hint;
     in property <bool> main;
     callback clicked();
     height: 32px;
@@ -231,7 +240,7 @@ export component Button inherits Rectangle {
     border-color: root.main || touch.has-hover || focus.has-focus ? Look.accent : Look.line;
     background: root.main ? (touch.has-hover ? Look.accent.brighter(0.1) : Look.accent) : Look.panel;
     accessible-role: button;
-    accessible-label: root.text;
+    accessible-label: root.hint != "" ? root.hint : root.text;
     accessible-action-default => {
         root.clicked();
     }
@@ -255,6 +264,11 @@ export component Button inherits Rectangle {
     touch := TouchArea {
         clicked => {
             root.clicked();
+        }
+        changed has-hover => {
+            if (root.hint != "") {
+                Look.point(self.has-hover, root.hint, root.hint, root.absolute-position, root.width, root.height);
+            }
         }
     }
 }
@@ -363,7 +377,7 @@ export component Slide inherits Rectangle {
             self.go();
         }
         changed has-hover => {
-            Look.point(self.has-hover, root.hint, root.hint);
+            Look.point(self.has-hover, root.hint, root.hint, root.absolute-position, root.width, root.height);
         }
     }
 }

@@ -25,6 +25,10 @@ export global Tr {
     public pure function failed(n: int, why: string) -> string {
         @tr("{n} failed: {}" | "{n} failed: {}" % n, why)
     }
+    // The lines about what stands in the file of a picture.
+    public pure function file-word(which: int) -> string {
+        which == 0 ? @tr("Title") : which == 1 ? @tr("Description") : which == 2 ? @tr("Comment") : which == 3 ? @tr("Tags") : which == 4 ? @tr("Place") : which == 5 ? @tr("Lens") : which == 6 ? @tr("Exposure") : which == 7 ? @tr("Flash") : which == 8 ? @tr("Turned") : which == 9 ? @tr("Author") : which == 10 ? @tr("Copyright") : which == 11 ? @tr("Program") : which == 12 ? @tr("fired") : @tr("did not fire")
+    }
     public pure function stopped() -> string {
         @tr("stopped")
     }
@@ -170,19 +174,19 @@ export global Tr {
         @tr("Encrypted pictures cannot be changed here.")
     }
     public pure function encrypted-off() -> string {
-        @tr("Encrypted pictures are opened by an extension that is switched off: Settings → Extensions.")
+        @tr("Encrypted pictures are opened by a plugin that is switched off: Settings → Plugins.")
     }
     public pure function ai-off() -> string {
-        @tr("The extensions for AI are switched off: Settings → Extensions.")
+        @tr("The plugins for AI are switched off: Settings → Plugins.")
     }
     public pure function no-key() -> string {
-        @tr("There is no key for this service yet: Settings → Extensions.")
+        @tr("There is no key for this service yet: Settings → Plugins.")
     }
     public pure function plugin-missing() -> string {
         @tr("It is not there. It comes with the program, in the folder plugins beside it: take that along, too.")
     }
     public pure function plugin-older() -> string {
-        @tr("This extension was made for an older version of the program.")
+        @tr("This plugin was made for an older version of the program.")
     }
     public pure function version-there(version: string) -> string {
         @tr("Version {} is there.", version)

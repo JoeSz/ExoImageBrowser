@@ -82,7 +82,7 @@ component TargetButton inherits Rectangle {
             root.clicked(self.copy);
         }
         changed has-hover => {
-            Look.point(self.has-hover, root.hint, root.hint);
+            Look.point(self.has-hover, root.hint, root.hint, root.absolute-position, root.width, root.height);
         }
     }
 }
@@ -145,6 +145,11 @@ export component Sorting inherits Rectangle {
                     size: 16px;
                     symbol: Icons.marked;
                     ink: Look.mark;
+                    TouchArea {
+                        changed has-hover => {
+                            Look.point(self.has-hover, @tr("marked"), @tr("marked"), self.absolute-position, self.width, self.height);
+                        }
+                    }
                 }
             }
             Label {

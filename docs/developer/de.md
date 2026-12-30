@@ -38,7 +38,7 @@ flowchart LR
 | `src/` | alles andere, eine Datei je Thema: `dirs.rs` Ordner, `layout.rs` wo die Bilder liegen, `pick.rs` die Auswahl, `command.rs` die Befehlszeile … Die ersten Zeilen jeder Datei sagen, wozu sie da ist. |
 | `src/starter.rs`, `src/entry.rs` | Linux: das kleine Programm, das angeklickt wird. Es lädt das eigentliche (`exoimagebrowser.app`, eine Bibliothek) und sagt in einem Fenster, was nicht stimmt, wenn das nicht geht. In `entry.rs` beginnt das Programm selbst |
 | `plugins/` | die Erweiterungen, die mit dem Programm kommen |
-| `skins/`, `lang/` | die Skins und die Übersetzungen |
+| `lang/` | die Übersetzungen. (Die Skins aller Exo-Programme liegen in [exocommon](https://github.com/JoeSz/exocommon), in `skins/`.) |
 | `docs/` | die Anleitung und diese Seiten |
 | `tools/` | die Skripte für die Pakete und die Übersetzungen |
 
@@ -64,13 +64,14 @@ Arch Linux:
 sudo pacman -S --needed rustup base-devel clang cmake pkgconf qt6-base qt6-svg qt6-wayland libjpeg-turbo
 rustup default stable
 git clone https://github.com/JoeSz/ExoImageViewer.git
+git clone https://github.com/JoeSz/exocommon.git
 git clone https://github.com/JoeSz/ExoImageBrowser.git
 cd ExoImageBrowser
 QMAKE=/usr/bin/qmake6 cargo build --release
 tools/pack-linux.sh          # dist/linux/…tar.gz: das Programm mit seinen Erweiterungen und Skins, startbereit
 ```
 
-Debian, Windows und macOS: Jeder Schritt steht in [.github/workflows/build.yml](../../.github/workflows/build.yml), mit den Namen aller Pakete. `VIEWER` in dieser Datei ist der Stand des ExoImageViewer, der zu diesem hier gehört. Das Programm für Windows lässt sich auch unter Linux bauen, mit `--target x86_64-pc-windows-gnu`.
+Debian, Windows und macOS: Jeder Schritt steht in [.github/workflows/build.yml](../../.github/workflows/build.yml), mit den Namen aller Pakete. `VIEWER` und `COMMON` in dieser Datei sind die Stände von ExoImageViewer und exocommon (das Einstellungsfenster und die Skins aller Exo-Programme), die zu diesem hier gehören. Das Programm für Windows lässt sich auch unter Linux bauen, mit `--target x86_64-pc-windows-gnu`.
 
 Ein nur gebautes, nicht gepacktes Programm findet seine Erweiterungen nicht: Sie gehören neben das Programm nach `plugins/NAME`, jede mit ihrer `plugin.toml`. `tools/pack-plugins.sh target/release ORDNER` legt sie dorthin.
 
@@ -100,7 +101,7 @@ python tools/lang.py
 **Eine neue Sprache**, zum Beispiel Französisch:
 
 1. Ergänzen Sie die Zeilen in `tools/lang.py` um eine Spalte, und das Kürzel dort, wo `("hu", "de")` steht. Was fehlt, bleibt englisch.
-2. Tragen Sie die Sprache in die Liste in `ui/settings_window.slint` ein, in `LANGUAGES` in `src/app/options.rs`, und ihr Kürzel in `language` in `src/app/mod.rs`.
+2. Tragen Sie die Sprache in die Liste der Namen in `src/app/options.rs` (`spoken`) ein, in `LANGUAGES` in `src/app/options.rs`, und ihr Kürzel in `language` in `src/app/mod.rs`.
 3. Die Wörter des Suchfelds (`year:`, `tag:` …) stehen in `src/index/query.rs`; die englischen gelten immer.
 4. Die Anleitung: Kopieren Sie `docs/guide/en.md` nach `fr.md` und übersetzen Sie sie. Das kann später kommen.
 5. Die Erweiterungen sagen ihre Namen selbst: `names` und `labels` in jeder `plugin.toml`.

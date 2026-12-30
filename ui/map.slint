@@ -1,4 +1,4 @@
-// The map: where the pictures were taken. The map itself is a picture that the extension "map" draws; the bubbles, the names of towns and the
+// The map: where the pictures were taken. The map itself is a picture that the plugin "map" draws; the bubbles, the names of towns and the
 // buttons are drawn here (src/app/map.rs).
 
 import { Button, Check, Icon, IconButton, Icons, Label, Look } from "theme.slint";
@@ -179,6 +179,9 @@ export component MapView inherits Rectangle {
                     zoom-touch := TouchArea {
                         clicked => {
                             root.zoomed(index == 0 ? 1 : -1, field.width / 2, field.height / 2);
+                        }
+                        changed has-hover => {
+                            Look.point(self.has-hover, index == 0 ? @tr("Nearer") : @tr("Farther"), index == 0 ? @tr("Nearer") : @tr("Farther"), self.absolute-position, self.width, self.height);
                         }
                     }
                 }

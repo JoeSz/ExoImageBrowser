@@ -2,20 +2,20 @@
 
 Languages: English · [Magyar](hu.md) · [Deutsch](de.md)
 
-How the program is built, how to run and test it, and how to add something: a language, a skin, an extension, or a change of the program itself.
+How the program is built, how to run and test it, and how to add something: a language, a skin, a plugin, or a change of the program itself.
 What the program does for its users is in the [user guide](../guide/en.md).
 
 | I want to … | Read |
 |---|---|
 | … change colours and icons | [Skins](#skins) (no programming) |
 | … translate it into my language | [Texts and languages](#texts-and-languages) |
-| … know how the extensions work | [Extensions](#extensions) |
+| … know how the plugins work | [Plugins](#plugins) |
 | … build it, or change the program itself | [Building](#building) and everything after it |
 | … report a fault | [Faults and proposals](#faults-and-proposals) |
 
 ## The parts
 
-The program is written in Rust, its windows in [Slint](https://slint.dev). Qt draws them on Linux, Slint itself on Windows and macOS. Reading picture files, small pictures and running extensions is the same code as in [ExoImageViewer](https://github.com/JoeSz/ExoImageViewer): the crate `exoimage-core`, which lies in the project of the viewer.
+The program is written in Rust, its windows in [Slint](https://slint.dev). Qt draws them on Linux, Slint itself on Windows and macOS. Reading picture files, small pictures and running plugins is the same code as in [ExoImageViewer](https://github.com/JoeSz/ExoImageViewer): the crate `exoimage-core`, which lies in the project of the viewer.
 
 ```mermaid
 flowchart LR
@@ -34,11 +34,11 @@ flowchart LR
 | `src/ops/` | copying, moving, renaming, the bin, and the journal that takes all of it back |
 | `src/thumbs/` | the stores of small pictures |
 | `src/describing/` | descriptions by AI for whole folders: the run itself, translating, names of places, digiKam |
-| `src/ai/` | the way to the extensions for AI |
+| `src/ai/` | the way to the plugins for AI |
 | `src/` | everything else, one file for each subject: `dirs.rs` folders, `layout.rs` where the pictures lie, `pick.rs` the selection, `command.rs` the command line … The first lines of every file say what it is for. |
 | `src/starter.rs`, `src/entry.rs` | Linux: the small program that is clicked. It loads the real one (`exoimagebrowser.app`, a library) and says in a window what is wrong if that fails. `entry.rs` is where the program itself begins |
-| `plugins/` | the extensions that come with the program |
-| `skins/`, `lang/` | the skins and the translations |
+| `plugins/` | the plugins that come with the program |
+| `lang/` | the translations. (The skins of all Exo programs lie in [exocommon](https://github.com/JoeSz/exocommon), in `skins/`.) |
 | `docs/` | the user guide and these pages |
 | `tools/` | the scripts that make the packages and the translations |
 
@@ -64,15 +64,16 @@ Arch Linux:
 sudo pacman -S --needed rustup base-devel clang cmake pkgconf qt6-base qt6-svg qt6-wayland libjpeg-turbo
 rustup default stable
 git clone https://github.com/JoeSz/ExoImageViewer.git
+git clone https://github.com/JoeSz/exocommon.git
 git clone https://github.com/JoeSz/ExoImageBrowser.git
 cd ExoImageBrowser
 QMAKE=/usr/bin/qmake6 cargo build --release
-tools/pack-linux.sh          # dist/linux/…tar.gz: the program with its extensions and skins, ready to run
+tools/pack-linux.sh          # dist/linux/…tar.gz: the program with its plugins and skins, ready to run
 ```
 
-Debian, Windows and macOS: every step is in [.github/workflows/build.yml](../../.github/workflows/build.yml), with all packages by name. `VIEWER` in that file is the state of ExoImageViewer that belongs to this one. The program for Windows is also built on Linux, with `--target x86_64-pc-windows-gnu`.
+Debian, Windows and macOS: every step is in [.github/workflows/build.yml](../../.github/workflows/build.yml), with all packages by name. `VIEWER` and `COMMON` in that file are the states of ExoImageViewer and exocommon (the settings window and the skins of all Exo programs) that belong to this one. The program for Windows is also built on Linux, with `--target x86_64-pc-windows-gnu`.
 
-A program that was only built, not packed, does not find its extensions: they belong into `plugins/NAME` beside it, each with its `plugin.toml`. `tools/pack-plugins.sh target/release FOLDER` puts them there.
+A program that was only built, not packed, does not find its plugins: they belong into `plugins/NAME` beside it, each with its `plugin.toml`. `tools/pack-plugins.sh target/release FOLDER` puts them there.
 
 ## Testing
 
@@ -85,7 +86,7 @@ cargo fmt
 
 - The tests stand at the end of the file they belong to; those that use the window like a user, with mouse and keys, are in `src/app/tests.rs`. They need no screen.
 - Pictures for them are drawn while they run. Servers are imitated: no test needs the internet or a real model.
-- `EXOIMAGEBROWSER_DATA=FOLDER` lets the program use other settings than your own, together with their index, extensions and skins. Use it whenever you try something out.
+- `EXOIMAGEBROWSER_DATA=FOLDER` lets the program use other settings than your own, together with their index, plugins and skins. Use it whenever you try something out.
 
 ## Texts and languages
 
@@ -100,10 +101,10 @@ python tools/lang.py
 **A new language**, for example French:
 
 1. Add a column to the lines in `tools/lang.py`, and its code where `("hu", "de")` stands. What is missing stays English.
-2. Add the language to the list in `ui/settings_window.slint`, to `LANGUAGES` in `src/app/options.rs`, and its code to `language` in `src/app/mod.rs`.
+2. Add the language to the list of names in `src/app/options.rs` (`spoken`), to `LANGUAGES` in `src/app/options.rs`, and its code to `language` in `src/app/mod.rs`.
 3. The words of the search field (`year:`, `tag:` …) are in `src/index/query.rs`; the English ones always work.
 4. The user guide: copy `docs/guide/en.md` to `fr.md` and translate it. This can come later.
-5. The extensions say their names themselves: `names` and `labels` in each `plugin.toml`.
+5. The plugins say their names themselves: `names` and `labels` in each `plugin.toml`.
 
 A button in German or Hungarian is easily twice as long as in English, so look at the windows once in your language.
 
@@ -115,18 +116,18 @@ The names of the 30 icons of this program are in `ICONS` in `src/app/skins.rs`, 
 
 ![The page of the skins](../guide/pictures/appearance-en.webp)
 
-## Extensions
+## Plugins
 
-An extension is a program of its own in a folder with a `plugin.toml`. The program starts it, writes an order into its input, one JSON object in each line, and reads the answers from its output. Large things such as pictures lie in memory that both see. The messages and the `plugin.toml` are the same as in the viewer: **[Writing a plugin](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md)**.
+A plugin is a program of its own in a folder with a `plugin.toml`. The program starts it, writes an order into its input, one JSON object in each line, and reads the answers from its output. Large things such as pictures lie in memory that both see. The messages and the `plugin.toml` are the same as in the viewer: **[Writing a plugin](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md)**.
 
-**What is different here:** the viewer puts the actions of every plugin into its menu. In ExoImageBrowser the actions of the extensions of others stand in the menu of a picture, under **Extensions**. Its own six are called at certain places instead:
+**What is different here:** the viewer puts the actions of every plugin into its menu. In ExoImageBrowser the actions of the plugins of others stand in the menu of a picture, under **Plugins**. Its own six are called at certain places instead:
 
-| Extension | Order | Where it is used |
+| Plugin | Order | Where it is used |
 |---|---|---|
 | `local-ai`, `cloud-ai` | `models`: the list of models of a server | the window for descriptions, comparing models |
 | | `ask`: a question, with a picture or without; the answer comes in pieces | describing, translating, comparing |
 | `local-ai` | `ollama`: starts Ollama and holds it until the order is cancelled | whenever a model is needed |
-| `cloud-ai` | `key`, `has-key`: the key of a service, in the password store of the system | the page of the extensions |
+| `cloud-ai` | `key`, `has-key`: the key of a service, in the password store of the system | the page of the plugins |
 | `ollama-setup` | `set-up`, `load`, `remove`: Ollama and its models | the question in the window for descriptions and in the settings |
 | `encrypted-pictures` | `open`: decrypts a file into shared memory | small pictures, preview, comparing |
 | `calendar` | `days`: how many pictures each day or month has, and the best one | the calendar |
@@ -145,16 +146,16 @@ And the answer:
 {"type":"done"}
 ```
 
-![The page of the extensions](../guide/pictures/extensions-en.webp)
+![The page of the plugins](../guide/pictures/extensions-en.webp)
 
-**An extension of your own** needs only its folder with the `plugin.toml` and the program, beside the settings (the page shows where). What differs from the viewer:
+**A plugin of your own** needs only its folder with the `plugin.toml` and the program, beside the settings (the page shows where). What differs from the viewer:
 
 - A result with `output = "image"` becomes a new file beside the original, named after the `label`: `IMG_1 - Negative.jpg`.
 - `input = "selection"` gets the whole picture: nothing can be selected inside of a picture here.
 - Actions with `input = "marked"`, with `output = "data"` or with models (`needs`) are not in the menu.
 - For several selected pictures the action is called once for each, one after the other.
 
-**A new extension of the program itself** needs its folder in `plugins/`, a line for it in the `[workspace]` of `Cargo.toml`, and its name in `src/plugins.rs`, where it also stands whether it is on without a word of the user. The rule: what not everybody needs, or only seldom, is an extension; what goes into the internet always is, and is off. (The map has a switch of its own for that: only the squares of OpenStreetMap are loaded, and only when the user has switched them on.)
+**A new plugin of the program itself** needs its folder in `plugins/`, a line for it in the `[workspace]` of `Cargo.toml`, and its name in `src/plugins.rs`, where it also stands whether it is on without a word of the user. The rule: what not everybody needs, or only seldom, is a plugin; what goes into the internet always is, and is off. (The map has a switch of its own for that: only the squares of OpenStreetMap are loaded, and only when the user has switched them on.)
 
 **The simple map** is `plugins/map/world.map`, made by [`tools/map-data.py`](../../tools/map-data.py) from the data of [Natural Earth](https://www.naturalearthdata.com) (public domain). Another server for the squares can be set in `settings.json` as `map_tiles`; look at its terms of use first.
 

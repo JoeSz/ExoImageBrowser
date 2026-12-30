@@ -23,7 +23,6 @@ pub mod plugins;
 pub mod programs;
 pub mod sealed;
 pub mod settings;
-pub mod skin;
 pub mod start;
 pub mod system_colours;
 pub mod texts;

@@ -1,6 +1,7 @@
 // The settings, one small file (settings.json), and where the program keeps its files.
 
 use crate::dirs::Sort;
+use exocommon::skin::OwnColors;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
@@ -13,8 +14,13 @@ pub struct Settings {
     pub colours: i32,
     /// The name of its folder or zip file; "" = without.
     pub skin: String,
+    /// The icons of another skin; "" = those of the chosen one, "*own" = those of the program.
+    pub icons: String,
     /// Icon of the program: 0 cards in a frame, 1 cards, 2 folder, 3 pile, 4 tree.
     pub icon: i32,
+    /// An icon beside the clock; with it the program stays when its window is closed.
+    pub tray: bool,
+    pub tray_stays: bool,
     /// "hu", "de", "en"; None: like the system.
     pub language: Option<String>,
     /// The list instead of the pictures.
@@ -28,6 +34,8 @@ pub struct Settings {
     pub whole: bool,
     /// RAW + JPEG of the same picture are one tile.
     pub join_raw: bool,
+    /// Videos and moving pictures play while the mouse rests on them.
+    pub hover_play: bool,
     /// After the last picture the next folder comes.
     pub next_folder: bool,
     /// The tree begins at this folder instead of the drives.
@@ -129,9 +137,8 @@ pub struct Settings {
     /// Programs that stand first in the menu, and those that are left out: a part of the name is enough. (Only in this file.)
     pub programs_pinned: Vec<String>,
     pub programs_hidden: Vec<String>,
-    /// Colours of a skin that the user has changed: by its folder ("papirus" without a skin), then "light" or "dark", then by the names of
-    /// the skin.toml: "#c58be6".
-    pub own_colors: BTreeMap<String, BTreeMap<String, BTreeMap<String, String>>>,
+    /// Colours that the user has changed, by the skin ("" without one, "*system"), light and dark: "#c58be6".
+    pub own_colors: BTreeMap<String, OwnColors>,
     /// The map of OpenStreetMap from the internet instead of the simple one.
     pub map_internet: bool,
     /// Where its squares come from. (Only in this file.)
@@ -145,7 +152,10 @@ impl Default for Settings {
         Settings {
             colours: 2,
             skin: String::new(),
+            icons: String::new(),
             icon: 0,
+            tray: true,
+            tray_stays: true,
             language: None,
             list: false,
             pictures: 1,
@@ -153,6 +163,7 @@ impl Default for Settings {
             names: true,
             whole: false,
             join_raw: true,
+            hover_play: true,
             next_folder: false,
             tree_root: None,
             sort: Sort::Name,
@@ -280,7 +291,15 @@ impl Settings {
     fn from_text(text: &str) -> Settings {
         let mut settings = Settings::default();
         let Ok(serde_json::Value::Object(found)) = serde_json::from_str(text) else { return settings };
-        for (key, value) in found {
+        for (key, mut value) in found {
+            // (Until 0.25 the two looks without a skin had other names among the colours.)
+            if let Some(own) = value.as_object_mut().filter(|_| key == "own_colors") {
+                for (old, new) in [("papirus", ""), ("system", "*system")] {
+                    if let Some(colours) = own.remove(old) {
+                        own.entry(new).or_insert(colours);
+                    }
+                }
+            }
             let Ok(serde_json::Value::Object(mut all)) = serde_json::to_value(&settings) else { continue };
             all.insert(key, value);
             if let Ok(better) = serde_json::from_value(all.into()) {
@@ -337,6 +356,11 @@ mod tests {
             Settings::from_text(r#"{"names": false, "pictures": "round", "future": [1], "sort": "date"}"#);
         assert_eq!(read, Settings { names: false, sort: Sort::Date, ..Settings::default() });
         assert_eq!(Settings::from_text("{ damaged"), Settings::default());
+        // Colours of the user's own, as 0.25 has written them.
+        let old = r##"{"own_colors": {"papirus": {"dark": {"accent": "#ff0000"}}, "paper": {"light": {"text": "#010203"}}}}"##;
+        let own = Settings::from_text(old).own_colors;
+        let accent = own[""].dark.accent.map(|colour| colour.text());
+        assert_eq!((own.len(), accent.as_deref()), (2, Some("#ff0000")));
         let dir = Temp::new();
         let changed = Settings { pictures: 3, last_folder: Some("/a/ö".into()), ..Settings::default() };
         changed.save(&dir.path("new")).unwrap();

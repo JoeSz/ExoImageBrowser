@@ -19,7 +19,7 @@ main() {
     mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$OUTPUT"
     cp target/release/exoimagebrowser "$app/Contents/MacOS/"
     cp LICENSE "$app/Contents/Resources/"
-    bash tools/pack-skins.sh "$app/Contents/Resources"
+    bash ../exocommon/tools/pack-skins.sh "$app/Contents/Resources"
     bash tools/pack-plugins.sh target/release "$app/Contents/Resources"
     # The biggest picture of the Windows icon; sips and iconutil are part of macOS.
     mkdir "$folder/icon.iconset"

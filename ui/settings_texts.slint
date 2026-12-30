@@ -1,0 +1,113 @@
+// What stands in the settings, in the language of the program; Rust puts it into the lines (src/app/options.rs). It is here so that it goes through the same
+// translations as everything else.
+
+export global Texts {
+    out property <string> window: @tr("Settings");
+    out property <string> system-language: @tr("System language");
+    out property <string> drag: @tr("Pictures dragged onto a folder");
+    out property <string> drag-moves: @tr("are moved, with Ctrl copied");
+    out property <string> drag-copies: @tr("are copied, with Shift moved");
+    out property <string> integration: @tr("In the menu of the system");
+    out property <string> integrate: @tr("Integrate into the system");
+    out property <string> integration-remove: @tr("Remove integration");
+    out property <string> place: @tr("Where the settings are");
+    out property <string> place-what: @tr("Settings, journal and small pictures are in this folder.");
+    out property <string> program: @tr("Program");
+    out property <string> papirus: @tr("Papirus (usual)");
+    out property <string> system: @tr("System");
+    out property <string> canvas: @tr("Around the picture");
+    out property <string> icon: @tr("Icon of the program");
+    out property <string> icon-frame: @tr("Cards in a frame");
+    out property <string> icon-cards: @tr("Cards");
+    out property <string> icon-folder: @tr("Folder with a photo");
+    out property <string> icon-pile: @tr("Pile of photos");
+    out property <string> icon-tree: @tr("Folder tree and pictures");
+    out property <string> pictures: @tr("How the pictures lie");
+    out property <string> pictures-grid: @tr("Grid: cards of one size");
+    out property <string> pictures-columns: @tr("Masonry: columns, whole pictures");
+    out property <string> pictures-rows: @tr("Filled rows: whole pictures");
+    out property <string> whole: @tr("Whole pictures in the grid");
+    out property <string> names: @tr("Names below the pictures");
+    out property <string> join-raw: @tr("RAW + JPEG of the same picture are one");
+    out property <string> hover-play: @tr("Videos play under the mouse");
+    out property <string> hover-play-what: @tr("Without sound, when the mouse rests on them; moving pictures, too. Videos need ffmpeg for it.");
+    out property <string> next-folder: @tr("Go on with the next folder");
+    out property <string> next-folder-what: @tr("After the last picture the next folder comes (preview, quick sorting)");
+    out property <string> show-tree: @tr("Show the folder tree");
+    out property <string> show-info: @tr("Show the sidebar");
+    out property <string> favourites-what: @tr("Favourite folders: Ctrl+number copies the pictures there, Alt+number moves them. F5 and F6 offer them, too.");
+    out property <string> viewer: @tr("Pictures open with");
+    out property <string> viewer-what: @tr("With a double click or Enter. Empty: ExoImageViewer, or the large preview where it is missing.");
+    out property <string> editor: @tr("Edit in another program (F4, Ctrl+E)");
+    out property <string> from-list: @tr("From the programs of this computer");
+    out property <string> choose: @tr("Choose…");
+    out property <string> ffmpeg-what: @tr("Small pictures and length of videos come from ffmpeg. Empty: it is looked for; without it, ffmpegthumbnailer or the system itself is used.");
+    out property <string> videos: @tr("Videos open in the player of the system.");
+    out property <string> index: @tr("Index");
+    out property <string> index-on: @tr("Collect pictures for the search");
+    out property <string> index-on-what: @tr("Collect the pictures of these folders in the background, for searching and filters");
+    out property <string> folders: @tr("Folders");
+    out property <string> exclude: @tr("Leave out folders with these names");
+    out property <string> state: @tr("State");
+    out property <string> pause: @tr("Pause");
+    out property <string> go-on: @tr("Go on");
+    out property <string> anew: @tr("Make it anew");
+    out property <string> open-file: @tr("Open the file");
+    out property <string> save-copy: @tr("Save a copy…");
+    out property <string> index-folder: @tr("Folder of the index");
+    out property <string> index-folder-what: @tr("The index is in this folder (index.db, an SQLite database); it goes along when you change it:");
+    out property <string> describe-file: @tr("Database of photo-describe");
+    out property <string> describe-write: @tr("Write into the database, too");
+    out property <string> describe-write-what: @tr("What I type about pictures, and where they went");
+    out property <string> alike: @tr("Pictures that are alike");
+    out property <string> keep-one: @tr("One picture of a group always stays when I delete");
+    out property <string> protected: @tr("Protected folders");
+    out property <string> protected-what: @tr("From these folders nothing is deleted while pictures that are alike are shown:");
+    out property <string> alike-what: @tr("The program itself never deletes anything: it only selects, and what you delete goes into the bin.");
+    out property <string> ai: @tr("Descriptions by AI");
+    out property <string> server: @tr("Address of a server");
+    out property <string> server-what: @tr("Ollama, LM Studio and Lemonade on this computer are found by themselves. Another address, if there is one:");
+    out property <string> network: @tr("Also a server in my own network");
+    out property <string> network-what: @tr("The pictures go there.");
+    out property <string> side: @tr("The longer side of the picture for the model");
+    out property <string> side-what: @tr("Larger pictures show small things and texts better, but take longer.");
+    out property <string> side-whole: @tr("The whole picture");
+    out property <string> question: @tr("Own question");
+    out property <string> question-what: @tr("A text file as for photo-describe --prompt. Empty: the usual one.");
+    out property <string> system-prompt: @tr("Own system prompt");
+    out property <string> system-prompt-what: @tr("As for photo-describe --system. Empty: none.");
+    out property <string> copyright-what: @tr("When the texts are written into the pictures: copyright and author for photos of a camera or a phone that have none ({{year}} is the year of the picture). Empty: nothing.");
+    out property <string> author: @tr("Author");
+    out property <string> kde: @tr("Also for Dolphin");
+    out property <string> kde-what: @tr("Tags and descriptions; your own ones stay.");
+    out property <string> digikam: @tr("Also for digiKam, while it is closed");
+    out property <string> digikam-what: @tr("Tags below AI/; your own ones stay.");
+    out property <string> place-names: @tr("Names of places");
+    out property <string> cloud-on: @tr("The plugin for models in the internet is on: small copies of pictures go there only if you choose such a model.");
+    out property <string> cloud-off: @tr("Models in the internet are not used: no picture leaves your computer or your network.");
+    out property <string> others: @tr("Plugins of others");
+    out property <string> others-folder: @tr("Their folder");
+    out property <string> open-folder: @tr("Open folder");
+    out property <string> others-what: @tr("A plugin is a program like any other: switch on only those from people you trust. What they can do then stands in the menu of a picture.");
+    out property <string> cloud: @tr("AI in the internet");
+    out property <string> service: @tr("Service");
+    out property <string> service-what: @tr("The service in the internet: OpenAI, or another one with its language.");
+    out property <string> key: @tr("Your key");
+    out property <string> key-new: @tr("A key is kept. Type another one to replace it.");
+    out property <string> key-checked: @tr("Is being checked…");
+    out property <string> key-remove: @tr("Remove the key");
+    out property <string> key-what: @tr("The key lies in the password store of the system. A model in the internet is only used if you choose it in the window for descriptions; then small copies of the pictures go to that service, and it may cost money.");
+    out property <string> map: @tr("Map");
+    out property <string> street-map-what: @tr("With streets and houses, from the internet. The server sees which part of the map you look at, but nothing about your pictures.");
+    out property <string> map-tiles: @tr("Address of the map");
+    out property <string> map-tiles-what: @tr("Another server for it. Look at its terms of use first. Empty: the one of OpenStreetMap.");
+    public pure function integrated(state: int, elsewhere: string) -> string {
+        state == 1 ? @tr("Integrated into the system.") : state == 2 ? @tr("Integrated for another copy of the program ({}). Integrate again to use this one.", elsewhere) : @tr("Not integrated.")
+    }
+    public pure function integration-means(windows: bool) -> string {
+        windows ? @tr("The program runs from any folder without installing. This only adds it to the Start menu and to the menu of folders, for your user only and without administrator rights.") : @tr("The program runs from any folder without installing. This only adds it to the start menu and, for folders, to the programs that can open them.")
+    }
+    public pure function others-where(folder: string) -> string {
+        @tr("Plugins of others belong into this folder; they are off until you switch them on: {}", folder)
+    }
+}

@@ -6,7 +6,7 @@ import { Button, CheckBox, ComboBox, Field, ProgressIndicator } from "controls.s
 export global Ollama {
     // 0 nothing to offer, 1 it is offered, 2 the question, 3 it works, 4 it was set up here.
     in property <int> state;
-    // The extension that loads, sets up and removes is on.
+    // The plugin that loads, sets up and removes is on.
     in property <bool> can;
     // An Ollama answers: models can be loaded into it.
     in property <bool> runs;
@@ -65,7 +65,7 @@ component FolderRow inherits HorizontalLayout {
     }
     Button {
         text: "…";
-        accessible-label: @tr("Choose from the disk");
+        hint: @tr("Choose from the disk");
         clicked => {
             root.browse();
         }
@@ -248,7 +248,7 @@ export component OllamaBox inherits VerticalLayout {
         }
     }
     if !Ollama.can && !root.all && Ollama.state != 3: Words {
-        text: @tr("The extension that loads Ollama and models is switched off: Settings → Extensions.");
+        text: @tr("The plugin that loads Ollama and models is switched off: Settings → Plugins.");
         color: root.ink;
     }
     if Ollama.can && Ollama.runs && Ollama.state != 2 && Ollama.state != 3: HorizontalLayout {

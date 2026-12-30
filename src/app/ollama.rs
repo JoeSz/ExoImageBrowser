@@ -201,8 +201,8 @@ impl App {
             window.set_state(state);
         };
         show(self.ui().global::<Ollama>());
-        if let Some(window) = self.options.borrow().as_ref() {
-            show(window.global::<Ollama>());
+        if let Some(options) = self.options() {
+            show(options.window.global::<Ollama>());
         }
     }
 
@@ -235,8 +235,8 @@ impl App {
             window.set_translator(false);
         };
         set(self.ui().global::<Ollama>());
-        if let Some(window) = self.options.borrow().as_ref() {
-            set(window.global::<Ollama>());
+        if let Some(options) = self.options() {
+            set(options.window.global::<Ollama>());
         }
         {
             let now = &mut self.st.borrow_mut().setup;

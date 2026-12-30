@@ -24,7 +24,7 @@ anything. Works alone, or together with the image viewer [ExoImageViewer](https:
 | ![Quick sorting](docs/guide/pictures/sort-en.webp) | ![Pictures that are alike, in groups](docs/guide/pictures/alike-en.webp) |
 | **Searching, with filters and numbers** | **Comparing with one zoom** |
 | ![Searching with the filters](docs/guide/pictures/search-en.webp) | ![Two pictures side by side](docs/guide/pictures/compare-en.webp) |
-| **Descriptions by a model on your computer** | **Sixteen skins** |
+| **Descriptions by a model on your computer** | **Seventeen skins** |
 | ![The window for descriptions by AI](docs/guide/pictures/ai-en.webp) | ![The page of the skins](docs/guide/pictures/appearance-en.webp) |
 
 ## What it can do
@@ -43,7 +43,7 @@ The headings lead to the detailed description in the [user guide](docs/guide/en.
 | **[Smaller files, no extra data](docs/guide/en.md#smaller-files-and-no-extra-data)** | JPEG without loss, JPEG and HEIC with a chosen quality; the place or everything taken out, also into clean copies |
 | **[Descriptions by AI](docs/guide/en.md#descriptions-by-ai)** | Title, description, tags and readable text for whole folders, translated into Hungarian or German; with Ollama, LM Studio or Lemonade |
 | **[Encrypted pictures](docs/guide/en.md#encrypted-pictures)** | `photo.jpg.age` behind a lock, decrypted only in the memory |
-| **[Extensions](docs/guide/en.md#extensions)** | What not everybody needs can be switched off, one by one |
+| **[Plugins](docs/guide/en.md#plugins)** | What not everybody needs can be switched off, one by one |
 | **[Appearance](docs/guide/en.md#appearance)** and **[settings](docs/guide/en.md#the-settings-page-by-page)** | Light, dark, skins; everything else page by page |
 | **[Command line](docs/guide/en.md#command-line)** | Searching without the window, for scripts and timers |
 

@@ -4,17 +4,65 @@ msgstr ""
 "Language: de\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-msgid "Extensions"
-msgstr "Erweiterungen"
+msgid "Alike and compare"
+msgstr "Ähnliche und Vergleich"
 
-msgid "The service in the internet (OpenAI, or another one with its language), and your key for it:"
-msgstr "Der Dienst im Internet (OpenAI oder ein anderer mit dessen Schnittstelle) und Ihr Schlüssel dafür:"
+msgid "Folder and program"
+msgstr "Ordner und Programm"
+
+msgid "Order of the pictures"
+msgstr "Reihenfolge der Bilder"
+
+msgid "Stars and marks"
+msgstr "Sterne und Markierungen"
+
+msgid "Videos play under the mouse"
+msgstr "Videos laufen unter der Maus"
+
+msgid "Without sound, when the mouse rests on them; moving pictures, too. Videos need ffmpeg for it."
+msgstr "Ohne Ton, wenn die Maus darauf ruht; auch bewegte Bilder. Für Videos ist ffmpeg nötig."
+
+msgid "In the file"
+msgstr "In der Datei"
+
+msgid "Nothing is written in the file."
+msgstr "In der Datei steht nichts."
+
+msgid "Exposure"
+msgstr "Belichtung"
+
+msgid "Flash"
+msgstr "Blitz"
+
+msgid "Turned"
+msgstr "Gedreht"
+
+msgid "fired"
+msgstr "ausgelöst"
+
+msgid "did not fire"
+msgstr "nicht ausgelöst"
+
+msgid "Choose…"
+msgstr "Auswählen…"
+
+msgid "From the programs of this computer"
+msgstr "Aus den Programmen dieses Computers"
+
+msgid "Settings, journal and small pictures are in this folder."
+msgstr "In diesem Ordner liegen Einstellungen, Protokoll und kleine Bilder."
+
+msgid "The service in the internet: OpenAI, or another one with its language."
+msgstr "Der Dienst im Internet: OpenAI oder ein anderer mit dessen Sprache."
+
+msgid "Your key"
+msgstr "Ihr Schlüssel"
+
+msgid "Plugins"
+msgstr "Erweiterungen"
 
 msgid "A key is kept. Type another one to replace it."
 msgstr "Ein Schlüssel ist gespeichert. Ein neuer ersetzt ihn."
-
-msgid "Keep"
-msgstr "Speichern"
 
 msgid "Remove the key"
 msgstr "Schlüssel entfernen"
@@ -22,10 +70,10 @@ msgstr "Schlüssel entfernen"
 msgid "The key lies in the password store of the system. A model in the internet is only used if you choose it in the window for descriptions; then small copies of the pictures go to that service, and it may cost money."
 msgstr "Der Schlüssel liegt im Passwortspeicher des Systems. Ein Modell im Internet wird nur verwendet, wenn Sie es im Fenster für Beschreibungen wählen; dann gehen kleine Kopien der Bilder an diesen Dienst, und das kann Geld kosten."
 
-msgid "Extensions of others belong into this folder; they are off until you switch them on: {}"
+msgid "Plugins of others belong into this folder; they are off until you switch them on: {}"
 msgstr "Erweiterungen anderer gehören in diesen Ordner; sie sind aus, bis Sie sie einschalten: {}"
 
-msgid "The extension for models in the internet is on: small copies of pictures go there only if you choose such a model."
+msgid "The plugin for models in the internet is on: small copies of pictures go there only if you choose such a model."
 msgstr "Die Erweiterung für Modelle im Internet ist an: Kleine Kopien von Bildern gehen nur dorthin, wenn Sie ein solches Modell wählen."
 
 msgid "Only models in the internet were found. Choose one if small copies of the pictures may go there."
@@ -37,22 +85,22 @@ msgstr "Das Modell läuft im Internet: Kleine Kopien der Bilder gehen an {}."
 msgid "The descriptions go to {} in the internet for the translation; the pictures stay here."
 msgstr "Die Beschreibungen gehen zur Übersetzung an {} im Internet; die Bilder bleiben hier."
 
-msgid "Encrypted pictures are opened by an extension that is switched off: Settings → Extensions."
+msgid "Encrypted pictures are opened by a plugin that is switched off: Settings → Plugins."
 msgstr "Verschlüsselte Bilder öffnet eine Erweiterung, die ausgeschaltet ist: Einstellungen → Erweiterungen."
 
-msgid "The extensions for AI are switched off: Settings → Extensions."
+msgid "The plugins for AI are switched off: Settings → Plugins."
 msgstr "Die Erweiterungen für KI sind ausgeschaltet: Einstellungen → Erweiterungen."
 
-msgid "The extension that loads Ollama and models is switched off: Settings → Extensions."
+msgid "The plugin that loads Ollama and models is switched off: Settings → Plugins."
 msgstr "Die Erweiterung, die Ollama und Modelle lädt, ist ausgeschaltet: Einstellungen → Erweiterungen."
 
-msgid "There is no key for this service yet: Settings → Extensions."
+msgid "There is no key for this service yet: Settings → Plugins."
 msgstr "Für diesen Dienst gibt es noch keinen Schlüssel: Einstellungen → Erweiterungen."
 
 msgid "It is not there. It comes with the program, in the folder plugins beside it: take that along, too."
 msgstr "Sie fehlt. Sie kommt mit dem Programm, im Ordner „plugins“ daneben: Nehmen Sie ihn mit."
 
-msgid "This extension was made for an older version of the program."
+msgid "This plugin was made for an older version of the program."
 msgstr "Diese Erweiterung ist für eine ältere Version des Programms gemacht."
 
 msgid "Version {}"
@@ -220,18 +268,6 @@ msgstr "Länge"
 msgid "Small pictures and length of videos come from ffmpeg. Empty: it is looked for; without it, ffmpegthumbnailer or the system itself is used."
 msgstr "Vorschaubilder und Länge von Videos kommen von ffmpeg. Leer: Es wird gesucht; fehlt es, liefern ffmpegthumbnailer oder das System selbst die Bilder."
 
-msgid "Appearance"
-msgstr "Aussehen"
-
-msgid "This skin is always light."
-msgstr "Dieser Skin ist immer hell."
-
-msgid "This skin is always dark."
-msgstr "Dieser Skin ist immer dunkel."
-
-msgid "A skin is a folder or a zip file with a skin.toml and, if it has any, icons. It belongs into this folder:"
-msgstr "Ein Skin ist ein Ordner oder eine Zip-Datei mit einer skin.toml und, falls vorhanden, mit Symbolen. Er gehört in diesen Ordner:"
-
 msgid "Open folder"
 msgstr "Ordner öffnen"
 
@@ -243,12 +279,6 @@ msgstr "Papirus (üblich)"
 
 msgid "System"
 msgstr "System"
-
-msgid "{} needs a newer version of the program."
-msgstr "{} braucht eine neuere Version des Programms."
-
-msgid "{} cannot be used: {}"
-msgstr "{} kann nicht verwendet werden: {}"
 
 msgid "Compare models…"
 msgstr "Modelle vergleichen…"
@@ -1186,12 +1216,6 @@ msgstr "Der Index konnte nicht kopiert werden: {}"
 msgid "Collect the pictures of these folders in the background, for searching and filters"
 msgstr "Die Bilder dieser Ordner im Hintergrund erfassen, für die Suche und die Filter"
 
-msgid "Add a folder…"
-msgstr "Ordner hinzufügen…"
-
-msgid "Remove"
-msgstr "Entfernen"
-
 msgid "Leave out folders with these names"
 msgstr "Ordner mit diesen Namen auslassen"
 
@@ -1504,9 +1528,6 @@ msgstr "Helle Farben"
 msgid "Dark colours"
 msgstr "Dunkle Farben"
 
-msgid "Menu (Shift+F10)"
-msgstr "Menü (Umschalt+F10)"
-
 msgid "Browse"
 msgstr "Ansehen"
 
@@ -1631,9 +1652,6 @@ msgstr "In anderem Programm bearbeiten (F4)"
 msgid "Open with"
 msgstr "Öffnen mit"
 
-msgid "Edit with"
-msgstr "Bearbeiten mit"
-
 msgid "A text file as for photo-describe --prompt. Empty: the usual one."
 msgstr "Eine Textdatei wie bei photo-describe --prompt. Leer: die übliche."
 
@@ -1646,9 +1664,6 @@ msgstr "Adresse eines Servers"
 msgid "Address of the map"
 msgstr "Adresse der Karte"
 
-msgid "All colours as in the skin"
-msgstr "Alle Farben wie im Skin"
-
 msgid "Also a server in my own network"
 msgstr "Auch ein Server in meinem Netzwerk"
 
@@ -1658,7 +1673,7 @@ msgstr "Auch für Dolphin"
 msgid "Also for digiKam, while it is closed"
 msgstr "Auch für digiKam, solange es geschlossen ist"
 
-msgid "An extension is a program like any other: switch on only those from people you trust. What they can do then stands in the menu of a picture."
+msgid "A plugin is a program like any other: switch on only those from people you trust. What they can do then stands in the menu of a picture."
 msgstr "Eine Erweiterung ist ein Programm wie jedes andere: Schalten Sie nur solche ein, deren Herausgeber Sie vertrauen. Was sie können, steht danach im Menü eines Bildes."
 
 msgid "Another server for it. Look at its terms of use first. Empty: the one of OpenStreetMap."
@@ -1667,17 +1682,11 @@ msgstr "Ein anderer Server dafür. Bitte vorher dessen Nutzungsbedingungen anseh
 msgid "As for photo-describe --system. Empty: none."
 msgstr "Wie bei photo-describe --system. Leer: keiner."
 
-msgid "As in the skin"
-msgstr "Wie im Skin"
-
-msgid "Behind large pictures"
-msgstr "Hinter großen Bildern"
+msgid "Around the picture"
+msgstr "Um das Bild"
 
 msgid "Collect pictures for the search"
 msgstr "Bilder für die Suche sammeln"
-
-msgid "Copyright and author"
-msgstr "Copyright und Autor"
 
 msgid "Database of photo-describe"
 msgstr "Datenbank von photo-describe"
@@ -1685,11 +1694,8 @@ msgstr "Datenbank von photo-describe"
 msgid "Edit in another program (F4, Ctrl+E)"
 msgstr "In anderem Programm bearbeiten (F4, Strg+E)"
 
-msgid "Extensions of others"
+msgid "Plugins of others"
 msgstr "Erweiterungen anderer"
-
-msgid "Fields"
-msgstr "Felder"
 
 msgid "Folder of the index"
 msgstr "Ordner des Index"
@@ -1700,20 +1706,8 @@ msgstr "Mit dem nächsten Ordner weitermachen"
 msgid "In the menu of the system"
 msgstr "Im Menü des Systems"
 
-msgid "Light or dark"
-msgstr "Hell oder dunkel"
-
-msgid "Lines"
-msgstr "Linien"
-
 msgid "Names of places"
 msgstr "Ortsnamen"
-
-msgid "Nothing found."
-msgstr "Nichts gefunden."
-
-msgid "Own colours"
-msgstr "Eigene Farben"
 
 msgid "Own question"
 msgstr "Eigene Frage"
@@ -1721,26 +1715,14 @@ msgstr "Eigene Frage"
 msgid "Own system prompt"
 msgstr "Eigener System-Prompt"
 
-msgid "Panels and buttons"
-msgstr "Flächen und Schaltflächen"
-
 msgid "Pictures open with"
 msgstr "Bilder öffnen mit"
 
 msgid "Protected folders"
 msgstr "Geschützte Ordner"
 
-msgid "Search"
-msgstr "Suchen"
-
 msgid "Service"
 msgstr "Dienst"
-
-msgid "Skin"
-msgstr "Skin"
-
-msgid "Skins of your own"
-msgstr "Eigene Skins"
 
 msgid "State"
 msgstr "Stand"
@@ -1750,15 +1732,6 @@ msgstr "Schlagwörter und Beschreibungen; Ihre eigenen bleiben."
 
 msgid "Tags below AI/; your own ones stay."
 msgstr "Schlagwörter unter AI/; Ihre eigenen bleiben."
-
-msgid "Texts"
-msgstr "Texte"
-
-msgid "The dark colours of this skin. Each of them can be changed at any time; the skin itself stays as it is."
-msgstr "Die dunklen Farben dieses Skins. Jede lässt sich jederzeit ändern, der Skin selbst bleibt, wie er ist."
-
-msgid "The light colours of this skin. Each of them can be changed at any time; the skin itself stays as it is."
-msgstr "Die hellen Farben dieses Skins. Jede lässt sich jederzeit ändern, der Skin selbst bleibt, wie er ist."
 
 msgid "The pictures go there."
 msgstr "Die Bilder gehen dorthin."
@@ -1775,14 +1748,8 @@ msgstr "Ihr Ordner"
 msgid "What I type about pictures, and where they went"
 msgstr "Was ich über Bilder eintrage, und wohin sie gekommen sind"
 
-msgid "What is chosen"
-msgstr "Was ausgewählt ist"
-
 msgid "Where the settings are"
 msgstr "Wo die Einstellungen liegen"
-
-msgid "Window"
-msgstr "Fenster"
 
 msgid "With a double click or Enter. Empty: ExoImageViewer, or the large preview where it is missing."
 msgstr "Mit Doppelklick oder Enter. Leer: ExoImageViewer, oder die große Vorschau, wenn er fehlt."
@@ -1796,7 +1763,7 @@ msgstr "Auch in die Datenbank schreiben"
 msgid "Another program…"
 msgstr "Anderes Programm…"
 
-msgid "Set up extensions…"
+msgid "Set up plugins…"
 msgstr "Erweiterungen einrichten…"
 
 msgid "{n} new picture beside the original"
@@ -1813,7 +1780,7 @@ msgstr "Der Text ist in der Zwischenablage"
 msgid "Copy the text"
 msgstr "Text kopieren"
 
-msgid "An extension is at work"
+msgid "A plugin is at work"
 msgstr "Eine Erweiterung arbeitet"
 
 msgid "Calendar"
@@ -1894,9 +1861,6 @@ msgid "{n} picture, {} to {}"
 msgid_plural "{n} pictures, {} to {}"
 msgstr[0] "{n} Bild, {} bis {}"
 msgstr[1] "{n} Bilder, {} bis {}"
-
-msgid "Choose from the programs of this computer…"
-msgstr "Aus den Programmen dieses Rechners wählen…"
 
 msgid "Open {n} picture in {}?"
 msgid_plural "Open {n} pictures in {}?"
@@ -1990,23 +1954,8 @@ msgstr "Format"
 msgid "Choose from the disk"
 msgstr "Durchsuchen"
 
-msgid "General"
-msgstr "Allgemein"
-
-msgid "View"
-msgstr "Ansicht"
-
-msgid "Programs"
-msgstr "Programme"
-
-msgid "Favourite folders"
-msgstr "Lieblingsordner"
-
 msgid "Program"
 msgstr "Programm"
-
-msgid "Language"
-msgstr "Sprache"
 
 msgid "System language"
 msgstr "Systemsprache"
@@ -2020,9 +1969,6 @@ msgstr "werden verschoben, mit Strg kopiert"
 msgid "are copied, with Shift moved"
 msgstr "werden kopiert, mit Umschalt verschoben"
 
-msgid "Settings, journal and small pictures are here: {}"
-msgstr "Einstellungen, Protokoll und kleine Bilder liegen hier: {}"
-
 msgid "How the pictures lie"
 msgstr "Anordnung der Bilder"
 
@@ -2034,15 +1980,6 @@ msgstr "Masonry: Spalten, ganze Bilder"
 
 msgid "Filled rows: whole pictures"
 msgstr "Gefüllte Reihen, ganze Bilder"
-
-msgid "As the system"
-msgstr "Wie das System"
-
-msgid "Light"
-msgstr "Hell"
-
-msgid "Dark"
-msgstr "Dunkel"
 
 msgid "Icon of the program"
 msgstr "Symbol des Programms"

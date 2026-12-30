@@ -469,7 +469,7 @@ component KeyButton inherits Rectangle {
             root.clicked();
         }
         changed has-hover => {
-            Look.point(self.has-hover, root.key + ": " + root.text, root.key + ": " + root.text);
+            Look.point(self.has-hover, root.key + ": " + root.text, root.key + ": " + root.text, root.absolute-position, root.width, root.height);
         }
     }
 }

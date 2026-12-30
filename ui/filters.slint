@@ -55,7 +55,7 @@ component Line inherits Rectangle {
         enabled: entry.kind != 0;
         property <string> help: @tr("Click: these too · Ctrl + click: without these · Shift + click on a tag: together with the other tags");
         changed has-hover => {
-            Look.point(self.has-hover && entry.kind == 1, self.help, self.help);
+            Look.point(self.has-hover && entry.kind == 1, self.help, self.help, root.absolute-position, 0px, 0px);
         }
         pointer-event(event) => {
             if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left && self.has-hover) {

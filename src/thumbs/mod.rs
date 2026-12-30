@@ -4,8 +4,10 @@
 pub mod shared;
 pub mod store;
 
+use crate::decode::is_video;
 use crate::dirs::Entry;
 use crate::sealed::is_sealed;
+use crate::video::is_black;
 use image::RgbaImage;
 use std::collections::HashMap;
 use std::ops::Range;
@@ -261,7 +263,9 @@ fn work(shared: &Shared, make: Make, cache: Option<&dyn Cache>, news: &impl Fn()
         let file = &files[i];
         // (Nothing of an encrypted one goes into a store.)
         let cache = cache.filter(|_| !slow && !is_sealed(&file.path));
-        let picture = cache.and_then(|cache| cache.read(file, side)).or_else(|| {
+        // (A black one of a video says nothing: there may be a better one now.)
+        let useful = |picture: &RgbaImage| !(is_video(&file.path) && is_black(picture));
+        let picture = cache.and_then(|cache| cache.read(file, side)).filter(useful).or_else(|| {
             // A damaged file may trip a decoder up; the others go on.
             let made = catch_unwind(AssertUnwindSafe(|| make(&file.path, side))).ok().flatten()?;
             if let Some(cache) = cache {

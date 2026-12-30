@@ -44,6 +44,11 @@ export component Preview inherits Rectangle {
                     ink: Look.mark;
                     accessible-role: image;
                     accessible-label: @tr("marked");
+                    TouchArea {
+                        changed has-hover => {
+                            Look.point(self.has-hover, @tr("marked"), @tr("marked"), self.absolute-position, self.width, self.height);
+                        }
+                    }
                 }
             }
             if root.selected: Label {

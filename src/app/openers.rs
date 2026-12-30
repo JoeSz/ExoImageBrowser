@@ -1,10 +1,10 @@
 // "Open with" and "Edit with" in the menu, F4, and what a double click starts: with the programs of this computer (src/programs.rs).
 
 use super::work::{self, For, News};
-use super::{model, App, SettingsWindow, Tr};
+use super::{model, App, Tr};
 use crate::programs::{self, Program, MANY};
 use crate::{decode, start};
-use slint::{ComponentHandle, SharedString};
+use slint::ComponentHandle;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -63,9 +63,7 @@ impl App {
     pub(super) fn programs_found(&self, key: String, list: Vec<Program>) {
         // (Not into the menu: it may be open just now. It asks when it opens the next time.)
         self.openers.lists.borrow_mut().insert(key, Rc::new(list));
-        if let Some(window) = self.options.borrow().as_ref() {
-            self.fill_programs(window);
-        }
+        self.show_settings();
     }
 
     fn list(&self, key: &str) -> Rc<Vec<Program>> {
@@ -95,22 +93,19 @@ impl App {
         self.ui().set_editors(names(editors(&list).collect()));
     }
 
-    /// The two lists of the settings; the first row is a word, no program.
-    fn fill_programs(&self, window: &SettingsWindow) {
+    /// For the two lists of the settings: all, and those that can edit.
+    pub(super) fn known_programs(&self) -> [Vec<String>; 2] {
         let list = self.list(&programs::key(Path::new(SOME_PICTURE)));
-        let names = |all: Vec<&Program>| {
-            let first = std::iter::once(window.invoke_choose_program());
-            model(first.chain(all.iter().map(|one| SharedString::from(one.name.as_str()))).collect())
-        };
-        window.set_viewers(names(list.iter().collect()));
-        window.set_editors(names(editors(&list).collect()));
+        [
+            list.iter().map(|one| one.name.clone()).collect(),
+            editors(&list).map(|one| one.name.clone()).collect(),
+        ]
     }
 
     /// When the settings open: a program may be new since the last time.
-    pub(super) fn open_programs(&self, window: &SettingsWindow) {
+    pub(super) fn open_programs(&self) {
         self.openers.lists.borrow_mut().clear();
         self.look_for_programs(Path::new(SOME_PICTURE));
-        self.fill_programs(window);
         // (The menu needs its own list again, too.)
         let shown = self.st.borrow().grid.pick.focus();
         let file = shown.and_then(|i| self.st.borrow().grid.files.get(i).map(|file| file.path.clone()));
@@ -197,7 +192,7 @@ impl App {
             }
             (None, _) => {
                 self.toast(self.ui().global::<Tr>().invoke_no_editor(), false);
-                self.open_settings(4);
+                self.open_settings("programs");
             }
         }
     }

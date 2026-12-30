@@ -24,7 +24,7 @@ main() {
     trap "rm -rf '$folder'" EXIT
     mkdir "$folder/exoimagebrowser"
     cp "$BUILT/exoimagebrowser.exe" LICENSE "$folder/exoimagebrowser/"
-    bash tools/pack-skins.sh "$folder/exoimagebrowser"
+    bash ../exocommon/tools/pack-skins.sh "$folder/exoimagebrowser"
     bash tools/pack-plugins.sh "$BUILT" "$folder/exoimagebrowser"
     rm -f "$archive"
     cd "$folder"

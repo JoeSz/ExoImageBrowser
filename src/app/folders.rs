@@ -334,7 +334,7 @@ impl App {
         if let Some(folder) = target_of(picture).folder {
             self.open_folder(&folder, Way::New);
         }
-        super::front::bring(&self.ui());
+        self.come();
     }
 
     // ---------- the tree ----------

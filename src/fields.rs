@@ -364,6 +364,57 @@ fn changed_iptc(data: Option<&[u8]>, changes: &BTreeMap<&str, &str>) -> Option<V
 // ---------- all of them ----------
 
 /// None: nothing can be written into this file.
+/// What else is written in a picture for people to read: title and description in single languages, and the names of the place.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Written {
+    /// "hu", and the text.
+    pub titles: Vec<(String, String)>,
+    pub descriptions: Vec<(String, String)>,
+    pub place: String,
+}
+
+pub fn written(path: &Path) -> Written {
+    let blocks = if blocks::is_heif_file(path) {
+        blocks::look(path, blocks::read).flatten()
+    } else {
+        blocks::read(path)
+    };
+    let blocks = blocks.unwrap_or_default();
+    let mut found = Written::default();
+    if let Some(doc) = blocks.xmp.as_deref().and_then(|xmp| Document::parse(xmp).ok()) {
+        for element in descriptions(&doc).flat_map(|one| one.children().filter(Node::is_element)) {
+            let list =
+                match (element.tag_name().namespace().and_then(usual_prefix), element.tag_name().name()) {
+                    (Some("dc"), "title") => &mut found.titles,
+                    (Some("dc"), "description") => &mut found.descriptions,
+                    _ => continue,
+                };
+            for item in element.descendants().filter(|item| item.has_tag_name((RDF, "li"))) {
+                let language = item.attribute((XML, "lang")).filter(|language| *language != "x-default");
+                let text = words(item);
+                if let Some(language) = language.filter(|_| !text.is_empty()) {
+                    list.push((language.to_string(), text));
+                }
+            }
+        }
+    }
+    let xmp = blocks.xmp.as_deref().map(properties).unwrap_or_default();
+    let iptc = blocks.iptc.as_deref().and_then(datasets).unwrap_or_default();
+    let mut places: Vec<String> = Vec::new();
+    for (name, id) in [("City", (2, 90)), ("State", (2, 95)), ("Country", (2, 101))] {
+        let ours = |one: &&Property| one.name == name && usual_prefix(&one.space) == Some("photoshop");
+        let of_xmp = xmp.iter().find(ours).map(|one| one.text.clone());
+        let of_iptc = || iptc.iter().find(|(known, _)| *known == id).map(|(_, value)| decoded(value));
+        let text = of_xmp.or_else(of_iptc).unwrap_or_default();
+        let text = text.trim_matches(['\0', ' ']);
+        if !text.is_empty() && !places.iter().any(|known| known == text) {
+            places.push(text.to_string());
+        }
+    }
+    found.place = places.join(", ");
+    found
+}
+
 pub fn read(path: &Path) -> Option<Vec<Field>> {
     if blocks::is_heif_file(path) {
         return blocks::look(path, read_plain)?;
@@ -596,5 +647,20 @@ mod tests {
                 && new_field("x:y").is_none()
         );
         assert!(new_field("xmp:1<a").is_none() && new_field("XMP PHOTOSHOP: City").is_some());
+    }
+
+    /// Two languages, as photo-describe writes them, and the names of the place.
+    #[test]
+    fn what_else_is_written_for_people() {
+        let xmp = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/" photoshop:City="Siófok" photoshop:Country="Hungary"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">A dog</rdf:li><rdf:li xml:lang="hu">Egy kutya</rdf:li></rdf:Alt></dc:title><dc:description><rdf:Alt><rdf:li xml:lang="hu">Fut.</rdf:li></rdf:Alt></dc:description></rdf:Description></rdf:RDF></x:xmpmeta>"#;
+        let dir = crate::ops::testing::Temp::new();
+        let path = dir.path("two.jpg");
+        image::RgbImage::new(20, 10).save(&path).unwrap();
+        let plain = std::fs::read(&path).unwrap();
+        assert_eq!(written(&path), Written::default());
+        std::fs::write(&path, blocks::with(plain, Some(xmp.into()), None)).unwrap();
+        let found = written(&path);
+        assert_eq!(found.titles, [("hu".to_string(), "Egy kutya".to_string())]);
+        assert_eq!((found.descriptions.len(), found.place.as_str()), (1, "Siófok, Hungary"));
     }
 }

@@ -6,7 +6,7 @@ ExoImageBrowser is for looking through, sorting and tidying up your photos, on L
 
 ![The main window: folder tree, pictures, sidebar](pictures/main-en.webp)
 
-**Contents:** [First steps](#first-steps) · [The window](#the-window) · [Keys and mouse](#keys-and-mouse) · [Moving pictures by dragging](#moving-pictures-by-dragging) · [Two folders side by side](#two-folders-side-by-side) · [Quick sorting](#quick-sorting) · [Search and filters](#search-and-filters) · [Pictures that are alike, and comparing](#pictures-that-are-alike-and-comparing) · [Calendar](#calendar) · [Map](#map) · [Title, tags, day, place](#title-tags-day-place) · [Smaller files, and no extra data](#smaller-files-and-no-extra-data) · [Descriptions by AI](#descriptions-by-ai) · [Encrypted pictures](#encrypted-pictures) · [Extensions](#extensions) · [Appearance](#appearance) · [The settings, page by page](#the-settings-page-by-page) · [Command line](#command-line) · [Where are the settings?](#where-are-the-settings)
+**Contents:** [First steps](#first-steps) · [The window](#the-window) · [Keys and mouse](#keys-and-mouse) · [Moving pictures by dragging](#moving-pictures-by-dragging) · [Two folders side by side](#two-folders-side-by-side) · [Quick sorting](#quick-sorting) · [Search and filters](#search-and-filters) · [Pictures that are alike, and comparing](#pictures-that-are-alike-and-comparing) · [Calendar](#calendar) · [Map](#map) · [Title, tags, day, place](#title-tags-day-place) · [Smaller files, and no extra data](#smaller-files-and-no-extra-data) · [Descriptions by AI](#descriptions-by-ai) · [Encrypted pictures](#encrypted-pictures) · [Plugins](#plugins) · [Appearance](#appearance) · [The settings, page by page](#the-settings-page-by-page) · [Command line](#command-line) · [Where are the settings?](#where-are-the-settings)
 
 ## First steps
 
@@ -22,10 +22,11 @@ If it shall be in the menu of the system, too: **Settings → General → Integr
 - **At the far left:** looking through, **quick sorting**, **two panes**, **pictures that are alike**, the **calendar**, the **map**; at the bottom the **journal** and the settings.
 - **The folder tree** with your drives, and beside it the tab **Filters**. A right click on a folder makes a new one inside, renames it, makes it a favourite one, takes it into the index, or shows only this folder in the tree. **F9** hides the tree.
 - **In the middle** the pictures. A RAW file and its JPEG are one tile. Videos have a small picture and their length.
-- **The sidebar** (**Alt+Enter**) has the preview, stars, title, description, tags, day, camera and place, and what is known about the file. A click on a tag searches for it.
+- **The sidebar** (**Alt+Enter**) has the preview, stars, title, description, tags, day, camera and place; below that **In the file**: what really stands in the picture file (title and description in every language, tags, position, lens, exposure, flash, author, copyright, program), and what is known about the file. A click on a tag searches for it.
+- **The icon beside the clock:** when you close the window, the program stays there, and the index goes on. A click brings the window back, and so does starting the program once more; its menu has your favourite folders, and **Quit** ends the program (as does **Ctrl+Q**). **Settings → General** switches it off. Where the desktop has no place for such icons, the program ends with its window.
 - **At the bottom:** how many are selected, the picture below the mouse, how far work in the background is, and the size of the small pictures.
 
-A double click opens a picture in ExoImageViewer if it is there, otherwise in the large preview; **Settings → Programs** can name another one. **Open with** and **Edit with** in the menu of a picture list the programs of your computer, with **Another program…** at the end. For more than ten pictures at once you are asked first. **Ctrl+Shift+B** in the viewer leads back to it.
+A double click opens a picture in ExoImageViewer if it is there, otherwise in the large preview; **Settings → Programs** can name another one. **Open with** and **Edit** in the menu of a picture list the programs of your computer, with **Another program…** at the end. For more than ten pictures at once you are asked first. **Ctrl+Shift+B** in the viewer leads back to it.
 
 ![The menu of a picture with the programs of the computer](pictures/open-with-en.webp)
 
@@ -66,7 +67,7 @@ A double click opens a picture in ExoImageViewer if it is there, otherwise in th
 | **Shift+F10** | menu |
 | **Ctrl+Q** | quit |
 
-The mouse: a click selects, **Ctrl** and **Shift** add as usual. **Drag with the right button** over pictures to select all that you touch; from an empty place the left button draws a frame. A short right click on a picture selects it or not, a long one opens the menu. **Ctrl** + wheel changes the size of the pictures.
+The mouse: a click selects, **Ctrl** and **Shift** add as usual. **Drag with the right button** over pictures to select all that you touch; from an empty place the left button draws a frame. A short right click on a picture selects it or not, a long one opens the menu. A right click on an empty place opens the menu of the folder and the program (paste, new folder, settings); the button **⋯** at the top right has the same one. When the mouse rests on a **video** or a moving picture, it plays on its tile, without sound; when it rests on an icon, its name appears beside it. **Ctrl** + wheel changes the size of the pictures.
 
 ## Moving pictures by dragging
 
@@ -161,7 +162,7 @@ The button with the map shows where the pictures were taken. Pictures that lie n
 - **The simple map** comes with the program and needs no internet: land, water, rivers and borders. The names of towns are there once the data of places has been loaded (see **Descriptions by AI**).
 - **OpenStreetMap** has streets and houses, but it comes from the internet. **It is off until you switch it on** beside the map. The server then sees which part of the map you look at; nothing about your pictures goes there. What was loaded once is kept in the folder of the settings and is not loaded again so soon.
 
-Both the calendar and the map show the pictures of the index (**Settings → Index**), and both are extensions: whoever does not need them switches them off, and the button is gone.
+Both the calendar and the map show the pictures of the index (**Settings → Index**), and both are plugins: whoever does not need them switches them off, and the button is gone.
 
 ## Title, tags, day, place
 
@@ -193,7 +194,7 @@ Size, date, tags and all data stay. The originals go into the bin, so the space 
 
 Right click on a folder, or on the selected pictures: **Descriptions by AI…** A model writes title, description and tags, judges the quality and reads the text on the picture. All of it can be searched afterwards.
 
-- The model runs on your own computer: **Ollama**, **LM Studio** or **Lemonade** is needed, with a model that sees pictures. No picture leaves your computer. (A model in the internet needs an extension of its own, see **Extensions**.)
+- The model runs on your own computer: **Ollama**, **LM Studio** or **Lemonade** is needed, with a model that sees pictures. No picture leaves your computer. (A model in the internet needs a plugin of its own, see **Plugins**.)
 - **If you have no such program yet:** in this window and under **Settings → Descriptions by AI** the button **Set it up for me…** loads, sets up and starts Ollama with a model that understands pictures, after one single question. It says how much is loaded and where it goes; you can stop it, and it goes on from there later. It starts when it is needed, ends together with the program, and one button removes it again. ExoImageViewer uses the same one, nothing is loaded twice.
 - The models that are offered are only recommendations: every model of ollama.com can be loaded by its name.
 - The descriptions are made in English and then translated into Hungarian or German. You choose both models.
@@ -216,11 +217,11 @@ Pictures that are encrypted with a password (such as `holiday.jpg.age`, the form
 - They can be moved, copied, renamed and deleted like the others. No description, stars or tags can be written into them, and the descriptions by AI leave them out.
 - Opening one takes about a second, because the password is slow on purpose; one is opened at a time, beginning with those that can be seen.
 
-## Extensions
+## Plugins
 
-**Settings → Extensions** shows which extensions are switched on. A switch acts at once.
+**Settings → Plugins** shows which plugins are switched on. A switch acts at once.
 
-![The page of the extensions](pictures/extensions-en.webp)
+![The page of the plugins](pictures/extensions-en.webp)
 
 - **AI on this computer:** descriptions and translations by the models of Ollama, LM Studio or Lemonade. It cannot reach the internet. It also starts Ollama when it is needed, and ends it with the program; one that it has not started is left alone.
 - **AI in the internet:** the same by a service in the internet (OpenAI, or another one with its language), with your own key. **It is off until you switch it on.** Then it has a page of its own below this one, where you enter the service and the key; the key lies in the password store of the system. A model in the internet is only used if you choose it in the window for descriptions, which says where the pictures go. It may cost money.
@@ -228,13 +229,13 @@ Pictures that are encrypted with a password (such as `holiday.jpg.age`, the form
 - **Calendar** and **Map:** the two views with these names.
 - **Encrypted pictures:** opens pictures that are encrypted with a password. If you switch it off, the passwords are forgotten at once, and a lock stands in place of the pictures.
 
-The extensions lie in the folder `plugins` beside the program: if you copy the program to another place, take it along. **Extensions of others** can be put into the folder that is named on the page. They are off until you switch them on; then what they can do stands in the menu of a picture, under **Extensions**, also for several selected ones (the last entry there leads to this page). A picture as the result becomes a new file beside the original, which is never changed (**Ctrl+Z** takes the new file away again); a text opens in a window from which it can be copied. An extension is a program like any other: switch on only those from people you trust. Encrypted pictures are not given to them. [How they work](../developer/en.md#extensions).
+The plugins lie in the folder `plugins` beside the program: if you copy the program to another place, take it along. **Plugins of others** can be put into the folder that is named on the page. They are off until you switch them on; then what they can do stands in the menu of a picture, under **Plugins**, also for several selected ones (the last entry there leads to this page). A picture as the result becomes a new file beside the original, which is never changed (**Ctrl+Z** takes the new file away again); a text opens in a window from which it can be copied. A plugin is a program like any other: switch on only those from people you trust. Encrypted pictures are not given to them. [How they work](../developer/en.md#plugins).
 
 ## Appearance
 
 ![The page of the skins](pictures/appearance-en.webp)
 
-**Settings → Appearance**: light, dark or the colours of the system, and **skins** with other colours and icons. The usual look is Papirus: coloured icons as in the viewer. Sixteen skins come with the program; **Szalon** brings back the earlier thin line icons. Your own ones belong into the folder that is shown there. [How to make one](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.md). **The colours of every skin can be changed**, too: they stand below the skins, each with its value (`#c58be6`). What you write there counts for this skin, separately for light and dark, and the skin itself stays as it is; one button brings its colours back. How the pictures lie is chosen on the page **View**: a grid, columns or filled rows.
+**Settings → Appearance**: light, dark or the colours of the system, and **skins** with other colours and icons. The usual look is Papirus: coloured icons as in the viewer. Seventeen skins come with the program; **Szalon** brings back the earlier thin line icons. Your own ones belong into the folder that is shown there. [How to make one](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.md). **The colours of every skin can be changed**, too: they stand below the skins. A click on one opens a small colour picker, where its value (`#c58be6`) can be typed, too. It counts for this skin, separately for light and dark, and the skin itself stays as it is; each colour can be taken back, or all at once. The **icons** can be those of another skin. How the pictures lie is chosen on the page **View**: a grid, columns or filled rows.
 
 ## The settings, page by page
 
@@ -242,15 +243,15 @@ The extensions lie in the folder `plugins` beside the program: if you copy the p
 
 | Page | What is there |
 |---|---|
-| **General** | the language; whether dragged pictures are moved or copied; the entry in the start menu; where the settings lie |
-| **View** | how the pictures lie (grid, columns, filled rows), whole pictures or filled tiles, names, RAW and JPEG as one, whether the next folder follows after the last picture, folder tree and sidebar |
-| **Appearance** | light or dark, the icon of the program, skins, colours of your own |
+| **General** | the icon beside the clock, and whether the program stays there when its window is closed; whether dragged pictures are moved or copied; the entry in the start menu; where the settings lie |
+| **View** | how the pictures lie (grid, columns, filled rows), whole pictures or filled tiles, names, RAW and JPEG as one, whether videos play under the mouse, whether the next folder follows after the last picture, folder tree and sidebar |
+| **Appearance** | light or dark, the language, the icon of the program, skins, colours of your own |
 | **Index** | the folders whose pictures are collected, names of folders to leave out, how far it is, making it anew, where the index and the database of descriptions lie |
 | **Pictures that are alike** | whether one of a group always stays, and folders nothing is deleted from |
 | **Descriptions by AI** | setting up Ollama, another model, the address of a server, the size of the picture for the model, a question of your own, copyright and author, Dolphin and digiKam |
 | **Favourite folders** | the ten folders for **Ctrl** and **Alt** with a number, and for quick sorting |
 | **Programs** | what opens a picture with a double click and what edits it (**F4**), typed in or chosen from the programs of your computer, and where `ffmpeg` is for videos |
-| **Extensions** | what is switched on. An extension with settings has a page of its own below: **AI in the internet** (the service and your key), **Map** (OpenStreetMap, the address of the map) |
+| **Plugins** | what is switched on. A plugin with settings has a page of its own below: **AI in the internet** (the service and your key), **Map** (OpenStreetMap, the address of the map) |
 
 ## Command line
 

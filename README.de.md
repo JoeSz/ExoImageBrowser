@@ -24,7 +24,7 @@ Installation. Arbeitet allein oder zusammen mit dem Bildbetrachter [ExoImageView
 | ![Schnelles Sortieren](docs/guide/pictures/sort-de.webp) | ![Ähnliche Bilder in Gruppen](docs/guide/pictures/alike-de.webp) |
 | **Suchen, mit Filtern und Zahlen** | **Vergleichen mit gemeinsamem Zoom** |
 | ![Suchen mit den Filtern](docs/guide/pictures/search-de.webp) | ![Zwei Bilder nebeneinander](docs/guide/pictures/compare-de.webp) |
-| **Beschreibungen von einem Modell auf Ihrem Rechner** | **Sechzehn Skins** |
+| **Beschreibungen von einem Modell auf Ihrem Rechner** | **Siebzehn Skins** |
 | ![Das Fenster für KI-Beschreibungen](docs/guide/pictures/ai-de.webp) | ![Die Seite der Skins](docs/guide/pictures/appearance-de.webp) |
 
 ## Was es kann
@@ -44,7 +44,7 @@ Die Überschriften führen zur ausführlichen Beschreibung in der [Anleitung](do
 | **[KI-Beschreibungen](docs/guide/de.md#ki-beschreibungen)** | Titel, Beschreibung, Schlagwörter und lesbarer Text für ganze Ordner, ins Deutsche oder Ungarische übersetzt; mit Ollama, LM Studio oder Lemonade |
 | **[Verschlüsselte Bilder](docs/guide/de.md#verschlüsselte-bilder)** | `foto.jpg.age` hinter einem Schloss, nur im Arbeitsspeicher entschlüsselt |
 | **[Erweiterungen](docs/guide/de.md#erweiterungen)** | Was nicht jeder braucht, lässt sich einzeln ausschalten |
-| **[Aussehen](docs/guide/de.md#aussehen)** und **[Einstellungen](docs/guide/de.md#die-einstellungen-seite-für-seite)** | Hell, dunkel, Skins; alles andere Seite für Seite |
+| **[Aussehen](docs/guide/de.md#darstellung)** und **[Einstellungen](docs/guide/de.md#die-einstellungen-seite-für-seite)** | Hell, dunkel, Skins; alles andere Seite für Seite |
 | **[Befehlszeile](docs/guide/de.md#kommandozeile)** | Suchen ohne Fenster, für Skripte und Zeitpläne |
 
 ## Download

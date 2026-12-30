@@ -6,7 +6,7 @@ Mit ExoImageBrowser sehen Sie Ihre Fotos durch, sortieren sie und räumen auf, u
 
 ![Das Hauptfenster: Ordnerbaum, Bilder, Seitenleiste](pictures/main-de.webp)
 
-**Inhalt:** [Erste Schritte](#erste-schritte) · [Das Fenster](#das-fenster) · [Tasten und Maus](#tasten-und-maus) · [Bilder durch Ziehen verschieben](#bilder-durch-ziehen-verschieben) · [Zwei Ordner nebeneinander](#zwei-ordner-nebeneinander) · [Schnell sortieren](#schnell-sortieren) · [Suche und Filter](#suche-und-filter) · [Ähnliche Bilder und Vergleichen](#ähnliche-bilder-und-vergleichen) · [Kalender](#kalender) · [Karte](#karte) · [Titel, Schlagwörter, Zeit, Ort](#titel-schlagwörter-zeit-ort) · [Kleinere Dateien, ohne Zusatzdaten](#kleinere-dateien-ohne-zusatzdaten) · [KI-Beschreibungen](#ki-beschreibungen) · [Verschlüsselte Bilder](#verschlüsselte-bilder) · [Erweiterungen](#erweiterungen) · [Aussehen](#aussehen) · [Die Einstellungen, Seite für Seite](#die-einstellungen-seite-für-seite) · [Kommandozeile](#kommandozeile) · [Wo liegen die Einstellungen?](#wo-liegen-die-einstellungen)
+**Inhalt:** [Erste Schritte](#erste-schritte) · [Das Fenster](#das-fenster) · [Tasten und Maus](#tasten-und-maus) · [Bilder durch Ziehen verschieben](#bilder-durch-ziehen-verschieben) · [Zwei Ordner nebeneinander](#zwei-ordner-nebeneinander) · [Schnell sortieren](#schnell-sortieren) · [Suche und Filter](#suche-und-filter) · [Ähnliche Bilder und Vergleichen](#ähnliche-bilder-und-vergleichen) · [Kalender](#kalender) · [Karte](#karte) · [Titel, Schlagwörter, Zeit, Ort](#titel-schlagwörter-zeit-ort) · [Kleinere Dateien, ohne Zusatzdaten](#kleinere-dateien-ohne-zusatzdaten) · [KI-Beschreibungen](#ki-beschreibungen) · [Verschlüsselte Bilder](#verschlüsselte-bilder) · [Erweiterungen](#erweiterungen) · [Darstellung](#darstellung) · [Die Einstellungen, Seite für Seite](#die-einstellungen-seite-für-seite) · [Kommandozeile](#kommandozeile) · [Wo liegen die Einstellungen?](#wo-liegen-die-einstellungen)
 
 ## Erste Schritte
 
@@ -22,10 +22,11 @@ Soll das Programm auch im Menü des Systems stehen: **Einstellungen → Allgemei
 - **Ganz links:** ansehen, **schnell sortieren**, **zwei Fenster**, **ähnliche Bilder**, der **Kalender**, die **Karte**; unten das **Protokoll** und die Einstellungen.
 - **Der Ordnerbaum** mit Ihren Laufwerken, daneben die Karte **Filter**. Ein Rechtsklick auf einen Ordner legt darin einen neuen an, benennt ihn um, macht ihn zum Lieblingsordner, nimmt ihn in den Index auf oder zeigt nur diesen Ordner im Baum. **F9** blendet den Baum aus.
 - **In der Mitte** die Bilder. Eine RAW-Datei und ihr JPEG sind eine Kachel. Videos haben ein kleines Bild und ihre Länge.
-- **Die Seitenleiste** (**Alt+Enter**): Vorschau, Sterne, Titel, Beschreibung, Schlagwörter, Aufnahmezeit, Kamera, Ort und was über die Datei bekannt ist. Ein Klick auf ein Schlagwort sucht danach.
+- **Die Seitenleiste** (**Alt+Enter**): Vorschau, Sterne, Titel, Beschreibung, Schlagwörter, Aufnahmezeit, Kamera, Ort; darunter **In der Datei**: was wirklich in der Bilddatei steht (Titel und Beschreibung in jeder Sprache, Schlagwörter, Position, Objektiv, Belichtung, Blitz, Autor, Copyright, Programm), und was über die Datei bekannt ist. Ein Klick auf ein Schlagwort sucht danach.
+- **Das Symbol neben der Uhr:** Schließen Sie das Fenster, bleibt das Programm dort, und der Index läuft weiter. Ein Klick holt das Fenster zurück, ebenso ein erneuter Start des Programms; in seinem Menü stehen Ihre Lieblingsordner, und **Beenden** schließt das Programm (auch **Strg+Q**). Unter **Einstellungen → Allgemein** lässt es sich ausschalten. Hat die Arbeitsfläche keinen Platz für solche Symbole, endet das Programm mit seinem Fenster.
 - **Unten:** wie viele ausgewählt sind, das Bild unter der Maus, wie weit die Arbeit im Hintergrund ist, und die Größe der kleinen Bilder.
 
-Ein Doppelklick öffnet das Bild im ExoImageViewer, wenn er da ist, sonst in der großen Vorschau; unter **Einstellungen → Programme** lässt sich ein anderes Programm angeben. **Öffnen mit** und **Bearbeiten mit** im Menü eines Bildes zeigen die Programme Ihres Rechners, am Ende steht **Anderes Programm…**. Bei mehr als zehn Bildern auf einmal wird vorher gefragt. **Strg+Umschalt+B** führt im Betrachter hierher zurück.
+Ein Doppelklick öffnet das Bild im ExoImageViewer, wenn er da ist, sonst in der großen Vorschau; unter **Einstellungen → Programme** lässt sich ein anderes Programm angeben. **Öffnen mit** und **Bearbeiten** im Menü eines Bildes zeigen die Programme Ihres Rechners, am Ende steht **Anderes Programm…**. Bei mehr als zehn Bildern auf einmal wird vorher gefragt. **Strg+Umschalt+B** führt im Betrachter hierher zurück.
 
 ![Das Menü eines Bildes mit den Programmen des Computers](pictures/open-with-de.webp)
 
@@ -66,7 +67,7 @@ Ein Doppelklick öffnet das Bild im ExoImageViewer, wenn er da ist, sonst in der
 | **Umschalt+F10** | Menü |
 | **Strg+Q** | beenden |
 
-Die Maus: Ein Klick wählt aus, **Strg** und **Umschalt** erweitern wie gewohnt. Ziehen Sie mit der **rechten Taste** über Bilder, um alle berührten auszuwählen; von einer freien Stelle aus zieht die linke Taste einen Rahmen auf. Ein kurzer Rechtsklick auf ein Bild wählt es aus oder ab, ein langer öffnet das Menü. **Strg** + Mausrad ändert die Größe der Bilder.
+Die Maus: Ein Klick wählt aus, **Strg** und **Umschalt** erweitern wie gewohnt. Ziehen Sie mit der **rechten Taste** über Bilder, um alle berührten auszuwählen; von einer freien Stelle aus zieht die linke Taste einen Rahmen auf. Ein kurzer Rechtsklick auf ein Bild wählt es aus oder ab, ein langer öffnet das Menü. Ein Rechtsklick auf eine freie Stelle öffnet das Menü des Ordners und des Programms (einfügen, neuer Ordner, Einstellungen); dasselbe steht oben rechts unter **⋯**. Ruht die Maus auf einem **Video** oder einem bewegten Bild, läuft es auf seiner Kachel, ohne Ton; ruht sie auf einem Symbol, erscheint daneben, was es ist. **Strg** + Mausrad ändert die Größe der Bilder.
 
 ## Bilder durch Ziehen verschieben
 
@@ -230,11 +231,11 @@ Unter **Einstellungen → Erweiterungen** sehen Sie, welche Erweiterungen einges
 
 Die Erweiterungen liegen im Ordner `plugins` neben dem Programm: Kopieren Sie das Programm an einen anderen Ort, nehmen Sie ihn mit. **Erweiterungen anderer** gehören in den Ordner, der auf der Seite genannt ist. Sie sind aus, bis Sie sie einschalten; danach steht im Menü eines Bildes unter **Erweiterungen**, was sie können, auch für mehrere ausgewählte (der letzte Eintrag dort führt auf diese Seite). Ist das Ergebnis ein Bild, wird es eine neue Datei neben dem Original, das nie verändert wird (**Strg+Z** nimmt die neue Datei wieder weg); ein Text erscheint in einem Fenster, aus dem er sich kopieren lässt. Eine Erweiterung ist ein Programm wie jedes andere: Schalten Sie nur solche ein, deren Herausgeber Sie vertrauen. Verschlüsselte Bilder bekommen sie nicht. [Wie sie arbeiten](../developer/de.md#erweiterungen).
 
-## Aussehen
+## Darstellung
 
 ![Die Seite der Skins](pictures/appearance-de.webp)
 
-**Einstellungen → Aussehen**: hell, dunkel oder die Farben des Systems, dazu **Skins** mit anderen Farben und Symbolen. Üblich ist Papirus: farbige Symbole wie im Betrachter. Sechzehn Skins liegen bei; **Salon** bringt die früheren dünnen Liniensymbole zurück. Eigene gehören in den dort angezeigten Ordner ([so entsteht einer](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.de.md)). **Die Farben jedes Skins lassen sich ändern:** Sie stehen unter den Skins, jede mit ihrem Wert (`#c58be6`). Was Sie dort eintragen, gilt für diesen Skin, getrennt für hell und dunkel; der Skin selbst bleibt, wie er ist, und eine Schaltfläche holt seine Farben zurück. Wie die Bilder liegen, wählen Sie auf der Seite **Ansicht**: Raster, Spalten oder gefüllte Reihen.
+**Einstellungen → Darstellung**: hell, dunkel oder die Farben des Systems, dazu **Skins** mit anderen Farben und Symbolen. Üblich ist Papirus: farbige Symbole wie im Betrachter. Siebzehn Skins liegen bei; **Salon** bringt die früheren dünnen Liniensymbole zurück. Eigene gehören in den dort angezeigten Ordner ([so entsteht einer](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.de.md)). **Die Farben jedes Skins lassen sich ändern:** Sie stehen unter den Skins. Ein Klick auf eine öffnet eine kleine Farbauswahl, in der sich ihr Wert (`#c58be6`) auch eintippen lässt. Das gilt für diesen Skin, getrennt für hell und dunkel; der Skin selbst bleibt, wie er ist, und die Farben lassen sich einzeln oder alle zurückholen. Die **Symbole** können auch aus einem anderen Skin kommen. Wie die Bilder liegen, wählen Sie auf der Seite **Ansicht**: Raster, Spalten oder gefüllte Reihen.
 
 ## Die Einstellungen, Seite für Seite
 
@@ -242,9 +243,9 @@ Die Erweiterungen liegen im Ordner `plugins` neben dem Programm: Kopieren Sie da
 
 | Seite | Was dort steht |
 |---|---|
-| **Allgemein** | die Sprache; ob gezogene Bilder verschoben oder kopiert werden; der Eintrag im Startmenü; wo die Einstellungen liegen |
-| **Ansicht** | die Anordnung der Bilder (Raster, Spalten, gefüllte Reihen), ganze Bilder oder gefüllte Kacheln, Namen, RAW und JPEG als eines, ob nach dem letzten Bild der nächste Ordner kommt, Ordnerbaum und Seitenleiste |
-| **Aussehen** | hell oder dunkel, das Symbol des Programms, Skins, eigene Farben |
+| **Allgemein** | das Symbol neben der Uhr, und ob das Programm dort bleibt, wenn sein Fenster geschlossen wird; ob gezogene Bilder verschoben oder kopiert werden; der Eintrag im Startmenü; wo die Einstellungen liegen |
+| **Ansicht** | die Anordnung der Bilder (Raster, Spalten, gefüllte Reihen), ganze Bilder oder gefüllte Kacheln, Namen, RAW und JPEG als eines, ob Videos unter der Maus laufen, ob nach dem letzten Bild der nächste Ordner kommt, Ordnerbaum und Seitenleiste |
+| **Darstellung** | hell oder dunkel, die Sprache, das Symbol des Programms, Skins, eigene Farben |
 | **Index** | die Ordner, deren Bilder erfasst werden, Namen von Ordnern, die ausgelassen werden, wie weit er ist, neu aufbauen, wo der Index und die Datenbank der Beschreibungen liegen |
 | **Ähnliche Bilder** | ob immer eines einer Gruppe bleibt, und Ordner, aus denen nichts gelöscht wird |
 | **KI-Beschreibungen** | Ollama einrichten, ein anderes Modell, die Adresse eines Servers, die Größe des Bildes für das Modell, eine eigene Frage, Copyright und Autor, Dolphin und digiKam |

@@ -278,44 +278,102 @@ fn place_of(text: &str) -> Option<(f64, f64)> {
     (lat.abs() <= 90.0 && lon.abs() <= 180.0 && (lat, lon) != (0.0, 0.0)).then_some((lat, lon))
 }
 
+fn by_ffmpeg(ffmpeg: &Path, path: &Path, side: u32, second: f64) -> Option<RgbaImage> {
+    let _turn = Turn::wait();
+    let mut command = Command::new(ffmpeg);
+    command.args(["-v", "error", "-nostdin", "-protocol_whitelist", "file,pipe", "-threads", "2"]);
+    command.args(["-ss", &format!("{second:.2}"), "-i"]).arg(address(path));
+    let scale = format!("scale={side}:{side}:force_original_aspect_ratio=decrease:force_divisible_by=2");
+    command.args(["-map", "0:v:0", "-frames:v", "1", "-an", "-vf", &scale]);
+    command.args(["-f", "image2pipe", "-c:v", "png", "pipe:1"]);
+    read(&run(&mut command, LONGEST)?)
+}
+
+/// `place`: "10%" or "00:01:20".
+fn by_thumbnailer(program: &Path, path: &Path, side: u32, place: &str) -> Option<RgbaImage> {
+    let _turn = Turn::wait();
+    let file = Passing::new()?;
+    let mut command = Command::new(program);
+    command.args(["-s", &side.to_string(), "-t", place, "-c", "png", "-i"]);
+    command.arg(std::path::absolute(path).ok()?).arg("-o").arg(&file.0);
+    run(&mut command, LONGEST)?;
+    read(&std::fs::read(&file.0).ok()?)
+}
+
+/// The picture at this second. (Only ffmpeg and ffmpegthumbnailer can do that: the systems themselves have one for each video.)
+pub fn picture_at(path: &Path, side: u32, second: f64) -> Option<RgbaImage> {
+    let tools = tools();
+    let made = tools.ffmpeg.as_ref().and_then(|ffmpeg| by_ffmpeg(ffmpeg, path, side, second));
+    made.or_else(|| {
+        let whole = second as u64;
+        let place = format!("{:02}:{:02}:{:02}", whole / 3600, whole / 60 % 60, whole % 60);
+        by_thumbnailer(tools.thumbnailer.as_ref()?, path, side, &place)
+    })
+}
+
 /// A picture out of the video, its longer side not longer than `side`.
 pub fn picture(path: &Path, side: u32) -> Option<RgbaImage> {
     picture_by(path, side, &tools())
 }
 
+/// Where a picture is looked for: a tenth of it first, because the beginning is often black; further on when it is still black there.
+const PLACES: [f64; 4] = [0.1, 0.3, 0.5, 0.75];
+
+/// Nothing to see on it. (A picture of the night has at least some lights.)
+pub fn is_black(picture: &RgbaImage) -> bool {
+    let bright = |pixel: &&image::Rgba<u8>| pixel.0[..3].iter().any(|part| *part > 40);
+    let count = picture.pixels().filter(bright).count();
+    count * 200 < picture.pixels().len()
+}
+
 fn picture_by(path: &Path, side: u32, tools: &Tools) -> Option<RgbaImage> {
+    let mut black: Option<RgbaImage> = None;
+    // Whether this one can be taken; a black one is kept for the case that there is no other.
+    let mut good = |picture: Option<RgbaImage>| {
+        let picture = picture?;
+        if is_black(&picture) {
+            black.get_or_insert(picture);
+            return None;
+        }
+        Some(picture)
+    };
     #[cfg(windows)]
-    if let Some(picture) = system::picture(path, side) {
+    if let Some(picture) = good(system::picture(path, side)) {
         return Some(picture);
     }
-    let made = tools.ffmpeg.as_ref().and_then(|ffmpeg| {
-        // From a tenth of it: the beginning is often black.
+    if let Some(ffmpeg) = &tools.ffmpeg {
         let seconds = facts(path).and_then(|facts| facts.seconds).unwrap_or(0.0);
-        let at = |second: f64| {
-            let _turn = Turn::wait();
-            let mut command = Command::new(ffmpeg);
-            command.args(["-v", "error", "-nostdin", "-protocol_whitelist", "file,pipe", "-threads", "2"]);
-            command.args(["-ss", &format!("{second:.2}"), "-i"]).arg(address(path));
-            let scale =
-                format!("scale={side}:{side}:force_original_aspect_ratio=decrease:force_divisible_by=2");
-            command.args(["-map", "0:v:0", "-frames:v", "1", "-an", "-vf", &scale]);
-            command.args(["-f", "image2pipe", "-c:v", "png", "pipe:1"]);
-            read(&run(&mut command, LONGEST)?)
-        };
-        at(seconds / 10.0).or_else(|| (seconds > 0.0).then(|| at(0.0)).flatten())
-    });
-    let made = made.or_else(|| {
-        let _turn = Turn::wait();
-        let file = Passing::new()?;
-        let mut command = Command::new(tools.thumbnailer.as_ref()?);
-        command.args(["-s", &side.to_string(), "-t", "10%", "-c", "png", "-i"]);
-        command.arg(std::path::absolute(path).ok()?).arg("-o").arg(&file.0);
-        run(&mut command, LONGEST)?;
-        read(&std::fs::read(&file.0).ok()?)
-    });
+        let places: &[f64] = if seconds > 0.0 { &PLACES } else { &[0.0] };
+        for part in places {
+            let made = by_ffmpeg(ffmpeg, path, side, seconds * part);
+            // (Where one fails the next ones do, too: only the beginning is worth a try.)
+            let failed = made.is_none();
+            let made = made.or_else(|| (seconds > 0.0).then(|| by_ffmpeg(ffmpeg, path, side, 0.0)).flatten());
+            if let Some(picture) = good(made) {
+                return Some(picture);
+            }
+            if failed {
+                break;
+            }
+        }
+    }
+    if let Some(program) = &tools.thumbnailer {
+        for part in PLACES {
+            let made = by_thumbnailer(program, path, side, &format!("{:.0}%", part * 100.0));
+            let failed = made.is_none();
+            if let Some(picture) = good(made) {
+                return Some(picture);
+            }
+            if failed {
+                break;
+            }
+        }
+    }
     #[cfg(target_os = "macos")]
-    let made = made.or_else(|| system::picture(path, side));
-    made
+    if let Some(picture) = good(system::picture(path, side)) {
+        return Some(picture);
+    }
+    black
 }
 
 fn read(data: &[u8]) -> Option<RgbaImage> {
@@ -581,5 +639,16 @@ mod tests {
             None
         );
         assert!(start.elapsed() < Duration::from_secs(5));
+    }
+
+    #[test]
+    fn a_black_picture_says_nothing() {
+        let mut picture = RgbaImage::from_pixel(100, 50, image::Rgba([4, 4, 6, 255]));
+        assert!(is_black(&picture));
+        // Lights in the night.
+        for x in 0..40 {
+            picture.put_pixel(x, 20, image::Rgba([200, 180, 90, 255]));
+        }
+        assert!(!is_black(&picture));
     }
 }

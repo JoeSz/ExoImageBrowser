@@ -18,6 +18,42 @@ pub struct Details {
     pub rating: u8,
     /// How long a video is.
     pub seconds: Option<f64>,
+    pub in_file: InFile,
+}
+
+/// What really stands in the file, for the sidebar. (What is above may come from the database of photo-describe.)
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct InFile {
+    pub title: String,
+    pub description: String,
+    pub comment: String,
+    pub tags: Vec<String>,
+    /// "46.90760, 18.04650 · 112 m"
+    pub position: String,
+    pub lens: String,
+    /// "1/250 s · f/2.8 · ISO 200 · 35 mm"
+    pub exposure: String,
+    /// Whether it fired.
+    pub flash: Option<bool>,
+    /// The picture is shown turned by so many degrees.
+    pub turned: i32,
+    pub artist: String,
+    pub copyright: String,
+    pub software: String,
+}
+
+impl InFile {
+    fn of(notes: &Notes) -> InFile {
+        InFile {
+            title: notes.title.clone(),
+            description: notes.description.clone(),
+            comment: notes.comment.clone(),
+            tags: notes.tags.clone(),
+            artist: notes.artist.clone(),
+            copyright: notes.copyright.clone(),
+            ..InFile::default()
+        }
+    }
 }
 
 pub fn read(path: &Path) -> Details {
@@ -36,6 +72,7 @@ fn look(path: &Path) -> Details {
             camera: video.camera,
             gps: video.gps,
             seconds: video.seconds,
+            in_file: InFile::of(&notes),
             title: notes.title,
             description: notes.description,
             tags: notes.tags,
@@ -52,6 +89,7 @@ fn look(path: &Path) -> Details {
 pub fn put_together(size: Option<(u32, u32)>, notes: Notes, exif: Option<&exif::Exif>) -> Details {
     let mut details = Details {
         size,
+        in_file: InFile::of(&notes),
         title: notes.title,
         description: if notes.description.is_empty() { notes.comment } else { notes.description },
         tags: notes.tags,
@@ -90,6 +128,49 @@ pub fn put_together(size: Option<(u32, u32)>, notes: Notes, exif: Option<&exif::
     // (0, 0 is what cameras write that do not know where they are.)
     details.gps =
         gps.filter(|(lat, lon)| lat.abs() <= 90.0 && lon.abs() <= 180.0 && (*lat, *lon) != (0.0, 0.0));
+    let number = |tag: Tag| exif.get_field(tag, In::PRIMARY)?.value.get_uint(0);
+    // As a person writes it: "1/250 s", "f/2.8", "35 mm".
+    let shown = |tag: Tag, before: &str| {
+        let field = exif.get_field(tag, In::PRIMARY)?;
+        let zero = match &field.value {
+            Value::Rational(parts) => parts.first().is_none_or(|part| part.num == 0 || part.denom == 0),
+            value => value.get_uint(0) == Some(0),
+        };
+        (!zero).then(|| format!("{before}{}", field.display_value().with_unit(exif)))
+    };
+    let exposure = [
+        shown(Tag::ExposureTime, ""),
+        shown(Tag::FNumber, ""),
+        shown(Tag::PhotographicSensitivity, "ISO "),
+        shown(Tag::FocalLength, ""),
+        shown(Tag::FocalLengthIn35mmFilm, "35 mm: "),
+    ];
+    let height = exif.get_field(Tag::GPSAltitude, In::PRIMARY).and_then(|field| match &field.value {
+        Value::Rational(parts) => {
+            parts.first().map(exif::Rational::to_f64).filter(|height| height.is_finite())
+        }
+        _ => None,
+    });
+    let below = exif.get_field(Tag::GPSAltitudeRef, In::PRIMARY).is_some_and(|field| match &field.value {
+        Value::Byte(parts) => parts.first() == Some(&1),
+        _ => false,
+    });
+    let file = &mut details.in_file;
+    if let Some((lat, lon)) = details.gps {
+        let height = height.map(|height| format!(" · {:.0} m", if below { -height } else { height }));
+        file.position = format!("{lat:.5}, {lon:.5}{}", height.unwrap_or_default());
+    }
+    file.lens = text(Tag::LensModel).unwrap_or_default();
+    file.exposure = exposure.into_iter().flatten().collect::<Vec<_>>().join(" · ");
+    // (Bit 5: the camera has none.)
+    file.flash = number(Tag::Flash).filter(|bits| bits & 0x20 == 0).map(|bits| bits & 1 == 1);
+    file.turned = match number(Tag::Orientation) {
+        Some(3 | 4) => 180,
+        Some(5 | 6) => 90,
+        Some(7 | 8) => 270,
+        _ => 0,
+    };
+    file.software = text(Tag::Software).unwrap_or_default();
     details
 }
 
@@ -124,6 +205,9 @@ mod tests {
         assert_eq!((found.title.as_str(), found.rating), ("Kikötő", 4));
         assert_eq!(found.tags, ["AI/kutya", "Helyek/Siófok"]);
         assert!(found.size.is_some() && found.taken.is_some_and(|t| is_date(&t)) && found.camera.is_some());
+        let file = found.in_file;
+        assert_eq!((file.title.as_str(), file.tags.len()), ("Kikötő", 2));
+        assert!(!file.exposure.contains("  ") && !file.exposure.ends_with(" · "), "{}", file.exposure);
         // Damaged, empty, no picture: nothing is known, nothing breaks.
         assert_eq!(read(&dir.file("b.jpg", b"\xff\xd8 no picture")), Details::default());
         assert_eq!(read(&dir.file("c.txt", b"text")), Details::default());

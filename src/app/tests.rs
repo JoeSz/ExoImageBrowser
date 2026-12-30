@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::ops::testing::{FolderBin, Temp};
+use exocommon::{skin::Rgb, Event, Value};
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Key, Platform, PointerEventButton, WindowAdapter, WindowEvent};
 use slint::{LogicalPosition, PhysicalSize, PlatformError};
@@ -663,15 +664,19 @@ fn for_good_only_after_a_yes() {
 #[test]
 fn masonry_from_the_settings() {
     let b = bench(12);
-    b.app.open_settings(1);
-    let window = b.app.options.borrow().as_ref().map(SettingsWindow::clone_strong);
-    let window = window.unwrap_or_else(|| panic!("no settings: {}", b.ui.get_toast()));
-    assert_eq!(window.get_pictures_index(), 0);
-    window.set_pictures_index(1);
-    window.get_favourites().set_row_data(9, b.dir.path("to").to_string_lossy().as_ref().into());
-    window.set_editor(" gimp ".into());
-    window.set_icon_index(3);
-    window.invoke_touched();
+    b.app.open_settings("view");
+    let options = b.app.options().unwrap_or_else(|| panic!("no settings: {}", b.ui.get_toast()));
+    let exo = &options.exo;
+    assert_eq!(
+        exo.read(|all| (all.page_key().to_string(), all.get("pictures").cloned())),
+        ("view".into(), Some(Value::At(0)))
+    );
+    // As the window does it: each of them counts at once.
+    exo.enter("pictures", 1usize);
+    exo.enter("favourite-9", b.dir.path("to").to_string_lossy().as_ref());
+    exo.enter("editor", " gimp ");
+    exo.enter("icon", 3usize);
+    assert!(!exo.read(|all| all.line("whole").unwrap().enabled), "only a grid cuts pictures");
     b.until("it counts", |b| b.ui.get_pictures() == 3);
     assert_eq!((b.ui.get_view(), b.ui.get_pictures()), (3, 3));
     let kept = Settings::load(&b.dir.path("data"));
@@ -698,53 +703,103 @@ fn a_skin_is_tried_and_kept() {
         std::fs::write(skins.join(name).join("skin.toml"), text).unwrap();
     }
     let open = || {
-        b.app.open_settings(5);
-        b.app.options.borrow().as_ref().map(SettingsWindow::clone_strong).unwrap()
+        b.app.open_settings("appearance");
+        b.app.options().unwrap()
     };
     let colour = |r, g, bl| slint::Color::from_rgb_u8(r, g, bl);
     let look = b.ui.global::<Look>();
     let usual = look.get_back();
-    let window = open();
-    assert_eq!((window.get_skins().row_count(), window.get_skin_problems().row_count()), (3, 1));
+    let options = open();
+    let (window, exo) = (&options.window, &options.exo);
+    let choose = |at: usize| exo.enter("skin", at);
+    let chosen = || exo.read(|all| all.get("skin").unwrap().at());
+    let accent = |value: Option<&str>| {
+        let event = Event::Colour { part: Some(4), value: value.and_then(Rgb::typed), done: true };
+        b.app.setting_event(&event);
+    };
+    let own = |part: usize| exo.read(|all| (all.colours[part].value.text(), all.colours[part].own));
+    assert_eq!(exo.read(|all| (all.skins.len(), all.line("skins-bad").unwrap().shown)), (3, true));
     // Seen at once, also in the settings; always light, although the setting says dark.
-    window.invoke_skin_chosen(2);
-    assert_eq!((look.get_back(), look.get_dark(), window.get_skin_index()), (colour(16, 32, 48), false, 2));
+    choose(2);
+    assert_eq!((look.get_back(), look.get_dark(), chosen()), (colour(16, 32, 48), false, 2));
     assert_eq!(window.global::<Look>().get_back(), colour(16, 32, 48));
     // What is not in the skin is as usual, and the texts of the preview can be read on its canvas.
     assert_eq!((look.get_accent(), look.get_canvas_text()), (colour(0x45, 0x6d, 0xa7), colour(0, 0, 0)));
     assert_eq!(Settings::load(&b.dir.path("data")).skin, "sea");
-    // A colour of the user's own, only for this skin; what is no colour changes nothing.
-    window.invoke_colour_set("window".into(), "#203040".into());
-    window.invoke_colour_set("text".into(), "nothing".into());
-    assert_eq!((look.get_back(), look.get_text()), (colour(32, 48, 64), colour(255, 255, 255)));
-    let row = window.get_own_colours().row_data(0).unwrap();
-    assert_eq!((row.id.as_str(), row.text.as_str(), row.own), ("window", "#203040", true));
-    window.invoke_skin_chosen(0);
-    assert_eq!((look.get_back(), look.get_dark(), window.get_has_own_colours()), (usual, true, false));
-    window.invoke_skin_chosen(2);
-    assert_eq!(look.get_back(), colour(32, 48, 64));
-    window.invoke_colour_set("window".into(), "".into());
+    // A colour of the user's own, only for this skin; also one that the skin leaves out.
+    assert_eq!(own(4), ("#456da7".into(), false));
+    accent(Some("#203040"));
+    assert_eq!((look.get_accent(), look.get_back()), (colour(32, 48, 64), colour(16, 32, 48)));
+    assert_eq!(own(4), ("#203040".into(), true));
+    choose(0);
+    assert_eq!((look.get_back(), look.get_dark(), own(4).1), (usual, true, false));
+    choose(2);
+    assert_eq!(look.get_accent(), colour(32, 48, 64));
+    accent(None);
     assert!(
-        look.get_back() == colour(16, 32, 48) && Settings::load(&b.dir.path("data")).own_colors.is_empty()
+        look.get_accent() == colour(0x45, 0x6d, 0xa7)
+            && Settings::load(&b.dir.path("data")).own_colors.is_empty()
     );
     // One colour without a skin: the others are as usual.
-    window.invoke_skin_chosen(0);
-    window.invoke_colour_set("accent".into(), "#ff0000".into());
+    choose(0);
+    accent(Some("#ff0000"));
     assert_eq!((look.get_accent(), look.get_back()), (colour(255, 0, 0), usual));
-    window.invoke_colours_back();
-    // The search in the settings.
-    window.invoke_look_for("own col".into());
-    assert_eq!(window.get_found().row_data(0).unwrap().page, 5);
+    accent(None);
     // The colours of the system: others than ours, light and dark as it is set.
-    window.invoke_skin_chosen(1);
+    choose(1);
     assert!(look.get_back() != usual && look.get_dark());
-    window.invoke_skin_chosen(2);
-    window.invoke_closed();
+    choose(2);
     assert_eq!(Settings::load(&b.dir.path("data")).skin, "sea");
     // Gone from the disk: as without.
     std::fs::remove_dir_all(skins.join("sea")).unwrap();
-    let window = open();
-    assert_eq!((look.get_back(), window.get_skin_index()), (usual, 0));
+    open();
+    assert_eq!((look.get_back(), chosen()), (usual, 0));
+}
+
+/// Every line of the window goes into the settings, and stands there again.
+#[test]
+fn every_setting_has_its_line() {
+    let b = bench(1);
+    b.app.open_settings("general");
+    let options = b.app.options().unwrap();
+    let exo = &options.exo;
+    let unknown =
+        ["scheme", "skin", "icons", "index_file", "viewer-list", "editor-list", "cloud-key", "place"];
+    let lines = exo.read(|all| {
+        let pages = ["general", "appearance", "view", "favourites", "programs", "index", "alike", "ai"];
+        let mut all = all.clone();
+        let mut lines = vec![];
+        for page in pages {
+            assert!(all.open(page), "{page}");
+            lines.extend(
+                all.current().unwrap().lines.iter().map(|line| (line.key.clone(), line.value.clone())),
+            );
+        }
+        lines
+    });
+    let mut known = 0;
+    for (key, value) in lines {
+        let other = match value {
+            Value::On(on) => Value::On(!on),
+            Value::At(at) => Value::At(usize::from(at == 0)),
+            Value::Text(_) => Value::Text("/x/y".into()),
+            Value::Many(_) => Value::Many(vec!["/x/y".into()]),
+            _ => continue,
+        };
+        if unknown.contains(&key.as_str()) {
+            continue;
+        }
+        let mut settings = Settings::default();
+        assert!(super::options::take(&mut settings, &key, &other), "{key}");
+        assert_ne!(settings, Settings::default(), "{key} changes nothing");
+        known += 1;
+    }
+    assert!(known > 35, "{known}");
+    // Another language, at once in all lines.
+    exo.enter("language", 2usize);
+    let name = exo.read(|all| all.line("names").unwrap().name.clone());
+    assert_eq!(name, "Nevek a képek alatt");
+    exo.enter("language", 1usize);
 }
 
 #[test]
@@ -1643,6 +1698,8 @@ fn what_is_written_about_one_picture() {
     assert!(!b.ui.get_notes_open());
     b.until("in both", |b| b.values("from/a.jpg").title.as_deref() == Some("A vizsla"));
     b.until("done", |b| b.ui.get_work() == 0 && b.ui.get_about().title == "A vizsla");
+    let has = |b: &Bench, text: &str| b.ui.get_about().in_file.iter().any(|row| row.value == text);
+    b.until("it stands in the file, too", |b| has(b, "A vizsla"));
     assert_eq!(ask(&db, "SELECT title || taken FROM photos"), "A vizsla2024:07:16 08:00:00");
     // Only into the picture.
     b.app.act("notes");
@@ -1999,4 +2056,34 @@ fn how_fast() {
 
 fn shared_store_for_tests() -> Arc<dyn Cache> {
     Arc::new(SharedStore::at(std::env::temp_dir().join("exoimagebrowser-bench-thumbs")))
+}
+
+/// A picture that moves plays while the mouse rests on it, and stops when the mouse goes.
+#[test]
+fn a_moving_picture_plays_under_the_mouse() {
+    let b = bench(2);
+    // (Two pictures of one pixel, 0.1 seconds each.)
+    let mut gif: Vec<u8> = b"GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff".to_vec();
+    for colour in [0x44, 0x4c] {
+        gif.extend(b"!\xf9\x04\x00\x0a\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02");
+        gif.extend([colour, 0x01, 0x00]);
+    }
+    gif.push(b';');
+    std::fs::write(b.dir.path("from/a.gif"), gif).unwrap();
+    b.until("it is there", |b| b.app.st.borrow().grid.files.iter().any(|file| file.name() == "a.gif"));
+    let at = |b: &Bench| b.app.st.borrow().grid.files.iter().position(|file| file.name() == "a.gif").unwrap();
+    let playing = |b: &Bench| b.ui.global::<Playing>().get_index();
+    let place = b.tile(at(&b));
+    b.go(place);
+    b.until("it plays", |b| playing(b) == at(b) as i32);
+    let pixel = |b: &Bench| b.ui.global::<Playing>().get_picture().to_rgba8().unwrap().as_slice()[0].r;
+    let first = pixel(&b);
+    b.until("the other picture", |b| pixel(b) != first);
+    b.until("and again", |b| pixel(b) == first);
+    b.go(b.tile((at(&b) + 1) % 3));
+    assert_eq!(playing(&b), -1);
+    b.app.st.borrow_mut().settings.hover_play = false;
+    b.go(place);
+    b.wait(900);
+    assert_eq!(playing(&b), -1, "switched off");
 }

@@ -42,8 +42,8 @@ impl App {
             places.set_state(state);
         };
         show(self.ui().global::<Places>());
-        if let Some(window) = self.options.borrow().as_ref() {
-            show(window.global::<Places>());
+        if let Some(options) = self.options() {
+            show(options.window.global::<Places>());
         }
     }
 

@@ -38,7 +38,7 @@ flowchart LR
 | `src/` | minden más, témánként egy fájl: `dirs.rs` a mappák, `layout.rs` hol vannak a képek, `pick.rs` a kijelölés, `command.rs` a parancssor … Minden fájl első sorai megmondják, mire való. |
 | `src/starter.rs`, `src/entry.rs` | Linux: a kis program, amelyikre rákattintasz. Betölti az igazit (`exoimagebrowser.app`, egy könyvtár), és ha nem sikerül, egy ablakban kiírja, mi a baj. Maga a program az `entry.rs`-ben kezdődik |
 | `plugins/` | a programmal jövő bővítmények |
-| `skins/`, `lang/` | a skinek és a fordítások |
+| `lang/` | a fordítások. (Az összes Exo program skinjei az [exocommon](https://github.com/JoeSz/exocommon) `skins/` mappájában vannak.) |
 | `docs/` | a használati útmutató és ezek az oldalak |
 | `tools/` | a csomagokat és a fordításokat készítő szkriptek |
 
@@ -64,13 +64,14 @@ Arch Linux:
 sudo pacman -S --needed rustup base-devel clang cmake pkgconf qt6-base qt6-svg qt6-wayland libjpeg-turbo
 rustup default stable
 git clone https://github.com/JoeSz/ExoImageViewer.git
+git clone https://github.com/JoeSz/exocommon.git
 git clone https://github.com/JoeSz/ExoImageBrowser.git
 cd ExoImageBrowser
 QMAKE=/usr/bin/qmake6 cargo build --release
 tools/pack-linux.sh          # dist/linux/…tar.gz: a program a bővítményeivel és a skinekkel, indításra készen
 ```
 
-Debian, Windows és macOS: minden lépés ott van a [.github/workflows/build.yml](../../.github/workflows/build.yml) fájlban, a csomagok nevével együtt. A `VIEWER` ebben a fájlban az ExoImageViewernek az az állapota, amelyik ehhez tartozik. A windowsos program Linuxon is lefordul, a `--target x86_64-pc-windows-gnu` kapcsolóval.
+Debian, Windows és macOS: minden lépés ott van a [.github/workflows/build.yml](../../.github/workflows/build.yml) fájlban, a csomagok nevével együtt. A `VIEWER` és a `COMMON` ebben a fájlban az ExoImageViewernek és az exocommonnak (az összes Exo program közös beállítás-ablaka és skinjei) az az állapota, amelyik ehhez tartozik. A windowsos program Linuxon is lefordul, a `--target x86_64-pc-windows-gnu` kapcsolóval.
 
 A csak lefordított, össze nem csomagolt program nem találja meg a bővítményeit: ezeknek mellette, a `plugins/NÉV` mappában a helyük, mindegyiknek a saját `plugin.toml` fájljával. A `tools/pack-plugins.sh target/release MAPPA` odateszi őket.
 
@@ -100,7 +101,7 @@ python tools/lang.py
 **Új nyelv**, például a francia:
 
 1. Adj egy oszlopot a `tools/lang.py` soraihoz, és a kódját oda, ahol a `("hu", "de")` áll. Ami hiányzik, az angol marad.
-2. Vedd fel a nyelvet a `ui/settings_window.slint` listájába, a `src/app/options.rs` `LANGUAGES` listájába, a kódját pedig a `src/app/mod.rs` `language` függvényébe.
+2. Vedd fel a nyelvet a `src/app/options.rs` névlistájába (`spoken`) és `LANGUAGES` listájába, a kódját pedig a `src/app/mod.rs` `language` függvényébe.
 3. A keresőmező szavai (`year:`, `tag:` …) a `src/index/query.rs`-ben vannak; az angolok mindig működnek.
 4. A használati útmutató: másold a `docs/guide/en.md` fájlt `fr.md` néven, és fordítsd le. Ez később is ráér.
 5. A bővítmények maguk mondják meg a nevüket: `names` és `labels` a `plugin.toml` fájljaikban.

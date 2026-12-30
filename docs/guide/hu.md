@@ -22,10 +22,11 @@ Ha a rendszer menüjében is ott legyen: **Beállítások → Általános → In
 - **A bal szélen:** böngészés, **gyors válogatás**, **két panel**, **hasonló képek**, **naptár**, **térkép**; alul a **napló** és a beállítások.
 - **A mappafa** a meghajtóiddal, mellette a **Szűrők** fül. Jobb kattintás egy mappán: új mappa benne, átnevezés, kedvenc mappa, felvétel az indexbe, vagy ez legyen a fa gyökere. Az **F9** elrejti a fát.
 - **Középen** a képek. Egy RAW fájl és a JPEG párja egy csempe. A videóknak kis képük és hosszuk van.
-- **Az oldalsáv** (**Alt+Enter**): előnézet, csillag, cím, leírás, címkék, idő, fényképező, hely, és amit a fájlról tudni lehet. Egy címkére kattintva rákeres.
+- **Az oldalsáv** (**Alt+Enter**): előnézet, csillag, cím, leírás, címkék, idő, fényképező, hely; alatta **A képfájlban**: ami tényleg benne van a képfájlban (cím és leírás minden nyelven, címkék, helyadat, objektív, expozíció, vaku, szerző, copyright, program), végül amit a fájlról tudni lehet. Egy címkére kattintva rákeres.
+- **Az ikon az óra mellett:** ha bezárod az ablakot, a program ott marad, és az index tovább készül. Kattintásra, vagy ha még egyszer elindítod a programot, az ablak visszajön; a menüjében a kedvenc mappáid is ott vannak, a **Kilépés** pedig bezárja a programot (a **Ctrl+Q** is). A **Beállítások → Általános** oldalon kikapcsolható. Ha az asztalon nincs hely ilyen ikonnak, a program az ablakával együtt bezárul.
 - **Lent:** hány kép van kijelölve, melyik kép van az egér alatt, hol tart a háttérben futó munka, és mekkorák a kis képek.
 
-Dupla kattintásra a kép az ExoImageViewerben nyílik meg, ha megvan, különben a nagy előnézetben; a **Beállítások → Programok** oldalon mást is megadhatsz. A kép menüjében a **Megnyitás ezzel** és a **Szerkesztés ezzel** a gépeden lévő programokat sorolja fel, a végén a **Másik program…** ponttal. Tíznél több képnél előbb rákérdez. A nézőből a **Ctrl+Shift+B** visszavisz hozzá.
+Dupla kattintásra a kép az ExoImageViewerben nyílik meg, ha megvan, különben a nagy előnézetben; a **Beállítások → Programok** oldalon mást is megadhatsz. A kép menüjében a **Megnyitás ezzel** és a **Szerkesztés** a gépeden lévő programokat sorolja fel, a végén a **Másik program…** ponttal. Tíznél több képnél előbb rákérdez. A nézőből a **Ctrl+Shift+B** visszavisz hozzá.
 
 ![Egy kép menüje a gép programjaival](pictures/open-with-hu.webp)
 
@@ -66,7 +67,7 @@ Dupla kattintásra a kép az ExoImageViewerben nyílik meg, ha megvan, különbe
 | **Shift+F10** | menü |
 | **Ctrl+Q** | kilépés |
 
-Az egér: kattintás kijelöl, **Ctrl** és **Shift** a szokásos módon bővít. A **jobb gombbal végighúzva** a képeken mindet kijelölöd, amit érintesz; üres helyről a bal gombbal keretet húzhatsz. Rövid jobb kattintás egy képen kijelöli vagy leveszi, hosszan nyomva menüt nyit. **Ctrl** + görgő a képek méretét állítja.
+Az egér: kattintás kijelöl, **Ctrl** és **Shift** a szokásos módon bővít. A **jobb gombbal végighúzva** a képeken mindet kijelölöd, amit érintesz; üres helyről a bal gombbal keretet húzhatsz. Rövid jobb kattintás egy képen kijelöli vagy leveszi, hosszan nyomva menüt nyit. Üres helyen a jobb kattintás a mappa és a program menüje (beillesztés, új mappa, beállítások), ugyanez van a jobb felső **⋯** gomb alatt. Ha az egér egy **videón** vagy mozgó képen megáll, a csempén lejátszódik, hang nélkül; ha egy ikonon, megjelenik mellette, mi az. **Ctrl** + görgő a képek méretét állítja.
 
 ## Képek áthelyezése húzással
 
@@ -234,7 +235,7 @@ A bővítmények a program melletti `plugins` mappában vannak: ha a programot �
 
 ![A skinek oldala](pictures/appearance-hu.webp)
 
-**Beállítások → Megjelenés**: világos, sötét vagy a rendszer színei, és **skinek** más színekkel és ikonokkal. Az alap a Papirus: színes ikonok, mint a nézőben. Tizenhat skin jön a programmal; a **Szalon** a korábbi vékony vonalas ikonokat hozza vissza. Saját skint a kiírt mappába tehetsz ([így készül](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.hu.md)). **Bármelyik skin színei át is írhatók:** ott vannak a skinek alatt, mindegyik az értékével (`#c58be6`). Amit beírsz, arra a skinre érvényes, külön a világosra és a sötétre; maga a skin nem változik, és egy gombbal a színei visszahozhatók. A képek elrendezése a **Nézet** oldalon választható: rács, oszlopok vagy kitöltött sorok.
+**Beállítások → Megjelenés**: világos, sötét vagy a rendszer színei, és **skinek** más színekkel és ikonokkal. Az alap a Papirus: színes ikonok, mint a nézőben. Tizenhét skin jön a programmal; a **Szalon** a korábbi vékony vonalas ikonokat hozza vissza. Saját skint a kiírt mappába tehetsz ([így készül](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.hu.md)). **Bármelyik skin színei át is írhatók:** ott vannak a skinek alatt. Ha rákattintasz az egyikre, színválasztó nyílik, ahol az értékét (`#c58be6`) be is írhatod. Arra a skinre érvényes, külön a világosra és a sötétre; maga a skin nem változik, és a színek egyenként vagy egyszerre visszahozhatók. Az **ikonok** egy másik skinből is jöhetnek. A képek elrendezése a **Nézet** oldalon választható: rács, oszlopok vagy kitöltött sorok.
 
 ## A beállítások, oldalanként
 
@@ -242,9 +243,9 @@ A **Ctrl+,** nyitja meg. **Minden azonnal érvényes**: a kapcsoló, amikor rák
 
 | Oldal | Mi van ott |
 |---|---|
-| **Általános** | a nyelv; a húzott képek áthelyeződjenek vagy másolódjanak; bejegyzés a Start menüben; hol vannak a beállítások |
-| **Nézet** | a képek elrendezése (rács, oszlopok, kitöltött sorok), egész kép vagy kitöltött csempe, nevek, RAW és JPEG egyben, az utolsó kép után jöjjön-e a következő mappa, mappafa és oldalsáv |
-| **Megjelenés** | világos vagy sötét, a program ikonja, skinek, saját színek |
+| **Általános** | ikon az óra mellett, és ott maradjon-e a program, ha bezárod az ablakát; a húzott képek áthelyeződjenek vagy másolódjanak; bejegyzés a Start menüben; hol vannak a beállítások |
+| **Nézet** | a képek elrendezése (rács, oszlopok, kitöltött sorok), egész kép vagy kitöltött csempe, nevek, RAW és JPEG egyben, a videók lejátszása az egér alatt, az utolsó kép után jöjjön-e a következő mappa, mappafa és oldalsáv |
+| **Megjelenés** | világos vagy sötét, a nyelv, a program ikonja, skinek, saját színek |
 | **Index** | melyik mappák képeit gyűjtse, milyen nevű mappák maradjanak ki, hol tart, újraépítés, hol van az index és a leírások adatbázisa |
 | **Hasonló képek** | maradjon-e mindig egy kép a csoportból, és melyik mappákból ne töröljön |
 | **AI-leírás** | az Ollama beállítása, másik modell, egy kiszolgáló címe, mekkora képet kapjon a modell, saját kérés, copyright és szerző, Dolphin és digiKam |

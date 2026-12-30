@@ -24,6 +24,7 @@ mod openers;
 mod options;
 mod panes;
 mod places;
+mod playing;
 mod preview;
 mod sealed;
 mod search;
@@ -34,6 +35,7 @@ mod system_drag;
 #[cfg(test)]
 mod tests;
 mod tidy;
+mod tray;
 mod views;
 mod work;
 
@@ -61,6 +63,8 @@ use std::time::{Duration, Instant};
 use work::{News, Tell, Wish, Worker};
 
 slint::include_modules!();
+exocommon::settings_window!(SettingsWindow);
+exocommon::tray_icon!();
 
 pub struct App {
     ui: slint::Weak<MainWindow>,
@@ -94,8 +98,10 @@ pub struct App {
     strip: Rc<VecModel<StripPicture>>,
     sort_targets: Rc<VecModel<SortTarget>>,
     clipboard: RefCell<Option<arboard::Clipboard>>,
-    options: RefCell<Option<SettingsWindow>>,
+    options: RefCell<Option<Rc<options::Options>>>,
     skins: skins::State,
+    playing: RefCell<playing::State>,
+    tray: RefCell<Option<ExoTrayIcon>>,
     openers: openers::Openers,
     data: PathBuf,
     timers: Timers,
@@ -115,7 +121,7 @@ struct Timers {
     found: Timer,
     digikam: Timer,
     map: Timer,
-    settings: Timer,
+    play: Timer,
 }
 
 struct State {
@@ -215,22 +221,37 @@ pub fn run(target: Target, search: Option<Search>) -> Result<(), slint::Platform
     #[cfg(not(target_os = "linux"))]
     system_drag::install(&ui, &app);
     let tell = app.tell.clone();
-    crate::handover::listen(move |wanted| {
+    let first = crate::handover::listen(move |wanted| {
         tell.tell(match wanted {
             Wanted::Picture(picture) => News::Jump(picture),
             Wanted::Search(search) => News::Search(search),
+            Wanted::Window(folder) => News::Come(folder),
         })
     });
     if let Some(search) = search {
         app.search_wanted(&search);
     }
-    // The program ends with its main window, also while the settings are open.
-    ui.window().on_close_requested(|| {
-        let _ = slint::quit_event_loop();
+    if first {
+        app.begin_tray();
+    }
+    // The program ends with its main window, also while the settings are open; or it stays as an icon beside the clock.
+    let weak = Rc::downgrade(&app);
+    ui.window().on_close_requested(move || {
+        if !weak.upgrade().is_some_and(|app| app.goes_into_the_tray()) {
+            let _ = slint::quit_event_loop();
+        }
         slint::CloseRequestResponse::HideWindow
     });
-    let went = ui.run();
-    app.remember_window();
+    let went = ui.show().and_then(|()| slint::run_event_loop_until_quit());
+    // (The settings may still be open, with something in a field that nobody has left yet.)
+    if let Some(options) = app.options() {
+        options.exo.finish();
+    }
+    // (Hidden, it was remembered when it went.)
+    if !crate::handover::is_hidden() {
+        app.remember_window();
+    }
+    let _ = ui.hide();
     app.end_ollama();
     crate::plugins::end_all();
     went?;
@@ -390,6 +411,8 @@ impl App {
             clipboard: RefCell::default(),
             options: RefCell::default(),
             skins: Default::default(),
+            playing: Default::default(),
+            tray: Default::default(),
             openers: Default::default(),
             data: data.to_path_buf(),
             timers: Timers::default(),
@@ -566,6 +589,7 @@ impl App {
                 }
                 News::Index(status) => self.index_told(status),
                 News::IndexCopied(to, result) => self.index_copied(&to, result),
+                News::Frame(round, frame) => self.frame_ready(round, frame),
                 News::About(path, about) => self.about_ready(&path, *about),
                 News::Jpegs { asked, files, bytes, done } => self.jpegs_found(asked, files, bytes, done),
                 News::Models(found, why) => self.models_found(found, why),
@@ -587,7 +611,13 @@ impl App {
                 News::Jump(picture) => self.jump(&picture),
                 News::Search(search) => {
                     self.search_wanted(&search);
-                    front::bring(&self.ui());
+                    self.come();
+                }
+                News::Come(folder) => {
+                    if let Some(folder) = folder {
+                        self.open_folder(&folder, folders::Way::New);
+                    }
+                    self.come();
                 }
                 News::Chosen(what, path) => self.path_chosen(what, &path),
             }

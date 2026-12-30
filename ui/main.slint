@@ -1,7 +1,7 @@
-import { Bar, Button, Entry, Icon, IconButton, Icons, Label, Look, ProgramIcon, Slide, Stars, Symbol } from "theme.slint";
+import { Bar, Button, Entry, Icon, IconButton, Icons, Label, Look, ProgramIcon, Scroller, Slide, Stars, Symbol } from "theme.slint";
 import { Drops, DropPlace } from "drops.slint";
 import { FolderTree, TreeRow } from "tree.slint";
-import { Tile, Folder } from "grid.slint";
+import { Tile, Folder, Playing } from "grid.slint";
 import { Filters, FilterRow } from "filters.slint";
 import { PaneView, PathBar, KeyBar, Crumb } from "pane.slint";
 import { Prompt, Conflict, Side, Confirm, Targets, TargetRow, Journal, JournalRow } from "dialogs.slint";
@@ -10,7 +10,8 @@ import { Names, NamesForm, NameRow, ByDate } from "names.slint";
 import { Fields, FieldRow, CleanUp, Shrink, ShrinkForm, Report } from "tidy.slint";
 import { Describe, DescribeForm, DescribeState } from "describe.slint";
 import { Matrix, MatrixChoice, MatrixColumn, MatrixRow, MatrixSaid, MatrixState } from "matrix.slint";
-import { SettingsWindow } from "settings_window.slint";
+import { SettingsWindow, Exo, Texts } from "settings_window.slint";
+import { ExoTray } from "@exo/tray.slint";
 import { Preview } from "preview.slint";
 import { Compare, ComparePicture } from "compare.slint";
 import { Sorting, StripPicture, SortTarget } from "sorting.slint";
@@ -21,10 +22,9 @@ import { Tr } from "tr.slint";
 
 import { Places } from "places.slint";
 import { Ollama } from "ollama.slint";
-import { Extensions, PluginRow } from "extensions.slint";
 import { PasswordQuestion } from "sealed.slint";
 import { AboutProgram } from "about.slint";
-export { Look, Icons, ProgramIcon, Drops, Tr, Places, Ollama, Extensions, PluginRow, SettingsWindow }
+export { Look, Icons, ProgramIcon, Drops, Tr, Places, Ollama, Exo, Texts, Playing, SettingsWindow, ExoTray }
 
 export struct Facts {
     name: string,
@@ -36,6 +36,12 @@ export struct Facts {
     picture: image,
     // width / height
     ratio: float,
+}
+
+// "Lens", "35mm f/1.8"
+export struct FileRow {
+    name: string,
+    value: string,
 }
 
 export struct About {
@@ -52,6 +58,9 @@ export struct About {
     length: string,
     // "without loss, 6 % smaller"
     smaller: string,
+    // What stands in the file itself. (Empty also while it is not read yet.)
+    is-read: bool,
+    in-file: [FileRow],
 }
 
 component Fact inherits HorizontalLayout {
@@ -99,7 +108,7 @@ component RailButton inherits Rectangle {
             root.clicked();
         }
         changed has-hover => {
-            Look.point(self.has-hover, root.hint, root.hint);
+            Look.point(self.has-hover, root.hint, root.hint, root.absolute-position, root.width, root.height);
         }
     }
 }
@@ -171,7 +180,7 @@ component Segment inherits Rectangle {
             root.clicked();
         }
         changed has-hover => {
-            Look.point(self.has-hover, root.hint, root.hint);
+            Look.point(self.has-hover, root.hint, root.hint, root.absolute-position, root.width, root.height);
         }
     }
 }
@@ -636,7 +645,7 @@ export component MainWindow inherits Window {
     callback sort-clicked(string, bool);
     callback sort-go(int);
 
-    // 0: the pictures, 1: the calendar, 2: the map. The buttons are there while their extensions are switched on.
+    // 0: the pictures, 1: the calendar, 2: the map. The buttons are there while their plugins are switched on.
     in property <int> page;
     in property <bool> has-calendar;
     in property <bool> has-map;
@@ -683,7 +692,7 @@ export component MainWindow inherits Window {
 
     // Now is the time to say what stands in the menu of a picture: when that changes while it is open, all menus inside of it are empty.
     callback menu-opens();
-    // What the switched-on extensions of others can do with a picture, and what they have said.
+    // What the switched-on plugins of others can do with a picture, and what they have said.
     in property <[string]> foreign-actions;
     callback foreign-act(int);
     in-out property <bool> said-open;
@@ -717,9 +726,14 @@ export component MainWindow inherits Window {
         folder-tree.show-row(index);
     }
     // `y` as in `top`.
-    public function show-menu(x: length, y: length) {
-        root.menu-opens();
-        menu.show({ x: (root.right-active ? right-pane.left-edge : left-pane.left-edge) + x, y: (root.right-active ? right-pane.upper-edge : left-pane.upper-edge) + y - root.top });
+    // `on-picture`: otherwise it is about the folder and the program.
+    public function show-menu(x: length, y: length, on-picture: bool) {
+        if (on-picture) {
+            root.menu-opens();
+            menu.show({ x: (root.right-active ? right-pane.left-edge : left-pane.left-edge) + x, y: (root.right-active ? right-pane.upper-edge : left-pane.upper-edge) + y - root.top });
+        } else {
+            folder-space-menu.show({ x: (root.right-active ? right-pane.left-edge : left-pane.left-edge) + x, y: (root.right-active ? right-pane.upper-edge : left-pane.upper-edge) + y - root.top });
+        }
     }
     public function zoom-compare(by: float) {
         compare.zoom-by(by);
@@ -752,12 +766,16 @@ export component MainWindow inherits Window {
     changed colours => {
         Look.apply();
     }
+    public function show-colours() {
+        Look.apply();
+    }
     init => {
         Look.apply();
         size-box.text = round(root.picture-size);
         keys.focus();
     }
 
+    // On a picture. What belongs together lies in one line; what does not belong to a picture is in the menu below.
     menu := ContextMenuArea {
         enabled: false;
         width: 100%;
@@ -777,13 +795,6 @@ export component MainWindow inherits Window {
                     root.act("preview");
                 }
             }
-            MenuItem {
-                title: @tr("Edit in another program (F4)");
-                enabled: root.has-current;
-                activated => {
-                    root.act("edit");
-                }
-            }
             Menu {
                 title: @tr("Open with");
                 enabled: root.has-current;
@@ -800,17 +811,38 @@ export component MainWindow inherits Window {
                         root.open-with(-1);
                     }
                 }
+                MenuSeparator { }
+                if root.searching: MenuItem {
+                    title: @tr("Go to its folder");
+                    enabled: root.has-current;
+                    activated => {
+                        root.act("its-folder");
+                    }
+                }
+                MenuItem {
+                    title: @tr("Show in the file manager");
+                    activated => {
+                        root.act("file-manager");
+                    }
+                }
             }
             Menu {
-                title: @tr("Edit with");
+                title: @tr("Edit");
                 enabled: root.has-current;
+                MenuItem {
+                    title: @tr("Edit in another program (F4)");
+                    enabled: root.has-current;
+                    activated => {
+                        root.act("edit");
+                    }
+                }
+                MenuSeparator { }
                 for name[index] in root.editors: MenuItem {
                     title: name;
                     activated => {
                         root.edit-with(index);
                     }
                 }
-                MenuSeparator { }
                 MenuItem {
                     title: @tr("Another program…");
                     activated => {
@@ -884,18 +916,61 @@ export component MainWindow inherits Window {
                     root.act("rename");
                 }
             }
+            // (The selected ones go, also when the menu was opened on another picture: so it says how many.)
             MenuItem {
-                title: @tr("Into folders by date…");
+                title: root.chosen-count > 0 ? @tr("Into the bin: {} selected (Del)" | "Into the bin: {} selected (Del)" % root.chosen-count, root.chosen-count) : @tr("Into the bin (Del)");
                 enabled: root.has-current;
                 activated => {
-                    root.act("by-date");
+                    root.act("bin");
                 }
             }
+            MenuSeparator { }
             MenuItem {
                 title: @tr("Title, tags, day, place… (Ctrl+I)");
                 enabled: root.has-current;
                 activated => {
                     root.act("notes");
+                }
+            }
+            Menu {
+                title: @tr("Stars and marks");
+                for stars[index] in ["★★★★★", "★★★★", "★★★", "★★", "★", @tr("No stars")]: MenuItem {
+                    title: stars;
+                    enabled: root.has-current;
+                    activated => {
+                        root.rated(5 - index);
+                    }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    title: @tr("Mark, or not (Q)");
+                    enabled: root.has-current;
+                    activated => {
+                        root.act("mark");
+                    }
+                }
+                MenuItem {
+                    title: @tr("Only the marked ones (Shift+Q)");
+                    checkable: true;
+                    checked: root.only-marked;
+                    activated => {
+                        root.act("only-marked");
+                    }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    title: @tr("Mark as reject, or not");
+                    enabled: root.has-current;
+                    activated => {
+                        root.act("reject");
+                    }
+                }
+                MenuItem {
+                    title: @tr("Rejects of this folder into the bin ({})", root.reject-count);
+                    enabled: root.reject-count > 0;
+                    activated => {
+                        root.act("bin-rejects");
+                    }
                 }
             }
             Menu {
@@ -926,9 +1001,40 @@ export component MainWindow inherits Window {
                         root.act("describe");
                     }
                 }
+                MenuItem {
+                    title: @tr("Into folders by date…");
+                    enabled: root.has-current;
+                    activated => {
+                        root.act("by-date");
+                    }
+                }
             }
             Menu {
-                title: @tr("Extensions");
+                title: @tr("Alike and compare");
+                MenuItem {
+                    title: @tr("Pictures like this one (Ctrl+F6)");
+                    enabled: root.has-current;
+                    activated => {
+                        root.act("alike-this");
+                    }
+                }
+                if root.alike == 1: MenuItem {
+                    title: @tr("This is the best one, or not (Ctrl+B)");
+                    enabled: root.has-current;
+                    activated => {
+                        root.act("alike-best");
+                    }
+                }
+                MenuItem {
+                    title: @tr("Compare (F8)");
+                    enabled: root.has-current;
+                    activated => {
+                        root.act("compare");
+                    }
+                }
+            }
+            Menu {
+                title: @tr("Plugins");
                 for name[index] in root.foreign-actions: MenuItem {
                     title: name;
                     enabled: root.has-current;
@@ -937,63 +1043,10 @@ export component MainWindow inherits Window {
                     }
                 }
                 MenuItem {
-                    title: @tr("Set up extensions…");
+                    title: @tr("Set up plugins…");
                     activated => {
                         root.act("extensions");
                     }
-                }
-            }
-            Menu {
-                title: @tr("Stars");
-                for stars[index] in ["★★★★★", "★★★★", "★★★", "★★", "★", @tr("No stars")]: MenuItem {
-                    title: stars;
-                    enabled: root.has-current;
-                    activated => {
-                        root.rated(5 - index);
-                    }
-                }
-            }
-            MenuItem {
-                // The selected ones go, also when the menu was opened on another picture: so it says how many.
-                title: root.chosen-count > 0 ? @tr("Into the bin: {} selected (Del)" | "Into the bin: {} selected (Del)" % root.chosen-count, root.chosen-count) : @tr("Into the bin (Del)");
-                enabled: root.has-current;
-                activated => {
-                    root.act("bin");
-                }
-            }
-            MenuItem {
-                title: @tr("Mark, or not (Q)");
-                enabled: root.has-current;
-                activated => {
-                    root.act("mark");
-                }
-            }
-            MenuItem {
-                title: @tr("Only the marked ones (Shift+Q)");
-                checkable: true;
-                checked: root.only-marked;
-                activated => {
-                    root.act("only-marked");
-                }
-            }
-            MenuItem {
-                title: @tr("Mark as reject, or not");
-                enabled: root.has-current;
-                activated => {
-                    root.act("reject");
-                }
-            }
-            MenuItem {
-                title: @tr("Rejects of this folder into the bin ({})", root.reject-count);
-                enabled: root.reject-count > 0;
-                activated => {
-                    root.act("bin-rejects");
-                }
-            }
-            MenuItem {
-                title: @tr("New folder… (F7)");
-                activated => {
-                    root.act("new-folder");
                 }
             }
             MenuSeparator { }
@@ -1038,37 +1091,107 @@ export component MainWindow inherits Window {
                 }
             }
             MenuItem {
-                title: @tr("Pictures like this one (Ctrl+F6)");
-                enabled: root.has-current;
+                title: @tr("Undo (Ctrl+Z)");
+                enabled: root.can-undo;
                 activated => {
-                    root.act("alike-this");
+                    root.act("undo");
                 }
             }
-            if root.alike == 1: MenuItem {
-                title: @tr("This is the best one, or not (Ctrl+B)");
-                enabled: root.has-current;
+        }
+    }
+    // Beside the pictures, and behind the button with the three dots: what is about the folder and the program.
+    folder-space-menu := ContextMenuArea {
+        enabled: false;
+        width: 100%;
+        height: 100%;
+        Menu {
+            MenuItem {
+                title: @tr("Paste into this folder (Ctrl+V)");
                 activated => {
-                    root.act("alike-best");
+                    root.act("paste");
                 }
             }
             MenuItem {
-                title: @tr("Compare (F8)");
-                enabled: root.has-current;
+                title: @tr("New folder… (F7)");
                 activated => {
-                    root.act("compare");
-                }
-            }
-            if root.searching: MenuItem {
-                title: @tr("Go to its folder");
-                enabled: root.has-current;
-                activated => {
-                    root.act("its-folder");
+                    root.act("new-folder");
                 }
             }
             MenuItem {
                 title: @tr("Show in the file manager");
                 activated => {
                     root.act("file-manager");
+                }
+            }
+            MenuSeparator { }
+            Menu {
+                title: @tr("Selection");
+                MenuItem {
+                    title: @tr("All (Ctrl+A)");
+                    activated => {
+                        root.act("all");
+                    }
+                }
+                MenuItem {
+                    title: @tr("None (Esc)");
+                    activated => {
+                        root.act("none");
+                    }
+                }
+                MenuItem {
+                    title: @tr("The other ones (*)");
+                    activated => {
+                        root.act("invert");
+                    }
+                }
+                MenuItem {
+                    title: @tr("The previous selection (Ctrl+Shift+Z)");
+                    activated => {
+                        root.act("previous");
+                    }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    title: @tr("By pattern… (+)");
+                    activated => {
+                        root.act("pattern");
+                    }
+                }
+                MenuItem {
+                    title: @tr("Deselect by pattern… (-)");
+                    activated => {
+                        root.act("pattern-off");
+                    }
+                }
+            }
+            MenuItem {
+                title: @tr("Only the marked ones (Shift+Q)");
+                checkable: true;
+                checked: root.only-marked;
+                activated => {
+                    root.act("only-marked");
+                }
+            }
+            MenuItem {
+                title: @tr("Rejects of this folder into the bin ({})", root.reject-count);
+                enabled: root.reject-count > 0;
+                activated => {
+                    root.act("bin-rejects");
+                }
+            }
+            Menu {
+                title: @tr("The files");
+                MenuItem {
+                    title: @tr("Make the files smaller…");
+                    activated => {
+                        root.act("shrink");
+                    }
+                }
+                MenuItem {
+                    title: @tr("Descriptions by AI…");
+                    activated => {
+                        root.act("describe");
+                    }
                 }
             }
             MenuSeparator { }
@@ -1412,7 +1535,7 @@ export component MainWindow inherits Window {
                                         root.search-switch("here");
                                     }
                                     changed has-hover => {
-                                        Look.point(self.has-hover, @tr("Search only in this folder and below it, or everywhere"), @tr("Search only in this folder and below it, or everywhere"));
+                                        Look.point(self.has-hover, @tr("Search only in this folder and below it, or everywhere"), @tr("Search only in this folder and below it, or everywhere"), scope.absolute-position, scope.width, scope.height + 4px);
                                     }
                                 }
                             }
@@ -1438,6 +1561,9 @@ export component MainWindow inherits Window {
                                         search-input.text = "";
                                         root.search-now("");
                                         keys.focus();
+                                    }
+                                    changed has-hover => {
+                                        Look.point(self.has-hover, @tr("End the search (Esc)"), @tr("End the search (Esc)"), self.absolute-position, self.width, self.height);
                                     }
                                 }
                             }
@@ -1495,6 +1621,9 @@ export component MainWindow inherits Window {
                         clicked => {
                             order-menu.show({ x: order-button.absolute-position.x, y: order-button.absolute-position.y + 36px });
                         }
+                        changed has-hover => {
+                            Look.point(self.has-hover, @tr("Order of the pictures"), @tr("Order of the pictures"), self.absolute-position, self.width, self.height);
+                        }
                     }
                 }
                 Rectangle {
@@ -1536,10 +1665,9 @@ export component MainWindow inherits Window {
                 }
                 more := IconButton {
                     icon: Icons.view-more;
-                    hint: @tr("Menu (Shift+F10)");
+                    hint: @tr("Folder and program");
                     clicked => {
-                        root.menu-opens();
-                        menu.show({ x: more.absolute-position.x - 180px, y: more.absolute-position.y + 36px });
+                        folder-space-menu.show({ x: more.absolute-position.x - 260px, y: more.absolute-position.y + 36px });
                     }
                 }
                 IconButton {
@@ -2031,145 +2159,185 @@ export component MainWindow inherits Window {
                     border-width: Look.edge-width;
                     border-color: Look.edge;
                     clip: true;
-                    VerticalLayout {
-                        padding: 12px;
-                        spacing: 8px;
-                        alignment: start;
-                        if !root.has-current: Label {
-                            text: @tr("Click a picture to see its details here.");
-                            color: Look.quiet;
-                            wrap: word-wrap;
+                    // (It may be longer than the window.)
+                    side-view := Flickable {
+                        property <length> most: max(0px, side.preferred-height - self.height);
+                        interactive: false;
+                        content-width: self.width;
+                        content-height: side.preferred-height;
+                        changed most => {
+                            self.content-y = clamp(self.content-y, -self.most, 0px);
                         }
-                        if root.has-current: Section {
-                            title: @tr("Preview");
-                            if self.open: Rectangle {
-                                height: min(340px, self.width / max(root.facts.ratio, 0.2));
-                                border-radius: 6px;
-                                background: Look.hover;
-                                clip: true;
-                                Image {
-                                    width: 100%;
-                                    height: 100%;
-                                    source: root.facts.picture;
-                                    image-fit: contain;
-                                }
-                                TouchArea {
-                                    mouse-cursor: MouseCursor.pointer;
-                                    clicked => {
-                                        root.act("preview");
-                                    }
-                                }
+                        side := VerticalLayout {
+                            width: parent.width;
+                            height: self.preferred-height;
+                            padding: 12px;
+                            spacing: 8px;
+                            alignment: start;
+                            if !root.has-current: Label {
+                                text: @tr("Click a picture to see its details here.");
+                                color: Look.quiet;
+                                wrap: word-wrap;
                             }
-                        }
-                        if root.has-current: Section {
-                            title: @tr("Picture");
-                            if self.open: VerticalLayout {
-                                padding-left: 8px;
-                                padding-right: 8px;
-                                spacing: 9px;
-                                HorizontalLayout {
-                                    Stars {
-                                        value: root.about.stars;
-                                        chosen(stars) => {
-                                            keys.focus();
-                                            root.rated(stars);
-                                        }
-                                    }
-                                    Rectangle { }
-                                    IconButton {
-                                        icon: Icons.pencil;
-                                        hint: @tr("Title, tags, day, place… (Ctrl+I)");
-                                        clicked => {
-                                            root.act("notes");
-                                        }
-                                    }
-                                }
-                                if root.about.title != "": Label {
-                                    text: root.about.title;
-                                    font-weight: 600;
-                                    wrap: word-wrap;
-                                }
-                                if root.about.description != "": Label {
-                                    text: root.about.description;
-                                    font-size: 12px;
-                                    wrap: word-wrap;
-                                }
-                                for tag in root.about.tags: tag-line := Label {
-                                    text: "# " + tag;
-                                    font-size: 12px;
-                                    color: Look.accent-ink;
-                                    overflow: elide;
-                                    accessible-role: button;
-                                    accessible-action-default => {
-                                        root.tag-clicked(tag);
+                            if root.has-current: Section {
+                                title: @tr("Preview");
+                                if self.open: Rectangle {
+                                    height: min(340px, self.width / max(root.facts.ratio, 0.2));
+                                    border-radius: 6px;
+                                    background: Look.hover;
+                                    clip: true;
+                                    Image {
+                                        width: 100%;
+                                        height: 100%;
+                                        source: root.facts.picture;
+                                        image-fit: contain;
                                     }
                                     TouchArea {
                                         mouse-cursor: MouseCursor.pointer;
                                         clicked => {
-                                            keys.focus();
-                                            root.tag-clicked(tag);
+                                            root.act("preview");
                                         }
                                     }
                                 }
-                                if root.about.length != "": Fact {
-                                    name: @tr("Length");
-                                    value: root.about.length;
+                            }
+                            if root.has-current: Section {
+                                title: @tr("Picture");
+                                if self.open: VerticalLayout {
+                                    padding-left: 8px;
+                                    padding-right: 8px;
+                                    spacing: 9px;
+                                    HorizontalLayout {
+                                        Stars {
+                                            value: root.about.stars;
+                                            chosen(stars) => {
+                                                keys.focus();
+                                                root.rated(stars);
+                                            }
+                                        }
+                                        Rectangle { }
+                                        IconButton {
+                                            icon: Icons.pencil;
+                                            hint: @tr("Title, tags, day, place… (Ctrl+I)");
+                                            clicked => {
+                                                root.act("notes");
+                                            }
+                                        }
+                                    }
+                                    if root.about.title != "": Label {
+                                        text: root.about.title;
+                                        font-weight: 600;
+                                        wrap: word-wrap;
+                                    }
+                                    if root.about.description != "": Label {
+                                        text: root.about.description;
+                                        font-size: 12px;
+                                        wrap: word-wrap;
+                                    }
+                                    for tag in root.about.tags: tag-line := Label {
+                                        text: "# " + tag;
+                                        font-size: 12px;
+                                        color: Look.accent-ink;
+                                        overflow: elide;
+                                        accessible-role: button;
+                                        accessible-action-default => {
+                                            root.tag-clicked(tag);
+                                        }
+                                        TouchArea {
+                                            mouse-cursor: MouseCursor.pointer;
+                                            clicked => {
+                                                keys.focus();
+                                                root.tag-clicked(tag);
+                                            }
+                                        }
+                                    }
+                                    if root.about.length != "": Fact {
+                                        name: @tr("Length");
+                                        value: root.about.length;
+                                    }
+                                    if root.about.taken != "": Fact {
+                                        name: @tr("Taken");
+                                        value: root.about.taken;
+                                    }
+                                    if root.about.camera != "": Fact {
+                                        name: @tr("Camera");
+                                        value: root.about.camera;
+                                    }
+                                    if root.about.place != "": Fact {
+                                        name: @tr("Place");
+                                        value: root.about.place;
+                                    }
+                                    if root.about.smaller != "": Fact {
+                                        name: @tr("Made smaller");
+                                        value: root.about.smaller;
+                                    }
+                                    if root.about.text != "": Fact {
+                                        name: @tr("Text on it");
+                                        value: root.about.text;
+                                    }
                                 }
-                                if root.about.taken != "": Fact {
-                                    name: @tr("Taken");
-                                    value: root.about.taken;
+                            }
+                            if root.has-current: Section {
+                                title: @tr("In the file");
+                                if self.open: VerticalLayout {
+                                    padding-left: 8px;
+                                    padding-right: 8px;
+                                    spacing: 9px;
+                                    if root.about.is-read && root.about.in-file.length == 0: Label {
+                                        text: @tr("Nothing is written in the file.");
+                                        font-size: 12px;
+                                        color: Look.quiet;
+                                        wrap: word-wrap;
+                                    }
+                                    for row in root.about.in-file: Fact {
+                                        name: row.name;
+                                        value: row.value;
+                                    }
                                 }
-                                if root.about.camera != "": Fact {
-                                    name: @tr("Camera");
-                                    value: root.about.camera;
-                                }
-                                if root.about.place != "": Fact {
-                                    name: @tr("Place");
-                                    value: root.about.place;
-                                }
-                                if root.about.smaller != "": Fact {
-                                    name: @tr("Made smaller");
-                                    value: root.about.smaller;
-                                }
-                                if root.about.text != "": Fact {
-                                    name: @tr("Text on it");
-                                    value: root.about.text;
+                            }
+                            if root.has-current: Section {
+                                title: @tr("File");
+                                if self.open: VerticalLayout {
+                                    padding-left: 8px;
+                                    padding-right: 8px;
+                                    spacing: 9px;
+                                    Fact {
+                                        name: @tr("Name");
+                                        value: root.facts.name;
+                                        wrap: char-wrap;
+                                    }
+                                    Fact {
+                                        name: @tr("Folder");
+                                        value: root.facts.folder;
+                                        wrap: char-wrap;
+                                    }
+                                    Fact {
+                                        name: @tr("File size");
+                                        value: root.facts.size;
+                                    }
+                                    Fact {
+                                        name: @tr("Changed");
+                                        value: root.facts.date;
+                                    }
+                                    Fact {
+                                        name: @tr("Format");
+                                        value: root.facts.kind;
+                                    }
+                                    if root.facts.pixels != "": Fact {
+                                        name: @tr("Size");
+                                        value: root.facts.pixels;
+                                    }
                                 }
                             }
                         }
-                        if root.has-current: Section {
-                            title: @tr("File");
-                            if self.open: VerticalLayout {
-                                padding-left: 8px;
-                                padding-right: 8px;
-                                spacing: 9px;
-                                Fact {
-                                    name: @tr("Name");
-                                    value: root.facts.name;
-                                    wrap: char-wrap;
-                                }
-                                Fact {
-                                    name: @tr("Folder");
-                                    value: root.facts.folder;
-                                    wrap: char-wrap;
-                                }
-                                Fact {
-                                    name: @tr("File size");
-                                    value: root.facts.size;
-                                }
-                                Fact {
-                                    name: @tr("Changed");
-                                    value: root.facts.date;
-                                }
-                                Fact {
-                                    name: @tr("Format");
-                                    value: root.facts.kind;
-                                }
-                                if root.facts.pixels != "": Fact {
-                                    name: @tr("Size");
-                                    value: root.facts.pixels;
-                                }
-                            }
+                    }
+                    Scroller {
+                        x: parent.width - self.width;
+                        height: parent.height;
+                        content: side.preferred-height;
+                        page: side-view.height;
+                        top: -side-view.content-y;
+                        moved(top) => {
+                            side-view.content-y = -top;
                         }
                     }
                 }
@@ -2199,7 +2367,7 @@ export component MainWindow inherits Window {
                         }
                     }
                     Label {
-                        text: (root.work == 1 ? @tr("Copying") : root.work == 2 ? @tr("Moving") : root.work == 3 ? @tr("Into the bin") : root.work == 5 ? @tr("Deleting") : root.work == 6 ? @tr("Writing") : root.work == 7 ? @tr("Making smaller") : root.work == 8 ? @tr("An extension is at work") : @tr("Undoing")) + (root.work-all > 0 ? " " + root.work-done + " / " + root.work-all : "");
+                        text: (root.work == 1 ? @tr("Copying") : root.work == 2 ? @tr("Moving") : root.work == 3 ? @tr("Into the bin") : root.work == 5 ? @tr("Deleting") : root.work == 6 ? @tr("Writing") : root.work == 7 ? @tr("Making smaller") : root.work == 8 ? @tr("A plugin is at work") : @tr("Undoing")) + (root.work-all > 0 ? " " + root.work-done + " / " + root.work-all : "");
                         font-size: 12px;
                         color: Look.quiet;
                     }
@@ -2725,6 +2893,43 @@ export component MainWindow inherits Window {
         there: root.conflict-there;
         answered(what, for-all) => {
             root.conflict-answered(what, for-all);
+        }
+    }
+    // The name of the icon under the mouse, beside it. (The status bar says it, too.)
+    property <bool> hint-shown;
+    property <string> hint-now: Look.hint;
+    changed hint-now => {
+        if (root.hint-now == "") {
+            root.hint-shown = false;
+        }
+    }
+    Timer {
+        interval: 350ms;
+        running: Look.hint != "" && !root.hint-shown;
+        triggered => {
+            root.hint-shown = true;
+        }
+    }
+    if root.hint-shown && Look.hint != "" && Look.hint-wide > 0px && !Drops.own: Rectangle {
+        // (The icons at the far left have it at their right side.)
+        property <bool> beside: Look.hint-at.x + Look.hint-wide < 64px;
+        property <length> below: Look.hint-at.y + Look.hint-high + 6px;
+        width: hint-text.width + 18px;
+        height: hint-text.preferred-height + 10px;
+        x: self.beside ? Look.hint-at.x + Look.hint-wide + 7px : clamp(Look.hint-at.x + (Look.hint-wide - self.width) / 2, 6px, max(6px, root.width - self.width - 6px));
+        y: self.beside ? Look.hint-at.y + (Look.hint-high - self.height) / 2 : self.below + self.height > root.height ? Look.hint-at.y - self.height - 6px : self.below;
+        border-radius: 6px;
+        border-width: 1px;
+        border-color: Look.line;
+        background: Look.panel;
+        drop-shadow-blur: 8px;
+        drop-shadow-color: #00000060;
+        hint-text := Label {
+            x: 9px;
+            width: min(self.preferred-width, 340px);
+            text: Look.hint;
+            font-size: 12px;
+            wrap: word-wrap;
         }
     }
 }

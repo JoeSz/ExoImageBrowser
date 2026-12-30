@@ -38,6 +38,9 @@ pub fn run_program() {
             let _ = std::io::Write::flush(&mut out);
             std::process::exit(code);
         }
+        // (One that is only an icon beside the clock comes back instead of a second one.)
+        start::Command::Run(target)
+            if target.picture.is_none() && handover::call_back(target.folder.as_deref()) => {}
         start::Command::Run(target) => run(target, None),
         start::Command::Select(picture) => show(Wanted::Picture(picture)),
     }
@@ -51,6 +54,7 @@ fn show(wanted: Wanted) {
     match wanted {
         Wanted::Picture(picture) => run(start::target_of(&picture), None),
         Wanted::Search(search) => run(start::Target::default(), Some(search)),
+        Wanted::Window(folder) => run(start::Target { folder, ..Default::default() }, None),
     }
 }
 

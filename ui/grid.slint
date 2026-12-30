@@ -41,16 +41,25 @@ export struct Folder {
     count: string,
 }
 
+// What plays under the mouse: the tile, and the picture that is shown just now.
+export global Playing {
+    in property <int> index: -1;
+    in property <image> picture;
+}
+
 component Picture inherits Rectangle {
     in property <Tile> tile;
+    // The mouse is on it: it may be playing just now (src/app/playing.rs).
+    in property <bool> hover;
+    property <bool> plays: root.hover && Playing.index == root.tile.index;
     in property <length> round;
     background: Look.hover;
     border-radius: root.round;
     clip: true;
-    if tile.state == 1: Image {
+    if tile.state == 1 || root.plays: Image {
         width: 100%;
         height: 100%;
-        source: tile.picture;
+        source: root.plays ? Playing.picture : tile.picture;
         image-fit: cover;
         opacity: tile.rejected ? 0.35 : 1;
     }
@@ -114,7 +123,7 @@ component Picture inherits Rectangle {
         font-size: min(28px, root.height * 0.6);
         horizontal-alignment: center;
     }
-    if tile.video: Rectangle {
+    if tile.video && !root.plays: Rectangle {
         width: min(tile.state == 3 ? 44px : 34px, root.height * 0.7);
         height: self.width;
         border-radius: self.width / 2;
@@ -136,6 +145,7 @@ component RowTile inherits Rectangle {
     in property <bool> hover;
     picture := Picture {
         tile: root.tile;
+        hover: root.hover;
         round: Look.round;
         y: 0;
         height: parent.height - root.label;
@@ -230,6 +240,7 @@ component Card inherits Rectangle {
     property <length> picture-width: min(root.side, root.side * root.ratio, root.whole ? tile.most * min(1, root.ratio) : root.side);
     Picture {
         tile: root.tile;
+        hover: root.hover;
         round: 5px;
         width: root.picture-width;
         height: root.picture-width / root.ratio;
@@ -305,6 +316,7 @@ component ListTile inherits Rectangle {
         spacing: 10px;
         Picture {
             tile: root.tile;
+            hover: root.hover;
             round: 4px;
             width: root.picture-width;
         }

@@ -10,6 +10,7 @@ use crate::index::names::{self, Named};
 use crate::index::query::{self, Click, Field};
 use crate::index::words::{self, Language};
 use crate::index::{Count, Found, Index, Likeness, Search};
+use exocommon::Run;
 
 pub type Asked = Likeness;
 use crate::settings::Settings;
@@ -214,6 +215,7 @@ impl App {
         ui.set_index_printed(st.index.printed as i32);
         drop(st);
         self.show_index_state();
+        self.fill_tray();
         self.show_alike();
         // What is shown may be different now; but not all the time.
         if changed && !self.timers.found.running() {
@@ -627,28 +629,24 @@ impl App {
 
     // ---------- the settings of the index ----------
 
-    pub(super) fn show_index_state(&self) {
-        let options = self.options.borrow();
-        let Some(window) = options.as_ref() else { return };
+    /// What it does, how many percent it has, and whether it waits for the user or cannot go on.
+    pub(super) fn index_words(&self, tr: &Tr) -> (String, i32, Run) {
         let st = self.st.borrow();
-        let tr = window.global::<Tr>();
         let status = &st.index;
         // (First the data of all pictures, then what they look like.)
         let percent = ((status.done + status.printed) * 50).checked_div(status.all).unwrap_or(100);
-        window.set_index_part(percent as f32 / 100.0);
-        window.set_index_paused(status.phase == Phase::Paused);
         // (What was written last waits in a second file.)
         let file = index_file(&st.settings, &self.data);
         let sizes = [file.clone(), file.with_extension("db-wal")]
             .map(|f| std::fs::metadata(f).map_or(0, |m| m.len()));
         let size = sizes.iter().sum();
-        window.set_index_state(tr.invoke_index_state(
+        let counted = tr.invoke_index_state(
             percent as i32,
             if status.done < status.all { status.done } else { status.printed } as i32,
             status.all as i32,
             crate::texts::size(size, st.comma).into(),
-        ));
-        window.set_index_doing(match status.phase {
+        );
+        let doing: slint::SharedString = match status.phase {
             _ if !status.error.is_empty() => status.error.as_str().into(),
             Phase::Idle if !status.missing.is_empty() => {
                 let missing: Vec<String> = status.missing.iter().map(|p| p.display().to_string()).collect();
@@ -660,7 +658,13 @@ impl App {
             Phase::Printing => tr.invoke_index_printing(text_of(&status.folder)),
             Phase::Paused => tr.invoke_index_paused(),
             Phase::Waiting => tr.invoke_index_waiting(),
-        });
+        };
+        let run = match () {
+            () if !status.error.is_empty() => Run::Stuck,
+            () if status.phase == Phase::Paused => Run::Paused,
+            () => Run::Goes,
+        };
+        (format!("{counted}\n{doing}"), percent as i32, run)
     }
 
     /// The buttons of the settings page.
@@ -704,6 +708,7 @@ impl App {
         let tr = ui.global::<Tr>();
         if let Err(error) = result {
             self.st.borrow_mut().index_goes = None;
+            self.show_settings();
             return self.toast(tr.invoke_index_not_copied(error.into()), false);
         }
         let goes = self.st.borrow_mut().index_goes.take_if(|(_, new)| new == to);
@@ -714,6 +719,7 @@ impl App {
         self.st.borrow_mut().settings.index_file = Some(new);
         self.save();
         self.plan_index();
+        self.show_settings();
         std::thread::spawn(move || {
             std::thread::sleep(std::time::Duration::from_secs(3));
             for ending in ["", "-wal", "-shm"] {
@@ -735,7 +741,8 @@ impl App {
             // There is one already (perhaps the same, from before): it is used.
             self.st.borrow_mut().settings.index_file = Some(new);
             self.save();
-            return self.plan_index();
+            self.plan_index();
+            return self.show_settings();
         }
         let (answer, answered) = channel();
         self.st.borrow_mut().index_goes = Some((old, new.clone()));
@@ -767,6 +774,7 @@ impl App {
         if self.st.borrow().about.as_deref() != Some(path) {
             return;
         }
+        let in_file = self.in_file_rows(&about.details.in_file, &about.written);
         let (details, described) = (about.details, about.described.unwrap_or_default());
         let first = |a: String, b: String| if a.is_empty() { b } else { a };
         // The tags of both, each once.
@@ -794,7 +802,50 @@ impl App {
             stars: i32::from(details.rating),
             smaller: smaller.unwrap_or_default(),
             length: details.seconds.map(crate::video::length_text).unwrap_or_default().into(),
+            is_read: true,
+            in_file: super::model(in_file),
         });
+    }
+
+    /// What really stands in the file, line by line: only what there is.
+    fn in_file_rows(
+        &self,
+        file: &crate::index::details::InFile,
+        more: &crate::fields::Written,
+    ) -> Vec<super::FileRow> {
+        let ui = self.ui();
+        let tr = ui.global::<Tr>();
+        let mut rows: Vec<super::FileRow> = Vec::new();
+        let mut add = |name: String, value: &str| {
+            if !value.trim().is_empty() {
+                rows.push(super::FileRow { name: name.into(), value: value.trim().into() });
+            }
+        };
+        let word = |which: i32| tr.invoke_file_word(which).to_string();
+        for (which, text, others) in
+            [(0, &file.title, &more.titles), (1, &file.description, &more.descriptions)]
+        {
+            add(word(which), text);
+            for (language, other) in others.iter().filter(|(_, other)| other != text) {
+                add(format!("{} ({language})", word(which)), other);
+            }
+        }
+        add(word(2), &file.comment);
+        let mut tags: Vec<&str> =
+            file.tags.iter().map(|tag| tag.strip_prefix("AI/").unwrap_or(tag)).collect();
+        tags.dedup();
+        add(word(3), &tags.join(", "));
+        let place = [more.place.as_str(), file.position.as_str()];
+        add(word(4), &place.into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join("\n"));
+        add(word(5), &file.lens);
+        add(word(6), &file.exposure);
+        let flash = file.flash.map(|fired| word(if fired { 12 } else { 13 }));
+        add(word(7), &flash.unwrap_or_default());
+        add(word(8), &if file.turned == 0 { String::new() } else { format!("{}°", file.turned) });
+        add(word(9), &file.artist);
+        add(word(10), &file.copyright);
+        add(word(11), &file.software);
+        rows
     }
 
     /// A tag of the sidebar: all pictures that have it.

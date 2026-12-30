@@ -311,6 +311,13 @@ fn install_command(
             [words(&["pacman", "-S", "--needed"]), words(&packages)].concat()
         };
     }
+    // Debian, Ubuntu, Mint. (Where a package got another name, as libqt6core6t64, apt still knows the old one.)
+    if has("apt") {
+        let mut packages: Vec<String> = names.iter().filter_map(|name| debian_package(name)).collect();
+        packages.sort_unstable();
+        packages.dedup();
+        return if packages.is_empty() { packages } else { [words(&["apt", "install"]), packages].concat() };
+    }
     // These two find a package by the library in it.
     for manager in ["dnf", "zypper"] {
         if has(manager) {
@@ -334,6 +341,17 @@ fn arch_package(library: &str) -> Option<&'static str> {
     .iter()
     .find(|(start, _)| library.starts_with(start))
     .map(|(_, package)| *package)
+}
+
+/// "libQt6Widgets.so.6" is in "libqt6widgets6".
+fn debian_package(library: &str) -> Option<String> {
+    if let Some(part) = library.strip_prefix("libQt6").and_then(|rest| rest.strip_suffix(".so.6")) {
+        return Some(format!("libqt6{}6", part.to_lowercase()));
+    }
+    [("libfontconfig", "libfontconfig1"), ("libstdc++", "libstdc++6"), ("libgcc_s", "libgcc-s1")]
+        .iter()
+        .find(|(start, _)| library.starts_with(start))
+        .map(|(_, package)| (*package).to_string())
 }
 
 /// Whether pacman still knows a package under this name.
@@ -434,7 +452,8 @@ mod tests {
             "sudo dnf install 'libQt6Core.so.6()(64bit)' 'libQt6Widgets.so.6()(64bit)' 'libturbojpeg.so.0()(64bit)'"
         );
         // Nothing to offer: an explanation instead.
-        for unknown in [help("pacman", false), help("apt", true)] {
+        assert_eq!(help("apt", true).command_line(), "sudo apt install libqt6core6 libqt6widgets6");
+        for unknown in [help("pacman", false), help("emerge", true)] {
             assert_eq!(unknown.command_line(), "");
             assert!(unknown.text.iter().any(|line| line.contains("csomagkezelő")));
         }

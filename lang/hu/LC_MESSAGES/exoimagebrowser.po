@@ -4,17 +4,65 @@ msgstr ""
 "Language: hu\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-msgid "Extensions"
-msgstr "Bővítmények"
+msgid "Alike and compare"
+msgstr "Hasonlók és összehasonlítás"
 
-msgid "The service in the internet (OpenAI, or another one with its language), and your key for it:"
-msgstr "Az internetes szolgáltatás (OpenAI, vagy más, amelyik ugyanazt a nyelvet beszéli), és a kulcsod hozzá:"
+msgid "Folder and program"
+msgstr "Mappa és program"
+
+msgid "Order of the pictures"
+msgstr "A képek sorrendje"
+
+msgid "Stars and marks"
+msgstr "Csillag és jelölés"
+
+msgid "Videos play under the mouse"
+msgstr "A videók az egér alatt lejátszódnak"
+
+msgid "Without sound, when the mouse rests on them; moving pictures, too. Videos need ffmpeg for it."
+msgstr "Hang nélkül, ha az egér megáll rajtuk; a mozgó képek is. A videókhoz ffmpeg kell."
+
+msgid "In the file"
+msgstr "A képfájlban"
+
+msgid "Nothing is written in the file."
+msgstr "A képfájlban nincs semmi."
+
+msgid "Exposure"
+msgstr "Expozíció"
+
+msgid "Flash"
+msgstr "Vaku"
+
+msgid "Turned"
+msgstr "Elforgatva"
+
+msgid "fired"
+msgstr "villant"
+
+msgid "did not fire"
+msgstr "nem villant"
+
+msgid "Choose…"
+msgstr "Válassz…"
+
+msgid "From the programs of this computer"
+msgstr "A gép programjai közül"
+
+msgid "Settings, journal and small pictures are in this folder."
+msgstr "Ebben a mappában vannak a beállítások, a napló és a kis képek."
+
+msgid "The service in the internet: OpenAI, or another one with its language."
+msgstr "Az internetes szolgáltatás: OpenAI, vagy más, amelyik ugyanazt a nyelvet beszéli."
+
+msgid "Your key"
+msgstr "A kulcsod"
+
+msgid "Plugins"
+msgstr "Bővítmények"
 
 msgid "A key is kept. Type another one to replace it."
 msgstr "Van elmentett kulcs. Ha újat írsz be, lecseréli."
-
-msgid "Keep"
-msgstr "Mentés"
 
 msgid "Remove the key"
 msgstr "A kulcs törlése"
@@ -22,10 +70,10 @@ msgstr "A kulcs törlése"
 msgid "The key lies in the password store of the system. A model in the internet is only used if you choose it in the window for descriptions; then small copies of the pictures go to that service, and it may cost money."
 msgstr "A kulcs a rendszer jelszótárába kerül. Internetes modellt csak akkor használ, ha a leírás ablakában azt választod; ilyenkor a képek kicsinyített másolata ehhez a szolgáltatáshoz megy, és ez pénzbe kerülhet."
 
-msgid "Extensions of others belong into this folder; they are off until you switch them on: {}"
+msgid "Plugins of others belong into this folder; they are off until you switch them on: {}"
 msgstr "Mások bővítményeit ebbe a mappába tedd; ki vannak kapcsolva, amíg be nem kapcsolod őket: {}"
 
-msgid "The extension for models in the internet is on: small copies of pictures go there only if you choose such a model."
+msgid "The plugin for models in the internet is on: small copies of pictures go there only if you choose such a model."
 msgstr "Az internetes modellek bővítménye be van kapcsolva: a képek kicsinyített másolata csak akkor megy ki, ha ilyen modellt választasz."
 
 msgid "Only models in the internet were found. Choose one if small copies of the pictures may go there."
@@ -37,22 +85,22 @@ msgstr "A modell az interneten fut: a képek kicsinyített másolata ide megy: {
 msgid "The descriptions go to {} in the internet for the translation; the pictures stay here."
 msgstr "A leírások szövege fordításra ide megy az interneten: {}. A képek itt maradnak."
 
-msgid "Encrypted pictures are opened by an extension that is switched off: Settings → Extensions."
+msgid "Encrypted pictures are opened by a plugin that is switched off: Settings → Plugins."
 msgstr "A titkosított képeket egy bővítmény nyitja meg, és az most ki van kapcsolva: Beállítások → Bővítmények."
 
-msgid "The extensions for AI are switched off: Settings → Extensions."
+msgid "The plugins for AI are switched off: Settings → Plugins."
 msgstr "Az AI bővítményei ki vannak kapcsolva: Beállítások → Bővítmények."
 
-msgid "The extension that loads Ollama and models is switched off: Settings → Extensions."
+msgid "The plugin that loads Ollama and models is switched off: Settings → Plugins."
 msgstr "Az Ollamát és a modelleket letöltő bővítmény ki van kapcsolva: Beállítások → Bővítmények."
 
-msgid "There is no key for this service yet: Settings → Extensions."
+msgid "There is no key for this service yet: Settings → Plugins."
 msgstr "Ehhez a szolgáltatáshoz még nincs kulcs: Beállítások → Bővítmények."
 
 msgid "It is not there. It comes with the program, in the folder plugins beside it: take that along, too."
 msgstr "Nincs meg. A programmal együtt jön, a mellette lévő „plugins” mappában: azt is vidd magaddal."
 
-msgid "This extension was made for an older version of the program."
+msgid "This plugin was made for an older version of the program."
 msgstr "Ez a bővítmény a program egy régebbi verziójához készült."
 
 msgid "Version {}"
@@ -220,18 +268,6 @@ msgstr "Hossz"
 msgid "Small pictures and length of videos come from ffmpeg. Empty: it is looked for; without it, ffmpegthumbnailer or the system itself is used."
 msgstr "A videók kis képe és hossza az ffmpeg-től jön. Üresen: megkeresi; ha nincs, az ffmpegthumbnailer vagy maga a rendszer adja."
 
-msgid "Appearance"
-msgstr "Megjelenés"
-
-msgid "This skin is always light."
-msgstr "Ez a skin mindig világos."
-
-msgid "This skin is always dark."
-msgstr "Ez a skin mindig sötét."
-
-msgid "A skin is a folder or a zip file with a skin.toml and, if it has any, icons. It belongs into this folder:"
-msgstr "A skin egy mappa vagy egy zip fájl, benne egy skin.toml és ha vannak, az ikonok. Ide kerül:"
-
 msgid "Open folder"
 msgstr "Mappa megnyitása"
 
@@ -243,12 +279,6 @@ msgstr "Papirus (alap)"
 
 msgid "System"
 msgstr "Rendszer"
-
-msgid "{} needs a newer version of the program."
-msgstr "A(z) {} skinhez a program újabb változata kell."
-
-msgid "{} cannot be used: {}"
-msgstr "A(z) {} nem használható: {}"
 
 msgid "Compare models…"
 msgstr "Modellek összehasonlítása…"
@@ -1186,12 +1216,6 @@ msgstr "Az index másolása nem sikerült: {}"
 msgid "Collect the pictures of these folders in the background, for searching and filters"
 msgstr "Ezeknek a mappáknak a képeit gyűjtse a háttérben, a kereséshez és a szűrőkhöz"
 
-msgid "Add a folder…"
-msgstr "Mappa hozzáadása…"
-
-msgid "Remove"
-msgstr "Kivétel"
-
 msgid "Leave out folders with these names"
 msgstr "Az ilyen nevű mappák kimaradnak"
 
@@ -1504,9 +1528,6 @@ msgstr "Világos színek"
 msgid "Dark colours"
 msgstr "Sötét színek"
 
-msgid "Menu (Shift+F10)"
-msgstr "Menü (Shift+F10)"
-
 msgid "Browse"
 msgstr "Böngészés"
 
@@ -1631,9 +1652,6 @@ msgstr "Szerkesztés másik programban (F4)"
 msgid "Open with"
 msgstr "Megnyitás ezzel"
 
-msgid "Edit with"
-msgstr "Szerkesztés ezzel"
-
 msgid "A text file as for photo-describe --prompt. Empty: the usual one."
 msgstr "Szövegfájl, mint a photo-describe --prompt kapcsolójánál. Üresen: a szokásos."
 
@@ -1646,9 +1664,6 @@ msgstr "Kiszolgáló címe"
 msgid "Address of the map"
 msgstr "A térkép címe"
 
-msgid "All colours as in the skin"
-msgstr "Minden szín a skiné legyen"
-
 msgid "Also a server in my own network"
 msgstr "Kiszolgáló a saját hálózaton is"
 
@@ -1658,7 +1673,7 @@ msgstr "A Dolphinnak is"
 msgid "Also for digiKam, while it is closed"
 msgstr "A digiKamnak is, amíg be van zárva"
 
-msgid "An extension is a program like any other: switch on only those from people you trust. What they can do then stands in the menu of a picture."
+msgid "A plugin is a program like any other: switch on only those from people you trust. What they can do then stands in the menu of a picture."
 msgstr "A bővítmény ugyanolyan program, mint bármelyik másik: csak olyat kapcsolj be, amelyiknek a készítőjében megbízol. Amit tud, az utána a kép menüjében lesz."
 
 msgid "Another server for it. Look at its terms of use first. Empty: the one of OpenStreetMap."
@@ -1667,17 +1682,11 @@ msgstr "Másik kiszolgáló hozzá. Előbb nézd meg a felhasználási feltétel
 msgid "As for photo-describe --system. Empty: none."
 msgstr "Mint a photo-describe --system kapcsolójánál. Üresen: nincs."
 
-msgid "As in the skin"
-msgstr "Vissza a skin színére"
-
-msgid "Behind large pictures"
-msgstr "A nagy képek háttere"
+msgid "Around the picture"
+msgstr "A kép körül"
 
 msgid "Collect pictures for the search"
 msgstr "Képek gyűjtése a kereséshez"
-
-msgid "Copyright and author"
-msgstr "Copyright és szerző"
 
 msgid "Database of photo-describe"
 msgstr "A photo-describe adatbázisa"
@@ -1685,11 +1694,8 @@ msgstr "A photo-describe adatbázisa"
 msgid "Edit in another program (F4, Ctrl+E)"
 msgstr "Szerkesztés másik programban (F4, Ctrl+E)"
 
-msgid "Extensions of others"
+msgid "Plugins of others"
 msgstr "Mások bővítményei"
-
-msgid "Fields"
-msgstr "Mezők"
 
 msgid "Folder of the index"
 msgstr "Az index mappája"
@@ -1700,20 +1706,8 @@ msgstr "Folytatás a következő mappával"
 msgid "In the menu of the system"
 msgstr "A rendszer menüjében"
 
-msgid "Light or dark"
-msgstr "Világos vagy sötét"
-
-msgid "Lines"
-msgstr "Vonalak"
-
 msgid "Names of places"
 msgstr "Helynevek"
-
-msgid "Nothing found."
-msgstr "Nincs találat."
-
-msgid "Own colours"
-msgstr "Saját színek"
 
 msgid "Own question"
 msgstr "Saját kérdés"
@@ -1721,26 +1715,14 @@ msgstr "Saját kérdés"
 msgid "Own system prompt"
 msgstr "Saját rendszerprompt"
 
-msgid "Panels and buttons"
-msgstr "Panelek és gombok"
-
 msgid "Pictures open with"
 msgstr "Ezzel nyílnak a képek"
 
 msgid "Protected folders"
 msgstr "Védett mappák"
 
-msgid "Search"
-msgstr "Keresés"
-
 msgid "Service"
 msgstr "Szolgáltatás"
-
-msgid "Skin"
-msgstr "Skin"
-
-msgid "Skins of your own"
-msgstr "Saját skinek"
 
 msgid "State"
 msgstr "Állapot"
@@ -1750,15 +1732,6 @@ msgstr "Címkék és leírások; a sajátjaid megmaradnak."
 
 msgid "Tags below AI/; your own ones stay."
 msgstr "Címkék az AI/ alatt; a sajátjaid megmaradnak."
-
-msgid "Texts"
-msgstr "Szövegek"
-
-msgid "The dark colours of this skin. Each of them can be changed at any time; the skin itself stays as it is."
-msgstr "Ennek a skinnek a sötét színei. Bármelyiket bármikor átírhatod, a skin maga nem változik."
-
-msgid "The light colours of this skin. Each of them can be changed at any time; the skin itself stays as it is."
-msgstr "Ennek a skinnek a világos színei. Bármelyiket bármikor átírhatod, a skin maga nem változik."
 
 msgid "The pictures go there."
 msgstr "A képek oda mennek."
@@ -1775,14 +1748,8 @@ msgstr "A mappájuk"
 msgid "What I type about pictures, and where they went"
 msgstr "Amit a képekről beírok, és hogy hová kerültek"
 
-msgid "What is chosen"
-msgstr "Ami ki van választva"
-
 msgid "Where the settings are"
 msgstr "Hol vannak a beállítások"
-
-msgid "Window"
-msgstr "Ablak"
 
 msgid "With a double click or Enter. Empty: ExoImageViewer, or the large preview where it is missing."
 msgstr "Dupla kattintásra vagy Enterre. Üresen: ExoImageViewer, vagy ha az nincs meg, a nagy előnézet."
@@ -1796,7 +1763,7 @@ msgstr "Írás az adatbázisba is"
 msgid "Another program…"
 msgstr "Másik program…"
 
-msgid "Set up extensions…"
+msgid "Set up plugins…"
 msgstr "Bővítmények beállítása…"
 
 msgid "{n} new picture beside the original"
@@ -1813,7 +1780,7 @@ msgstr "A szöveg a vágólapon van"
 msgid "Copy the text"
 msgstr "Szöveg másolása"
 
-msgid "An extension is at work"
+msgid "A plugin is at work"
 msgstr "Egy bővítmény dolgozik"
 
 msgid "Calendar"
@@ -1894,9 +1861,6 @@ msgid "{n} picture, {} to {}"
 msgid_plural "{n} pictures, {} to {}"
 msgstr[0] "{n} kép, {} és {} között"
 msgstr[1] "{n} kép, {} és {} között"
-
-msgid "Choose from the programs of this computer…"
-msgstr "Választás a gép programjaiból…"
 
 msgid "Open {n} picture in {}?"
 msgid_plural "Open {n} pictures in {}?"
@@ -1990,23 +1954,8 @@ msgstr "Formátum"
 msgid "Choose from the disk"
 msgstr "Tallózás"
 
-msgid "General"
-msgstr "Általános"
-
-msgid "View"
-msgstr "Nézet"
-
-msgid "Programs"
-msgstr "Programok"
-
-msgid "Favourite folders"
-msgstr "Kedvenc mappák"
-
 msgid "Program"
 msgstr "Program"
-
-msgid "Language"
-msgstr "Nyelv"
 
 msgid "System language"
 msgstr "A rendszer nyelve"
@@ -2020,9 +1969,6 @@ msgstr "áthelyeződnek, Ctrl-lal másolódnak"
 msgid "are copied, with Shift moved"
 msgstr "másolódnak, Shifttel áthelyeződnek"
 
-msgid "Settings, journal and small pictures are here: {}"
-msgstr "A beállítások, a napló és a kis képek helye: {}"
-
 msgid "How the pictures lie"
 msgstr "A képek elrendezése"
 
@@ -2034,15 +1980,6 @@ msgstr "Masonry: oszlopok, egész képek"
 
 msgid "Filled rows: whole pictures"
 msgstr "Kitöltött sorok, egész képek"
-
-msgid "As the system"
-msgstr "Mint a rendszeré"
-
-msgid "Light"
-msgstr "Világos"
-
-msgid "Dark"
-msgstr "Sötét"
 
 msgid "Icon of the program"
 msgstr "A program ikonja"

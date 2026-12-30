@@ -92,6 +92,10 @@ pub enum News {
     },
     Index(index::keeper::Status),
     IndexCopied(PathBuf, Result<(), String>),
+    /// The program was started once more while its window was closed; perhaps with a folder.
+    Come(Option<PathBuf>),
+    /// Of what plays under the mouse; the number says for which tile.
+    Frame(u64, super::playing::Frame),
     /// What is written about a picture.
     About(PathBuf, Box<About>),
     /// JPEG files for making them smaller: how large they are, and how many were done before.
@@ -145,7 +149,7 @@ pub enum News {
 }
 
 /// What a folder or a program is looked for in the system's dialog for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum For {
     Target,
     /// To become a favourite folder.
@@ -156,9 +160,8 @@ pub enum For {
     CleanCopies,
     /// The folder a copy of the index goes to.
     IndexCopy,
-    /// A field of the settings: 0 to 9 the favourite folders, 10 the viewer, 11 the editor, 12 ffmpeg, 20 a watched folder, 21 the
-    /// folder of the index, 22 the database of photo-describe, 23 a protected folder, 24 a question and 25 a system prompt for the AI.
-    Setting(i32),
+    /// A line of the settings, by its key (options.rs).
+    Setting(String),
     /// A question for comparing models.
     MatrixQuestion,
     /// A program for the selected pictures.
@@ -175,10 +178,10 @@ pub enum For {
 pub fn choose(what: For, start: PathBuf, tell: Tell) {
     let show = move || {
         let dialog = rfd::FileDialog::new();
-        let program = matches!(
-            what,
-            For::Setting(10 | 11 | 12 | 22 | 24 | 25) | For::MatrixQuestion | For::KeyFile | For::Program
-        );
+        let program = match &what {
+            For::Setting(key) => super::options::FILES.contains(&key.as_str()),
+            what => matches!(what, For::MatrixQuestion | For::KeyFile | For::Program),
+        };
         let chosen = if program { dialog.pick_file() } else { dialog.set_directory(start).pick_folder() };
         if let Some(path) = chosen {
             tell.tell(News::Chosen(what, path));
@@ -346,6 +349,8 @@ pub fn counter(join_raw: Arc<AtomicBool>, tell: Tell) -> Sender<PathBuf> {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct About {
     pub details: Details,
+    /// More that is written in the file.
+    pub written: crate::fields::Written,
     /// From the database of photo-describe.
     pub described: Option<index::Described>,
     /// The file was made smaller.
@@ -361,9 +366,13 @@ pub fn about(tell: Tell) -> Sender<(PathBuf, Option<PathBuf>)> {
             // (Of an encrypted one only the window gets to know what stands in it.)
             let sealed = crate::sealed::is_sealed(&path);
             let details = if sealed { crate::sealed::details(&path) } else { index::details::read(&path) };
+            // (A damaged file may trip a reader up.)
+            let more = || std::panic::catch_unwind(|| crate::fields::written(&path)).unwrap_or_default();
+            let written =
+                if sealed || !crate::decode::is_picture(&path) { Default::default() } else { more() };
             let described = index::described(&path, describe.as_deref());
             let mark = ops::shrink::mark_of(&path);
-            tell.tell(News::About(path, Box::new(About { details, described, mark })));
+            tell.tell(News::About(path, Box::new(About { details, written, described, mark })));
         }
     });
     ask

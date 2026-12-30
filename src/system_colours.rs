@@ -3,7 +3,7 @@
 //   Windows  the usual colours of its programs, with the accent colour that is chosen in the settings
 //   macOS    the usual colours of its programs
 
-use crate::skin::{Colors, Rgb};
+use exocommon::skin::{Colors, Rgb};
 
 fn made(all: [u32; 7]) -> Colors {
     let [window, text, field, button, accent, border, canvas] = all.map(|colour| Some(Rgb::from_u32(colour)));

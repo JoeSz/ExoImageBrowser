@@ -1,28 +1,29 @@
-// The page "Extensions" of the settings: the plugins (src/plugins.rs). A switch acts at once, and what is switched off ends at once.
+// The page "Plugins" of the settings: the plugins (src/plugins.rs). A switch acts at once, and what is switched off ends at once.
 
 use super::work::News;
-use super::{language, model, text_of, App, Extensions, PluginRow, SettingsWindow, Tr};
+use super::{language, App, Tr};
 use crate::ai::server::{self, NO_KEY, OPENAI};
 use crate::plugins::{
     self, in_language, Switched, CALENDAR, CLOUD_AI, ENCRYPTED, LOCAL_AI, MAP, OFF, OLDER, OLLAMA_SETUP,
 };
 use crate::settings::Settings;
-use crate::start;
 use slint::{ComponentHandle, SharedString};
 use std::rc::Rc;
 
-pub(super) fn switched(settings: &Settings) -> Switched {
-    Switched { on: settings.plugins_on.clone(), off: settings.plugins_off.clone() }
+/// A plugin in the settings.
+#[derive(Default)]
+pub struct PluginRow {
+    pub id: String,
+    pub name: String,
+    pub about: String,
+    pub version: String,
+    pub on: bool,
+    /// Why it cannot be used.
+    pub problem: String,
 }
 
-/// As the user has it, whether it can be used or not.
-fn is_wanted(settings: &Settings, id: &str) -> bool {
-    let has = |list: &[String]| list.iter().any(|other| other == id);
-    if plugins::is_usual(id) {
-        !has(&settings.plugins_off)
-    } else {
-        has(&settings.plugins_on)
-    }
+pub(super) fn switched(settings: &Settings) -> Switched {
+    Switched { on: settings.plugins_on.clone(), off: settings.plugins_off.clone() }
 }
 
 /// The address of the service in the internet.
@@ -53,14 +54,11 @@ impl App {
         }
     }
 
-    pub(super) fn show_extensions(&self) {
-        let options = self.options.borrow();
-        let Some(window) = options.as_ref() else { return };
-        let (switched, service, spoken) = {
+    pub(super) fn plugin_rows(&self, tr: &Tr) -> Vec<PluginRow> {
+        let (switched, spoken) = {
             let settings = &self.st.borrow().settings;
-            (switched(settings), service(settings), language(settings.language.as_deref()))
+            (switched(settings), language(settings.language.as_deref()))
         };
-        let tr = window.global::<Tr>();
         let mut rows: Vec<PluginRow> = Vec::new();
         let found = plugins::all(&self.data);
         // (Our own ones first, in this order; also if one is missing: a program that was taken along without its folder.)
@@ -70,7 +68,7 @@ impl App {
                 rows.push(PluginRow {
                     id: id.into(),
                     name: id.into(),
-                    problem: tr.invoke_plugin_missing(),
+                    problem: tr.invoke_plugin_missing().into(),
                     ..PluginRow::default()
                 });
             }
@@ -83,56 +81,50 @@ impl App {
                 let about = plugin.actions.first();
                 let about = about.map(|action| in_language(&action.labels, &action.label, &spoken));
                 PluginRow {
-                    id: found.id.as_str().into(),
-                    name: in_language(&plugin.names, &plugin.name, &spoken).into(),
-                    about: about.unwrap_or_default().into(),
-                    version: plugin.version.as_str().into(),
+                    id: found.id.clone(),
+                    name: in_language(&plugin.names, &plugin.name, &spoken).to_string(),
+                    about: about.unwrap_or_default().to_string(),
+                    version: plugin.version.clone(),
                     on: found.is_on(&switched),
-                    problem: "".into(),
+                    problem: String::new(),
                 }
             }
             Err(why) => PluginRow {
-                id: found.id.as_str().into(),
-                name: found.id.as_str().into(),
-                problem: if why == OLDER { tr.invoke_plugin_older() } else { why.into() },
+                id: found.id.clone(),
+                name: found.id.clone(),
+                problem: if why == OLDER { tr.invoke_plugin_older().into() } else { why.clone() },
                 on: found.is_on(&switched),
                 ..PluginRow::default()
             },
         }));
-        let page = window.global::<Extensions>();
-        page.set_rows(model(rows));
-        page.set_folder(text_of(&plugins::own_folder(&self.data)));
-        page.set_cloud(plugins::is_on(CLOUD_AI));
-        page.set_service(service.into());
-    }
-
-    /// When the settings open.
-    pub(super) fn open_extensions(&self) {
-        self.show_extensions();
-        self.ask_for_key(None);
+        rows
     }
 
     /// Whether there is a key; `new`: it is kept from now on. (The store of the system may let us wait.)
-    fn ask_for_key(&self, new: Option<String>) {
+    pub(super) fn ask_for_key(&self, new: Option<String>) {
         if !plugins::is_on(CLOUD_AI) {
             return;
         }
         let service = service(&self.st.borrow().settings);
-        if let Some(window) = self.options.borrow().as_ref() {
-            window.global::<Extensions>().set_busy(new.is_some());
-            window.global::<Extensions>().set_problem("".into());
+        let Some(options) = self.options() else { return };
+        {
+            let mut facts = options.facts.borrow_mut();
+            (facts.busy, facts.problem) = (new.is_some(), String::new());
         }
+        self.show_settings();
         let tell = self.tell.clone();
         std::thread::spawn(move || tell.tell(News::Key(server::key(&service, new.as_deref()))));
     }
 
     pub(super) fn key_told(&self, there: Result<bool, String>) {
         let words = there.as_ref().err().map(|why| self.plugin_words(why)).unwrap_or_default();
-        if let Some(window) = self.options.borrow().as_ref() {
-            let page = window.global::<Extensions>();
-            page.set_busy(false);
-            page.set_has_key(there.unwrap_or(false));
-            page.set_problem(words);
+        if let Some(options) = self.options() {
+            {
+                let mut facts = options.facts.borrow_mut();
+                (facts.busy, facts.has_key) = (false, there.unwrap_or(false));
+                facts.problem = words.into();
+            }
+            self.show_settings();
         }
     }
 
@@ -160,45 +152,10 @@ impl App {
             self.ollama_plugin_off(id);
         }
         self.show_view_buttons();
-        self.open_extensions();
+        self.ask_for_key(None);
         self.open_ollama();
         if self.ui().get_describe_open() && !self.ui().get_describe_state().running {
             self.look_for_models();
         }
-    }
-
-    pub(super) fn connect_extensions(self: &Rc<App>, window: &SettingsWindow) {
-        let page = window.global::<Extensions>();
-        let weak = Rc::downgrade(self);
-        page.on_switched(move |id, on| {
-            let Some(app) = weak.upgrade() else { return };
-            // (Also told when the page is only filled anew.)
-            let now = is_wanted(&app.st.borrow().settings, &id);
-            if now != on {
-                app.switch_plugin(&id, on);
-            }
-        });
-        let weak = Rc::downgrade(self);
-        page.on_open_folder(move || {
-            if let Some(app) = weak.upgrade() {
-                let folder = plugins::own_folder(&app.data);
-                let _ = std::fs::create_dir_all(&folder);
-                app.started(start::open(&folder), "");
-            }
-        });
-        let weak = Rc::downgrade(self);
-        let keep = move |service: SharedString, key: String| {
-            let Some(app) = weak.upgrade() else { return };
-            app.st.borrow_mut().settings.describe_cloud_server = service.trim().to_string();
-            app.save();
-            app.ask_for_key(Some(key).filter(|key| key != "\0"));
-        };
-        let same = keep.clone();
-        // (Nothing typed: only the service is another one.)
-        page.on_keep(move |service, key| {
-            let key = key.trim();
-            same(service, if key.is_empty() { "\0".into() } else { key.to_string() });
-        });
-        page.on_remove_key(move |service| keep(service, String::new()));
     }
 }

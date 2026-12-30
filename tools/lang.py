@@ -6,23 +6,39 @@ import sys
 BASE = pathlib.Path(__file__).resolve().parent.parent
 # English | Hungarian | German; plurals: the forms are separated by " || ".
 TEXTS = """
-Extensions | Bővítmények | Erweiterungen
-The service in the internet (OpenAI, or another one with its language), and your key for it: | Az internetes szolgáltatás (OpenAI, vagy más, amelyik ugyanazt a nyelvet beszéli), és a kulcsod hozzá: | Der Dienst im Internet (OpenAI oder ein anderer mit dessen Schnittstelle) und Ihr Schlüssel dafür:
+Alike and compare | Hasonlók és összehasonlítás | Ähnliche und Vergleich
+Folder and program | Mappa és program | Ordner und Programm
+Order of the pictures | A képek sorrendje | Reihenfolge der Bilder
+Stars and marks | Csillag és jelölés | Sterne und Markierungen
+Videos play under the mouse | A videók az egér alatt lejátszódnak | Videos laufen unter der Maus
+Without sound, when the mouse rests on them; moving pictures, too. Videos need ffmpeg for it. | Hang nélkül, ha az egér megáll rajtuk; a mozgó képek is. A videókhoz ffmpeg kell. | Ohne Ton, wenn die Maus darauf ruht; auch bewegte Bilder. Für Videos ist ffmpeg nötig.
+In the file | A képfájlban | In der Datei
+Nothing is written in the file. | A képfájlban nincs semmi. | In der Datei steht nichts.
+Exposure | Expozíció | Belichtung
+Flash | Vaku | Blitz
+Turned | Elforgatva | Gedreht
+fired | villant | ausgelöst
+did not fire | nem villant | nicht ausgelöst
+Choose… | Válassz… | Auswählen…
+From the programs of this computer | A gép programjai közül | Aus den Programmen dieses Computers
+Settings, journal and small pictures are in this folder. | Ebben a mappában vannak a beállítások, a napló és a kis képek. | In diesem Ordner liegen Einstellungen, Protokoll und kleine Bilder.
+The service in the internet: OpenAI, or another one with its language. | Az internetes szolgáltatás: OpenAI, vagy más, amelyik ugyanazt a nyelvet beszéli. | Der Dienst im Internet: OpenAI oder ein anderer mit dessen Sprache.
+Your key | A kulcsod | Ihr Schlüssel
+Plugins | Bővítmények | Erweiterungen
 A key is kept. Type another one to replace it. | Van elmentett kulcs. Ha újat írsz be, lecseréli. | Ein Schlüssel ist gespeichert. Ein neuer ersetzt ihn.
-Keep | Mentés | Speichern
 Remove the key | A kulcs törlése | Schlüssel entfernen
 The key lies in the password store of the system. A model in the internet is only used if you choose it in the window for descriptions; then small copies of the pictures go to that service, and it may cost money. | A kulcs a rendszer jelszótárába kerül. Internetes modellt csak akkor használ, ha a leírás ablakában azt választod; ilyenkor a képek kicsinyített másolata ehhez a szolgáltatáshoz megy, és ez pénzbe kerülhet. | Der Schlüssel liegt im Passwortspeicher des Systems. Ein Modell im Internet wird nur verwendet, wenn Sie es im Fenster für Beschreibungen wählen; dann gehen kleine Kopien der Bilder an diesen Dienst, und das kann Geld kosten.
-Extensions of others belong into this folder; they are off until you switch them on: {} | Mások bővítményeit ebbe a mappába tedd; ki vannak kapcsolva, amíg be nem kapcsolod őket: {} | Erweiterungen anderer gehören in diesen Ordner; sie sind aus, bis Sie sie einschalten: {}
-The extension for models in the internet is on: small copies of pictures go there only if you choose such a model. | Az internetes modellek bővítménye be van kapcsolva: a képek kicsinyített másolata csak akkor megy ki, ha ilyen modellt választasz. | Die Erweiterung für Modelle im Internet ist an: Kleine Kopien von Bildern gehen nur dorthin, wenn Sie ein solches Modell wählen.
+Plugins of others belong into this folder; they are off until you switch them on: {} | Mások bővítményeit ebbe a mappába tedd; ki vannak kapcsolva, amíg be nem kapcsolod őket: {} | Erweiterungen anderer gehören in diesen Ordner; sie sind aus, bis Sie sie einschalten: {}
+The plugin for models in the internet is on: small copies of pictures go there only if you choose such a model. | Az internetes modellek bővítménye be van kapcsolva: a képek kicsinyített másolata csak akkor megy ki, ha ilyen modellt választasz. | Die Erweiterung für Modelle im Internet ist an: Kleine Kopien von Bildern gehen nur dorthin, wenn Sie ein solches Modell wählen.
 Only models in the internet were found. Choose one if small copies of the pictures may go there. | Csak internetes modellt találtam. Válassz egyet, ha a képek kicsinyített másolata kimehet oda. | Es wurden nur Modelle im Internet gefunden. Wählen Sie eines, wenn kleine Kopien der Bilder dorthin gehen dürfen.
 The model runs in the internet: small copies of the pictures go to {}. | A modell az interneten fut: a képek kicsinyített másolata ide megy: {}. | Das Modell läuft im Internet: Kleine Kopien der Bilder gehen an {}.
 The descriptions go to {} in the internet for the translation; the pictures stay here. | A leírások szövege fordításra ide megy az interneten: {}. A képek itt maradnak. | Die Beschreibungen gehen zur Übersetzung an {} im Internet; die Bilder bleiben hier.
-Encrypted pictures are opened by an extension that is switched off: Settings → Extensions. | A titkosított képeket egy bővítmény nyitja meg, és az most ki van kapcsolva: Beállítások → Bővítmények. | Verschlüsselte Bilder öffnet eine Erweiterung, die ausgeschaltet ist: Einstellungen → Erweiterungen.
-The extensions for AI are switched off: Settings → Extensions. | Az AI bővítményei ki vannak kapcsolva: Beállítások → Bővítmények. | Die Erweiterungen für KI sind ausgeschaltet: Einstellungen → Erweiterungen.
-The extension that loads Ollama and models is switched off: Settings → Extensions. | Az Ollamát és a modelleket letöltő bővítmény ki van kapcsolva: Beállítások → Bővítmények. | Die Erweiterung, die Ollama und Modelle lädt, ist ausgeschaltet: Einstellungen → Erweiterungen.
-There is no key for this service yet: Settings → Extensions. | Ehhez a szolgáltatáshoz még nincs kulcs: Beállítások → Bővítmények. | Für diesen Dienst gibt es noch keinen Schlüssel: Einstellungen → Erweiterungen.
+Encrypted pictures are opened by a plugin that is switched off: Settings → Plugins. | A titkosított képeket egy bővítmény nyitja meg, és az most ki van kapcsolva: Beállítások → Bővítmények. | Verschlüsselte Bilder öffnet eine Erweiterung, die ausgeschaltet ist: Einstellungen → Erweiterungen.
+The plugins for AI are switched off: Settings → Plugins. | Az AI bővítményei ki vannak kapcsolva: Beállítások → Bővítmények. | Die Erweiterungen für KI sind ausgeschaltet: Einstellungen → Erweiterungen.
+The plugin that loads Ollama and models is switched off: Settings → Plugins. | Az Ollamát és a modelleket letöltő bővítmény ki van kapcsolva: Beállítások → Bővítmények. | Die Erweiterung, die Ollama und Modelle lädt, ist ausgeschaltet: Einstellungen → Erweiterungen.
+There is no key for this service yet: Settings → Plugins. | Ehhez a szolgáltatáshoz még nincs kulcs: Beállítások → Bővítmények. | Für diesen Dienst gibt es noch keinen Schlüssel: Einstellungen → Erweiterungen.
 It is not there. It comes with the program, in the folder plugins beside it: take that along, too. | Nincs meg. A programmal együtt jön, a mellette lévő „plugins” mappában: azt is vidd magaddal. | Sie fehlt. Sie kommt mit dem Programm, im Ordner „plugins“ daneben: Nehmen Sie ihn mit.
-This extension was made for an older version of the program. | Ez a bővítmény a program egy régebbi verziójához készült. | Diese Erweiterung ist für eine ältere Version des Programms gemacht.
+This plugin was made for an older version of the program. | Ez a bővítmény a program egy régebbi verziójához készült. | Diese Erweiterung ist für eine ältere Version des Programms gemacht.
 Version {} | {} verzió | Version {}
 Look through pictures, sort them, find them again and tidy up: with ExoImageViewer, or alone. | Képek nézegetése, rendezése, keresése és rendrakás: az ExoImageViewerrel együtt vagy önállóan. | Bilder ansehen, sortieren, wiederfinden und aufräumen: mit ExoImageViewer oder allein.
 User guide | Útmutató | Anleitung
@@ -78,16 +94,10 @@ Ollama could not be set up: {} | Az Ollamát nem sikerült beállítani: {} | Ol
 This is no name of a model: {} | Ez nem egy modell neve: {} | Das ist kein Modellname: {}
 Length | Hossz | Länge
 Small pictures and length of videos come from ffmpeg. Empty: it is looked for; without it, ffmpegthumbnailer or the system itself is used. | A videók kis képe és hossza az ffmpeg-től jön. Üresen: megkeresi; ha nincs, az ffmpegthumbnailer vagy maga a rendszer adja. | Vorschaubilder und Länge von Videos kommen von ffmpeg. Leer: Es wird gesucht; fehlt es, liefern ffmpegthumbnailer oder das System selbst die Bilder.
-Appearance | Megjelenés | Aussehen
-This skin is always light. | Ez a skin mindig világos. | Dieser Skin ist immer hell.
-This skin is always dark. | Ez a skin mindig sötét. | Dieser Skin ist immer dunkel.
-A skin is a folder or a zip file with a skin.toml and, if it has any, icons. It belongs into this folder: | A skin egy mappa vagy egy zip fájl, benne egy skin.toml és ha vannak, az ikonok. Ide kerül: | Ein Skin ist ein Ordner oder eine Zip-Datei mit einer skin.toml und, falls vorhanden, mit Symbolen. Er gehört in diesen Ordner:
 Open folder | Mappa megnyitása | Ordner öffnen
 Check again | Újraellenőrzés | Erneut prüfen
 Papirus (usual) | Papirus (alap) | Papirus (üblich)
 System | Rendszer | System
-{} needs a newer version of the program. | A(z) {} skinhez a program újabb változata kell. | {} braucht eine neuere Version des Programms.
-{} cannot be used: {} | A(z) {} nem használható: {} | {} kann nicht verwendet werden: {}
 Compare models… | Modellek összehasonlítása… | Modelle vergleichen…
 Compare models | Modellek összehasonlítása | Modelle vergleichen
 Every combination describes the same pictures, in English. Nothing is written into the pictures or the database. | Minden összeállítás ugyanazokat a képeket írja le, angolul. Sem a képekbe, sem az adatbázisba nem ír semmit. | Jede Kombination beschreibt dieselben Bilder, auf Englisch. In die Bilder und in die Datenbank wird nichts geschrieben.
@@ -387,8 +397,6 @@ Not there now, its pictures stay in the index: {} | Most nem elérhető, a képe
 Copy of the index: {} | Az index másolata: {} | Kopie des Index: {}
 The index could not be copied: {} | Az index másolása nem sikerült: {} | Der Index konnte nicht kopiert werden: {}
 Collect the pictures of these folders in the background, for searching and filters | Ezeknek a mappáknak a képeit gyűjtse a háttérben, a kereséshez és a szűrőkhöz | Die Bilder dieser Ordner im Hintergrund erfassen, für die Suche und die Filter
-Add a folder… | Mappa hozzáadása… | Ordner hinzufügen…
-Remove | Kivétel | Entfernen
 Leave out folders with these names | Az ilyen nevű mappák kimaradnak | Ordner mit diesen Namen auslassen
 Pause | Szünet | Anhalten
 Go on | Folytatás | Fortsetzen
@@ -487,7 +495,6 @@ One folder up (Backspace) | Egy mappával feljebb (Backspace) | Ein Ordner nach 
 Type the path (Ctrl+L) | Útvonal beírása (Ctrl+L) | Pfad eingeben (Strg+L)
 Light colours | Világos színek | Helle Farben
 Dark colours | Sötét színek | Dunkle Farben
-Menu (Shift+F10) | Menü (Shift+F10) | Menü (Umschalt+F10)
 Browse | Böngészés | Ansehen
 Click a picture to see its details here. | Kattints egy képre, itt látod az adatait. | Klicken Sie auf ein Bild, hier stehen dann seine Daten.
 Copying | Másolás | Kopieren
@@ -526,67 +533,49 @@ Rename… | Átnevezés… | Umbenennen…
 Rename… (F2) | Átnevezés… (F2) | Umbenennen… (F2)
 Edit in another program (F4) | Szerkesztés másik programban (F4) | In anderem Programm bearbeiten (F4)
 Open with | Megnyitás ezzel | Öffnen mit
-Edit with | Szerkesztés ezzel | Bearbeiten mit
 A text file as for photo-describe --prompt. Empty: the usual one. | Szövegfájl, mint a photo-describe --prompt kapcsolójánál. Üresen: a szokásos. | Eine Textdatei wie bei photo-describe --prompt. Leer: die übliche.
 AI in the internet | AI az interneten | KI im Internet
 Address of a server | Kiszolgáló címe | Adresse eines Servers
 Address of the map | A térkép címe | Adresse der Karte
-All colours as in the skin | Minden szín a skiné legyen | Alle Farben wie im Skin
 Also a server in my own network | Kiszolgáló a saját hálózaton is | Auch ein Server in meinem Netzwerk
 Also for Dolphin | A Dolphinnak is | Auch für Dolphin
 Also for digiKam, while it is closed | A digiKamnak is, amíg be van zárva | Auch für digiKam, solange es geschlossen ist
-An extension is a program like any other: switch on only those from people you trust. What they can do then stands in the menu of a picture. | A bővítmény ugyanolyan program, mint bármelyik másik: csak olyat kapcsolj be, amelyiknek a készítőjében megbízol. Amit tud, az utána a kép menüjében lesz. | Eine Erweiterung ist ein Programm wie jedes andere: Schalten Sie nur solche ein, deren Herausgeber Sie vertrauen. Was sie können, steht danach im Menü eines Bildes.
+A plugin is a program like any other: switch on only those from people you trust. What they can do then stands in the menu of a picture. | A bővítmény ugyanolyan program, mint bármelyik másik: csak olyat kapcsolj be, amelyiknek a készítőjében megbízol. Amit tud, az utána a kép menüjében lesz. | Eine Erweiterung ist ein Programm wie jedes andere: Schalten Sie nur solche ein, deren Herausgeber Sie vertrauen. Was sie können, steht danach im Menü eines Bildes.
 Another server for it. Look at its terms of use first. Empty: the one of OpenStreetMap. | Másik kiszolgáló hozzá. Előbb nézd meg a felhasználási feltételeit. Üresen: az OpenStreetMapé. | Ein anderer Server dafür. Bitte vorher dessen Nutzungsbedingungen ansehen. Leer: der von OpenStreetMap.
 As for photo-describe --system. Empty: none. | Mint a photo-describe --system kapcsolójánál. Üresen: nincs. | Wie bei photo-describe --system. Leer: keiner.
-As in the skin | Vissza a skin színére | Wie im Skin
-Behind large pictures | A nagy képek háttere | Hinter großen Bildern
+Around the picture | A kép körül | Um das Bild
 Collect pictures for the search | Képek gyűjtése a kereséshez | Bilder für die Suche sammeln
-Copyright and author | Copyright és szerző | Copyright und Autor
 Database of photo-describe | A photo-describe adatbázisa | Datenbank von photo-describe
 Edit in another program (F4, Ctrl+E) | Szerkesztés másik programban (F4, Ctrl+E) | In anderem Programm bearbeiten (F4, Strg+E)
-Extensions of others | Mások bővítményei | Erweiterungen anderer
-Fields | Mezők | Felder
+Plugins of others | Mások bővítményei | Erweiterungen anderer
 Folder of the index | Az index mappája | Ordner des Index
 Go on with the next folder | Folytatás a következő mappával | Mit dem nächsten Ordner weitermachen
 In the menu of the system | A rendszer menüjében | Im Menü des Systems
-Light or dark | Világos vagy sötét | Hell oder dunkel
-Lines | Vonalak | Linien
 Names of places | Helynevek | Ortsnamen
-Nothing found. | Nincs találat. | Nichts gefunden.
-Own colours | Saját színek | Eigene Farben
 Own question | Saját kérdés | Eigene Frage
 Own system prompt | Saját rendszerprompt | Eigener System-Prompt
-Panels and buttons | Panelek és gombok | Flächen und Schaltflächen
 Pictures open with | Ezzel nyílnak a képek | Bilder öffnen mit
 Protected folders | Védett mappák | Geschützte Ordner
-Search | Keresés | Suchen
 Service | Szolgáltatás | Dienst
-Skin | Skin | Skin
-Skins of your own | Saját skinek | Eigene Skins
 State | Állapot | Stand
 Tags and descriptions; your own ones stay. | Címkék és leírások; a sajátjaid megmaradnak. | Schlagwörter und Beschreibungen; Ihre eigenen bleiben.
 Tags below AI/; your own ones stay. | Címkék az AI/ alatt; a sajátjaid megmaradnak. | Schlagwörter unter AI/; Ihre eigenen bleiben.
-Texts | Szövegek | Texte
-The dark colours of this skin. Each of them can be changed at any time; the skin itself stays as it is. | Ennek a skinnek a sötét színei. Bármelyiket bármikor átírhatod, a skin maga nem változik. | Die dunklen Farben dieses Skins. Jede lässt sich jederzeit ändern, der Skin selbst bleibt, wie er ist.
-The light colours of this skin. Each of them can be changed at any time; the skin itself stays as it is. | Ennek a skinnek a világos színei. Bármelyiket bármikor átírhatod, a skin maga nem változik. | Die hellen Farben dieses Skins. Jede lässt sich jederzeit ändern, der Skin selbst bleibt, wie er ist.
 The pictures go there. | A képek oda mennek. | Die Bilder gehen dorthin.
 The program runs from any folder without installing. This only adds it to the Start menu and to the menu of folders, for your user only and without administrator rights. | A program bármelyik mappából fut, telepítés nélkül. Ez csak a Start menübe és a mappák menüjébe teszi be, csak a te felhasználódnak, rendszergazdai jog nélkül. | Das Programm läuft ohne Installation aus jedem Ordner. Hier kommt es nur in das Startmenü und in das Menü von Ordnern, nur für Ihren Benutzer und ohne Administratorrechte.
 The program runs from any folder without installing. This only adds it to the start menu and, for folders, to the programs that can open them. | A program bármelyik mappából fut, telepítés nélkül. Ez csak az indítómenübe teszi be, a mappáknál pedig azok közé a programok közé, amelyek megnyithatják őket. | Das Programm läuft ohne Installation aus jedem Ordner. Hier kommt es nur in das Startmenü und bei Ordnern zu den Programmen, die sie öffnen können.
 Their folder | A mappájuk | Ihr Ordner
 What I type about pictures, and where they went | Amit a képekről beírok, és hogy hová kerültek | Was ich über Bilder eintrage, und wohin sie gekommen sind
-What is chosen | Ami ki van választva | Was ausgewählt ist
 Where the settings are | Hol vannak a beállítások | Wo die Einstellungen liegen
-Window | Ablak | Fenster
 With a double click or Enter. Empty: ExoImageViewer, or the large preview where it is missing. | Dupla kattintásra vagy Enterre. Üresen: ExoImageViewer, vagy ha az nincs meg, a nagy előnézet. | Mit Doppelklick oder Enter. Leer: ExoImageViewer, oder die große Vorschau, wenn er fehlt.
 With streets and houses, from the internet. The server sees which part of the map you look at, but nothing about your pictures. | Utcákkal és házakkal, az internetről. A kiszolgáló látja, a térkép melyik részét nézed, de a képeidről semmit. | Mit Straßen und Häusern, aus dem Internet. Der Server sieht, welchen Teil der Karte Sie ansehen, aber nichts über Ihre Bilder.
 Write into the database, too | Írás az adatbázisba is | Auch in die Datenbank schreiben
 Another program… | Másik program… | Anderes Programm…
-Set up extensions… | Bővítmények beállítása… | Erweiterungen einrichten…
+Set up plugins… | Bővítmények beállítása… | Erweiterungen einrichten…
 {n} new picture beside the original || {n} new pictures beside the originals | {n} új kép az eredeti mellett || {n} új kép az eredetiek mellett | {n} neues Bild neben dem Original || {n} neue Bilder neben den Originalen
 Done: {} | Kész: {} | Fertig: {}
 The text is on the clipboard | A szöveg a vágólapon van | Der Text ist in der Zwischenablage
 Copy the text | Szöveg másolása | Text kopieren
-An extension is at work | Egy bővítmény dolgozik | Eine Erweiterung arbeitet
+A plugin is at work | Egy bővítmény dolgozik | Eine Erweiterung arbeitet
 Calendar | Naptár | Kalender
 Map | Térkép | Karte
 Mon | H | Mo
@@ -614,7 +603,6 @@ None of the pictures knows where it was taken. | Egyik képben sincs benne, hogy
 The map from the internet did not come: {} | Az internetes térkép nem jött meg: {} | Die Karte aus dem Internet kam nicht: {}
 {n} picture, {} || {n} pictures, {} | {n} kép, {} || {n} kép, {} | {n} Bild, {} || {n} Bilder, {}
 {n} picture, {} to {} || {n} pictures, {} to {} | {n} kép, {} és {} között || {n} kép, {} és {} között | {n} Bild, {} bis {} || {n} Bilder, {} bis {}
-Choose from the programs of this computer… | Választás a gép programjaiból… | Aus den Programmen dieses Rechners wählen…
 Open {n} picture in {}? || Open {n} pictures in {}? | {n} kép megnyitása ebben: {}? || {n} kép megnyitása ebben: {}? | {n} Bild in {} öffnen? || {n} Bilder in {} öffnen?
 Copy to a folder… (F5) | Másolás mappába… (F5) | In einen Ordner kopieren… (F5)
 Move to a folder… (F6) | Áthelyezés mappába… (F6) | In einen Ordner verschieben… (F6)
@@ -645,24 +633,15 @@ File size | Fájlméret | Dateigröße
 Changed | Módosítva | Geändert
 Format | Formátum | Format
 Choose from the disk | Tallózás | Durchsuchen
-General | Általános | Allgemein
-View | Nézet | Ansicht
-Programs | Programok | Programme
-Favourite folders | Kedvenc mappák | Lieblingsordner
 Program | Program | Programm
-Language | Nyelv | Sprache
 System language | A rendszer nyelve | Systemsprache
 Pictures dragged onto a folder | A mappára húzott képek | Auf einen Ordner gezogene Bilder
 are moved, with Ctrl copied | áthelyeződnek, Ctrl-lal másolódnak | werden verschoben, mit Strg kopiert
 are copied, with Shift moved | másolódnak, Shifttel áthelyeződnek | werden kopiert, mit Umschalt verschoben
-Settings, journal and small pictures are here: {} | A beállítások, a napló és a kis képek helye: {} | Einstellungen, Protokoll und kleine Bilder liegen hier: {}
 How the pictures lie | A képek elrendezése | Anordnung der Bilder
 Grid: cards of one size | Rács: egyforma kártyák | Raster: gleich große Karten
 Masonry: columns, whole pictures | Masonry: oszlopok, egész képek | Masonry: Spalten, ganze Bilder
 Filled rows: whole pictures | Kitöltött sorok, egész képek | Gefüllte Reihen, ganze Bilder
-As the system | Mint a rendszeré | Wie das System
-Light | Világos | Hell
-Dark | Sötét | Dunkel
 Icon of the program | A program ikonja | Symbol des Programms
 Cards | Kártyák | Karten
 Folder with a photo | Mappa fotóval | Ordner mit Foto

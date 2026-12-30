@@ -4,6 +4,8 @@ fn main() {
     let config = slint_build::CompilerConfiguration::new()
         // The window draws its own look everywhere; from this style come only the menus and the list of folders.
         .with_style("fluent".into())
+        // The settings window that all Exo programs share: "@exo/settings.slint".
+        .with_library_paths(exocommon_build::library())
         // lang/<language>/LC_MESSAGES/exoimagebrowser.po
         .with_bundled_translations("lang")
         .with_default_translation_context(slint_build::DefaultTranslationContext::None);

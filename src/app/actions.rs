@@ -63,8 +63,8 @@ impl App {
             "describe-go-on" => self.describe_go_on(),
             "describe-forget" => self.describe_forget(),
             "describe-compare" => self.open_matrix(),
-            "describe-settings" => self.open_settings(6),
-            "extensions" => self.open_settings(7),
+            "describe-settings" => self.open_settings("ai"),
+            "extensions" => self.open_settings("plugins"),
             "copy-to" => self.ask_target(self.targets(), true),
             "move-to" => self.ask_target(self.targets(), false),
             "browse-target" => {
@@ -136,7 +136,7 @@ impl App {
                 self.show_journal();
                 self.ui().set_journal_open(true);
             }
-            "settings" => self.open_settings(0),
+            "settings" => self.open_settings("general"),
             "file-manager" => {
                 let st = self.st.borrow();
                 let current = st.grid.pick.focus().and_then(|i| st.grid.files.get(i)).map(|f| f.path.clone());
@@ -324,7 +324,7 @@ impl App {
                 self.make_favourite(path);
                 self.show();
             }
-            For::Setting(field) => self.setting_chosen(field, path),
+            For::Setting(key) => self.setting_chosen(&key, path),
             For::MatrixQuestion => self.matrix_question(path),
             For::KeyFile => self.ui().set_password_key_file(text_of(path)),
             For::Program => self.program_chosen(path),
@@ -883,7 +883,7 @@ impl App {
                 "b" => self.act("alike-best"),
                 "," => self.act("settings"),
                 "q" => {
-                    let _ = self.ui().hide();
+                    let _ = slint::quit_event_loop();
                 }
                 _ if is(Key::F1) => self.set_view(false),
                 _ if is(Key::F2) => self.set_view(true),
@@ -1005,7 +1005,7 @@ impl App {
         };
         let top = ui.get_top();
         let (x, y) = tile.map_or((40.0, top + 40.0), |t| (t.x + 20.0, t.y.max(top) + 20.0));
-        ui.invoke_show_menu(x, y);
+        ui.invoke_show_menu(x, y, tile.is_some());
     }
 
     fn is_typing(&self) -> bool {
