@@ -238,8 +238,8 @@ msgstr "Mappa megnyitása"
 msgid "Check again"
 msgstr "Újraellenőrzés"
 
-msgid "Szalon (usual)"
-msgstr "Szalon (alap)"
+msgid "Papirus (usual)"
+msgstr "Papirus (alap)"
 
 msgid "System"
 msgstr "Rendszer"

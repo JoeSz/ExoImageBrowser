@@ -84,7 +84,7 @@ This skin is always dark. | Ez a skin mindig sötét. | Dieser Skin ist immer du
 A skin is a folder or a zip file with a skin.toml and, if it has any, icons. It belongs into this folder: | A skin egy mappa vagy egy zip fájl, benne egy skin.toml és ha vannak, az ikonok. Ide kerül: | Ein Skin ist ein Ordner oder eine Zip-Datei mit einer skin.toml und, falls vorhanden, mit Symbolen. Er gehört in diesen Ordner:
 Open folder | Mappa megnyitása | Ordner öffnen
 Check again | Újraellenőrzés | Erneut prüfen
-Szalon (usual) | Szalon (alap) | Salon (Standard)
+Papirus (usual) | Papirus (alap) | Papirus (Standard)
 System | Rendszer | System
 {} needs a newer version of the program. | A(z) {} skinhez a program újabb változata kell. | {} braucht eine neuere Version des Programms.
 {} cannot be used: {} | A(z) {} nem használható: {} | {} kann nicht verwendet werden: {}

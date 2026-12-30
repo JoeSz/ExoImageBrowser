@@ -4,7 +4,7 @@
 use super::{language, model, App, Icons, Look, SettingsWindow, SkinColors, SkinRow};
 use crate::skin::{self, Colors, Problem, Rgb, Skin};
 use crate::system_colours;
-use slint::{Color, ComponentHandle, Global, Image};
+use slint::{Color, ComponentHandle, Global, Image, Model};
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -331,9 +331,12 @@ impl App {
                 choice == 2
             }
         };
-        let mut rows = vec![row(&window.invoke_without_skin(), &Colors::default(), without, vec![])];
+        // (Also for a skin that has only colours.)
+        let own: Vec<Image> = self.ui().global::<Icons>().get_samples().iter().collect();
+        let usual = window.invoke_without_skin();
+        let mut rows = vec![row(&usual, &Colors::default(), without, own.clone())];
         let system = &system_colours::colours()[usize::from(without)];
-        rows.push(row(&window.invoke_system_look(), system, without, vec![]));
+        rows.push(row(&window.invoke_system_look(), system, without, own.clone()));
         let (mut ids, mut problems) = (vec![String::new(), SYSTEM.to_string()], vec![]);
         for found in skin::find(&folders(&self.data)) {
             match found.skin {
@@ -341,6 +344,9 @@ impl App {
                     let dark = skin.always_dark().unwrap_or(without);
                     let mut samples = icons(&skin, &SAMPLES, dark);
                     samples.retain(|image| image.size().width > 0);
+                    if samples.is_empty() {
+                        samples.clone_from(&own);
+                    }
                     rows.push(row(skin.name(&language), &skin.colors(dark), dark, samples));
                     ids.push(found.id);
                 }
@@ -378,7 +384,7 @@ mod tests {
     #[test]
     fn our_own_skins_are_right() {
         let found = skin::find(&[Path::new(env!("CARGO_MANIFEST_DIR")).join("skins")]);
-        assert_eq!(found.len(), 15);
+        assert_eq!(found.len(), 16);
         for found in found {
             let skin = found.skin.unwrap_or_else(|problem| panic!("{}: {problem:?}", found.id));
             // (The icon sets keep the names they have.)

@@ -103,8 +103,10 @@ export struct Symbol {
     coloured: bool,
 }
 
-// The icons of the program. A skin may bring its own; the numbers are the places in ICONS (src/app/skins.rs).
+// The icons of the program: coloured, in the style of Papirus, like those of ExoImageViewer (ui/icons/color). A skin may bring its own; the numbers are the places in ICONS (src/app/skins.rs).
 export global Icons {
+    // For the small pictures in the list of skins: our own ones (SAMPLES in src/app/skins.rs).
+    out property <[image]> samples: [@image-url("icons/color/folder.svg"), @image-url("icons/color/similar-pictures.svg"), @image-url("icons/color/settings.svg")];
     // An empty picture, or none: our own one.
     in property <[image]> skin-light;
     in property <[image]> skin-dark;
@@ -112,42 +114,42 @@ export global Icons {
         Look.dark ? root.skin-dark[place] : root.skin-light[place]
     }
     pure function pick(place: int, own: image) -> Symbol {
-        root.other(place).width > 0 ? { picture: root.other(place), coloured: true } : { picture: own, coloured: false }
+        { picture: root.other(place).width > 0 ? root.other(place) : own, coloured: true }
     }
     // These are never those of a skin.
     out property <Symbol> check: { picture: @image-url("icons/check.svg"), coloured: false };
     out property <Symbol> lock: { picture: @image-url("icons/lock.svg"), coloured: false };
     out property <Symbol> tw: { picture: @image-url("icons/tw.svg"), coloured: false };
-    out property <Symbol> folder-tree: root.pick(0, @image-url("icons/left.svg"));
-    out property <Symbol> go-previous: root.pick(1, @image-url("icons/back.svg"));
-    out property <Symbol> go-next: root.pick(2, @image-url("icons/fwd.svg"));
-    out property <Symbol> go-up: root.pick(3, @image-url("icons/up.svg"));
-    out property <Symbol> edit-find: root.pick(4, @image-url("icons/search.svg"));
-    out property <Symbol> window-close: root.pick(5, @image-url("icons/x.svg"));
-    out property <Symbol> folder-subfolders: root.pick(6, @image-url("icons/subs.svg"));
-    out property <Symbol> marked: root.pick(7, @image-url("icons/mark.svg"));
-    out property <Symbol> view-sort: root.pick(8, @image-url("icons/order.svg"));
-    out property <Symbol> view-columns: root.pick(9, @image-url("icons/columns.svg"));
-    out property <Symbol> view-rows: root.pick(10, @image-url("icons/rows.svg"));
-    out property <Symbol> view-grid: root.pick(11, @image-url("icons/grid.svg"));
-    out property <Symbol> view-list: root.pick(12, @image-url("icons/list.svg"));
-    out property <Symbol> theme-light: root.pick(13, @image-url("icons/sun.svg"));
-    out property <Symbol> theme-dark: root.pick(14, @image-url("icons/moon.svg"));
-    out property <Symbol> view-more: root.pick(15, @image-url("icons/dots.svg"));
-    out property <Symbol> sidebar: root.pick(16, @image-url("icons/info.svg"));
-    out property <Symbol> quick-sort: root.pick(17, @image-url("icons/sort.svg"));
-    out property <Symbol> view-panes: root.pick(18, @image-url("icons/panes.svg"));
-    out property <Symbol> similar-pictures: root.pick(19, @image-url("icons/alike.svg"));
-    out property <Symbol> journal: root.pick(20, @image-url("icons/undo.svg"));
-    out property <Symbol> settings: root.pick(21, @image-url("icons/gear.svg"));
-    out property <Symbol> pencil: root.pick(22, @image-url("icons/pen.svg"));
-    out property <Symbol> rating: root.pick(23, @image-url("icons/star.svg"));
-    out property <Symbol> rating-empty: root.pick(24, @image-url("icons/star-empty.svg"));
-    out property <Symbol> folder-home: root.pick(25, @image-url("icons/home.svg"));
-    out property <Symbol> drive: root.pick(26, @image-url("icons/disk.svg"));
-    out property <Symbol> folder: root.pick(27, @image-url("icons/folder.svg"));
-    out property <Symbol> folder-new: root.pick(28, @image-url("icons/plus.svg"));
-    out property <Symbol> edit-delete: root.pick(29, @image-url("icons/trash.svg"));
+    out property <Symbol> folder-tree: root.pick(0, @image-url("icons/color/folder-tree.svg"));
+    out property <Symbol> go-previous: root.pick(1, @image-url("icons/color/go-previous.svg"));
+    out property <Symbol> go-next: root.pick(2, @image-url("icons/color/go-next.svg"));
+    out property <Symbol> go-up: root.pick(3, @image-url("icons/color/go-up.svg"));
+    out property <Symbol> edit-find: root.pick(4, @image-url("icons/color/edit-find.svg"));
+    out property <Symbol> window-close: root.pick(5, @image-url("icons/color/window-close.svg"));
+    out property <Symbol> folder-subfolders: root.pick(6, @image-url("icons/color/folder-subfolders.svg"));
+    out property <Symbol> marked: root.pick(7, @image-url("icons/color/marked.svg"));
+    out property <Symbol> view-sort: root.pick(8, @image-url("icons/color/view-sort.svg"));
+    out property <Symbol> view-columns: root.pick(9, @image-url("icons/color/view-columns.svg"));
+    out property <Symbol> view-rows: root.pick(10, @image-url("icons/color/view-rows.svg"));
+    out property <Symbol> view-grid: root.pick(11, @image-url("icons/color/view-grid.svg"));
+    out property <Symbol> view-list: root.pick(12, @image-url("icons/color/view-list.svg"));
+    out property <Symbol> theme-light: root.pick(13, @image-url("icons/color/theme-light.svg"));
+    out property <Symbol> theme-dark: root.pick(14, @image-url("icons/color/theme-dark.svg"));
+    out property <Symbol> view-more: root.pick(15, @image-url("icons/color/view-more.svg"));
+    out property <Symbol> sidebar: root.pick(16, @image-url("icons/color/sidebar.svg"));
+    out property <Symbol> quick-sort: root.pick(17, @image-url("icons/color/quick-sort.svg"));
+    out property <Symbol> view-panes: root.pick(18, @image-url("icons/color/view-panes.svg"));
+    out property <Symbol> similar-pictures: root.pick(19, @image-url("icons/color/similar-pictures.svg"));
+    out property <Symbol> journal: root.pick(20, @image-url("icons/color/journal.svg"));
+    out property <Symbol> settings: root.pick(21, @image-url("icons/color/settings.svg"));
+    out property <Symbol> pencil: root.pick(22, @image-url("icons/color/pencil.svg"));
+    out property <Symbol> rating: root.pick(23, @image-url("icons/color/rating.svg"));
+    out property <Symbol> rating-empty: root.pick(24, @image-url("icons/color/rating-empty.svg"));
+    out property <Symbol> folder-home: root.pick(25, @image-url("icons/color/folder-home.svg"));
+    out property <Symbol> drive: root.pick(26, @image-url("icons/color/drive.svg"));
+    out property <Symbol> folder: root.pick(27, @image-url("icons/color/folder.svg"));
+    out property <Symbol> folder-new: root.pick(28, @image-url("icons/color/folder-new.svg"));
+    out property <Symbol> edit-delete: root.pick(29, @image-url("icons/color/edit-delete.svg"));
 }
 
 // The icon of the program: one of five, chosen in the settings.

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+ <!-- Grid (ExoImageBrowser, Papirus app style, GPL-3.0-or-later) -->
+ <rect x="3" y="4" width="12" height="12" rx="2" opacity=".2"/><rect x="3" y="3" width="12" height="12" rx="2" fill="#42a5f5"/>
+ <rect x="17" y="4" width="12" height="12" rx="2" opacity=".2"/><rect x="17" y="3" width="12" height="12" rx="2" fill="#43a047"/>
+ <rect x="3" y="18" width="12" height="12" rx="2" opacity=".2"/><rect x="3" y="17" width="12" height="12" rx="2" fill="#ffa726"/>
+ <rect x="17" y="18" width="12" height="12" rx="2" opacity=".2"/><rect x="17" y="17" width="12" height="12" rx="2" fill="#ef5350"/>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+ <!-- Filled rows (ExoImageBrowser, Papirus app style, GPL-3.0-or-later) -->
+ <rect x="2" y="5" width="28" height="24" rx="2.5" opacity=".2"/>
+ <rect x="2" y="4" width="28" height="24" rx="2.5" fill="#455a64"/>
+ <path d="M4.5 4A2.5 2.5 0 0 0 2 6.500v1A2.500 2.500 0 0 1 4.500 5h23A2.500 2.500 0 0 1 30 7.500v-1A2.500 2.500 0 0 0 27.500 4z" fill="#fff" opacity=".2"/>
+ <rect x="4.5" y="6.5" width="8.5" height="9" rx="1" fill="#42a5f5"/>
+ <rect x="14.5" y="6.5" width="13" height="9" rx="1" fill="#ffb74d"/>
+ <rect x="4.5" y="17" width="13" height="8.5" rx="1" fill="#43a047"/>
+ <rect x="19" y="17" width="8.5" height="8.5" rx="1" fill="#ef5350"/>
+</svg>

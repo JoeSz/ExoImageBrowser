@@ -160,7 +160,7 @@ Die Erweiterungen liegen im Ordner `plugins` neben dem Programm: Kopieren Sie da
 
 ## Aussehen
 
-**Einstellungen → Aussehen**: hell, dunkel oder die Farben des Systems, dazu **Skins** mit anderen Farben und Symbolen. Fünfzehn liegen bei; eigene gehören in den dort angezeigten Ordner. Wie die Bilder liegen, wählen Sie auf der Seite **Ansicht**: Raster, Spalten oder gefüllte Reihen.
+**Einstellungen → Aussehen**: hell, dunkel oder die Farben des Systems, dazu **Skins** mit anderen Farben und Symbolen. Üblich ist Papirus: farbige Symbole wie im Betrachter. Sechzehn Skins liegen bei; **Salon** bringt die früheren dünnen Liniensymbole zurück. Eigene gehören in den dort angezeigten Ordner. Wie die Bilder liegen, wählen Sie auf der Seite **Ansicht**: Raster, Spalten oder gefüllte Reihen.
 
 ## Kommandozeile
 

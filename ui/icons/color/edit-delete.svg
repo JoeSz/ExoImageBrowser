@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+ <!-- Trash (ExoImageBrowser, Papirus app style, GPL-3.0-or-later) -->
+ <path d="M6 10h20l-1.600 18.200a2.500 2.500 0 0 1-2.500 2.300H10.100a2.500 2.500 0 0 1-2.500-2.300z" opacity=".2"/>
+ <path d="M6 9h20l-1.600 18.200a2.500 2.500 0 0 1-2.500 2.300H10.100a2.500 2.500 0 0 1-2.500-2.300z" fill="#90a4ae"/>
+ <path d="M11.500 13.500l.8 11.500M16 13.500V25M20.500 13.500L19.700 25" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/>
+ <path d="M12 5.500V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1.500" fill="none" stroke="#607d8b" stroke-width="2.200"/><rect x="4" y="5" width="24" height="4.500" rx="1.500" fill="#607d8b"/>
+</svg>

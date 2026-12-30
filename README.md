@@ -31,7 +31,7 @@ backup of photos that matter.
 - **New names from a pattern** (F2 with several selected) and **sorting into folders by date**, both with a preview
 - **Descriptions by AI** for whole folders: title, description, tags, category, quality and readable text from a model on your computer (Ollama, LM Studio, Lemonade; if there is none, one question sets Ollama up with a model), with the time it will take, and translated into Hungarian or German by a dictionary that you can change; can be stopped and goes on later. Names of places come from the coordinates, with data that one button loads once from [GeoNames](https://www.geonames.org) (CC BY 4.0). The database is that of photo-describe
 - **Similar pictures** (Ctrl+F5): the same file twice, smaller copies, turned ones, photos taken in one go, group by group with the best one first; you decide what goes
-- **Skins**: other colours and icons from a folder or a zip file (Settings → Appearance), the same format as in ExoImageViewer; fifteen come with the program (the licences of the icons lie beside them)
+- **Skins**: other colours and icons from a folder or a zip file (Settings → Appearance), the same format as in ExoImageViewer. The usual icons are coloured ones in the style of Papirus, as in the viewer; sixteen skins come with the program (the licences of the icons lie beside them)
 - **Compare** (F8) two to four pictures side by side with one zoom
 - **Encrypted pictures** (`photo.jpg.age`): shown with a lock, and with their password as usual; decrypted only in the memory
 - **Extensions** (Settings → Extensions): AI on this computer, AI in the internet (off until you switch it on, with your own key) and encrypted pictures are plugins that can be switched off one by one

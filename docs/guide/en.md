@@ -160,7 +160,7 @@ The extensions lie in the folder `plugins` beside the program: if you copy the p
 
 ## Appearance
 
-**Settings → Appearance**: light, dark or the colours of the system, and **skins** with other colours and icons. Fifteen come with the program; your own ones belong into the folder that is shown there. How the pictures lie is chosen on the page **View**: a grid, columns or filled rows.
+**Settings → Appearance**: light, dark or the colours of the system, and **skins** with other colours and icons. The usual look is Papirus: coloured icons as in the viewer. Sixteen skins come with the program; **Szalon** brings back the earlier thin line icons. Your own ones belong into the folder that is shown there. How the pictures lie is chosen on the page **View**: a grid, columns or filled rows.
 
 ## Command line
 

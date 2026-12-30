@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+ <!-- Order (ExoImageBrowser, Papirus app style, GPL-3.0-or-later) -->
+ <g transform="translate(0 1)" opacity=".2"><path d="M4 8h15M4 15h11M4 22h7" stroke="#000" stroke-width="4" stroke-linecap="round"/></g>
+ <path d="M4 8h15M4 15h11M4 22h7" stroke="#5294e2" stroke-width="4" stroke-linecap="round"/>
+ <path d="M24 5v18" stroke="#000" stroke-width="4" stroke-linecap="round" opacity=".2" transform="translate(0 1)"/><path d="M17.500 20h13L24 28.500z" opacity=".2" transform="translate(0 1)"/>
+ <path d="M24 5v16" stroke="#ff9800" stroke-width="4" stroke-linecap="round"/><path d="M17.500 20h13L24 28.500z" fill="#ff9800"/>
+</svg>

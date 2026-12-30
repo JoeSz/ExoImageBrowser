@@ -238,8 +238,8 @@ msgstr "Ordner öffnen"
 msgid "Check again"
 msgstr "Erneut prüfen"
 
-msgid "Szalon (usual)"
-msgstr "Salon (Standard)"
+msgid "Papirus (usual)"
+msgstr "Papirus (Standard)"
 
 msgid "System"
 msgstr "System"

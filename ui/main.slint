@@ -1976,7 +1976,9 @@ export component MainWindow inherits Window {
                     horizontal-stretch: 1;
                     min-width: 0px;
                     preferred-width: 0px;
-                    text: Drops.own ? @tr("{} from: {}  ·  Esc, or back to where it was: nothing happens", Drops.what, Drops.source-name) : Look.hint != "" ? Look.hint : root.selected-text + (root.hover >= 0 ? root.hover-text : root.current-text);
+                    // The picture below the mouse, or else the current one.
+                    property <string> about: root.hover >= 0 ? root.hover-text : root.current-text;
+                    text: Drops.own ? @tr("{} from: {}  ·  Esc, or back to where it was: nothing happens", Drops.what, Drops.source-name) : Look.hint != "" ? Look.hint : root.selected-text + (self.about == "" ? "" : "  |  " + self.about);
                     font-size: 12px;
                     overflow: elide;
                 }

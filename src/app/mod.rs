@@ -645,7 +645,6 @@ impl App {
         }
         let selected = st.grid.pick.selected();
         let tr = ui.global::<Tr>();
-        let current_line = st.grid.pick.focus().is_some_and(|i| i < st.grid.files.len());
         let bytes = |places: &mut dyn Iterator<Item = usize>| {
             let all = places.filter_map(|i| st.grid.files.get(i)).map(|f| f.whole_size()).sum();
             texts::size(all, st.comma)
@@ -657,8 +656,6 @@ impl App {
             tr.invoke_selected(selected.len() as i32, bytes(&mut selected.iter().copied()).into()).into()
         };
         ui.set_summary(text.as_str().into());
-        // (Before the line about the current picture.)
-        let text = if current_line { format!("{text}  |  ") } else { text };
         ui.set_selected_text(text.into());
         let current = st.grid.pick.focus().filter(|i| *i < st.grid.files.len());
         let only_current = selected.len() == 1 && current.is_some_and(|i| selected.contains(&i));

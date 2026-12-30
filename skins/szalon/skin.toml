@@ -1,0 +1,7 @@
+# The look of this program until 0.20: thin lines in the colour of the text. (The colours are those of the program itself.)
+api = 1
+name = "Szalon"
+names = { de = "Salon" }
+
+[icons]
+one-color = true

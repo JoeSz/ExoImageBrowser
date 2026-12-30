@@ -160,7 +160,7 @@ A bővítmények a program melletti `plugins` mappában vannak: ha a programot �
 
 ## Megjelenés
 
-**Beállítások → Megjelenés**: világos, sötét vagy a rendszer színei, és **skinek** más színekkel és ikonokkal. Tizenöt a programmal jön; saját skint a kiírt mappába tehetsz. A képek elrendezése a **Nézet** oldalon választható: rács, oszlopok vagy kitöltött sorok.
+**Beállítások → Megjelenés**: világos, sötét vagy a rendszer színei, és **skinek** más színekkel és ikonokkal. Az alap a Papirus: színes ikonok, mint a nézőben. Tizenhat skin jön a programmal; a **Szalon** a korábbi vékony vonalas ikonokat hozza vissza. Saját skint a kiírt mappába tehetsz. A képek elrendezése a **Nézet** oldalon választható: rács, oszlopok vagy kitöltött sorok.
 
 ## Parancssor
 

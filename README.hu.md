@@ -31,7 +31,7 @@ legyen mentésed.
 - **Átnevezés mintával** (F2, ha több kép van kijelölve) és **mappákba rendezés dátum szerint**, mindkettő előnézettel
 - **Hasonló képek** (Ctrl+F5): azonos fájlok, kisebb és elforgatott másolatok, sorozatfelvételek, csoportonként, elöl a legjobbal; te döntöd el, mi megy
 - **AI-leírás** egész mappákhoz: cím, leírás, címkék, kategória, minőség és olvasható szöveg egy, a gépeden futó modelltől (Ollama, LM Studio, Lemonade; ha egyik sincs, egy kérdés után a program beállítja az Ollamát egy modellel), előre becsült idővel, a végén magyar vagy német fordítással, szerkeszthető szótárral; leállítható, és később onnan megy tovább. A helynevek a koordinátákból jönnek, az adatukat egy gomb tölti le egyszer a [GeoNames](https://www.geonames.org)-től (CC BY 4.0). Az adatbázis a photo-describe-é
-- **Skinek**: más színek és ikonok mappából vagy zip fájlból (Beállítások → Megjelenés), ugyanaz a formátum, mint az ExoImageViewerben; tizenöt a programmal jön (az ikonok licence mellettük van)
+- **Skinek**: más színek és ikonok mappából vagy zip fájlból (Beállítások → Megjelenés), ugyanaz a formátum, mint az ExoImageViewerben. Az alap ikonok színesek, Papirus-stílusúak, mint a nézőben; tizenhat skin jön a programmal (az ikonok licence mellettük van)
 - **Összehasonlítás** (F8): két-négy kép egymás mellett, közös nagyítással
 - **Titkosított képek** (`foto.jpg.age`): lakattal látszanak, a jelszóval pedig rendesen; csak a memóriában fejti vissza őket
 - **Bővítmények** (Beállítások → Bővítmények): a helyi AI, az internetes AI (ki van kapcsolva, amíg be nem kapcsolod, és a saját kulcsoddal megy) és a titkosított képek külön-külön kikapcsolható pluginek

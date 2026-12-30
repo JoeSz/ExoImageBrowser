@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+ <!-- Two folders beside each other (ExoImageBrowser, Papirus app style, GPL-3.0-or-later) -->
+ <rect x="2" y="5" width="28" height="24" rx="2.5" opacity=".2"/>
+ <rect x="2" y="4" width="28" height="24" rx="2.5" fill="#5294e2"/>
+ <path d="M4.5 4A2.5 2.5 0 0 0 2 6.500v1A2.500 2.500 0 0 1 4.500 5h23A2.500 2.500 0 0 1 30 7.500v-1A2.500 2.500 0 0 0 27.500 4z" fill="#fff" opacity=".2"/>
+ <rect x="4.500" y="7.500" width="10.300" height="18" rx="1" fill="#fff"/><rect x="17.200" y="7.500" width="10.300" height="18" rx="1" fill="#fff"/>
+ <path d="M7 11.500h5.300M7 15.500h5.300M7 19.500h3.300M19.700 11.500h5.300M19.700 15.500h5.300M19.700 19.500h3.300" stroke="#5294e2" stroke-width="2" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+ <!-- A star of the rating (ExoImageBrowser, Papirus app style, GPL-3.0-or-later) -->
+ <path d="M16.00 4.20L19.79 12.99L29.31 13.87L22.12 20.19L24.23 29.53L16.00 24.64L7.77 29.53L9.88 20.19L2.69 13.87L12.21 12.99z" fill="#000" stroke="#000" stroke-width="2" stroke-linejoin="round" opacity=".2"/>
+ <path d="M16.00 3.20L19.79 11.99L29.31 12.87L22.12 19.19L24.23 28.53L16.00 23.64L7.77 28.53L9.88 19.19L2.69 12.87L12.21 11.99z" fill="#ffc107" stroke="#ffc107" stroke-width="2" stroke-linejoin="round"/>
+ <path d="M16 3.200l-4 8.600-9.300 1.200 1 .9 8.900-1.100L16 5.200z" fill="#fff" opacity=".3"/>
+</svg>
