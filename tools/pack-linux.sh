@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Puts the Linux program together: OUTPUT/exoimagebrowser-VERSION-linux-x86_64.tar.gz with the program and the license.
+# Puts the Linux program together: OUTPUT/exoimagebrowser-VERSION-linux-x86_64.tar.gz with the starter (exoimagebrowser), the program that it
+# loads (exoimagebrowser.app, see src/starter.rs), the skins, the plugins and the license.
 #
 # Usage: pack-linux.sh [OUTPUT_FOLDER]     after `cargo build --release`, in the project folder
 
@@ -17,6 +18,7 @@ main() {
     trap "rm -rf '$folder'" EXIT
     mkdir -p "$OUTPUT" "$folder/exoimagebrowser"
     install -m 755 "$BUILT/exoimagebrowser" "$folder/exoimagebrowser/"
+    install -m 644 "$BUILT/libexoimagebrowser_app.so" "$folder/exoimagebrowser/exoimagebrowser.app"
     install -m 644 LICENSE "$folder/exoimagebrowser/"
     bash tools/pack-skins.sh "$folder/exoimagebrowser"
     bash tools/pack-plugins.sh "$BUILT" "$folder/exoimagebrowser"

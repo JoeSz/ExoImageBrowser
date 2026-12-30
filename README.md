@@ -33,7 +33,7 @@ The headings lead to the detailed description in the [user guide](docs/guide/en.
 
 | | |
 |---|---|
-| **[Looking through](docs/guide/en.md#the-window)** | Folder tree with drives; grid, columns, filled rows or a list; large preview; JPEG, PNG, WebP, GIF, TIFF, HEIC, AVIF, JPEG XL, SVG, Photoshop, RAW (with its JPEG as one picture), videos with their length |
+| **[Looking through](docs/guide/en.md#the-window)** | Folder tree with drives; grid, columns, filled rows or a list; large preview; JPEG, PNG, WebP, GIF, TIFF, HEIC, AVIF, JPEG XL, SVG, Photoshop, Krita, OpenRaster, GIMP, RAW (with its JPEG as one picture), videos with their length |
 | **[Moving](docs/guide/en.md#moving-pictures-by-dragging)** | Drag pictures and whole folders, also from and into other programs; [two folders side by side](docs/guide/en.md#two-folders-side-by-side); a journal that takes everything back |
 | **[Quick sorting](docs/guide/en.md#quick-sorting)** | One picture large, one key for each of ten favourite folders, and the next one is there |
 | **[Search and filters](docs/guide/en.md#search-and-filters)** | `year:2024 place:"Lake Balaton" -tag:cat`, or the same with a click; an index that is made in the background |
@@ -58,7 +58,7 @@ On the [releases page](https://github.com/JoeSz/ExoImageBrowser/releases/latest)
 | Linux, everything in one file | `exoimagebrowser-VERSION-linux-x86_64.AppImage` |
 | macOS (Apple / Intel) | `exoimagebrowser-VERSION-macos-arm64.zip` / `…-x86_64.zip` |
 
-Unpack it and start it. Take the folder `plugins` along if you move the program.
+Unpack it and start it. Take the folder `plugins` along if you move the program, and on Linux the file `exoimagebrowser.app`: the small `exoimagebrowser` beside it only starts it, and says in a window what is missing if it cannot.
 
 - **Linux:** needs glibc 2.41 or newer (Debian 13, Fedora 42, Ubuntu 25.04, Arch …); the `.tar.gz` also needs Qt 6 with its SVG part and libjpeg-turbo, the AppImage has them in it.
 - **Start menu:** Settings → General → "Integrate into the system" puts the program there and takes it out again. An AppImage that is replaced by a newer one in the same folder keeps its entry.

@@ -33,7 +33,7 @@ A címek a [használati útmutató](docs/guide/hu.md) részletes leírásához v
 
 | | |
 |---|---|
-| **[Nézegetés](docs/guide/hu.md#az-ablak)** | Mappafa a meghajtókkal; rács, oszlopok, kitöltött sorok vagy lista; nagy előnézet; JPEG, PNG, WebP, GIF, TIFF, HEIC, AVIF, JPEG XL, SVG, Photoshop, RAW (a JPEG párjával egy képként), videók a hosszukkal |
+| **[Nézegetés](docs/guide/hu.md#az-ablak)** | Mappafa a meghajtókkal; rács, oszlopok, kitöltött sorok vagy lista; nagy előnézet; JPEG, PNG, WebP, GIF, TIFF, HEIC, AVIF, JPEG XL, SVG, Photoshop, Krita, OpenRaster, GIMP, RAW (a JPEG párjával egy képként), videók a hosszukkal |
 | **[Áthelyezés](docs/guide/hu.md#képek-áthelyezése-húzással)** | Képek és egész mappák húzása, más programokból és más programokba is; [két mappa egymás mellett](docs/guide/hu.md#két-mappa-egymás-mellett); napló, amely mindent visszavon |
 | **[Gyors válogatás](docs/guide/hu.md#gyors-válogatás)** | Egy kép nagyban, tíz kedvenc mappához egy-egy billentyű, és már jön a következő |
 | **[Keresés és szűrők](docs/guide/hu.md#keresés-és-szűrők)** | `év:2024 hely:"Lake Balaton" -tag:macska`, vagy ugyanez kattintással; az index a háttérben készül |
@@ -58,7 +58,7 @@ A [kiadások oldalán](https://github.com/JoeSz/ExoImageBrowser/releases/latest)
 | Linux, minden egy fájlban | `exoimagebrowser-VERZIÓ-linux-x86_64.AppImage` |
 | macOS (Apple / Intel) | `exoimagebrowser-VERZIÓ-macos-arm64.zip` / `…-x86_64.zip` |
 
-Csomagold ki, és indítsd el. Ha a programot máshová viszed, a `plugins` mappát is vidd vele.
+Csomagold ki, és indítsd el. Ha a programot máshová viszed, a `plugins` mappát is vidd vele, Linuxon pedig az `exoimagebrowser.app` fájlt is: a mellette lévő kis `exoimagebrowser` csak elindítja, és ha nem sikerül, egy ablakban kiírja, mi hiányzik.
 
 - **Linux:** glibc 2.41 vagy újabb kell hozzá (Debian 13, Fedora 42, Ubuntu 25.04, Arch …); a `.tar.gz`-hez a Qt 6 is az SVG részével, és a libjpeg-turbo, az AppImage-ben ezek benne vannak.
 - **Start menü:** a Beállítások → Általános → „Integrálás a rendszerbe” gomb felveszi oda a programot, és ki is veszi. Ha az AppImage helyére ugyanabban a mappában újabb kerül, a bejegyzés megmarad.

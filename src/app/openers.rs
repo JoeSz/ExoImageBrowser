@@ -20,6 +20,9 @@ pub struct Openers {
     asked: RefCell<Option<(Program, Vec<PathBuf>)>>,
 }
 
+/// So many sorts of files are looked at beforehand (on Windows every ending is one).
+const KINDS: usize = 4;
+
 /// For the settings, where there is no picture.
 const SOME_PICTURE: &str = "picture.jpg";
 
@@ -58,8 +61,8 @@ impl App {
     }
 
     pub(super) fn programs_found(&self, key: String, list: Vec<Program>) {
+        // (Not into the menu: it may be open just now. It asks when it opens the next time.)
         self.openers.lists.borrow_mut().insert(key, Rc::new(list));
-        self.show_programs();
         if let Some(window) = self.options.borrow().as_ref() {
             self.fill_programs(window);
         }
@@ -69,7 +72,23 @@ impl App {
         self.openers.lists.borrow().get(key).cloned().unwrap_or_default()
     }
 
-    fn show_programs(&self) {
+    /// The programs for the files of a folder are looked for before anybody opens the menu.
+    pub(super) fn expect_programs(&self) {
+        let mut kinds: Vec<(String, PathBuf)> = Vec::new();
+        for file in &self.st.borrow().grid.files {
+            let key = programs::key(&file.path);
+            if !kinds.iter().any(|(known, _)| *known == key) {
+                kinds.push((key, file.path.clone()));
+            }
+            if kinds.len() == KINDS {
+                break;
+            }
+        }
+        kinds.iter().for_each(|(_, file)| self.look_for_programs(file));
+    }
+
+    /// What stands in the menu; also when it is about to open.
+    pub(super) fn show_programs(&self) {
         let list = self.openers.shown.borrow().as_deref().map(|key| self.list(key)).unwrap_or_default();
         let names = |all: Vec<&Program>| model(all.iter().map(|one| one.name.as_str().into()).collect());
         self.ui().set_viewers(names(list.iter().collect()));

@@ -25,6 +25,21 @@ pub fn side_for(pixels: f32) -> u32 {
 /// Makes the small picture of a file (the shared code of both programs does it).
 pub type Make = fn(&Path, u32) -> Option<RgbaImage>;
 
+/// Whether the file brings a colour profile of its own. Before 0.24 the small pictures of such files were too pale; those are made anew.
+/// (Only the beginning of the file is read: that is much quicker than the picture.)
+pub fn has_profile(path: &Path) -> bool {
+    use std::io::Read;
+    const MARKS: [&[u8]; 3] = [b"ICC_PROFILE\0", b"iCCP", b"ICCP"];
+    let ending = path.extension().map(|ending| ending.to_string_lossy().to_lowercase()).unwrap_or_default();
+    // (There it may stand anywhere.)
+    if matches!(ending.as_str(), "tif" | "tiff" | "psd" | "psb") {
+        return true;
+    }
+    let mut start = Vec::new();
+    let read = std::fs::File::open(path).and_then(|file| file.take(256 * 1024).read_to_end(&mut start));
+    read.is_ok() && MARKS.iter().any(|mark| start.windows(mark.len()).any(|part| part == *mark))
+}
+
 /// Where the small pictures wait for the next time.
 pub trait Cache: Send + Sync {
     /// None: there is none, or the file has changed since.

@@ -223,9 +223,6 @@ msgstr "A videók kis képe és hossza az ffmpeg-től jön. Üresen: megkeresi; 
 msgid "Appearance"
 msgstr "Megjelenés"
 
-msgid "Skin: other colours and icons"
-msgstr "Skin: más színek és ikonok"
-
 msgid "This skin is always light."
 msgstr "Ez a skin mindig világos."
 
@@ -430,9 +427,6 @@ msgstr[1] "{n} kép leírva"
 msgid "Ollama, LM Studio and Lemonade on this computer are found by themselves. Another address, if there is one:"
 msgstr "Az Ollamát, az LM Studiót és a Lemonade-et ezen a gépen magától megtalálja. Más cím, ha van:"
 
-msgid "Also a server in my own network (the pictures go there)"
-msgstr "A saját hálózatom szervere is lehet (a képek oda mennek)"
-
 msgid "The longer side of the picture for the model"
 msgstr "A modellnek küldött kép hosszabb oldala"
 
@@ -441,12 +435,6 @@ msgstr "Az eredeti méret"
 
 msgid "Larger pictures show small things and texts better, but take longer."
 msgstr "A nagyobb képen jobban látszanak az apró részletek és feliratok, de tovább tart."
-
-msgid "Own question (a text file as for photo-describe --prompt). Empty: the usual one."
-msgstr "Saját kérés (szövegfájl, mint a photo-describe --prompt kapcsolójánál). Üresen: a szokásos."
-
-msgid "Own system prompt (as for photo-describe --system). Empty: none."
-msgstr "Saját system prompt (mint a photo-describe --system kapcsolójánál). Üresen: nincs."
 
 msgid "Models in the internet are not used: no picture leaves your computer or your network."
 msgstr "Internetes modellt nem használ: a képek nem hagyják el a gépedet, illetve a hálózatodat."
@@ -459,9 +447,6 @@ msgstr "A képfájlokba:"
 
 msgid "Write title, description and tags into the pictures, too (what you have written there stays)"
 msgstr "A cím, a leírás és a címkék a képfájlokba is (amit te írtál bele, megmarad)"
-
-msgid "Also for digiKam, while it is closed (tags below AI/; your own ones stay)"
-msgstr "A digiKamnak is, amikor be van zárva (a címkék az AI/ alá; a sajátjaid megmaradnak)"
 
 msgid "digiKam is open. It gets the descriptions as soon as it is closed."
 msgstr "A digiKam nyitva van. Amint bezárod, megkapja a leírásokat."
@@ -477,9 +462,6 @@ msgstr "A digiKam a leírt képek egyikét sem ismeri. Hagyd, hogy egyszer beolv
 
 msgid "Nothing was written for digiKam: {}"
 msgstr "A digiKamba nem sikerült írni: {}"
-
-msgid "Tags and descriptions also for Dolphin (your own ones stay)"
-msgstr "Címkék és leírás a Dolphinnak is (a sajátjaid megmaradnak)"
 
 msgid "Names of places from the coordinates: {} (GeoNames, CC BY 4.0)"
 msgstr "Helynevek a koordinátákból: {} (GeoNames, CC BY 4.0)"
@@ -731,9 +713,6 @@ msgid_plural "{n} originals deleted for good"
 msgstr[0] "{n} eredeti véglegesen törölve"
 msgstr[1] "{n} eredeti véglegesen törölve"
 
-msgid "Write into it, too: what I type about pictures, and where they went"
-msgstr "Írjon is bele: amit a képekről beírok, és hogy hová kerültek"
-
 msgid "Title"
 msgstr "Cím"
 
@@ -940,12 +919,6 @@ msgstr "Ez a legjobb (B)"
 
 msgid "This one"
 msgstr "Ez az"
-
-msgid "The program is portable: it runs from any folder without installing. Integration only adds it to the start menu and, for folders, to the programs that can open them. Removing it deletes these entries again."
-msgstr "A program hordozható: telepítés nélkül fut bármelyik mappából. Az integráció csak felveszi a Start menübe és a mappák „Megnyitás ezzel” listájába. Eltávolításkor ezek a bejegyzések újra törlődnek."
-
-msgid "The program is portable: it runs from any folder without installing. Integration only adds it to the Start menu and to the menu of folders, for your user only and without administrator rights. Removing it deletes these entries again."
-msgstr "A program hordozható: telepítés nélkül fut bármelyik mappából. Az integráció csak felveszi a Start menübe és a mappák menüjébe, csak a saját felhasználódnak és rendszergazdai jog nélkül. Eltávolításkor ezek a bejegyzések újra törlődnek."
 
 msgid "Remove integration"
 msgstr "Integráció eltávolítása"
@@ -1239,9 +1212,6 @@ msgstr "Másolat mentése…"
 
 msgid "The index is in this folder (index.db, an SQLite database); it goes along when you change it:"
 msgstr "Az index ebben a mappában van (index.db, SQLite-adatbázis); ha átírod, a fájl is átkerül oda:"
-
-msgid "Database of photo-describe:"
-msgstr "A photo-describe adatbázisa:"
 
 msgid "Two panes (Ctrl+F4)"
 msgstr "Két panel (Ctrl+F4)"
@@ -1664,8 +1634,187 @@ msgstr "Megnyitás ezzel"
 msgid "Edit with"
 msgstr "Szerkesztés ezzel"
 
+msgid "A text file as for photo-describe --prompt. Empty: the usual one."
+msgstr "Szövegfájl, mint a photo-describe --prompt kapcsolójánál. Üresen: a szokásos."
+
+msgid "AI in the internet"
+msgstr "AI az interneten"
+
+msgid "Address of a server"
+msgstr "Kiszolgáló címe"
+
+msgid "Address of the map"
+msgstr "A térkép címe"
+
+msgid "All colours as in the skin"
+msgstr "Minden szín a skiné legyen"
+
+msgid "Also a server in my own network"
+msgstr "Kiszolgáló a saját hálózaton is"
+
+msgid "Also for Dolphin"
+msgstr "A Dolphinnak is"
+
+msgid "Also for digiKam, while it is closed"
+msgstr "A digiKamnak is, amíg be van zárva"
+
+msgid "An extension is a program like any other: switch on only those from people you trust. What they can do then stands in the menu of a picture."
+msgstr "A bővítmény ugyanolyan program, mint bármelyik másik: csak olyat kapcsolj be, amelyiknek a készítőjében megbízol. Amit tud, az utána a kép menüjében lesz."
+
+msgid "Another server for it. Look at its terms of use first. Empty: the one of OpenStreetMap."
+msgstr "Másik kiszolgáló hozzá. Előbb nézd meg a felhasználási feltételeit. Üresen: az OpenStreetMapé."
+
+msgid "As for photo-describe --system. Empty: none."
+msgstr "Mint a photo-describe --system kapcsolójánál. Üresen: nincs."
+
+msgid "As in the skin"
+msgstr "Vissza a skin színére"
+
+msgid "Behind large pictures"
+msgstr "A nagy képek háttere"
+
+msgid "Collect pictures for the search"
+msgstr "Képek gyűjtése a kereséshez"
+
+msgid "Copyright and author"
+msgstr "Copyright és szerző"
+
+msgid "Database of photo-describe"
+msgstr "A photo-describe adatbázisa"
+
+msgid "Edit in another program (F4, Ctrl+E)"
+msgstr "Szerkesztés másik programban (F4, Ctrl+E)"
+
+msgid "Extensions of others"
+msgstr "Mások bővítményei"
+
+msgid "Fields"
+msgstr "Mezők"
+
+msgid "Folder of the index"
+msgstr "Az index mappája"
+
+msgid "Go on with the next folder"
+msgstr "Folytatás a következő mappával"
+
+msgid "In the menu of the system"
+msgstr "A rendszer menüjében"
+
+msgid "Light or dark"
+msgstr "Világos vagy sötét"
+
+msgid "Lines"
+msgstr "Vonalak"
+
+msgid "Names of places"
+msgstr "Helynevek"
+
+msgid "Nothing found."
+msgstr "Nincs találat."
+
+msgid "Own colours"
+msgstr "Saját színek"
+
+msgid "Own question"
+msgstr "Saját kérdés"
+
+msgid "Own system prompt"
+msgstr "Saját rendszerprompt"
+
+msgid "Panels and buttons"
+msgstr "Panelek és gombok"
+
+msgid "Pictures open with"
+msgstr "Ezzel nyílnak a képek"
+
+msgid "Protected folders"
+msgstr "Védett mappák"
+
+msgid "Search"
+msgstr "Keresés"
+
+msgid "Service"
+msgstr "Szolgáltatás"
+
+msgid "Skin"
+msgstr "Skin"
+
+msgid "Skins of your own"
+msgstr "Saját skinek"
+
+msgid "State"
+msgstr "Állapot"
+
+msgid "Tags and descriptions; your own ones stay."
+msgstr "Címkék és leírások; a sajátjaid megmaradnak."
+
+msgid "Tags below AI/; your own ones stay."
+msgstr "Címkék az AI/ alatt; a sajátjaid megmaradnak."
+
+msgid "Texts"
+msgstr "Szövegek"
+
+msgid "The dark colours of this skin. Each of them can be changed at any time; the skin itself stays as it is."
+msgstr "Ennek a skinnek a sötét színei. Bármelyiket bármikor átírhatod, a skin maga nem változik."
+
+msgid "The light colours of this skin. Each of them can be changed at any time; the skin itself stays as it is."
+msgstr "Ennek a skinnek a világos színei. Bármelyiket bármikor átírhatod, a skin maga nem változik."
+
+msgid "The pictures go there."
+msgstr "A képek oda mennek."
+
+msgid "The program runs from any folder without installing. This only adds it to the Start menu and to the menu of folders, for your user only and without administrator rights."
+msgstr "A program bármelyik mappából fut, telepítés nélkül. Ez csak a Start menübe és a mappák menüjébe teszi be, csak a te felhasználódnak, rendszergazdai jog nélkül."
+
+msgid "The program runs from any folder without installing. This only adds it to the start menu and, for folders, to the programs that can open them."
+msgstr "A program bármelyik mappából fut, telepítés nélkül. Ez csak az indítómenübe teszi be, a mappáknál pedig azok közé a programok közé, amelyek megnyithatják őket."
+
+msgid "Their folder"
+msgstr "A mappájuk"
+
+msgid "What I type about pictures, and where they went"
+msgstr "Amit a képekről beírok, és hogy hová kerültek"
+
+msgid "What is chosen"
+msgstr "Ami ki van választva"
+
+msgid "Where the settings are"
+msgstr "Hol vannak a beállítások"
+
+msgid "Window"
+msgstr "Ablak"
+
+msgid "With a double click or Enter. Empty: ExoImageViewer, or the large preview where it is missing."
+msgstr "Dupla kattintásra vagy Enterre. Üresen: ExoImageViewer, vagy ha az nincs meg, a nagy előnézet."
+
+msgid "With streets and houses, from the internet. The server sees which part of the map you look at, but nothing about your pictures."
+msgstr "Utcákkal és házakkal, az internetről. A kiszolgáló látja, a térkép melyik részét nézed, de a képeidről semmit."
+
+msgid "Write into the database, too"
+msgstr "Írás az adatbázisba is"
+
 msgid "Another program…"
 msgstr "Másik program…"
+
+msgid "Set up extensions…"
+msgstr "Bővítmények beállítása…"
+
+msgid "{n} new picture beside the original"
+msgid_plural "{n} new pictures beside the originals"
+msgstr[0] "{n} új kép az eredeti mellett"
+msgstr[1] "{n} új kép az eredetiek mellett"
+
+msgid "Done: {}"
+msgstr "Kész: {}"
+
+msgid "The text is on the clipboard"
+msgstr "A szöveg a vágólapon van"
+
+msgid "Copy the text"
+msgstr "Szöveg másolása"
+
+msgid "An extension is at work"
+msgstr "Egy bővítmény dolgozik"
 
 msgid "Calendar"
 msgstr "Naptár"
@@ -1856,9 +2005,6 @@ msgstr "Kedvenc mappák"
 msgid "Program"
 msgstr "Program"
 
-msgid "Files"
-msgstr "Fájlok"
-
 msgid "Language"
 msgstr "Nyelv"
 
@@ -1888,9 +2034,6 @@ msgstr "Masonry: oszlopok, egész képek"
 
 msgid "Filled rows: whole pictures"
 msgstr "Kitöltött sorok, egész képek"
-
-msgid "Colours of the program"
-msgstr "A program színei"
 
 msgid "As the system"
 msgstr "Mint a rendszeré"
@@ -1986,12 +2129,6 @@ msgstr "Oldalsáv mutatása"
 
 msgid "Favourite folders: Ctrl+number copies the pictures there, Alt+number moves them. F5 and F6 offer them, too."
 msgstr "Kedvenc mappák: a Ctrl+szám odamásolja a képeket, az Alt+szám áthelyezi. Az F5 és az F6 is felkínálja őket."
-
-msgid "Pictures open with this program (double click, Enter). Empty: ExoImageViewer, or the large preview where it is missing."
-msgstr "Ezzel a programmal nyílnak a képek (dupla kattintás, Enter). Üresen: ExoImageViewer, vagy ha az nincs meg, a nagy előnézet."
-
-msgid "Edit in another program (F4, Ctrl+E):"
-msgstr "Szerkesztés másik programban (F4, Ctrl+E):"
 
 msgid "Videos open in the player of the system."
 msgstr "A videókat a rendszer lejátszója nyitja."

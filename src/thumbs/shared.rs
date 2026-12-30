@@ -1,7 +1,7 @@
 // Linux: the store of small pictures that all programs share (Dolphin, Gwenview, Nautilus, ...), after the standard of
 // freedesktop.org: ~/.cache/thumbnails/<size>/<MD5 of the address>.png
 
-use super::{Cache, SIDES};
+use super::{has_profile, Cache, SIDES};
 use crate::dirs::Entry;
 use image::RgbaImage;
 use std::fs::{self, File};
@@ -9,6 +9,9 @@ use std::io::{self, BufReader, BufWriter};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
+const OURS: &str = "ExoImageBrowser";
+/// Written since the colours are those of the profile.
+const COLOURS: &str = "X-ExoImage::Colours";
 const FOLDERS: [&str; 4] = ["normal", "large", "x-large", "xx-large"];
 
 pub struct SharedStore {
@@ -55,9 +58,10 @@ impl Cache for SharedStore {
         let first = SIDES.iter().position(|s| *s >= side)?;
         // A larger one does as well.
         FOLDERS[first..].iter().find_map(|folder| {
-            let (picture, times) = read_png(&self.place(&address, folder)).ok()?;
+            let (picture, times, pale) = read_png(&self.place(&address, folder)).ok()?;
             // (Some programs write parts of a second, too.)
-            (times?.split('.').next()? == modified).then_some(picture)
+            let right = times?.split('.').next()? == modified && !(pale && has_profile(&file.path));
+            right.then_some(picture)
         })
     }
 
@@ -78,8 +82,8 @@ impl Cache for SharedStore {
     }
 }
 
-/// The picture, and what it says about the date of its file.
-fn read_png(path: &Path) -> io::Result<(RgbaImage, Option<String>)> {
+/// The picture, what it says about the date of its file, and whether this program has made it when it did not look at colour profiles yet.
+fn read_png(path: &Path) -> io::Result<(RgbaImage, Option<String>, bool)> {
     let bad = |error: png::DecodingError| io::Error::other(error.to_string());
     let mut decoder = png::Decoder::new(BufReader::new(File::open(path)?));
     decoder.set_transformations(png::Transformations::normalize_to_color8() | png::Transformations::ALPHA);
@@ -96,10 +100,12 @@ fn read_png(path: &Path) -> io::Result<(RgbaImage, Option<String>)> {
         other => return Err(io::Error::other(format!("{other:?}"))),
     };
     let texts = &reader.info().uncompressed_latin1_text;
-    let modified = texts.iter().find(|t| t.keyword == "Thumb::MTime").map(|t| t.text.clone());
+    let text = |name: &str| texts.iter().find(|t| t.keyword == name).map(|t| t.text.clone());
+    let modified = text("Thumb::MTime");
+    let pale = text("Software").as_deref() == Some(OURS) && text(COLOURS).is_none();
     let picture =
         RgbaImage::from_raw(frame.width, frame.height, data).ok_or_else(|| io::Error::other("size"))?;
-    Ok((picture, modified))
+    Ok((picture, modified, pale))
 }
 
 fn write_png(place: &Path, picture: &RgbaImage, address: &str, modified: u64, size: u64) -> io::Result<()> {
@@ -118,7 +124,8 @@ fn write_png(place: &Path, picture: &RgbaImage, address: &str, modified: u64, si
             ("Thumb::URI", address),
             ("Thumb::MTime", &modified.to_string()),
             ("Thumb::Size", &size.to_string()),
-            ("Software", "ExoImageBrowser"),
+            ("Software", OURS),
+            (COLOURS, "sRGB"),
         ] {
             encoder.add_text_chunk(key.into(), value.into())?;
         }

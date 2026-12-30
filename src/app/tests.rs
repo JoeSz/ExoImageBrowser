@@ -481,6 +481,8 @@ fn many_pictures_in_one_program_are_a_question() {
     let program = |name: &str| crate::programs::named(name, &[]);
     b.click(b.tile(0), LEFT);
     b.app.programs_found(key, vec![program("/nobody/one"), program("/nobody/two")]);
+    // (The menu gets them when it opens, never while it is open.)
+    b.ui.invoke_menu_opens();
     let names: Vec<String> = b.ui.get_viewers().iter().map(|name| name.to_string()).collect();
     assert!(names == ["/nobody/one", "/nobody/two"] && b.ui.get_editors().row_count() == 0);
     // One picture: it is tried at once, and the window says that it did not work.
@@ -669,7 +671,8 @@ fn masonry_from_the_settings() {
     window.get_favourites().set_row_data(9, b.dir.path("to").to_string_lossy().as_ref().into());
     window.set_editor(" gimp ".into());
     window.set_icon_index(3);
-    window.invoke_ok();
+    window.invoke_touched();
+    b.until("it counts", |b| b.ui.get_pictures() == 3);
     assert_eq!((b.ui.get_view(), b.ui.get_pictures()), (3, 3));
     let kept = Settings::load(&b.dir.path("data"));
     assert_eq!((kept.pictures, kept.editor.as_deref()), (3, Some("gimp")));
@@ -709,14 +712,34 @@ fn a_skin_is_tried_and_kept() {
     assert_eq!(window.global::<Look>().get_back(), colour(16, 32, 48));
     // What is not in the skin is as usual, and the texts of the preview can be read on its canvas.
     assert_eq!((look.get_accent(), look.get_canvas_text()), (colour(0x45, 0x6d, 0xa7), colour(0, 0, 0)));
-    window.invoke_cancel();
-    assert_eq!((look.get_back(), look.get_dark()), (usual, true));
-    let window = open();
+    assert_eq!(Settings::load(&b.dir.path("data")).skin, "sea");
+    // A colour of the user's own, only for this skin; what is no colour changes nothing.
+    window.invoke_colour_set("window".into(), "#203040".into());
+    window.invoke_colour_set("text".into(), "nothing".into());
+    assert_eq!((look.get_back(), look.get_text()), (colour(32, 48, 64), colour(255, 255, 255)));
+    let row = window.get_own_colours().row_data(0).unwrap();
+    assert_eq!((row.id.as_str(), row.text.as_str(), row.own), ("window", "#203040", true));
+    window.invoke_skin_chosen(0);
+    assert_eq!((look.get_back(), look.get_dark(), window.get_has_own_colours()), (usual, true, false));
+    window.invoke_skin_chosen(2);
+    assert_eq!(look.get_back(), colour(32, 48, 64));
+    window.invoke_colour_set("window".into(), "".into());
+    assert!(
+        look.get_back() == colour(16, 32, 48) && Settings::load(&b.dir.path("data")).own_colors.is_empty()
+    );
+    // One colour without a skin: the others are as usual.
+    window.invoke_skin_chosen(0);
+    window.invoke_colour_set("accent".into(), "#ff0000".into());
+    assert_eq!((look.get_accent(), look.get_back()), (colour(255, 0, 0), usual));
+    window.invoke_colours_back();
+    // The search in the settings.
+    window.invoke_look_for("own col".into());
+    assert_eq!(window.get_found().row_data(0).unwrap().page, 5);
     // The colours of the system: others than ours, light and dark as it is set.
     window.invoke_skin_chosen(1);
     assert!(look.get_back() != usual && look.get_dark());
     window.invoke_skin_chosen(2);
-    window.invoke_ok();
+    window.invoke_closed();
     assert_eq!(Settings::load(&b.dir.path("data")).skin, "sea");
     // Gone from the disk: as without.
     std::fs::remove_dir_all(skins.join("sea")).unwrap();
@@ -1906,6 +1929,32 @@ fn the_map_gathers_pictures_and_leads_to_them() {
     assert!(b.ui.get_page() == 0 && !b.ui.get_has_map() && b.ui.get_has_calendar());
     b.app.switch_plugin(crate::plugins::MAP, true);
     assert!(b.ui.get_has_map());
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn an_extension_of_somebody_else_makes_a_new_picture() {
+    let b = bench(2);
+    let actions = crate::ops::offered(vec![crate::ops::action::tests::somebody(&b.dir)], "en");
+    let send = |b: &Bench, n: usize, files: &[&str]| {
+        let files = files.iter().map(|name| b.dir.path(name)).collect();
+        b.app.worker.jobs.send(work::Job::Action { files, action: actions[n].clone() }).unwrap();
+    };
+    send(&b, 0, &["from/p0.png"]);
+    b.until("the new one", |b| b.names() == ["p0 - Negative.png", "p0.png", "p1.png"]);
+    b.until("told", |b| b.ui.get_toast() == "1 new picture beside the original");
+    b.app.act("undo");
+    b.until("undone", |b| b.names() == ["p0.png", "p1.png"]);
+    // A text stands in a window of its own, for several pictures with their names.
+    send(&b, 1, &["from/p0.png", "from/p1.png"]);
+    b.until("the text", |b| b.ui.get_said_open());
+    assert_eq!(b.ui.get_said_text(), "p0.png\n30 x 20\n\np1.png\n30 x 20");
+    b.key(Key::Escape);
+    assert!(!b.ui.get_said_open());
+    // What did not work is said.
+    send(&b, 2, &["from/p0.png"]);
+    b.until("the reason", |b| b.ui.get_report_open());
+    assert_eq!(b.ui.get_report_rows().row_data(0).unwrap().new, "no: p0.png");
 }
 
 /// How long a folder takes. Not part of the normal run:

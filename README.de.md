@@ -33,7 +33,7 @@ Die Überschriften führen zur ausführlichen Beschreibung in der [Anleitung](do
 
 | | |
 |---|---|
-| **[Durchsehen](docs/guide/de.md#das-fenster)** | Ordnerbaum mit Laufwerken; Raster, Spalten, gefüllte Reihen oder Liste; große Vorschau; JPEG, PNG, WebP, GIF, TIFF, HEIC, AVIF, JPEG XL, SVG, Photoshop, RAW (mit seinem JPEG als ein Bild), Videos mit ihrer Länge |
+| **[Durchsehen](docs/guide/de.md#das-fenster)** | Ordnerbaum mit Laufwerken; Raster, Spalten, gefüllte Reihen oder Liste; große Vorschau; JPEG, PNG, WebP, GIF, TIFF, HEIC, AVIF, JPEG XL, SVG, Photoshop, Krita, OpenRaster, GIMP, RAW (mit seinem JPEG als ein Bild), Videos mit ihrer Länge |
 | **[Verschieben](docs/guide/de.md#bilder-durch-ziehen-verschieben)** | Bilder und ganze Ordner ziehen, auch aus anderen Programmen und in andere; [zwei Ordner nebeneinander](docs/guide/de.md#zwei-ordner-nebeneinander); ein Protokoll, das alles zurücknimmt |
 | **[Schnelles Sortieren](docs/guide/de.md#schnell-sortieren)** | Ein Bild groß, je eine Taste für zehn Lieblingsordner, und schon kommt das nächste |
 | **[Suche und Filter](docs/guide/de.md#suche-und-filter)** | `jahr:2024 ort:"Lake Balaton" -tag:Katze`, oder dasselbe mit einem Klick; der Index entsteht im Hintergrund |
@@ -58,7 +58,7 @@ Auf der [Seite der Veröffentlichungen](https://github.com/JoeSz/ExoImageBrowser
 | Linux, alles in einer Datei | `exoimagebrowser-VERSION-linux-x86_64.AppImage` |
 | macOS (Apple / Intel) | `exoimagebrowser-VERSION-macos-arm64.zip` / `…-x86_64.zip` |
 
-Entpacken und starten. Wenn Sie das Programm an einen anderen Ort legen, nehmen Sie den Ordner `plugins` mit.
+Entpacken und starten. Wenn Sie das Programm an einen anderen Ort legen, nehmen Sie den Ordner `plugins` mit, unter Linux auch die Datei `exoimagebrowser.app`: Das kleine `exoimagebrowser` daneben startet sie nur und sagt in einem Fenster, was fehlt, wenn es nicht geht.
 
 - **Linux:** braucht glibc 2.41 oder neuer (Debian 13, Fedora 42, Ubuntu 25.04, Arch …); das `.tar.gz` braucht außerdem Qt 6 mit seinem SVG-Teil und libjpeg-turbo, das AppImage hat sie dabei.
 - **Startmenü:** Einstellungen → Allgemein → „In das System integrieren“ trägt das Programm dort ein und nimmt es auch wieder heraus. Wird ein AppImage im selben Ordner durch ein neueres ersetzt, bleibt der Eintrag.

@@ -14,6 +14,7 @@ import { SettingsWindow } from "settings_window.slint";
 import { Preview } from "preview.slint";
 import { Compare, ComparePicture } from "compare.slint";
 import { Sorting, StripPicture, SortTarget } from "sorting.slint";
+import { Said } from "said.slint";
 import { Calendar, CalendarCell, CalendarRow } from "calendar.slint";
 import { MapView, MapBubble, MapName } from "map.slint";
 import { Tr } from "tr.slint";
@@ -680,6 +681,16 @@ export component MainWindow inherits Window {
     callback map-strip-clicked(int);
     callback map-internet-switched(bool);
 
+    // Now is the time to say what stands in the menu of a picture: when that changes while it is open, all menus inside of it are empty.
+    callback menu-opens();
+    // What the switched-on extensions of others can do with a picture, and what they have said.
+    in property <[string]> foreign-actions;
+    callback foreign-act(int);
+    in-out property <bool> said-open;
+    in property <string> said-title;
+    in property <string> said-text;
+    callback said-copy();
+
     callback news();
 
     property <bool> path-open;
@@ -707,6 +718,7 @@ export component MainWindow inherits Window {
     }
     // `y` as in `top`.
     public function show-menu(x: length, y: length) {
+        root.menu-opens();
         menu.show({ x: (root.right-active ? right-pane.left-edge : left-pane.left-edge) + x, y: (root.right-active ? right-pane.upper-edge : left-pane.upper-edge) + y - root.top });
     }
     public function zoom-compare(by: float) {
@@ -912,6 +924,22 @@ export component MainWindow inherits Window {
                     title: @tr("Descriptions by AI…");
                     activated => {
                         root.act("describe");
+                    }
+                }
+            }
+            Menu {
+                title: @tr("Extensions");
+                for name[index] in root.foreign-actions: MenuItem {
+                    title: name;
+                    enabled: root.has-current;
+                    activated => {
+                        root.foreign-act(index);
+                    }
+                }
+                MenuItem {
+                    title: @tr("Set up extensions…");
+                    activated => {
+                        root.act("extensions");
                     }
                 }
             }
@@ -1510,6 +1538,7 @@ export component MainWindow inherits Window {
                     icon: Icons.view-more;
                     hint: @tr("Menu (Shift+F10)");
                     clicked => {
+                        root.menu-opens();
                         menu.show({ x: more.absolute-position.x - 180px, y: more.absolute-position.y + 36px });
                     }
                 }
@@ -2170,7 +2199,7 @@ export component MainWindow inherits Window {
                         }
                     }
                     Label {
-                        text: (root.work == 1 ? @tr("Copying") : root.work == 2 ? @tr("Moving") : root.work == 3 ? @tr("Into the bin") : root.work == 5 ? @tr("Deleting") : root.work == 6 ? @tr("Writing") : root.work == 7 ? @tr("Making smaller") : @tr("Undoing")) + (root.work-all > 0 ? " " + root.work-done + " / " + root.work-all : "");
+                        text: (root.work == 1 ? @tr("Copying") : root.work == 2 ? @tr("Moving") : root.work == 3 ? @tr("Into the bin") : root.work == 5 ? @tr("Deleting") : root.work == 6 ? @tr("Writing") : root.work == 7 ? @tr("Making smaller") : root.work == 8 ? @tr("An extension is at work") : @tr("Undoing")) + (root.work-all > 0 ? " " + root.work-done + " / " + root.work-all : "");
                         font-size: 12px;
                         color: Look.quiet;
                     }
@@ -2630,6 +2659,16 @@ export component MainWindow inherits Window {
         }
         cancelled => {
             root.shrink-open = false;
+        }
+    }
+    if root.said-open: Said {
+        title: root.said-title;
+        text: root.said-text;
+        copy => {
+            root.said-copy();
+        }
+        closed => {
+            root.said-open = false;
         }
     }
     if root.report-open: Report {

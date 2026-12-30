@@ -9,14 +9,16 @@
 # appimagetool: https://github.com/AppImage/appimagetool/releases (it fetches the start part of AppImages itself).
 #
 # The Qt plugins look for libraries three folders above their own (qt6/plugins/KIND), so they lie as in the system.
-# How the program finds its libraries: build.rs writes their folder into it (../lib/exoimagebrowser), and qt.conf names the
+# The program lies beside its libraries, and build.rs has written that into it; qt.conf names the
 # Qt plugins. So no LD_LIBRARY_PATH is needed: the programs of the system that are started from here (the viewer, ffmpeg,
 # the file manager) keep the libraries of the system.
 
 set -euo pipefail
 
 BUILT="${CARGO_TARGET_DIR:-target}/release"
-PROGRAM="$BUILT/exoimagebrowser"
+STARTER="$BUILT/exoimagebrowser"
+# The program itself, which the starter loads (src/starter.rs): it lies beside the libraries that it needs.
+PROGRAM="$BUILT/libexoimagebrowser_app.so"
 OUTPUT="${1:-dist/linux}"
 APPIMAGETOOL="${APPIMAGETOOL:-appimagetool}"
 QT_PLUGINS="${QT_PLUGINS:-/usr/lib/qt6/plugins}"
@@ -62,7 +64,7 @@ main() {
     local version folder app libraries file name image
     local -a sources
 
-    [[ -x "$PROGRAM" ]] || die "$PROGRAM is missing: cargo build --release"
+    [[ -x "$STARTER" && -f "$PROGRAM" ]] || die "$PROGRAM is missing: cargo build --release"
     command -v "$APPIMAGETOOL" > /dev/null || die "appimagetool is missing (set APPIMAGETOOL)"
     version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
     mkdir -p "$OUTPUT"
@@ -74,7 +76,8 @@ main() {
     libraries="$app/usr/lib/exoimagebrowser"
     mkdir -p "$app/usr/bin" "$libraries/qt6/plugins" "$app/usr/share/licenses/exoimagebrowser"
 
-    cp "$PROGRAM" "$app/usr/bin/"
+    cp "$STARTER" "$app/usr/bin/"
+    cp "$PROGRAM" "$libraries/"
     bash tools/pack-skins.sh "$app/usr/bin"
     bash tools/pack-plugins.sh "$BUILT" "$app/usr/bin"
     cp LICENSE "$app/usr/share/licenses/exoimagebrowser/"

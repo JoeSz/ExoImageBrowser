@@ -456,7 +456,16 @@ impl App {
             return;
         }
         self.save();
+        if let Some(window) = self.options.borrow().as_ref() {
+            window.set_map_internet(on);
+        }
+        self.map_from(on);
+    }
+
+    /// Another map, or another place that it comes from.
+    pub(super) fn map_from(self: &Rc<App>, internet: bool) {
         let ui = self.ui();
+        ui.set_map_internet(internet);
         ui.set_map_trouble("".into());
         ui.set_map_loading(false);
         // (The simple map ends earlier.)

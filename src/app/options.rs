@@ -1,7 +1,8 @@
-// The settings window: what is in it when it opens, and what happens on OK.
+// The settings window: what is in it when it opens, and what happens when something in it is set. Everything counts at once.
 
 use super::work::{self, For};
-use super::{language, model, text_of, App, Look, ProgramIcon, SettingsWindow};
+use super::{language, model, text_of, App, Found, Look, ProgramIcon, SettingsWindow};
+use crate::index::words::fold;
 use crate::integrate::{self, State};
 use slint::{ComponentHandle, Model, ModelRc, SharedString};
 use std::path::{Path, PathBuf};
@@ -18,8 +19,18 @@ fn filled(text: &str) -> Option<String> {
     Some(text.trim().to_string()).filter(|text| !text.is_empty())
 }
 
+/// The things whose names have all the words; accents do not count. Those that begin like this come first.
+fn found(all: Vec<Found>, text: &str) -> Vec<Found> {
+    let text = fold(text.trim());
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let mut fit: Vec<Found> =
+        all.into_iter().filter(|one| words.iter().all(|word| fold(&one.name).contains(word))).collect();
+    fit.sort_by_key(|one| !fold(&one.name).starts_with(&text));
+    fit
+}
+
 impl App {
-    /// `page`: 0 general, 1 view, 4 programs, 5 appearance, 8 favourite folders.
+    /// `page`: 0 general, 1 view, 2 index, 3 alike, 4 programs, 5 appearance, 6 descriptions, 7 extensions, 8 favourite folders.
     pub(super) fn open_settings(self: &Rc<App>, page: i32) {
         let known = self.options.borrow().as_ref().map(SettingsWindow::clone_strong);
         let window = match known {
@@ -33,9 +44,8 @@ impl App {
                 Err(error) => return self.toast(error.to_string(), false),
             },
         };
-        // (It may still be open.)
-        self.leave_skins(false);
         self.fill_settings(&window);
+        self.show_skin();
         self.list_skins();
         self.show_integration();
         self.show_places();
@@ -51,18 +61,36 @@ impl App {
 
     fn connect_settings(self: &Rc<App>, window: &SettingsWindow) {
         let weak = Rc::downgrade(self);
-        window.on_ok(move || {
+        // (A moment later: the value may only just be on its way into the property.)
+        window.on_touched(move || {
             if let Some(app) = weak.upgrade() {
-                app.take_settings();
+                app.later(&app.timers.settings, 60, |app| app.take_settings());
             }
         });
         let (own, weak) = (window.as_weak(), Rc::downgrade(self));
-        window.on_cancel(move || {
+        window.on_closed(move || {
             if let Some(window) = own.upgrade() {
                 let _ = window.hide();
             }
             if let Some(app) = weak.upgrade() {
-                app.leave_skins(false);
+                app.timers.settings.stop();
+                app.take_settings();
+            }
+        });
+        // (What stands in a line that nobody has left yet counts, too.)
+        let weak = Rc::downgrade(self);
+        window.window().on_close_requested(move || {
+            if let Some(app) = weak.upgrade() {
+                app.timers.settings.stop();
+                app.take_settings();
+            }
+            slint::CloseRequestResponse::HideWindow
+        });
+        let own = window.as_weak();
+        window.on_look_for(move |text| {
+            if let Some(window) = own.upgrade() {
+                let found = found(window.get_index().iter().collect(), &text);
+                window.set_found(model(found));
             }
         });
         self.connect_skins(window);
@@ -162,6 +190,10 @@ impl App {
         let found = tools.ffmpeg.or(tools.thumbnailer);
         window.set_ffmpeg_found(found.as_deref().map(text_of).unwrap_or_default());
         window.set_place(text_of(&self.data));
+        window.set_has_map(crate::plugins::is_on(crate::plugins::MAP));
+        window.set_map_internet(settings.map_internet);
+        let own = settings.map_tiles != crate::settings::OPEN_STREET_MAP;
+        window.set_map_tiles(if own { settings.map_tiles.as_str().into() } else { "".into() });
         let favourites = settings.favourites.iter().map(|f| f.as_deref().map(text_of).unwrap_or_default());
         let favourites: ModelRc<SharedString> = model(favourites.collect());
         window.set_favourites(favourites);
@@ -198,7 +230,7 @@ impl App {
         self.show_integration();
     }
 
-    pub(super) fn setting_chosen(&self, field: i32, path: &Path) {
+    pub(super) fn setting_chosen(self: &Rc<App>, field: i32, path: &Path) {
         if let Some(window) = self.options.borrow().as_ref() {
             match field {
                 10 => window.set_viewer(text_of(path)),
@@ -221,12 +253,12 @@ impl App {
                 _ => window.get_favourites().set_row_data(field as usize, text_of(path)),
             }
         }
+        self.take_settings();
     }
 
-    /// OK.
+    /// Everything in the window counts from now on.
     fn take_settings(self: &Rc<App>) {
         let Some(window) = self.options.borrow().as_ref().map(SettingsWindow::clone_strong) else { return };
-        let _ = window.hide();
         let choice = |index: i32, most: usize| (index.max(0) as usize).min(most);
         let ui = self.ui();
         let joined;
@@ -282,6 +314,9 @@ impl App {
             settings.editor = filled(&window.get_editor());
             settings.ffmpeg = filled(&window.get_ffmpeg());
             crate::video::use_tools(settings.ffmpeg.as_deref());
+            settings.map_internet = window.get_map_internet();
+            settings.map_tiles = filled(&window.get_map_tiles())
+                .unwrap_or_else(|| crate::settings::OPEN_STREET_MAP.to_string());
             for (i, folder) in window.get_favourites().iter().enumerate().take(10) {
                 settings.favourites[i] = filled(&folder).map(PathBuf::from);
             }
@@ -292,10 +327,33 @@ impl App {
             ui.set_show_info(info);
             old
         };
-        self.leave_skins(true);
-        let new_language = self.st.borrow().settings.language.clone();
-        if new_language != old_language {
-            self.speak(new_language.as_deref());
+        if let Some(folder) =
+            filled(&window.get_index_folder()).map(PathBuf::from).filter(|folder| folder.is_dir())
+        {
+            self.move_index(&folder);
+        }
+        let now = self.st.borrow().settings.clone();
+        if now == before {
+            return;
+        }
+        if now.language != old_language {
+            self.speak(now.language.as_deref());
+            // (What is written here from the program itself.)
+            self.list_skins();
+            self.show_extensions();
+            self.show_index_state();
+            self.show_foreign();
+            window.set_found(model(vec![]));
+        }
+        if now.colours != before.colours {
+            self.show_skin();
+            self.list_skins();
+        }
+        if (now.map_internet, &now.map_tiles) != (before.map_internet, &before.map_tiles) {
+            self.map_from(now.map_internet);
+        }
+        if now.watched != before.watched {
+            self.show_index_state();
         }
         self.in_both(|app| {
             app.show_order();
@@ -310,7 +368,6 @@ impl App {
         self.begin_sorting();
         self.save();
         self.plan_describe();
-        let now = self.st.borrow().settings.clone();
         // The entry in the menu shows the picture that is chosen, and speaks the language.
         let looks = |s: &crate::settings::Settings| (s.icon, s.language.clone());
         if looks(&before) != looks(&now) && integrate::state(&integrate::program_file()) == State::There {
@@ -323,11 +380,6 @@ impl App {
         };
         if index(&before) != index(&now) {
             self.plan_index();
-        }
-        if let Some(folder) =
-            filled(&window.get_index_folder()).map(PathBuf::from).filter(|folder| folder.is_dir())
-        {
-            self.move_index(&folder);
         }
     }
 

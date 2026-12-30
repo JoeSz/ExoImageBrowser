@@ -79,13 +79,12 @@ This is no name of a model: {} | Ez nem egy modell neve: {} | Das ist kein Model
 Length | Hossz | Länge
 Small pictures and length of videos come from ffmpeg. Empty: it is looked for; without it, ffmpegthumbnailer or the system itself is used. | A videók kis képe és hossza az ffmpeg-től jön. Üresen: megkeresi; ha nincs, az ffmpegthumbnailer vagy maga a rendszer adja. | Vorschaubilder und Länge von Videos kommen von ffmpeg. Leer: Es wird gesucht; fehlt es, liefern ffmpegthumbnailer oder das System selbst die Bilder.
 Appearance | Megjelenés | Aussehen
-Skin: other colours and icons | Skin: más színek és ikonok | Skin: andere Farben und Symbole
 This skin is always light. | Ez a skin mindig világos. | Dieser Skin ist immer hell.
 This skin is always dark. | Ez a skin mindig sötét. | Dieser Skin ist immer dunkel.
 A skin is a folder or a zip file with a skin.toml and, if it has any, icons. It belongs into this folder: | A skin egy mappa vagy egy zip fájl, benne egy skin.toml és ha vannak, az ikonok. Ide kerül: | Ein Skin ist ein Ordner oder eine Zip-Datei mit einer skin.toml und, falls vorhanden, mit Symbolen. Er gehört in diesen Ordner:
 Open folder | Mappa megnyitása | Ordner öffnen
 Check again | Újraellenőrzés | Erneut prüfen
-Papirus (usual) | Papirus (alap) | Papirus (Standard)
+Papirus (usual) | Papirus (alap) | Papirus (üblich)
 System | Rendszer | System
 {} needs a newer version of the program. | A(z) {} skinhez a program újabb változata kell. | {} braucht eine neuere Version des Programms.
 {} cannot be used: {} | A(z) {} nem használható: {} | {} kann nicht verwendet werden: {}
@@ -144,23 +143,18 @@ Leave it | Hagyjuk | Nicht weitermachen
 Descriptions stopped: {} | Az AI-leírás leállt: {} | Beschreibungen angehalten: {}
 {n} picture described || {n} pictures described | {n} kép leírva || {n} kép leírva | {n} Bild beschrieben || {n} Bilder beschrieben
 Ollama, LM Studio and Lemonade on this computer are found by themselves. Another address, if there is one: | Az Ollamát, az LM Studiót és a Lemonade-et ezen a gépen magától megtalálja. Más cím, ha van: | Ollama, LM Studio und Lemonade auf diesem Rechner werden von selbst gefunden. Eine andere Adresse, falls vorhanden:
-Also a server in my own network (the pictures go there) | A saját hálózatom szervere is lehet (a képek oda mennek) | Auch ein Server in meinem Netzwerk (die Bilder gehen dorthin)
 The longer side of the picture for the model | A modellnek küldött kép hosszabb oldala | Längere Seite des Bildes für das Modell
 The whole picture | Az eredeti méret | Das ganze Bild
 Larger pictures show small things and texts better, but take longer. | A nagyobb képen jobban látszanak az apró részletek és feliratok, de tovább tart. | Größere Bilder zeigen Kleines und Texte besser, dauern aber länger.
-Own question (a text file as for photo-describe --prompt). Empty: the usual one. | Saját kérés (szövegfájl, mint a photo-describe --prompt kapcsolójánál). Üresen: a szokásos. | Eigene Frage (Textdatei wie bei photo-describe --prompt). Leer: die übliche.
-Own system prompt (as for photo-describe --system). Empty: none. | Saját system prompt (mint a photo-describe --system kapcsolójánál). Üresen: nincs. | Eigener System-Prompt (wie bei photo-describe --system). Leer: keiner.
 Models in the internet are not used: no picture leaves your computer or your network. | Internetes modellt nem használ: a képek nem hagyják el a gépedet, illetve a hálózatodat. | Modelle im Internet werden nicht verwendet: Kein Bild verlässt Ihren Rechner oder Ihr Netzwerk.
 Tags for KDE: | KDE-címkék: | Tags für KDE:
 Into the files: | A képfájlokba: | In die Dateien:
 Write title, description and tags into the pictures, too (what you have written there stays) | A cím, a leírás és a címkék a képfájlokba is (amit te írtál bele, megmarad) | Texte auch in die Bilder schreiben (was Sie dort geschrieben haben, bleibt)
-Also for digiKam, while it is closed (tags below AI/; your own ones stay) | A digiKamnak is, amikor be van zárva (a címkék az AI/ alá; a sajátjaid megmaradnak) | Auch für digiKam, wenn es geschlossen ist (Tags unter AI/; Ihre eigenen bleiben)
 digiKam is open. It gets the descriptions as soon as it is closed. | A digiKam nyitva van. Amint bezárod, megkapja a leírásokat. | digiKam ist geöffnet. Es erhält die Beschreibungen, sobald es geschlossen ist.
 digiKam uses a MySQL database; the descriptions can only be written into an SQLite one. | A digiKam MySQL-adatbázist használ, a leírásokat csak SQLite-ba tudom írni. | digiKam verwendet eine MySQL-Datenbank; die Beschreibungen können nur in eine SQLite-Datenbank geschrieben werden.
 This digiKam keeps its data in a way the program does not know, so nothing was written ({}). | Ennek a digiKamnak az adatbázisát nem ismeri a program, ezért nem írt bele ({}). | Dieses digiKam speichert seine Daten auf eine unbekannte Weise, daher wurde nichts geschrieben ({}).
 digiKam knows none of the described pictures. Let it read your folders once. | A digiKam a leírt képek egyikét sem ismeri. Hagyd, hogy egyszer beolvassa a mappáidat. | digiKam kennt keines der beschriebenen Bilder. Lassen Sie es Ihre Ordner einmal einlesen.
 Nothing was written for digiKam: {} | A digiKamba nem sikerült írni: {} | Für digiKam konnte nichts geschrieben werden: {}
-Tags and descriptions also for Dolphin (your own ones stay) | Címkék és leírás a Dolphinnak is (a sajátjaid megmaradnak) | Tags und Beschreibungen auch für Dolphin (Ihre eigenen bleiben)
 Names of places from the coordinates: {} (GeoNames, CC BY 4.0) | Helynevek a koordinátákból: {} (GeoNames, CC BY 4.0) | Ortsnamen aus den Koordinaten: {} (GeoNames, CC BY 4.0)
 Names of places: {} % loaded | Helynevek: {} % letöltve | Ortsnamen: {} % geladen
 Names of places: the data is being prepared… | Helynevek: az adatok előkészítése… | Ortsnamen: Die Daten werden vorbereitet…
@@ -239,7 +233,6 @@ Would hardly be smaller | Nem lenne elég kisebb | Würde kaum kleiner
 Delete these originals for good? | Véglegesen törlöd ezeket az eredetiket? | Diese Originale endgültig löschen?
 Only the originals of the pictures that were made smaller just now go out of the bin. After that this step cannot be undone. | Csak a most tömörített képek eredetijei törlődnek a Kukából. Utána ez a lépés nem vonható vissza. | Nur die Originale der eben verkleinerten Bilder werden aus dem Papierkorb gelöscht. Danach kann dieser Schritt nicht rückgängig gemacht werden.
 {n} original deleted for good || {n} originals deleted for good | {n} eredeti véglegesen törölve || {n} eredeti véglegesen törölve | {n} Original endgültig gelöscht || {n} Originale endgültig gelöscht
-Write into it, too: what I type about pictures, and where they went | Írjon is bele: amit a képekről beírok, és hogy hová kerültek | Auch hineinschreiben: was ich zu Bildern eingebe und wohin sie gekommen sind
 Title | Cím | Titel
 Tags are parted by commas. | A címkéket vessző választja el. | Schlagwörter werden durch Kommas getrennt.
 Tags are parted by commas. Many of them have: {} | A címkéket vessző választja el. Sok képen van: {} | Schlagwörter werden durch Kommas getrennt. Viele haben: {}
@@ -305,8 +298,6 @@ First show the pictures that are alike (Ctrl+F5), then choose the best one of a 
 This is the best one, or not (Ctrl+B) | Ez a legjobb / mégsem (Ctrl+B) | Das ist das beste / doch nicht (Strg+B)
 The best one (B) | Ez a legjobb (B) | Das beste (B)
 This one | Ez az | Dieses
-The program is portable: it runs from any folder without installing. Integration only adds it to the start menu and, for folders, to the programs that can open them. Removing it deletes these entries again. | A program hordozható: telepítés nélkül fut bármelyik mappából. Az integráció csak felveszi a Start menübe és a mappák „Megnyitás ezzel” listájába. Eltávolításkor ezek a bejegyzések újra törlődnek. | Das Programm ist portabel: Es läuft ohne Installation aus jedem Ordner. Die Integration fügt es nur dem Startmenü und bei Ordnern „Öffnen mit“ hinzu. Beim Entfernen werden diese Einträge wieder gelöscht.
-The program is portable: it runs from any folder without installing. Integration only adds it to the Start menu and to the menu of folders, for your user only and without administrator rights. Removing it deletes these entries again. | A program hordozható: telepítés nélkül fut bármelyik mappából. Az integráció csak felveszi a Start menübe és a mappák menüjébe, csak a saját felhasználódnak és rendszergazdai jog nélkül. Eltávolításkor ezek a bejegyzések újra törlődnek. | Das Programm ist portabel: Es läuft ohne Installation aus jedem Ordner. Die Integration fügt es nur dem Startmenü und dem Menü von Ordnern hinzu, nur für Ihr Benutzerkonto und ohne Administratorrechte. Beim Entfernen werden diese Einträge wieder gelöscht.
 Remove integration | Integráció eltávolítása | Integration entfernen
 Integrate into the system | Integrálás a rendszerbe | In das System integrieren
 Integrated into the system. | A rendszerbe integrálva. | In das System integriert.
@@ -405,7 +396,6 @@ Make it anew | Újraépítés | Neu aufbauen
 Open the file | Fájl megnyitása | Datei öffnen
 Save a copy… | Másolat mentése… | Kopie speichern…
 The index is in this folder (index.db, an SQLite database); it goes along when you change it: | Az index ebben a mappában van (index.db, SQLite-adatbázis); ha átírod, a fájl is átkerül oda: | Der Index liegt in diesem Ordner (index.db, eine SQLite-Datenbank); wenn Sie ihn ändern, zieht die Datei mit um:
-Database of photo-describe: | A photo-describe adatbázisa: | Datenbank von photo-describe:
 Two panes (Ctrl+F4) | Két panel (Ctrl+F4) | Zwei Fenster (Strg+F4)
 Other pane | Másik panel | Andere Seite
 Copy | Másolás | Kopieren
@@ -537,7 +527,66 @@ Rename… (F2) | Átnevezés… (F2) | Umbenennen… (F2)
 Edit in another program (F4) | Szerkesztés másik programban (F4) | In anderem Programm bearbeiten (F4)
 Open with | Megnyitás ezzel | Öffnen mit
 Edit with | Szerkesztés ezzel | Bearbeiten mit
+A text file as for photo-describe --prompt. Empty: the usual one. | Szövegfájl, mint a photo-describe --prompt kapcsolójánál. Üresen: a szokásos. | Eine Textdatei wie bei photo-describe --prompt. Leer: die übliche.
+AI in the internet | AI az interneten | KI im Internet
+Address of a server | Kiszolgáló címe | Adresse eines Servers
+Address of the map | A térkép címe | Adresse der Karte
+All colours as in the skin | Minden szín a skiné legyen | Alle Farben wie im Skin
+Also a server in my own network | Kiszolgáló a saját hálózaton is | Auch ein Server in meinem Netzwerk
+Also for Dolphin | A Dolphinnak is | Auch für Dolphin
+Also for digiKam, while it is closed | A digiKamnak is, amíg be van zárva | Auch für digiKam, solange es geschlossen ist
+An extension is a program like any other: switch on only those from people you trust. What they can do then stands in the menu of a picture. | A bővítmény ugyanolyan program, mint bármelyik másik: csak olyat kapcsolj be, amelyiknek a készítőjében megbízol. Amit tud, az utána a kép menüjében lesz. | Eine Erweiterung ist ein Programm wie jedes andere: Schalten Sie nur solche ein, deren Herausgeber Sie vertrauen. Was sie können, steht danach im Menü eines Bildes.
+Another server for it. Look at its terms of use first. Empty: the one of OpenStreetMap. | Másik kiszolgáló hozzá. Előbb nézd meg a felhasználási feltételeit. Üresen: az OpenStreetMapé. | Ein anderer Server dafür. Bitte vorher dessen Nutzungsbedingungen ansehen. Leer: der von OpenStreetMap.
+As for photo-describe --system. Empty: none. | Mint a photo-describe --system kapcsolójánál. Üresen: nincs. | Wie bei photo-describe --system. Leer: keiner.
+As in the skin | Vissza a skin színére | Wie im Skin
+Behind large pictures | A nagy képek háttere | Hinter großen Bildern
+Collect pictures for the search | Képek gyűjtése a kereséshez | Bilder für die Suche sammeln
+Copyright and author | Copyright és szerző | Copyright und Autor
+Database of photo-describe | A photo-describe adatbázisa | Datenbank von photo-describe
+Edit in another program (F4, Ctrl+E) | Szerkesztés másik programban (F4, Ctrl+E) | In anderem Programm bearbeiten (F4, Strg+E)
+Extensions of others | Mások bővítményei | Erweiterungen anderer
+Fields | Mezők | Felder
+Folder of the index | Az index mappája | Ordner des Index
+Go on with the next folder | Folytatás a következő mappával | Mit dem nächsten Ordner weitermachen
+In the menu of the system | A rendszer menüjében | Im Menü des Systems
+Light or dark | Világos vagy sötét | Hell oder dunkel
+Lines | Vonalak | Linien
+Names of places | Helynevek | Ortsnamen
+Nothing found. | Nincs találat. | Nichts gefunden.
+Own colours | Saját színek | Eigene Farben
+Own question | Saját kérdés | Eigene Frage
+Own system prompt | Saját rendszerprompt | Eigener System-Prompt
+Panels and buttons | Panelek és gombok | Flächen und Schaltflächen
+Pictures open with | Ezzel nyílnak a képek | Bilder öffnen mit
+Protected folders | Védett mappák | Geschützte Ordner
+Search | Keresés | Suchen
+Service | Szolgáltatás | Dienst
+Skin | Skin | Skin
+Skins of your own | Saját skinek | Eigene Skins
+State | Állapot | Stand
+Tags and descriptions; your own ones stay. | Címkék és leírások; a sajátjaid megmaradnak. | Schlagwörter und Beschreibungen; Ihre eigenen bleiben.
+Tags below AI/; your own ones stay. | Címkék az AI/ alatt; a sajátjaid megmaradnak. | Schlagwörter unter AI/; Ihre eigenen bleiben.
+Texts | Szövegek | Texte
+The dark colours of this skin. Each of them can be changed at any time; the skin itself stays as it is. | Ennek a skinnek a sötét színei. Bármelyiket bármikor átírhatod, a skin maga nem változik. | Die dunklen Farben dieses Skins. Jede lässt sich jederzeit ändern, der Skin selbst bleibt, wie er ist.
+The light colours of this skin. Each of them can be changed at any time; the skin itself stays as it is. | Ennek a skinnek a világos színei. Bármelyiket bármikor átírhatod, a skin maga nem változik. | Die hellen Farben dieses Skins. Jede lässt sich jederzeit ändern, der Skin selbst bleibt, wie er ist.
+The pictures go there. | A képek oda mennek. | Die Bilder gehen dorthin.
+The program runs from any folder without installing. This only adds it to the Start menu and to the menu of folders, for your user only and without administrator rights. | A program bármelyik mappából fut, telepítés nélkül. Ez csak a Start menübe és a mappák menüjébe teszi be, csak a te felhasználódnak, rendszergazdai jog nélkül. | Das Programm läuft ohne Installation aus jedem Ordner. Hier kommt es nur in das Startmenü und in das Menü von Ordnern, nur für Ihren Benutzer und ohne Administratorrechte.
+The program runs from any folder without installing. This only adds it to the start menu and, for folders, to the programs that can open them. | A program bármelyik mappából fut, telepítés nélkül. Ez csak az indítómenübe teszi be, a mappáknál pedig azok közé a programok közé, amelyek megnyithatják őket. | Das Programm läuft ohne Installation aus jedem Ordner. Hier kommt es nur in das Startmenü und bei Ordnern zu den Programmen, die sie öffnen können.
+Their folder | A mappájuk | Ihr Ordner
+What I type about pictures, and where they went | Amit a képekről beírok, és hogy hová kerültek | Was ich über Bilder eintrage, und wohin sie gekommen sind
+What is chosen | Ami ki van választva | Was ausgewählt ist
+Where the settings are | Hol vannak a beállítások | Wo die Einstellungen liegen
+Window | Ablak | Fenster
+With a double click or Enter. Empty: ExoImageViewer, or the large preview where it is missing. | Dupla kattintásra vagy Enterre. Üresen: ExoImageViewer, vagy ha az nincs meg, a nagy előnézet. | Mit Doppelklick oder Enter. Leer: ExoImageViewer, oder die große Vorschau, wenn er fehlt.
+With streets and houses, from the internet. The server sees which part of the map you look at, but nothing about your pictures. | Utcákkal és házakkal, az internetről. A kiszolgáló látja, a térkép melyik részét nézed, de a képeidről semmit. | Mit Straßen und Häusern, aus dem Internet. Der Server sieht, welchen Teil der Karte Sie ansehen, aber nichts über Ihre Bilder.
+Write into the database, too | Írás az adatbázisba is | Auch in die Datenbank schreiben
 Another program… | Másik program… | Anderes Programm…
+Set up extensions… | Bővítmények beállítása… | Erweiterungen einrichten…
+{n} new picture beside the original || {n} new pictures beside the originals | {n} új kép az eredeti mellett || {n} új kép az eredetiek mellett | {n} neues Bild neben dem Original || {n} neue Bilder neben den Originalen
+Done: {} | Kész: {} | Fertig: {}
+The text is on the clipboard | A szöveg a vágólapon van | Der Text ist in der Zwischenablage
+Copy the text | Szöveg másolása | Text kopieren
+An extension is at work | Egy bővítmény dolgozik | Eine Erweiterung arbeitet
 Calendar | Naptár | Kalender
 Map | Térkép | Karte
 Mon | H | Mo
@@ -601,7 +650,6 @@ View | Nézet | Ansicht
 Programs | Programok | Programme
 Favourite folders | Kedvenc mappák | Lieblingsordner
 Program | Program | Programm
-Files | Fájlok | Dateien
 Language | Nyelv | Sprache
 System language | A rendszer nyelve | Systemsprache
 Pictures dragged onto a folder | A mappára húzott képek | Auf einen Ordner gezogene Bilder
@@ -612,7 +660,6 @@ How the pictures lie | A képek elrendezése | Anordnung der Bilder
 Grid: cards of one size | Rács: egyforma kártyák | Raster: gleich große Karten
 Masonry: columns, whole pictures | Masonry: oszlopok, egész képek | Masonry: Spalten, ganze Bilder
 Filled rows: whole pictures | Kitöltött sorok, egész képek | Gefüllte Reihen, ganze Bilder
-Colours of the program | A program színei | Farben des Programms
 As the system | Mint a rendszeré | Wie das System
 Light | Világos | Hell
 Dark | Sötét | Dunkel
@@ -644,8 +691,6 @@ No picture has been sent to a folder yet | Még nem küldtél képet mappába | 
 Show the folder tree | Mappafa mutatása | Ordnerbaum zeigen
 Show the sidebar | Oldalsáv mutatása | Seitenleiste zeigen
 Favourite folders: Ctrl+number copies the pictures there, Alt+number moves them. F5 and F6 offer them, too. | Kedvenc mappák: a Ctrl+szám odamásolja a képeket, az Alt+szám áthelyezi. Az F5 és az F6 is felkínálja őket. | Lieblingsordner: Strg+Zahl kopiert die Bilder dorthin, Alt+Zahl verschiebt sie. F5 und F6 bieten sie auch an.
-Pictures open with this program (double click, Enter). Empty: ExoImageViewer, or the large preview where it is missing. | Ezzel a programmal nyílnak a képek (dupla kattintás, Enter). Üresen: ExoImageViewer, vagy ha az nincs meg, a nagy előnézet. | Mit diesem Programm werden Bilder geöffnet (Doppelklick, Enter). Leer: ExoImageViewer, oder die große Vorschau, wenn er fehlt.
-Edit in another program (F4, Ctrl+E): | Szerkesztés másik programban (F4, Ctrl+E): | In anderem Programm bearbeiten (F4, Strg+E):
 Videos open in the player of the system. | A videókat a rendszer lejátszója nyitja. | Videos öffnet der Player des Systems.
 """
 

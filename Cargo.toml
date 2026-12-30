@@ -1,6 +1,6 @@
 [package]
 name = "exoimagebrowser"
-version = "0.24.0"
+version = "0.25.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/JoeSz/ExoImageBrowser"
@@ -17,8 +17,10 @@ exclude = ["../ExoImageViewer"]
 # libjpeg-turbo built from source and linked in (see the viewer).
 bundled-jpeg = ["turbojpeg/cmake", "exoimage-core/bundled-jpeg"]
 
+# The program is a library; on Linux the small program "exoimagebrowser" loads it at run time (src/starter.rs).
 [lib]
 name = "exoimagebrowser_app"
+crate-type = ["lib", "cdylib"]
 doctest = false
 
 [[bin]]
@@ -81,6 +83,11 @@ zbus = "5"
 libc = "0.2"
 # Tags and rating that Dolphin keeps next to a file go with a copy.
 xattr = "1"
+# The message window of the starter, for when Qt is missing (as in the viewer; the first is used by Slint already).
+x11rb = { version = "0.13", features = ["resource_manager"] }
+ab_glyph = "0.2"
+fontdb = "0.24"
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
 
 [target.'cfg(not(target_os = "linux"))'.dependencies]
 turbojpeg = { version = "1.6", default-features = false, features = ["cmake"] }

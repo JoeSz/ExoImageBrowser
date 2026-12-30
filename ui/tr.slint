@@ -397,6 +397,15 @@ export global Tr {
     public pure function pictures-of-years(n: int, first: int, last: int) -> string {
         last == 0 ? @tr("{n} picture" | "{n} pictures" % n) : first == last ? @tr("{n} picture, {}" | "{n} pictures, {}" % n, first) : @tr("{n} picture, {} to {}" | "{n} pictures, {} to {}" % n, first, last)
     }
+    public pure function new-files(n: int) -> string {
+        @tr("{n} new picture beside the original" | "{n} new pictures beside the originals" % n)
+    }
+    public pure function action-done(name: string) -> string {
+        @tr("Done: {}", name)
+    }
+    public pure function text-copied() -> string {
+        @tr("The text is on the clipboard")
+    }
     public pure function as-it-is() -> string {
         @tr("As it is")
     }

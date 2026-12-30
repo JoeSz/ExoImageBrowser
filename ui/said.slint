@@ -1,0 +1,62 @@
+// What an extension has said about pictures: a text to read and to copy.
+
+import { TextEdit } from "std-widgets.slint";
+import { Button, Label } from "theme.slint";
+import { Card, Shade } from "dialogs.slint";
+
+export component Said inherits Shade {
+    in property <string> title;
+    in property <string> text;
+    callback copy();
+    callback closed();
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape || event.text == Key.Return) {
+                root.closed();
+            }
+            accept
+        }
+        Card {
+            width: min(680px, parent.width - 30px);
+            height: min(460px, parent.height - 24px);
+            VerticalLayout {
+                padding: 18px;
+                spacing: 11px;
+                Label {
+                    text: root.title;
+                    font-size: 15px;
+                    font-weight: 600;
+                    wrap: word-wrap;
+                }
+                TextEdit {
+                    vertical-stretch: 1;
+                    read-only: true;
+                    wrap: word-wrap;
+                    text: root.text;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Button {
+                        text: @tr("Copy the text");
+                        clicked => {
+                            root.copy();
+                        }
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                    }
+                    Button {
+                        text: @tr("Close");
+                        main: true;
+                        clicked => {
+                            root.closed();
+                        }
+                    }
+                }
+            }
+        }
+    }
+    init => {
+        keys.focus();
+    }
+}

@@ -6,7 +6,7 @@ ExoImageBrowser is for looking through, sorting and tidying up your photos, on L
 
 ![The main window: folder tree, pictures, sidebar](pictures/main-en.webp)
 
-**Contents:** [First steps](#first-steps) · [The window](#the-window) · [Keys and mouse](#keys-and-mouse) · [Moving pictures by dragging](#moving-pictures-by-dragging) · [Two folders side by side](#two-folders-side-by-side) · [Quick sorting](#quick-sorting) · [Search and filters](#search-and-filters) · [Pictures that are alike, and comparing](#pictures-that-are-alike-and-comparing) · [Title, tags, day, place](#title-tags-day-place) · [Smaller files, and no extra data](#smaller-files-and-no-extra-data) · [Descriptions by AI](#descriptions-by-ai) · [Encrypted pictures](#encrypted-pictures) · [Extensions](#extensions) · [Appearance](#appearance) · [The settings, page by page](#the-settings-page-by-page) · [Command line](#command-line) · [Where are the settings?](#where-are-the-settings)
+**Contents:** [First steps](#first-steps) · [The window](#the-window) · [Keys and mouse](#keys-and-mouse) · [Moving pictures by dragging](#moving-pictures-by-dragging) · [Two folders side by side](#two-folders-side-by-side) · [Quick sorting](#quick-sorting) · [Search and filters](#search-and-filters) · [Pictures that are alike, and comparing](#pictures-that-are-alike-and-comparing) · [Calendar](#calendar) · [Map](#map) · [Title, tags, day, place](#title-tags-day-place) · [Smaller files, and no extra data](#smaller-files-and-no-extra-data) · [Descriptions by AI](#descriptions-by-ai) · [Encrypted pictures](#encrypted-pictures) · [Extensions](#extensions) · [Appearance](#appearance) · [The settings, page by page](#the-settings-page-by-page) · [Command line](#command-line) · [Where are the settings?](#where-are-the-settings)
 
 ## First steps
 
@@ -223,34 +223,34 @@ Pictures that are encrypted with a password (such as `holiday.jpg.age`, the form
 ![The page of the extensions](pictures/extensions-en.webp)
 
 - **AI on this computer:** descriptions and translations by the models of Ollama, LM Studio or Lemonade. It cannot reach the internet. It also starts Ollama when it is needed, and ends it with the program; one that it has not started is left alone.
-- **AI in the internet:** the same by a service in the internet (OpenAI, or another one with its language), with your own key. **It is off until you switch it on.** Then you enter the service and the key here; the key lies in the password store of the system. A model in the internet is only used if you choose it in the window for descriptions, which says where the pictures go. It may cost money.
+- **AI in the internet:** the same by a service in the internet (OpenAI, or another one with its language), with your own key. **It is off until you switch it on.** Then it has a page of its own below this one, where you enter the service and the key; the key lies in the password store of the system. A model in the internet is only used if you choose it in the window for descriptions, which says where the pictures go. It may cost money.
 - **Setting up Ollama:** loads Ollama and models for it, sets it up and removes it again. It is needed only once: when that is done you can switch it off, and descriptions and the comparison of models still work.
 - **Calendar** and **Map:** the two views with these names.
 - **Encrypted pictures:** opens pictures that are encrypted with a password. If you switch it off, the passwords are forgotten at once, and a lock stands in place of the pictures.
 
-The extensions lie in the folder `plugins` beside the program: if you copy the program to another place, take it along. Extensions of others can be put into the folder that is named on the page and appear in the list, but so far the program only calls its own. [How they work](../developer/en.md#extensions).
+The extensions lie in the folder `plugins` beside the program: if you copy the program to another place, take it along. **Extensions of others** can be put into the folder that is named on the page. They are off until you switch them on; then what they can do stands in the menu of a picture, under **Extensions**, also for several selected ones (the last entry there leads to this page). A picture as the result becomes a new file beside the original, which is never changed (**Ctrl+Z** takes the new file away again); a text opens in a window from which it can be copied. An extension is a program like any other: switch on only those from people you trust. Encrypted pictures are not given to them. [How they work](../developer/en.md#extensions).
 
 ## Appearance
 
 ![The page of the skins](pictures/appearance-en.webp)
 
-**Settings → Appearance**: light, dark or the colours of the system, and **skins** with other colours and icons. The usual look is Papirus: coloured icons as in the viewer. Sixteen skins come with the program; **Szalon** brings back the earlier thin line icons. Your own ones belong into the folder that is shown there. [How to make one](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.md). How the pictures lie is chosen on the page **View**: a grid, columns or filled rows.
+**Settings → Appearance**: light, dark or the colours of the system, and **skins** with other colours and icons. The usual look is Papirus: coloured icons as in the viewer. Sixteen skins come with the program; **Szalon** brings back the earlier thin line icons. Your own ones belong into the folder that is shown there. [How to make one](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.md). **The colours of every skin can be changed**, too: they stand below the skins, each with its value (`#c58be6`). What you write there counts for this skin, separately for light and dark, and the skin itself stays as it is; one button brings its colours back. How the pictures lie is chosen on the page **View**: a grid, columns or filled rows.
 
 ## The settings, page by page
 
-**Ctrl+,** opens them. What you change counts with **OK**; the switches of the extensions act at once.
+**Ctrl+,** opens them. **Everything counts at once**: a switch when it is clicked, a line when you leave it or press **Enter**. The search at the top left (**Ctrl+F**) finds a page or a single setting. **Esc** closes the window.
 
 | Page | What is there |
 |---|---|
 | **General** | the language; whether dragged pictures are moved or copied; the entry in the start menu; where the settings lie |
 | **View** | how the pictures lie (grid, columns, filled rows), whole pictures or filled tiles, names, RAW and JPEG as one, whether the next folder follows after the last picture, folder tree and sidebar |
-| **Appearance** | light or dark, the icon of the program, skins |
+| **Appearance** | light or dark, the icon of the program, skins, colours of your own |
 | **Index** | the folders whose pictures are collected, names of folders to leave out, how far it is, making it anew, where the index and the database of descriptions lie |
 | **Pictures that are alike** | whether one of a group always stays, and folders nothing is deleted from |
 | **Descriptions by AI** | setting up Ollama, another model, the address of a server, the size of the picture for the model, a question of your own, copyright and author, Dolphin and digiKam |
 | **Favourite folders** | the ten folders for **Ctrl** and **Alt** with a number, and for quick sorting |
 | **Programs** | what opens a picture with a double click and what edits it (**F4**), typed in or chosen from the programs of your computer, and where `ffmpeg` is for videos |
-| **Extensions** | what is switched on, and the key for a service in the internet |
+| **Extensions** | what is switched on. An extension with settings has a page of its own below: **AI in the internet** (the service and your key), **Map** (OpenStreetMap, the address of the map) |
 
 ## Command line
 

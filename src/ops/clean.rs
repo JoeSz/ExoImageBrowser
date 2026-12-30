@@ -89,7 +89,7 @@ fn one(path: &Path, what: Clean, into: Option<&Path>, bin: &dyn Bin) -> Result<V
 }
 
 /// "a.jpg", or "a (2).jpg" when that is taken.
-fn free(folder: &Path, path: &Path) -> PathBuf {
+pub(super) fn free(folder: &Path, path: &Path) -> PathBuf {
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
     let ending = path.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
     let names =

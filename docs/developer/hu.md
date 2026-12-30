@@ -36,6 +36,7 @@ flowchart LR
 | `src/describing/` | AI-leírás egész mappákhoz: maga a futás, a fordítás, a helynevek, a digiKam |
 | `src/ai/` | az út az AI bővítményeihez |
 | `src/` | minden más, témánként egy fájl: `dirs.rs` a mappák, `layout.rs` hol vannak a képek, `pick.rs` a kijelölés, `command.rs` a parancssor … Minden fájl első sorai megmondják, mire való. |
+| `src/starter.rs`, `src/entry.rs` | Linux: a kis program, amelyikre rákattintasz. Betölti az igazit (`exoimagebrowser.app`, egy könyvtár), és ha nem sikerül, egy ablakban kiírja, mi a baj. Maga a program az `entry.rs`-ben kezdődik |
 | `plugins/` | a programmal jövő bővítmények |
 | `skins/`, `lang/` | a skinek és a fordítások |
 | `docs/` | a használati útmutató és ezek az oldalak |
@@ -118,7 +119,7 @@ A program 30 ikonjának a neve az `ICONS` listában van, a `src/app/skins.rs`-be
 
 A bővítmény egy külön program egy mappában, egy `plugin.toml` fájllal. A böngésző elindítja, a bemenetére írja a feladatot, soronként egy JSON objektumot, és a kimenetéről olvassa a választ. A nagy dolgok, például a képek, olyan memóriában vannak, amelyet mindketten látnak. Az üzenetek és a `plugin.toml` ugyanazok, mint a nézőben: **[Bővítmény készítése](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md)**.
 
-**Ami itt más:** a néző minden bővítmény műveleteit felveszi a menüjébe. Az ExoImageBrowser a saját hat bővítményét hívja meg, meghatározott helyeken, másokét egyelőre nem; azok csak a listában látszanak. A bővítmények tehát itt csinálnak valamit:
+**Ami itt más:** a néző minden bővítmény műveleteit felveszi a menüjébe. Az ExoImageBrowserben mások bővítményeinek műveletei a kép menüjében, a **Bővítmények** alatt vannak. A saját hat bővítményét viszont meghatározott helyeken hívja meg:
 
 | Bővítmény | Feladat | Hol használja |
 |---|---|---|
@@ -145,6 +146,13 @@ Az egyes feladatok beállításai és válaszai a forrásuk elején vannak: [`pl
 ```
 
 ![A bővítmények oldala](../guide/pictures/extensions-hu.webp)
+
+**Saját bővítményhez** elég a mappája a `plugin.toml`-lal és a programmal, a beállítások mellett (az oldal kiírja, hol). Ami más, mint a nézőben:
+
+- Az `output = "image"` eredménye új fájl lesz az eredeti mellett, a `label` nevével: `IMG_1 - Negatív.jpg`.
+- Az `input = "selection"` az egész képet kapja: itt a képen belül nem lehet kijelölni.
+- Az `input = "marked"`, az `output = "data"` és a modellt igénylő (`needs`) műveletek nem kerülnek a menübe.
+- Több kijelölt képnél a műveletet képenként hívja meg, egymás után.
 
 **A program új, saját bővítményéhez** kell a mappája a `plugins/` alatt, egy sor a `Cargo.toml` `[workspace]` részében, és a neve a `src/plugins.rs`-ben; ott áll az is, hogy magától be van-e kapcsolva. A szabály: ami nem kell mindenkinek, vagy csak ritkán, az bővítmény; ami az internetre megy, az mindig az, és ki van kapcsolva. (A térképnek erre saját kapcsolója van: csak az OpenStreetMap négyzeteit tölti le, és csak akkor, ha a felhasználó bekapcsolta.)
 

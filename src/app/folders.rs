@@ -208,6 +208,7 @@ impl App {
         ui.set_hover(-1);
         ui.set_count(self.st.borrow().grid.files.len() as i32);
         ui.set_message(message);
+        self.expect_programs();
         self.show_folders();
         self.show_tree();
         self.select_wanted();

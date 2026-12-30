@@ -2,6 +2,7 @@
 // The promise: nothing is overwritten without a question, nothing is deleted but into the bin, and an original goes
 // only when its copy has been checked.
 
+pub mod action;
 pub mod bin;
 pub mod clean;
 pub mod edit;
@@ -12,6 +13,7 @@ pub mod shrink;
 #[cfg(test)]
 pub mod testing;
 
+pub use action::{act, offered, Action};
 pub use bin::{Bin, BinError, NoBin, SystemBin, Token};
 pub use clean::{clean, Clean};
 pub use edit::{edit, Change, Edit};

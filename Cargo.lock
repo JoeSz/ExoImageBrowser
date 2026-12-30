@@ -1774,14 +1774,16 @@ dependencies = [
 
 [[package]]
 name = "exoimagebrowser"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
+ "ab_glyph",
  "arboard",
  "base64",
  "chrono",
  "drag",
  "exoimage-core",
  "flate2",
+ "fontdb",
  "heifer",
  "image",
  "kamadak-exif",
@@ -1801,12 +1803,14 @@ dependencies = [
  "slint-build",
  "sys-locale",
  "thiserror 2.0.24",
+ "tiny-skia 0.12.0",
  "toml 1.2.3+spec-1.1.0",
  "trash",
  "turbojpeg",
  "ureq",
  "windows 0.62.2",
  "windows-sys 0.59.0",
+ "x11rb",
  "xattr",
  "zbus",
  "zenjpeg",

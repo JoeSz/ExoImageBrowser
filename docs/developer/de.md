@@ -36,6 +36,7 @@ flowchart LR
 | `src/describing/` | KI-Beschreibungen für ganze Ordner: der Lauf selbst, Übersetzung, Ortsnamen, digiKam |
 | `src/ai/` | der Weg zu den Erweiterungen für KI |
 | `src/` | alles andere, eine Datei je Thema: `dirs.rs` Ordner, `layout.rs` wo die Bilder liegen, `pick.rs` die Auswahl, `command.rs` die Befehlszeile … Die ersten Zeilen jeder Datei sagen, wozu sie da ist. |
+| `src/starter.rs`, `src/entry.rs` | Linux: das kleine Programm, das angeklickt wird. Es lädt das eigentliche (`exoimagebrowser.app`, eine Bibliothek) und sagt in einem Fenster, was nicht stimmt, wenn das nicht geht. In `entry.rs` beginnt das Programm selbst |
 | `plugins/` | die Erweiterungen, die mit dem Programm kommen |
 | `skins/`, `lang/` | die Skins und die Übersetzungen |
 | `docs/` | die Anleitung und diese Seiten |
@@ -118,7 +119,7 @@ Die Namen der 30 Symbole dieses Programms stehen in `ICONS` in `src/app/skins.rs
 
 Eine Erweiterung ist ein eigenes Programm in einem Ordner mit einer `plugin.toml`. Der Browser startet es, schreibt den Auftrag in seine Eingabe, ein JSON-Objekt je Zeile, und liest die Antworten aus seiner Ausgabe. Große Dinge wie Bilder liegen in einem Speicher, den beide sehen. Die Nachrichten und die `plugin.toml` sind dieselben wie im Betrachter: **[Eine Erweiterung schreiben](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md)**.
 
-**Was hier anders ist:** Der Betrachter nimmt die Aktionen jeder Erweiterung in sein Menü auf. ExoImageBrowser ruft seine eigenen sechs an bestimmten Stellen auf, fremde bisher nicht; sie stehen nur in der Liste. An diesen Stellen tut eine Erweiterung also etwas:
+**Was hier anders ist:** Der Betrachter nimmt die Aktionen jeder Erweiterung in sein Menü auf. In ExoImageBrowser stehen die Aktionen fremder Erweiterungen im Menü eines Bildes unter **Erweiterungen**. Seine eigenen sechs ruft es dagegen an bestimmten Stellen auf:
 
 | Erweiterung | Auftrag | Wo er benutzt wird |
 |---|---|---|
@@ -145,6 +146,13 @@ Und die Antwort:
 ```
 
 ![Die Seite der Erweiterungen](../guide/pictures/extensions-de.webp)
+
+**Für eine eigene Erweiterung** genügt ihr Ordner mit der `plugin.toml` und dem Programm, neben den Einstellungen (die Seite zeigt, wo). Was anders ist als im Betrachter:
+
+- Ein Ergebnis mit `output = "image"` wird eine neue Datei neben dem Original, benannt nach dem `label`: `IMG_1 - Negativ.jpg`.
+- `input = "selection"` bekommt das ganze Bild: Innerhalb eines Bildes lässt sich hier nichts auswählen.
+- Aktionen mit `input = "marked"`, mit `output = "data"` oder mit Modellen (`needs`) stehen nicht im Menü.
+- Bei mehreren ausgewählten Bildern wird die Aktion für jedes einzeln aufgerufen, nacheinander.
 
 **Eine neue Erweiterung des Programms selbst** braucht ihren Ordner in `plugins/`, eine Zeile in `[workspace]` der `Cargo.toml` und ihren Namen in `src/plugins.rs`; dort steht auch, ob sie von selbst an ist. Die Regel: Was nicht jeder braucht, oder nur selten, ist eine Erweiterung; was ins Internet geht, ist immer eine, und ist aus. (Die Karte hat dafür einen eigenen Schalter: Nur die Kacheln von OpenStreetMap werden geladen, und nur, wenn sie eingeschaltet wurden.)
 

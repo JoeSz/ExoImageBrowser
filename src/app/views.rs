@@ -83,6 +83,10 @@ impl App {
         let ui = self.ui();
         ui.set_has_calendar(plugins::is_on(CALENDAR));
         ui.set_has_map(plugins::is_on(MAP));
+        if let Some(window) = self.options.borrow().as_ref() {
+            window.set_has_map(plugins::is_on(MAP));
+        }
+        self.show_foreign();
         let gone = match self.views.borrow().open {
             Some(View::Calendar) => !plugins::is_on(CALENDAR),
             Some(View::Map) => !plugins::is_on(MAP),

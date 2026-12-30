@@ -223,9 +223,6 @@ msgstr "Vorschaubilder und Länge von Videos kommen von ffmpeg. Leer: Es wird ge
 msgid "Appearance"
 msgstr "Aussehen"
 
-msgid "Skin: other colours and icons"
-msgstr "Skin: andere Farben und Symbole"
-
 msgid "This skin is always light."
 msgstr "Dieser Skin ist immer hell."
 
@@ -242,7 +239,7 @@ msgid "Check again"
 msgstr "Erneut prüfen"
 
 msgid "Papirus (usual)"
-msgstr "Papirus (Standard)"
+msgstr "Papirus (üblich)"
 
 msgid "System"
 msgstr "System"
@@ -430,9 +427,6 @@ msgstr[1] "{n} Bilder beschrieben"
 msgid "Ollama, LM Studio and Lemonade on this computer are found by themselves. Another address, if there is one:"
 msgstr "Ollama, LM Studio und Lemonade auf diesem Rechner werden von selbst gefunden. Eine andere Adresse, falls vorhanden:"
 
-msgid "Also a server in my own network (the pictures go there)"
-msgstr "Auch ein Server in meinem Netzwerk (die Bilder gehen dorthin)"
-
 msgid "The longer side of the picture for the model"
 msgstr "Längere Seite des Bildes für das Modell"
 
@@ -441,12 +435,6 @@ msgstr "Das ganze Bild"
 
 msgid "Larger pictures show small things and texts better, but take longer."
 msgstr "Größere Bilder zeigen Kleines und Texte besser, dauern aber länger."
-
-msgid "Own question (a text file as for photo-describe --prompt). Empty: the usual one."
-msgstr "Eigene Frage (Textdatei wie bei photo-describe --prompt). Leer: die übliche."
-
-msgid "Own system prompt (as for photo-describe --system). Empty: none."
-msgstr "Eigener System-Prompt (wie bei photo-describe --system). Leer: keiner."
 
 msgid "Models in the internet are not used: no picture leaves your computer or your network."
 msgstr "Modelle im Internet werden nicht verwendet: Kein Bild verlässt Ihren Rechner oder Ihr Netzwerk."
@@ -459,9 +447,6 @@ msgstr "In die Dateien:"
 
 msgid "Write title, description and tags into the pictures, too (what you have written there stays)"
 msgstr "Texte auch in die Bilder schreiben (was Sie dort geschrieben haben, bleibt)"
-
-msgid "Also for digiKam, while it is closed (tags below AI/; your own ones stay)"
-msgstr "Auch für digiKam, wenn es geschlossen ist (Tags unter AI/; Ihre eigenen bleiben)"
 
 msgid "digiKam is open. It gets the descriptions as soon as it is closed."
 msgstr "digiKam ist geöffnet. Es erhält die Beschreibungen, sobald es geschlossen ist."
@@ -477,9 +462,6 @@ msgstr "digiKam kennt keines der beschriebenen Bilder. Lassen Sie es Ihre Ordner
 
 msgid "Nothing was written for digiKam: {}"
 msgstr "Für digiKam konnte nichts geschrieben werden: {}"
-
-msgid "Tags and descriptions also for Dolphin (your own ones stay)"
-msgstr "Tags und Beschreibungen auch für Dolphin (Ihre eigenen bleiben)"
 
 msgid "Names of places from the coordinates: {} (GeoNames, CC BY 4.0)"
 msgstr "Ortsnamen aus den Koordinaten: {} (GeoNames, CC BY 4.0)"
@@ -731,9 +713,6 @@ msgid_plural "{n} originals deleted for good"
 msgstr[0] "{n} Original endgültig gelöscht"
 msgstr[1] "{n} Originale endgültig gelöscht"
 
-msgid "Write into it, too: what I type about pictures, and where they went"
-msgstr "Auch hineinschreiben: was ich zu Bildern eingebe und wohin sie gekommen sind"
-
 msgid "Title"
 msgstr "Titel"
 
@@ -940,12 +919,6 @@ msgstr "Das beste (B)"
 
 msgid "This one"
 msgstr "Dieses"
-
-msgid "The program is portable: it runs from any folder without installing. Integration only adds it to the start menu and, for folders, to the programs that can open them. Removing it deletes these entries again."
-msgstr "Das Programm ist portabel: Es läuft ohne Installation aus jedem Ordner. Die Integration fügt es nur dem Startmenü und bei Ordnern „Öffnen mit“ hinzu. Beim Entfernen werden diese Einträge wieder gelöscht."
-
-msgid "The program is portable: it runs from any folder without installing. Integration only adds it to the Start menu and to the menu of folders, for your user only and without administrator rights. Removing it deletes these entries again."
-msgstr "Das Programm ist portabel: Es läuft ohne Installation aus jedem Ordner. Die Integration fügt es nur dem Startmenü und dem Menü von Ordnern hinzu, nur für Ihr Benutzerkonto und ohne Administratorrechte. Beim Entfernen werden diese Einträge wieder gelöscht."
 
 msgid "Remove integration"
 msgstr "Integration entfernen"
@@ -1239,9 +1212,6 @@ msgstr "Kopie speichern…"
 
 msgid "The index is in this folder (index.db, an SQLite database); it goes along when you change it:"
 msgstr "Der Index liegt in diesem Ordner (index.db, eine SQLite-Datenbank); wenn Sie ihn ändern, zieht die Datei mit um:"
-
-msgid "Database of photo-describe:"
-msgstr "Datenbank von photo-describe:"
 
 msgid "Two panes (Ctrl+F4)"
 msgstr "Zwei Fenster (Strg+F4)"
@@ -1664,8 +1634,187 @@ msgstr "Öffnen mit"
 msgid "Edit with"
 msgstr "Bearbeiten mit"
 
+msgid "A text file as for photo-describe --prompt. Empty: the usual one."
+msgstr "Eine Textdatei wie bei photo-describe --prompt. Leer: die übliche."
+
+msgid "AI in the internet"
+msgstr "KI im Internet"
+
+msgid "Address of a server"
+msgstr "Adresse eines Servers"
+
+msgid "Address of the map"
+msgstr "Adresse der Karte"
+
+msgid "All colours as in the skin"
+msgstr "Alle Farben wie im Skin"
+
+msgid "Also a server in my own network"
+msgstr "Auch ein Server in meinem Netzwerk"
+
+msgid "Also for Dolphin"
+msgstr "Auch für Dolphin"
+
+msgid "Also for digiKam, while it is closed"
+msgstr "Auch für digiKam, solange es geschlossen ist"
+
+msgid "An extension is a program like any other: switch on only those from people you trust. What they can do then stands in the menu of a picture."
+msgstr "Eine Erweiterung ist ein Programm wie jedes andere: Schalten Sie nur solche ein, deren Herausgeber Sie vertrauen. Was sie können, steht danach im Menü eines Bildes."
+
+msgid "Another server for it. Look at its terms of use first. Empty: the one of OpenStreetMap."
+msgstr "Ein anderer Server dafür. Bitte vorher dessen Nutzungsbedingungen ansehen. Leer: der von OpenStreetMap."
+
+msgid "As for photo-describe --system. Empty: none."
+msgstr "Wie bei photo-describe --system. Leer: keiner."
+
+msgid "As in the skin"
+msgstr "Wie im Skin"
+
+msgid "Behind large pictures"
+msgstr "Hinter großen Bildern"
+
+msgid "Collect pictures for the search"
+msgstr "Bilder für die Suche sammeln"
+
+msgid "Copyright and author"
+msgstr "Copyright und Autor"
+
+msgid "Database of photo-describe"
+msgstr "Datenbank von photo-describe"
+
+msgid "Edit in another program (F4, Ctrl+E)"
+msgstr "In anderem Programm bearbeiten (F4, Strg+E)"
+
+msgid "Extensions of others"
+msgstr "Erweiterungen anderer"
+
+msgid "Fields"
+msgstr "Felder"
+
+msgid "Folder of the index"
+msgstr "Ordner des Index"
+
+msgid "Go on with the next folder"
+msgstr "Mit dem nächsten Ordner weitermachen"
+
+msgid "In the menu of the system"
+msgstr "Im Menü des Systems"
+
+msgid "Light or dark"
+msgstr "Hell oder dunkel"
+
+msgid "Lines"
+msgstr "Linien"
+
+msgid "Names of places"
+msgstr "Ortsnamen"
+
+msgid "Nothing found."
+msgstr "Nichts gefunden."
+
+msgid "Own colours"
+msgstr "Eigene Farben"
+
+msgid "Own question"
+msgstr "Eigene Frage"
+
+msgid "Own system prompt"
+msgstr "Eigener System-Prompt"
+
+msgid "Panels and buttons"
+msgstr "Flächen und Schaltflächen"
+
+msgid "Pictures open with"
+msgstr "Bilder öffnen mit"
+
+msgid "Protected folders"
+msgstr "Geschützte Ordner"
+
+msgid "Search"
+msgstr "Suchen"
+
+msgid "Service"
+msgstr "Dienst"
+
+msgid "Skin"
+msgstr "Skin"
+
+msgid "Skins of your own"
+msgstr "Eigene Skins"
+
+msgid "State"
+msgstr "Stand"
+
+msgid "Tags and descriptions; your own ones stay."
+msgstr "Schlagwörter und Beschreibungen; Ihre eigenen bleiben."
+
+msgid "Tags below AI/; your own ones stay."
+msgstr "Schlagwörter unter AI/; Ihre eigenen bleiben."
+
+msgid "Texts"
+msgstr "Texte"
+
+msgid "The dark colours of this skin. Each of them can be changed at any time; the skin itself stays as it is."
+msgstr "Die dunklen Farben dieses Skins. Jede lässt sich jederzeit ändern, der Skin selbst bleibt, wie er ist."
+
+msgid "The light colours of this skin. Each of them can be changed at any time; the skin itself stays as it is."
+msgstr "Die hellen Farben dieses Skins. Jede lässt sich jederzeit ändern, der Skin selbst bleibt, wie er ist."
+
+msgid "The pictures go there."
+msgstr "Die Bilder gehen dorthin."
+
+msgid "The program runs from any folder without installing. This only adds it to the Start menu and to the menu of folders, for your user only and without administrator rights."
+msgstr "Das Programm läuft ohne Installation aus jedem Ordner. Hier kommt es nur in das Startmenü und in das Menü von Ordnern, nur für Ihren Benutzer und ohne Administratorrechte."
+
+msgid "The program runs from any folder without installing. This only adds it to the start menu and, for folders, to the programs that can open them."
+msgstr "Das Programm läuft ohne Installation aus jedem Ordner. Hier kommt es nur in das Startmenü und bei Ordnern zu den Programmen, die sie öffnen können."
+
+msgid "Their folder"
+msgstr "Ihr Ordner"
+
+msgid "What I type about pictures, and where they went"
+msgstr "Was ich über Bilder eintrage, und wohin sie gekommen sind"
+
+msgid "What is chosen"
+msgstr "Was ausgewählt ist"
+
+msgid "Where the settings are"
+msgstr "Wo die Einstellungen liegen"
+
+msgid "Window"
+msgstr "Fenster"
+
+msgid "With a double click or Enter. Empty: ExoImageViewer, or the large preview where it is missing."
+msgstr "Mit Doppelklick oder Enter. Leer: ExoImageViewer, oder die große Vorschau, wenn er fehlt."
+
+msgid "With streets and houses, from the internet. The server sees which part of the map you look at, but nothing about your pictures."
+msgstr "Mit Straßen und Häusern, aus dem Internet. Der Server sieht, welchen Teil der Karte Sie ansehen, aber nichts über Ihre Bilder."
+
+msgid "Write into the database, too"
+msgstr "Auch in die Datenbank schreiben"
+
 msgid "Another program…"
 msgstr "Anderes Programm…"
+
+msgid "Set up extensions…"
+msgstr "Erweiterungen einrichten…"
+
+msgid "{n} new picture beside the original"
+msgid_plural "{n} new pictures beside the originals"
+msgstr[0] "{n} neues Bild neben dem Original"
+msgstr[1] "{n} neue Bilder neben den Originalen"
+
+msgid "Done: {}"
+msgstr "Fertig: {}"
+
+msgid "The text is on the clipboard"
+msgstr "Der Text ist in der Zwischenablage"
+
+msgid "Copy the text"
+msgstr "Text kopieren"
+
+msgid "An extension is at work"
+msgstr "Eine Erweiterung arbeitet"
 
 msgid "Calendar"
 msgstr "Kalender"
@@ -1856,9 +2005,6 @@ msgstr "Lieblingsordner"
 msgid "Program"
 msgstr "Programm"
 
-msgid "Files"
-msgstr "Dateien"
-
 msgid "Language"
 msgstr "Sprache"
 
@@ -1888,9 +2034,6 @@ msgstr "Masonry: Spalten, ganze Bilder"
 
 msgid "Filled rows: whole pictures"
 msgstr "Gefüllte Reihen, ganze Bilder"
-
-msgid "Colours of the program"
-msgstr "Farben des Programms"
 
 msgid "As the system"
 msgstr "Wie das System"
@@ -1986,12 +2129,6 @@ msgstr "Seitenleiste zeigen"
 
 msgid "Favourite folders: Ctrl+number copies the pictures there, Alt+number moves them. F5 and F6 offer them, too."
 msgstr "Lieblingsordner: Strg+Zahl kopiert die Bilder dorthin, Alt+Zahl verschiebt sie. F5 und F6 bieten sie auch an."
-
-msgid "Pictures open with this program (double click, Enter). Empty: ExoImageViewer, or the large preview where it is missing."
-msgstr "Mit diesem Programm werden Bilder geöffnet (Doppelklick, Enter). Leer: ExoImageViewer, oder die große Vorschau, wenn er fehlt."
-
-msgid "Edit in another program (F4, Ctrl+E):"
-msgstr "In anderem Programm bearbeiten (F4, Strg+E):"
 
 msgid "Videos open in the player of the system."
 msgstr "Videos öffnet der Player des Systems."

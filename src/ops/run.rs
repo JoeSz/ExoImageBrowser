@@ -68,6 +68,8 @@ pub struct Outcome {
     pub waiting: bool,
     /// So many bytes the files are smaller now.
     pub saved: u64,
+    /// What an extension has said about the pictures.
+    pub said: Vec<(PathBuf, String)>,
     /// For the journal; None: nothing happened.
     pub entry: Option<Entry>,
 }

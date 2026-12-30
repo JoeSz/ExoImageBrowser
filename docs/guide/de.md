@@ -6,7 +6,7 @@ Mit ExoImageBrowser sehen Sie Ihre Fotos durch, sortieren sie und räumen auf, u
 
 ![Das Hauptfenster: Ordnerbaum, Bilder, Seitenleiste](pictures/main-de.webp)
 
-**Inhalt:** [Erste Schritte](#erste-schritte) · [Das Fenster](#das-fenster) · [Tasten und Maus](#tasten-und-maus) · [Bilder durch Ziehen verschieben](#bilder-durch-ziehen-verschieben) · [Zwei Ordner nebeneinander](#zwei-ordner-nebeneinander) · [Schnell sortieren](#schnell-sortieren) · [Suche und Filter](#suche-und-filter) · [Ähnliche Bilder und Vergleichen](#ähnliche-bilder-und-vergleichen) · [Titel, Schlagwörter, Zeit, Ort](#titel-schlagwörter-zeit-ort) · [Kleinere Dateien, ohne Zusatzdaten](#kleinere-dateien-ohne-zusatzdaten) · [KI-Beschreibungen](#ki-beschreibungen) · [Verschlüsselte Bilder](#verschlüsselte-bilder) · [Erweiterungen](#erweiterungen) · [Aussehen](#aussehen) · [Die Einstellungen, Seite für Seite](#die-einstellungen-seite-für-seite) · [Kommandozeile](#kommandozeile) · [Wo liegen die Einstellungen?](#wo-liegen-die-einstellungen)
+**Inhalt:** [Erste Schritte](#erste-schritte) · [Das Fenster](#das-fenster) · [Tasten und Maus](#tasten-und-maus) · [Bilder durch Ziehen verschieben](#bilder-durch-ziehen-verschieben) · [Zwei Ordner nebeneinander](#zwei-ordner-nebeneinander) · [Schnell sortieren](#schnell-sortieren) · [Suche und Filter](#suche-und-filter) · [Ähnliche Bilder und Vergleichen](#ähnliche-bilder-und-vergleichen) · [Kalender](#kalender) · [Karte](#karte) · [Titel, Schlagwörter, Zeit, Ort](#titel-schlagwörter-zeit-ort) · [Kleinere Dateien, ohne Zusatzdaten](#kleinere-dateien-ohne-zusatzdaten) · [KI-Beschreibungen](#ki-beschreibungen) · [Verschlüsselte Bilder](#verschlüsselte-bilder) · [Erweiterungen](#erweiterungen) · [Aussehen](#aussehen) · [Die Einstellungen, Seite für Seite](#die-einstellungen-seite-für-seite) · [Kommandozeile](#kommandozeile) · [Wo liegen die Einstellungen?](#wo-liegen-die-einstellungen)
 
 ## Erste Schritte
 
@@ -223,34 +223,34 @@ Unter **Einstellungen → Erweiterungen** sehen Sie, welche Erweiterungen einges
 ![Die Seite der Erweiterungen](pictures/extensions-de.webp)
 
 - **KI auf diesem Rechner:** Beschreibungen und Übersetzungen mit den Modellen von Ollama, LM Studio oder Lemonade. Das Internet kann sie nicht erreichen. Sie startet auch Ollama, wenn es gebraucht wird, und beendet es mit dem Programm; was sie nicht gestartet hat, lässt sie in Ruhe.
-- **KI im Internet:** dasselbe mit einem Dienst im Internet (OpenAI oder ein anderer mit dessen Schnittstelle) und Ihrem eigenen Schlüssel. **Sie ist aus, bis Sie sie einschalten.** Dann geben Sie hier den Dienst und den Schlüssel an; der Schlüssel liegt im Passwortspeicher des Systems. Ein Modell im Internet wird nur verwendet, wenn Sie es im Fenster für Beschreibungen wählen; dort steht auch, wohin die Bilder gehen. Das kann Geld kosten.
+- **KI im Internet:** dasselbe mit einem Dienst im Internet (OpenAI oder ein anderer mit dessen Schnittstelle) und Ihrem eigenen Schlüssel. **Sie ist aus, bis Sie sie einschalten.** Dann hat sie unter dieser Seite eine eigene, auf der Sie den Dienst und den Schlüssel angeben; der Schlüssel liegt im Passwortspeicher des Systems. Ein Modell im Internet wird nur verwendet, wenn Sie es im Fenster für Beschreibungen wählen; dort steht auch, wohin die Bilder gehen. Das kann Geld kosten.
 - **Ollama einrichten:** lädt Ollama und die Modelle, richtet es ein und entfernt es auch wieder. Das wird nur einmal gebraucht: Danach können Sie die Erweiterung ausschalten, Beschreibungen und der Vergleich von Modellen funktionieren weiter.
 - **Kalender** und **Karte:** die beiden Ansichten mit diesen Namen.
 - **Verschlüsselte Bilder:** öffnet mit einem Passwort verschlüsselte Bilder. Schalten Sie sie aus, werden die Passwörter sofort vergessen, und an der Stelle der Bilder steht ein Schloss.
 
-Die Erweiterungen liegen im Ordner `plugins` neben dem Programm: Kopieren Sie das Programm an einen anderen Ort, nehmen Sie ihn mit. Erweiterungen anderer können in den Ordner gelegt werden, der auf der Seite genannt ist, und erscheinen in der Liste; das Programm ruft bisher aber nur seine eigenen auf. [Wie sie arbeiten](../developer/de.md#erweiterungen).
+Die Erweiterungen liegen im Ordner `plugins` neben dem Programm: Kopieren Sie das Programm an einen anderen Ort, nehmen Sie ihn mit. **Erweiterungen anderer** gehören in den Ordner, der auf der Seite genannt ist. Sie sind aus, bis Sie sie einschalten; danach steht im Menü eines Bildes unter **Erweiterungen**, was sie können, auch für mehrere ausgewählte (der letzte Eintrag dort führt auf diese Seite). Ist das Ergebnis ein Bild, wird es eine neue Datei neben dem Original, das nie verändert wird (**Strg+Z** nimmt die neue Datei wieder weg); ein Text erscheint in einem Fenster, aus dem er sich kopieren lässt. Eine Erweiterung ist ein Programm wie jedes andere: Schalten Sie nur solche ein, deren Herausgeber Sie vertrauen. Verschlüsselte Bilder bekommen sie nicht. [Wie sie arbeiten](../developer/de.md#erweiterungen).
 
 ## Aussehen
 
 ![Die Seite der Skins](pictures/appearance-de.webp)
 
-**Einstellungen → Aussehen**: hell, dunkel oder die Farben des Systems, dazu **Skins** mit anderen Farben und Symbolen. Üblich ist Papirus: farbige Symbole wie im Betrachter. Sechzehn Skins liegen bei; **Salon** bringt die früheren dünnen Liniensymbole zurück. Eigene gehören in den dort angezeigten Ordner ([so entsteht einer](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.de.md)). Wie die Bilder liegen, wählen Sie auf der Seite **Ansicht**: Raster, Spalten oder gefüllte Reihen.
+**Einstellungen → Aussehen**: hell, dunkel oder die Farben des Systems, dazu **Skins** mit anderen Farben und Symbolen. Üblich ist Papirus: farbige Symbole wie im Betrachter. Sechzehn Skins liegen bei; **Salon** bringt die früheren dünnen Liniensymbole zurück. Eigene gehören in den dort angezeigten Ordner ([so entsteht einer](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.de.md)). **Die Farben jedes Skins lassen sich ändern:** Sie stehen unter den Skins, jede mit ihrem Wert (`#c58be6`). Was Sie dort eintragen, gilt für diesen Skin, getrennt für hell und dunkel; der Skin selbst bleibt, wie er ist, und eine Schaltfläche holt seine Farben zurück. Wie die Bilder liegen, wählen Sie auf der Seite **Ansicht**: Raster, Spalten oder gefüllte Reihen.
 
 ## Die Einstellungen, Seite für Seite
 
-**Strg+,** öffnet sie. Was Sie ändern, gilt mit **OK**; die Schalter der Erweiterungen wirken sofort.
+**Strg+,** öffnet sie. **Alles gilt sofort**: ein Schalter beim Klick, eine Zeile, wenn Sie sie verlassen oder **Enter** drücken. Die Suche links oben (**Strg+F**) findet eine Seite oder eine einzelne Einstellung. **Esc** schließt das Fenster.
 
 | Seite | Was dort steht |
 |---|---|
 | **Allgemein** | die Sprache; ob gezogene Bilder verschoben oder kopiert werden; der Eintrag im Startmenü; wo die Einstellungen liegen |
 | **Ansicht** | die Anordnung der Bilder (Raster, Spalten, gefüllte Reihen), ganze Bilder oder gefüllte Kacheln, Namen, RAW und JPEG als eines, ob nach dem letzten Bild der nächste Ordner kommt, Ordnerbaum und Seitenleiste |
-| **Aussehen** | hell oder dunkel, das Symbol des Programms, Skins |
+| **Aussehen** | hell oder dunkel, das Symbol des Programms, Skins, eigene Farben |
 | **Index** | die Ordner, deren Bilder erfasst werden, Namen von Ordnern, die ausgelassen werden, wie weit er ist, neu aufbauen, wo der Index und die Datenbank der Beschreibungen liegen |
 | **Ähnliche Bilder** | ob immer eines einer Gruppe bleibt, und Ordner, aus denen nichts gelöscht wird |
 | **KI-Beschreibungen** | Ollama einrichten, ein anderes Modell, die Adresse eines Servers, die Größe des Bildes für das Modell, eine eigene Frage, Copyright und Autor, Dolphin und digiKam |
 | **Lieblingsordner** | die zehn Ordner für **Strg** und **Alt** mit einer Zahl und für das schnelle Sortieren |
 | **Programme** | womit ein Doppelklick ein Bild öffnet und womit es bearbeitet wird (**F4**), eingetippt oder aus den Programmen Ihres Rechners gewählt, und wo `ffmpeg` für Videos liegt |
-| **Erweiterungen** | was eingeschaltet ist, und der Schlüssel für einen Dienst im Internet |
+| **Erweiterungen** | was eingeschaltet ist. Eine Erweiterung mit Einstellungen hat darunter eine eigene Seite: **KI im Internet** (der Dienst und Ihr Schlüssel), **Karte** (OpenStreetMap, die Adresse der Karte) |
 
 ## Kommandozeile
 

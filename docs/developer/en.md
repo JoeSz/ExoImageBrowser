@@ -36,6 +36,7 @@ flowchart LR
 | `src/describing/` | descriptions by AI for whole folders: the run itself, translating, names of places, digiKam |
 | `src/ai/` | the way to the extensions for AI |
 | `src/` | everything else, one file for each subject: `dirs.rs` folders, `layout.rs` where the pictures lie, `pick.rs` the selection, `command.rs` the command line … The first lines of every file say what it is for. |
+| `src/starter.rs`, `src/entry.rs` | Linux: the small program that is clicked. It loads the real one (`exoimagebrowser.app`, a library) and says in a window what is wrong if that fails. `entry.rs` is where the program itself begins |
 | `plugins/` | the extensions that come with the program |
 | `skins/`, `lang/` | the skins and the translations |
 | `docs/` | the user guide and these pages |
@@ -118,7 +119,7 @@ The names of the 30 icons of this program are in `ICONS` in `src/app/skins.rs`, 
 
 An extension is a program of its own in a folder with a `plugin.toml`. The program starts it, writes an order into its input, one JSON object in each line, and reads the answers from its output. Large things such as pictures lie in memory that both see. The messages and the `plugin.toml` are the same as in the viewer: **[Writing a plugin](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md)**.
 
-**What is different here:** the viewer puts the actions of every plugin into its menu. ExoImageBrowser calls its own six extensions at certain places and does not call others yet; they are only listed on the page. So these are the places where an extension does something:
+**What is different here:** the viewer puts the actions of every plugin into its menu. In ExoImageBrowser the actions of the extensions of others stand in the menu of a picture, under **Extensions**. Its own six are called at certain places instead:
 
 | Extension | Order | Where it is used |
 |---|---|---|
@@ -145,6 +146,13 @@ And the answer:
 ```
 
 ![The page of the extensions](../guide/pictures/extensions-en.webp)
+
+**An extension of your own** needs only its folder with the `plugin.toml` and the program, beside the settings (the page shows where). What differs from the viewer:
+
+- A result with `output = "image"` becomes a new file beside the original, named after the `label`: `IMG_1 - Negative.jpg`.
+- `input = "selection"` gets the whole picture: nothing can be selected inside of a picture here.
+- Actions with `input = "marked"`, with `output = "data"` or with models (`needs`) are not in the menu.
+- For several selected pictures the action is called once for each, one after the other.
 
 **A new extension of the program itself** needs its folder in `plugins/`, a line for it in the `[workspace]` of `Cargo.toml`, and its name in `src/plugins.rs`, where it also stands whether it is on without a word of the user. The rule: what not everybody needs, or only seldom, is an extension; what goes into the internet always is, and is off. (The map has a switch of its own for that: only the squares of OpenStreetMap are loaded, and only when the user has switched them on.)
 

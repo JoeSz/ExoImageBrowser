@@ -1,93 +1,51 @@
-// The settings, built like the ones of ExoImageViewer: the pages at the left, OK saves, Cancel and Esc drop them.
-// Rust fills the values in and reads them back (src/app/options.rs).
+// The settings, the same in all Exo programs (docs/2026-12-30-exo-look.md of ExoAgent): the pages at the left with a search above them, at the right one
+// line for each thing. Everything counts at once. Rust fills the values in and reads them back (src/app/options.rs).
 
 import { ScrollView } from "std-widgets.slint";
-import { Button, CheckBox, ComboBox, Field, ProgressIndicator } from "controls.slint";
-import { Page, PageList } from "page_list.slint";
-import { Look, Plain, ProgramIcon } from "theme.slint";
+import { ProgressIndicator } from "controls.slint";
+import { Look, ProgramIcon } from "theme.slint";
+import { Browse, Drop, Head, Line, Note, Pills, Say, Setting, Sign, Small, Soft, Toggle, Tone, WideSetting } from "setting_parts.slint";
 import { Places, PlacesRow } from "places.slint";
 import { Ollama, OllamaBox } from "ollama.slint";
-import { Extensions, ExtensionsPage } from "extensions.slint";
+import { CloudPage, Extensions, ExtensionsPage } from "extensions.slint";
 import { Tr } from "tr.slint";
 export { Tr }
-
-// A label and its control in one line.
-component SettingRow inherits HorizontalLayout {
-    in property <string> label;
-    spacing: 8px;
-    Text {
-        text: root.label;
-        color: Plain.foreground;
-        vertical-alignment: center;
-        horizontal-stretch: 1;
-        wrap: word-wrap;
-    }
-
-    @children
-}
-
-// A program or a folder: typed, or chosen in the system's dialog.
-component BrowseField inherits HorizontalLayout {
-    in-out property <string> text <=> field.text;
-    in property <string> placeholder-text <=> field.placeholder-text;
-    callback browse();
-    callback edited(string);
-    spacing: 4px;
-    field := Field {
-        horizontal-stretch: 1;
-        edited(text) => {
-            root.edited(text);
-        }
-    }
-
-    Button {
-        text: "…";
-        accessible-label: @tr("Choose from the disk");
-        clicked => {
-            root.browse();
-        }
-    }
-}
-
-// Its choice goes into the field above it.
-component ProgramChoice inherits ComboBox {
-    callback chosen(string);
-    changed current-index => {
-        if (self.current-index > 0) {
-            root.chosen(self.model[self.current-index]);
-            self.current-index = 0;
-        }
-    }
-}
 
 // The five icons beside each other; the frame shows the chosen one.
 component IconChoice inherits HorizontalLayout {
     in-out property <int> chosen;
+    callback changed-to(int);
+    function choose(index: int) {
+        if (index != root.chosen) {
+            root.chosen = index;
+            root.changed-to(index);
+        }
+    }
     spacing: 6px;
     pure function name(index: int) -> string {
         index == 0 ? @tr("Cards in a frame") : index == 1 ? @tr("Cards") : index == 2 ? @tr("Folder with a photo") : index == 3 ? @tr("Pile of photos") : @tr("Folder tree and pictures")
     }
     for picture[index] in ProgramIcon.all: Rectangle {
-        width: 52px;
-        height: 52px;
+        width: 44px;
+        height: 44px;
         border-radius: 8px;
         border-width: root.chosen == index ? 2px : 0px;
-        border-color: Plain.accent-background;
-        background: touch.has-hover ? Plain.control-background : transparent;
+        border-color: Look.accent;
+        background: touch.has-hover ? Tone.well : transparent;
         accessible-role: radio-button;
         accessible-label: root.name(index);
         accessible-checked: root.chosen == index;
         accessible-action-default => {
-            root.chosen = index;
+            root.choose(index);
         }
         Image {
-            width: 40px;
-            height: 40px;
+            width: 34px;
+            height: 34px;
             source: picture;
         }
         touch := TouchArea {
             clicked => {
-                root.chosen = index;
+                root.choose(index);
             }
         }
         Tooltip {
@@ -118,7 +76,7 @@ component SkinCard inherits Rectangle {
     height: 106px;
     border-radius: 6px;
     border-width: root.chosen ? 2px : touch.has-hover ? 1px : 0px;
-    border-color: Plain.accent-background;
+    border-color: Look.accent;
     accessible-role: radio-button;
     accessible-label: root.shown.name;
     accessible-checked: root.chosen;
@@ -186,7 +144,7 @@ component SkinCard inherits Rectangle {
         width: parent.width - 8px;
         height: 22px;
         text: root.shown.name;
-        color: Plain.foreground;
+        color: root.chosen ? Tone.text : Tone.quiet;
         horizontal-alignment: center;
         vertical-alignment: center;
         overflow: elide;
@@ -198,12 +156,94 @@ component SkinCard inherits Rectangle {
     }
 }
 
+// One of the colours of a skin, as the user has it.
+export struct OwnColour {
+    // "window", "accent" …
+    id: string,
+    shown: color,
+    // "#c58be6"
+    text: string,
+    // Not that of the skin.
+    own: bool,
+}
+
+// What the search has found: a page, and the name of a thing on it.
+export struct Found {
+    page: int,
+    name: string,
+}
+
+component PageRow inherits Rectangle {
+    in property <string> name;
+    in property <image> icon;
+    in property <bool> chosen;
+    // Belongs to the page above it.
+    in property <bool> inner;
+    callback clicked();
+    height: 31px;
+    border-radius: 7px;
+    background: root.chosen ? Tone.raised : area.has-hover ? Tone.well : transparent;
+    border-width: keys.has-focus ? 1px : 0px;
+    border-color: Look.accent;
+    accessible-role: tab;
+    accessible-label: root.name;
+    accessible-item-selected: root.chosen;
+    accessible-action-default => {
+        root.clicked();
+    }
+    keys := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    HorizontalLayout {
+        padding-left: root.inner ? 32px : 11px;
+        padding-right: 8px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Sign {
+                source: root.icon;
+            }
+        }
+        Say {
+            horizontal-stretch: 1;
+            text: root.name;
+            overflow: elide;
+        }
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+component Gap inherits Rectangle {
+    height: 19px;
+    Rectangle {
+        x: 11px;
+        width: parent.width - 22px;
+        height: 1px;
+        background: Tone.line;
+    }
+}
+
 export component SettingsWindow inherits Window {
     title: @tr("Settings");
     icon: ProgramIcon.picture;
-    preferred-width: 820px;
-    preferred-height: 520px;
-    background: Plain.background;
+    preferred-width: 980px;
+    preferred-height: 720px;
+    min-width: 640px;
+    min-height: 400px;
+    background: Tone.window;
+    default-font-size: Tone.size;
     forward-focus: keys;
 
     // 0 = system language, 1 English, 2 Magyar, 3 Deutsch.
@@ -271,10 +311,12 @@ export component SettingsWindow inherits Window {
     // 0..9 a favourite folder, 10 the viewer, 11 the editor, 20 one more watched folder, 21 the folder of the index, 22 the
     // database of photo-describe.
     callback browse(int);
-    callback ok();
-    callback cancel();
+    // Something was set: it counts at once.
+    callback touched();
+    // The window goes.
+    callback closed();
 
-    // The skins; the first row is "without". Chosen: seen at once in all windows, but kept only with "OK".
+    // The skins; the first row is "without".
     in property <[SkinRow]> skins;
     in property <int> skin-index;
     in property <[string]> skin-problems;
@@ -298,634 +340,892 @@ export component SettingsWindow inherits Window {
         too-new ? @tr("{} needs a newer version of the program.", name) : @tr("{} cannot be used: {}", name, why)
     }
 
+    // The colours of the chosen skin, one by one: the user may have his own ones.
+    in property <[OwnColour]> own-colours;
+    in property <bool> has-own-colours;
+    callback colour-set(string, string);
+    callback colours-back();
+    pure function colour-name(id: string) -> string {
+        id == "window" ? @tr("Window") : id == "text" ? @tr("Texts") : id == "field" ? @tr("Fields") : id == "button" ? @tr("Panels and buttons") : id == "accent" ? @tr("What is chosen") : id == "border" ? @tr("Lines") : @tr("Behind large pictures")
+    }
+    // The map (its extension has a page of its own).
+    in property <bool> has-map;
+    in-out property <bool> map-internet;
+    in-out property <string> map-tiles;
+
+    // An icon of the skin with the name of a page counts instead of ours (page-….svg).
+    in property <[image]> skin-pages;
+    pure function page-icon(page: int, ours: image) -> image {
+        root.skin-pages[page].width > 0 ? root.skin-pages[page] : ours
+    }
+    pure function page-title(page: int) -> string {
+        page == 0 ? @tr("General") : page == 1 ? @tr("View") : page == 2 ? @tr("Index") : page == 3 ? @tr("Pictures that are alike") : page == 4 ? @tr("Programs") : page == 5 ? @tr("Appearance") : page == 6 ? @tr("Descriptions by AI") : page == 7 ? @tr("Extensions") : page == 8 ? @tr("Favourite folders") : page == 9 ? @tr("AI in the internet") : @tr("Map")
+    }
+    // What can be looked for besides the names of the pages.
+    out property <[Found]> index: [
+        { page: 0, name: root.page-title(0) }, { page: 1, name: root.page-title(1) }, { page: 2, name: root.page-title(2) }, { page: 3, name: root.page-title(3) }, { page: 4, name: root.page-title(4) }, { page: 5, name: root.page-title(5) }, { page: 6, name: root.page-title(6) }, { page: 7, name: root.page-title(7) }, { page: 8, name: root.page-title(8) },
+        { page: 0, name: @tr("Language") }, { page: 0, name: @tr("Pictures dragged onto a folder") }, { page: 0, name: @tr("In the menu of the system") }, { page: 0, name: @tr("Where the settings are") },
+        { page: 5, name: @tr("Light or dark") }, { page: 5, name: @tr("Icon of the program") }, { page: 5, name: @tr("Skin") }, { page: 5, name: @tr("Own colours") },
+        { page: 1, name: @tr("How the pictures lie") }, { page: 1, name: @tr("Whole pictures in the grid") }, { page: 1, name: @tr("Names below the pictures") }, { page: 1, name: @tr("RAW + JPEG of the same picture are one") }, { page: 1, name: @tr("Go on with the next folder") }, { page: 1, name: @tr("Show the folder tree") }, { page: 1, name: @tr("Show the sidebar") },
+        { page: 2, name: @tr("Collect pictures for the search") }, { page: 2, name: @tr("Leave out folders with these names") }, { page: 2, name: @tr("Folder of the index") }, { page: 2, name: @tr("Database of photo-describe") },
+        { page: 3, name: @tr("One picture of a group always stays when I delete") }, { page: 3, name: @tr("Protected folders") },
+        { page: 4, name: @tr("Pictures open with") }, { page: 4, name: @tr("Edit in another program (F4, Ctrl+E)") }, { page: 4, name: "ffmpeg" },
+        { page: 6, name: "Ollama" }, { page: 6, name: @tr("Address of a server") }, { page: 6, name: @tr("The longer side of the picture for the model") }, { page: 6, name: @tr("Own question") }, { page: 6, name: @tr("Own system prompt") }, { page: 6, name: @tr("Copyright and author") }, { page: 6, name: @tr("Names of places") }, { page: 6, name: "digiKam" }, { page: 6, name: "Dolphin" },
+    ];
+    in property <[Found]> found;
+    callback look-for(string);
+    in-out property <int> page;
+
     public function show-page(page: int) {
-        list.page = page;
+        search.text = "";
+        root.to(page);
+    }
+    function to(page: int) {
+        root.page = page;
+        content.content-y = 0px;
     }
     public function colours() {
         Look.apply();
-    }
-    pure function page-title(page: int) -> string {
-        page == 0 ? @tr("General") : page == 1 ? @tr("View") : page == 2 ? @tr("Index") : page == 3 ? @tr("Pictures that are alike") : page == 4 ? @tr("Programs") : page == 5 ? @tr("Appearance") : page == 6 ? @tr("Descriptions by AI") : page == 7 ? @tr("Extensions") : @tr("Favourite folders")
     }
 
     keys := FocusScope {
         key-pressed(event) => {
             if (event.text == Key.Escape) {
-                root.cancel();
+                root.closed();
+                return accept;
+            }
+            if (event.modifiers.control && event.text == "f") {
+                search.focus-line();
                 return accept;
             }
             reject
         }
-
-        VerticalLayout {
-            padding: 12px;
-            spacing: 10px;
-
-            HorizontalLayout {
-                spacing: 14px;
-                list := PageList {
-                    entries: [
-                        { title: @tr("Program"), page: -1 }, { title: root.page-title(0), page: 0 },
-                        { title: root.page-title(1), page: 1 }, { title: root.page-title(5), page: 5 }, { title: @tr("Files"), page: -1 }, { title: root.page-title(2), page: 2 }, { title: root.page-title(3), page: 3 }, { title: root.page-title(6), page: 6 },
-                        { title: root.page-title(8), page: 8 }, { title: root.page-title(4), page: 4 }, { title: root.page-title(7), page: 7 },
-                    ];
-                }
+        HorizontalLayout {
+            Rectangle {
+                width: 226px;
+                background: Tone.side;
+                clip: true;
                 VerticalLayout {
-                    horizontal-stretch: 1;
-                    Text {
-                        height: 26px;
-                        text: root.page-title(list.page);
-                        color: Plain.foreground;
-                        font-size: 17px;
-                        font-weight: 700;
+                    padding: 14px;
+                    spacing: 1px;
+                    alignment: start;
+                    search := Line {
+                        hint: @tr("Search");
+                        edited(text) => {
+                            root.look-for(text);
+                        }
+                        entered(text) => {
+                            if (text != "" && root.found.length > 0) {
+                                root.to(root.found[0].page);
+                            }
+                        }
                     }
                     Rectangle {
-                        vertical-stretch: 1;
-                        Page {
-                            number: 0;
-                            shown: list.page;
-                            VerticalLayout {
-                                padding: 12px;
-                                spacing: 8px;
-                                alignment: start;
-                                SettingRow {
-                                    label: @tr("Language");
-                                    ComboBox {
-                                        model: [@tr("System language"), "English", "Magyar", "Deutsch"];
-                                        current-index <=> root.language-index;
-                                    }
-                                }
-                                SettingRow {
-                                    label: @tr("Pictures dragged onto a folder");
-                                    ComboBox {
-                                        model: [@tr("are moved, with Ctrl copied"), @tr("are copied, with Shift moved")];
-                                        current-index <=> root.drag-index;
-                                    }
-                                }
-                                Text {
-                                    text: @tr("Settings, journal and small pictures are here: {}", root.place);
-                                    color: Plain.foreground;
-                                    opacity: 0.7;
-                                    wrap: word-wrap;
-                                }
-                                if root.integration-system > 0: Rectangle {
-                                    height: 6px;
-                                }
-                                if root.integration-system > 0: Text {
-                                    text: root.integration-system == 1 ? @tr("The program is portable: it runs from any folder without installing. Integration only adds it to the start menu and, for folders, to the programs that can open them. Removing it deletes these entries again.") : @tr("The program is portable: it runs from any folder without installing. Integration only adds it to the Start menu and to the menu of folders, for your user only and without administrator rights. Removing it deletes these entries again.");
-                                    color: Plain.foreground;
-                                    wrap: word-wrap;
-                                }
-                                if root.integration-system > 0: HorizontalLayout {
-                                    spacing: 10px;
-                                    Button {
-                                        text: root.integration == 1 ? @tr("Remove integration") : @tr("Integrate into the system");
-                                        clicked => {
-                                            root.toggle-integration();
-                                        }
-                                    }
-                                    Text {
-                                        horizontal-stretch: 1;
-                                        text: root.integration == 1 ? @tr("Integrated into the system.") : root.integration == 2 ? @tr("Integrated for another copy of the program ({}). Integrate again to use this one.", root.integration-elsewhere) : @tr("Not integrated.");
-                                        color: Plain.foreground;
-                                        opacity: 0.7;
-                                        wrap: word-wrap;
-                                        vertical-alignment: center;
-                                    }
-                                }
+                        height: 10px;
+                    }
+                    if search.text != "" && root.found.length == 0: Small {
+                        text: @tr("Nothing found.");
+                    }
+                    if search.text != "": VerticalLayout {
+                        spacing: 1px;
+                        for one in root.found: Rectangle {
+                            height: 40px;
+                            border-radius: 7px;
+                            background: found-area.has-hover ? Tone.well : transparent;
+                            accessible-role: button;
+                            accessible-label: one.name;
+                            accessible-action-default => {
+                                root.to(one.page);
                             }
-                        }
-
-                        Page {
-                            number: 1;
-                            shown: list.page;
                             VerticalLayout {
-                                padding: 12px;
-                                spacing: 8px;
-                                alignment: start;
-                                SettingRow {
-                                    label: @tr("How the pictures lie");
-                                    ComboBox {
-                                        model: [@tr("Grid: cards of one size"), @tr("Masonry: columns, whole pictures"), @tr("Filled rows: whole pictures")];
-                                        current-index <=> root.pictures-index;
-                                    }
-                                }
-                                CheckBox {
-                                    text: @tr("Whole pictures in the grid");
-                                    enabled: root.pictures-index == 0;
-                                    checked <=> root.whole;
-                                }
-                                CheckBox {
-                                    text: @tr("Names below the pictures");
-                                    checked <=> root.names;
-                                }
-                                CheckBox {
-                                    text: @tr("RAW + JPEG of the same picture are one");
-                                    checked <=> root.join-raw;
-                                }
-                                CheckBox {
-                                    text: @tr("After the last picture the next folder comes (preview, quick sorting)");
-                                    checked <=> root.next-folder;
-                                }
-                                CheckBox {
-                                    text: @tr("Show the folder tree");
-                                    checked <=> root.show-tree;
-                                }
-                                CheckBox {
-                                    text: @tr("Show the sidebar");
-                                    checked <=> root.show-info;
-                                }
-                            }
-                        }
-
-                        Page {
-                            number: 5;
-                            shown: list.page;
-                            VerticalLayout {
-                                padding: 12px;
-                                spacing: 8px;
-                                SettingRow {
-                                    label: @tr("Colours of the program");
-                                    ComboBox {
-                                        model: [@tr("As the system"), @tr("Light"), @tr("Dark")];
-                                        enabled: Look.always == 0;
-                                        current-index <=> root.theme-index;
-                                    }
-                                }
-                                SettingRow {
-                                    label: @tr("Icon of the program");
-                                    IconChoice {
-                                        chosen <=> root.icon-index;
-                                    }
-                                }
-                                Text {
-                                    text: @tr("Skin: other colours and icons");
-                                    color: Plain.foreground;
-                                    font-weight: 700;
-                                }
-                                if Look.always != 0: Text {
-                                    text: Look.always == 1 ? @tr("This skin is always light.") : @tr("This skin is always dark.");
-                                    color: Plain.foreground;
-                                    opacity: 0.7;
-                                }
-                                ScrollView {
-                                    vertical-stretch: 1;
-                                    min-height: 116px;
-                                    content-width: cards.width;
-                                    content-height: cards.height;
-                                    cards := Rectangle {
-                                        x: 0px;
-                                        y: 0px;
-                                        width: 4 * 140px;
-                                        height: ceil(root.skins.length / 4) * 112px;
-                                        for skin[index] in root.skins: SkinCard {
-                                            x: mod(index, 4) * 140px;
-                                            y: floor(index / 4) * 112px;
-                                            shown: skin;
-                                            chosen: index == root.skin-index;
-                                            clicked => {
-                                                root.skin-chosen(index);
-                                            }
-                                        }
-                                    }
-                                }
-                                for wrong in root.skin-problems: Text {
-                                    text: wrong;
-                                    color: Look.dark ? #e0737b : #b3261e;
-                                    wrap: word-wrap;
-                                }
-                                Text {
-                                    text: @tr("A skin is a folder or a zip file with a skin.toml and, if it has any, icons. It belongs into this folder:");
-                                    color: Plain.foreground;
-                                    wrap: word-wrap;
-                                }
-                                HorizontalLayout {
-                                    spacing: 6px;
-                                    Field {
-                                        read-only: true;
-                                        horizontal-stretch: 1;
-                                        text: root.skin-folder;
-                                    }
-                                    Button {
-                                        text: @tr("Open folder");
-                                        clicked => {
-                                            root.open-skin-folder();
-                                        }
-                                    }
-                                    Button {
-                                        text: @tr("Check again");
-                                        clicked => {
-                                            root.look-for-skins();
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        Page {
-                            number: 6;
-                            shown: list.page;
-                            // (Longer than a small screen is high, while the question about Ollama is shown.)
-                            VerticalLayout {
-                                ScrollView {
-                                    min-height: 530px;
-                                    content-width: self.visible-width;
-                                    content-height: max(self.visible-height, ai.preferred-height);
-                                    ai := VerticalLayout {
-                                        width: parent.visible-width;
-                                        padding: 12px;
-                                        spacing: 8px;
-                                        alignment: start;
-                                        if Ollama.state != 0 || Ollama.runs || Ollama.problem != "": OllamaBox {
-                                            all: true;
-                                            ink: Plain.foreground;
-                                            quiet: Plain.foreground.with-alpha(0.7);
-                                        }
-                                        Text {
-                                            text: @tr("Ollama, LM Studio and Lemonade on this computer are found by themselves. Another address, if there is one:");
-                                            color: Plain.foreground;
-                                            wrap: word-wrap;
-                                        }
-                                        Field {
-                                            text <=> root.ai-server;
-                                            placeholder-text: "http://192.168.1.20:11434";
-                                        }
-                                        CheckBox {
-                                            text: @tr("Also a server in my own network (the pictures go there)");
-                                            checked <=> root.ai-network;
-                                        }
-                                        SettingRow {
-                                            label: @tr("The longer side of the picture for the model");
-                                            ComboBox {
-                                                model: ["1024", "2048", "4096", @tr("The whole picture")];
-                                                current-index <=> root.ai-side;
-                                            }
-                                        }
-                                        Text {
-                                            text: @tr("Larger pictures show small things and texts better, but take longer.");
-                                            color: Plain.foreground;
-                                            opacity: 0.7;
-                                            wrap: word-wrap;
-                                        }
-                                        Text {
-                                            text: @tr("Own question (a text file as for photo-describe --prompt). Empty: the usual one.");
-                                            color: Plain.foreground;
-                                            wrap: word-wrap;
-                                        }
-                                        BrowseField {
-                                            text <=> root.ai-question;
-                                            placeholder-text: "prompt.txt";
-                                            browse => {
-                                                root.browse(24);
-                                            }
-                                        }
-                                        Text {
-                                            text: @tr("Own system prompt (as for photo-describe --system). Empty: none.");
-                                            color: Plain.foreground;
-                                            wrap: word-wrap;
-                                        }
-                                        BrowseField {
-                                            text <=> root.ai-system;
-                                            placeholder-text: "system.txt";
-                                            browse => {
-                                                root.browse(25);
-                                            }
-                                        }
-                                        Text {
-                                            text: @tr("When the texts are written into the pictures: copyright and author for photos of a camera or a phone that have none ({{year}} is the year of the picture). Empty: nothing.");
-                                            color: Plain.foreground;
-                                            wrap: word-wrap;
-                                        }
-                                        HorizontalLayout {
-                                            spacing: 6px;
-                                            Field {
-                                                horizontal-stretch: 2;
-                                                text <=> root.ai-copyright;
-                                                placeholder-text: "Copyright (c) {year} …";
-                                            }
-                                            Field {
-                                                horizontal-stretch: 1;
-                                                text <=> root.ai-creator;
-                                                placeholder-text: @tr("Author");
-                                            }
-                                        }
-                                        if root.ai-kde-shown: CheckBox {
-                                            text: @tr("Tags and descriptions also for Dolphin (your own ones stay)");
-                                            checked <=> root.ai-kde;
-                                        }
-                                        if root.ai-digikam-shown: CheckBox {
-                                            text: @tr("Also for digiKam, while it is closed (tags below AI/; your own ones stay)");
-                                            checked <=> root.ai-digikam;
-                                        }
-                                        PlacesRow {
-                                            ink: Plain.foreground.with-alpha(0.7);
-                                            size: 12px;
-                                        }
-                                        Text {
-                                            text: Extensions.cloud ? @tr("The extension for models in the internet is on: small copies of pictures go there only if you choose such a model.") : @tr("Models in the internet are not used: no picture leaves your computer or your network.");
-                                            color: Plain.foreground;
-                                            opacity: 0.7;
-                                            wrap: word-wrap;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        Page {
-                            number: 2;
-                            shown: list.page;
-                            VerticalLayout {
-                                padding: 12px;
-                                spacing: 8px;
-                                alignment: start;
-                                CheckBox {
-                                    text: @tr("Collect the pictures of these folders in the background, for searching and filters");
-                                    checked <=> root.index-on;
-                                }
-                                for folder[index] in root.watched: HorizontalLayout {
-                                    spacing: 6px;
-                                    Text {
-                                        text: folder;
-                                        color: Plain.foreground;
-                                        horizontal-stretch: 1;
-                                        vertical-alignment: center;
-                                        overflow: elide;
-                                    }
-                                    Button {
-                                        text: @tr("Remove");
-                                        enabled: root.index-on;
-                                        clicked => {
-                                            root.watched-removed(index);
-                                        }
-                                    }
-                                }
-                                HorizontalLayout {
-                                    alignment: start;
-                                    Button {
-                                        text: @tr("Add a folder…");
-                                        enabled: root.index-on;
-                                        clicked => {
-                                            root.browse(20);
-                                        }
-                                    }
-                                }
-                                SettingRow {
-                                    label: @tr("Leave out folders with these names");
-                                    Field {
-                                        text <=> root.exclude;
-                                    }
-                                }
-                                ProgressIndicator {
-                                    progress: root.index-part;
-                                }
-                                Text {
-                                    text: root.index-state;
-                                    color: Plain.foreground;
-                                    wrap: word-wrap;
-                                }
-                                Text {
-                                    text: root.index-doing;
-                                    color: Plain.foreground;
-                                    opacity: 0.7;
+                                padding-left: 11px;
+                                padding-right: 8px;
+                                alignment: center;
+                                Say {
+                                    text: one.name;
                                     overflow: elide;
                                 }
-                                HorizontalLayout {
-                                    alignment: start;
-                                    spacing: 6px;
-                                    Button {
-                                        text: root.index-paused ? @tr("Go on") : @tr("Pause");
-                                        clicked => {
-                                            root.index-act("pause");
-                                        }
-                                    }
-                                    Button {
-                                        text: @tr("Make it anew");
-                                        clicked => {
-                                            root.index-act("rebuild");
-                                        }
-                                    }
-                                    Button {
-                                        text: @tr("Open the file");
-                                        clicked => {
-                                            root.index-act("open");
-                                        }
-                                    }
-                                    Button {
-                                        text: @tr("Save a copy…");
-                                        clicked => {
-                                            root.index-act("copy");
-                                        }
-                                    }
-                                }
-                                Text {
-                                    text: @tr("The index is in this folder (index.db, an SQLite database); it goes along when you change it:");
-                                    color: Plain.foreground;
-                                    wrap: word-wrap;
-                                }
-                                BrowseField {
-                                    text <=> root.index-folder;
-                                    browse => {
-                                        root.browse(21);
-                                    }
-                                }
-                                Text {
-                                    text: @tr("Database of photo-describe:");
-                                    color: Plain.foreground;
-                                    wrap: word-wrap;
-                                }
-                                BrowseField {
-                                    text <=> root.describe;
-                                    placeholder-text: "photos.db";
-                                    browse => {
-                                        root.browse(22);
-                                    }
-                                }
-                                CheckBox {
-                                    text: @tr("Write into it, too: what I type about pictures, and where they went");
-                                    checked <=> root.describe-write;
+                                if one.name != root.page-title(one.page): Small {
+                                    text: root.page-title(one.page);
+                                    overflow: elide;
                                 }
                             }
-                        }
-
-                        Page {
-                            number: 3;
-                            shown: list.page;
-                            VerticalLayout {
-                                padding: 12px;
-                                spacing: 8px;
-                                alignment: start;
-                                CheckBox {
-                                    text: @tr("One picture of a group always stays when I delete");
-                                    checked <=> root.keep-one;
-                                }
-                                Text {
-                                    text: @tr("From these folders nothing is deleted while pictures that are alike are shown:");
-                                    color: Plain.foreground;
-                                    wrap: word-wrap;
-                                }
-                                for folder[index] in root.protected: HorizontalLayout {
-                                    spacing: 6px;
-                                    Text {
-                                        text: folder;
-                                        color: Plain.foreground;
-                                        horizontal-stretch: 1;
-                                        vertical-alignment: center;
-                                        overflow: elide;
-                                    }
-                                    Button {
-                                        text: @tr("Remove");
-                                        clicked => {
-                                            root.protected-removed(index);
-                                        }
-                                    }
-                                }
-                                HorizontalLayout {
-                                    alignment: start;
-                                    Button {
-                                        text: @tr("Add a folder…");
-                                        clicked => {
-                                            root.browse(23);
-                                        }
-                                    }
-                                }
-                                Text {
-                                    text: @tr("The program itself never deletes anything: it only selects, and what you delete goes into the bin.");
-                                    color: Plain.foreground;
-                                    opacity: 0.7;
-                                    wrap: word-wrap;
-                                }
-                            }
-                        }
-
-                        Page {
-                            number: 7;
-                            shown: list.page;
-                            VerticalLayout {
-                                ScrollView {
-                                    min-height: 530px;
-                                    content-width: self.visible-width;
-                                    content-height: max(self.visible-height, extensions.preferred-height);
-                                    extensions := ExtensionsPage {
-                                        width: parent.visible-width;
-                                    }
-                                }
-                            }
-                        }
-
-                        Page {
-                            number: 8;
-                            shown: list.page;
-                            VerticalLayout {
-                                padding: 12px;
-                                spacing: 6px;
-                                alignment: start;
-                                Text {
-                                    text: @tr("Favourite folders: Ctrl+number copies the pictures there, Alt+number moves them. F5 and F6 offer them, too.");
-                                    color: Plain.foreground;
-                                    wrap: word-wrap;
-                                }
-                                for folder[index] in root.favourites: HorizontalLayout {
-                                    spacing: 6px;
-                                    Text {
-                                        text: index == 9 ? "0" : (index + 1);
-                                        width: 16px;
-                                        color: Plain.foreground;
-                                        vertical-alignment: center;
-                                    }
-                                    BrowseField {
-                                        text: folder;
-                                        edited(text) => {
-                                            root.favourite-edited(index, text);
-                                        }
-                                        browse => {
-                                            root.browse(index);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        Page {
-                            number: 4;
-                            shown: list.page;
-                            VerticalLayout {
-                                padding: 12px;
-                                spacing: 8px;
-                                alignment: start;
-                                Text {
-                                    text: @tr("Pictures open with this program (double click, Enter). Empty: ExoImageViewer, or the large preview where it is missing.");
-                                    color: Plain.foreground;
-                                    wrap: word-wrap;
-                                }
-                                BrowseField {
-                                    text <=> root.viewer;
-                                    placeholder-text: "exoimageviewer";
-                                    browse => {
-                                        root.browse(10);
-                                    }
-                                }
-                                ProgramChoice {
-                                    model: root.viewers;
-                                    chosen(name) => {
-                                        root.viewer = name;
-                                    }
-                                }
-                                Text {
-                                    text: @tr("Edit in another program (F4, Ctrl+E):");
-                                    color: Plain.foreground;
-                                    wrap: word-wrap;
-                                }
-                                BrowseField {
-                                    text <=> root.editor;
-                                    placeholder-text: "gimp";
-                                    browse => {
-                                        root.browse(11);
-                                    }
-                                }
-                                ProgramChoice {
-                                    model: root.editors;
-                                    chosen(name) => {
-                                        root.editor = name;
-                                    }
-                                }
-                                Text {
-                                    text: @tr("Small pictures and length of videos come from ffmpeg. Empty: it is looked for; without it, ffmpegthumbnailer or the system itself is used.");
-                                    color: Plain.foreground;
-                                    wrap: word-wrap;
-                                }
-                                BrowseField {
-                                    text <=> root.ffmpeg;
-                                    placeholder-text: root.ffmpeg-found == "" ? "ffmpeg" : root.ffmpeg-found;
-                                    browse => {
-                                        root.browse(12);
-                                    }
-                                }
-                                Text {
-                                    text: @tr("Videos open in the player of the system.");
-                                    color: Plain.foreground;
-                                    opacity: 0.7;
+                            found-area := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.to(one.page);
                                 }
                             }
                         }
                     }
+                    if search.text == "": VerticalLayout {
+                        spacing: 1px;
+                        PageRow {
+                            name: root.page-title(0);
+                            icon: root.page-icon(0, @image-url("icons/page/page-general.svg"));
+                            chosen: root.page == 0;
+                            clicked => {
+                                root.to(0);
+                            }
+                        }
+                        PageRow {
+                            name: root.page-title(5);
+                            icon: root.page-icon(5, @image-url("icons/page/page-look.svg"));
+                            chosen: root.page == 5;
+                            clicked => {
+                                root.to(5);
+                            }
+                        }
+                        PageRow {
+                            name: root.page-title(1);
+                            icon: root.page-icon(1, @image-url("icons/page/act-view.svg"));
+                            chosen: root.page == 1;
+                            clicked => {
+                                root.to(1);
+                            }
+                        }
+                        Gap { }
+                        PageRow {
+                            name: root.page-title(2);
+                            icon: root.page-icon(2, @image-url("icons/page/act-find.svg"));
+                            chosen: root.page == 2;
+                            clicked => {
+                                root.to(2);
+                            }
+                        }
+                        PageRow {
+                            name: root.page-title(3);
+                            icon: root.page-icon(3, @image-url("icons/page/page-alike.svg"));
+                            chosen: root.page == 3;
+                            clicked => {
+                                root.to(3);
+                            }
+                        }
+                        PageRow {
+                            name: root.page-title(8);
+                            icon: root.page-icon(8, @image-url("icons/page/page-favourites.svg"));
+                            chosen: root.page == 8;
+                            clicked => {
+                                root.to(8);
+                            }
+                        }
+                        PageRow {
+                            name: root.page-title(4);
+                            icon: root.page-icon(4, @image-url("icons/page/act-open.svg"));
+                            chosen: root.page == 4;
+                            clicked => {
+                                root.to(4);
+                            }
+                        }
+                        Gap { }
+                        PageRow {
+                            name: root.page-title(6);
+                            icon: root.page-icon(6, @image-url("icons/page/page-models.svg"));
+                            chosen: root.page == 6;
+                            clicked => {
+                                root.to(6);
+                            }
+                        }
+                        Gap { }
+                        PageRow {
+                            name: root.page-title(7);
+                            icon: root.page-icon(7, @image-url("icons/page/page-plugins.svg"));
+                            chosen: root.page == 7;
+                            clicked => {
+                                root.to(7);
+                            }
+                        }
+                        if Extensions.cloud: PageRow {
+                            name: root.page-title(9);
+                            icon: root.page-icon(9, @image-url("icons/page/act-web.svg"));
+                            chosen: root.page == 9;
+                            inner: true;
+                            clicked => {
+                                root.to(9);
+                            }
+                        }
+                        if root.has-map: PageRow {
+                            name: root.page-title(10);
+                            icon: root.page-icon(10, @image-url("icons/page/page-map.svg"));
+                            chosen: root.page == 10;
+                            inner: true;
+                            clicked => {
+                                root.to(10);
+                            }
+                        }
+                    }
+                }
+                Rectangle {
+                    x: parent.width - 1px;
+                    width: 1px;
+                    background: Tone.line;
                 }
             }
-
-            HorizontalLayout {
-                alignment: end;
-                spacing: 8px;
-                Button {
-                    text: @tr("Cancel");
-                    clicked => {
-                        root.cancel();
+            content := ScrollView {
+                horizontal-stretch: 1;
+                content-width: self.visible-width;
+                content-height: max(self.visible-height, sheet.preferred-height);
+                sheet := VerticalLayout {
+                    width: parent.visible-width;
+                    padding: 20px;
+                    padding-left: 26px;
+                    padding-right: 30px;
+                    alignment: start;
+                    if root.page == 0: VerticalLayout {
+                        Head {
+                            first: true;
+                            name: @tr("Program");
+                        }
+                        Setting {
+                            name: @tr("Language");
+                            Drop {
+                                list-width: 190px;
+                                names: [@tr("System language"), "English", "Magyar", "Deutsch"];
+                                chosen <=> root.language-index;
+                                changed-to => {
+                                    root.touched();
+                                }
+                            }
+                        }
+                        Setting {
+                            name: @tr("Pictures dragged onto a folder");
+                            Drop {
+                                list-width: 270px;
+                                names: [@tr("are moved, with Ctrl copied"), @tr("are copied, with Shift moved")];
+                                chosen <=> root.drag-index;
+                                changed-to => {
+                                    root.touched();
+                                }
+                            }
+                        }
+                        if root.integration-system > 0: Setting {
+                            name: @tr("In the menu of the system");
+                            what: (root.integration == 1 ? @tr("Integrated into the system.") : root.integration == 2 ? @tr("Integrated for another copy of the program ({}). Integrate again to use this one.", root.integration-elsewhere) : @tr("Not integrated.")) + " " + (root.integration-system == 1 ? @tr("The program runs from any folder without installing. This only adds it to the start menu and, for folders, to the programs that can open them.") : @tr("The program runs from any folder without installing. This only adds it to the Start menu and to the menu of folders, for your user only and without administrator rights."));
+                            Soft {
+                                text: root.integration == 1 ? @tr("Remove integration") : @tr("Integrate into the system");
+                                clicked => {
+                                    root.toggle-integration();
+                                }
+                            }
+                        }
+                        WideSetting {
+                            name: @tr("Where the settings are");
+                            what: @tr("Settings, journal and small pictures are here: {}", root.place);
+                        }
                     }
-                }
-                Button {
-                    text: "OK";
-                    primary: true;
-                    clicked => {
-                        root.ok();
+                    if root.page == 5: VerticalLayout {
+                        Head {
+                            first: true;
+                            name: @tr("General");
+                        }
+                        Setting {
+                            name: @tr("Light or dark");
+                            what: Look.always == 1 ? @tr("This skin is always light.") : Look.always == 2 ? @tr("This skin is always dark.") : "";
+                            Pills {
+                                names: [@tr("As the system"), @tr("Light"), @tr("Dark")];
+                                icons: [@image-url("icons/page/page-places.svg"), @image-url("icons/page/act-sun.svg"), @image-url("icons/page/act-moon.svg")];
+                                enabled: Look.always == 0;
+                                chosen <=> root.theme-index;
+                                changed-to => {
+                                    root.touched();
+                                }
+                            }
+                        }
+                        Setting {
+                            name: @tr("Icon of the program");
+                            IconChoice {
+                                chosen <=> root.icon-index;
+                                changed-to => {
+                                    root.touched();
+                                }
+                            }
+                        }
+                        Head {
+                            name: @tr("Skin");
+                        }
+                        cards := Rectangle {
+                            property <int> columns: max(2, floor((root.width - 226px - 56px) / 140px));
+                            height: ceil(root.skins.length / self.columns) * 112px + 6px;
+                            for skin[index] in root.skins: SkinCard {
+                                x: mod(index, cards.columns) * 140px;
+                                y: 5px + floor(index / cards.columns) * 112px;
+                                shown: skin;
+                                chosen: index == root.skin-index;
+                                clicked => {
+                                    root.skin-chosen(index);
+                                }
+                            }
+                        }
+                        for wrong in root.skin-problems: Note {
+                            text: wrong;
+                            tone: Tone.bad;
+                        }
+                        WideSetting {
+                            name: @tr("Skins of your own");
+                            what: @tr("A skin is a folder or a zip file with a skin.toml and, if it has any, icons. It belongs into this folder:") + " " + root.skin-folder;
+                            HorizontalLayout {
+                                alignment: start;
+                                spacing: 8px;
+                                Soft {
+                                    text: @tr("Open folder");
+                                    clicked => {
+                                        root.open-skin-folder();
+                                    }
+                                }
+                                Soft {
+                                    text: @tr("Check again");
+                                    clicked => {
+                                        root.look-for-skins();
+                                    }
+                                }
+                            }
+                        }
+                        Head {
+                            name: @tr("Own colours");
+                        }
+                        Note {
+                            text: (Look.dark ? @tr("The dark colours of this skin. Each of them can be changed at any time; the skin itself stays as it is.") : @tr("The light colours of this skin. Each of them can be changed at any time; the skin itself stays as it is."));
+                        }
+                        for colour in root.own-colours: Setting {
+                            name: root.colour-name(colour.id);
+                            if colour.own: Soft {
+                                text: @tr("As in the skin");
+                                clicked => {
+                                    root.colour-set(colour.id, "");
+                                }
+                            }
+                            Rectangle {
+                                width: 28px;
+                                height: 28px;
+                                border-radius: 6px;
+                                border-width: 1px;
+                                border-color: Tone.line;
+                                background: colour.shown;
+                            }
+                            Line {
+                                width: 100px;
+                                horizontal-stretch: 0;
+                                text: colour.text;
+                                hint: "#1e2128";
+                                kept(text) => {
+                                    root.colour-set(colour.id, text);
+                                }
+                            }
+                        }
+                        if root.has-own-colours: HorizontalLayout {
+                            padding-top: 10px;
+                            alignment: start;
+                            Soft {
+                                text: @tr("All colours as in the skin");
+                                clicked => {
+                                    root.colours-back();
+                                }
+                            }
+                        }
+                    }
+                    if root.page == 1: VerticalLayout {
+                        Setting {
+                            name: @tr("How the pictures lie");
+                            Drop {
+                                list-width: 270px;
+                                names: [@tr("Grid: cards of one size"), @tr("Masonry: columns, whole pictures"), @tr("Filled rows: whole pictures")];
+                                chosen <=> root.pictures-index;
+                                changed-to => {
+                                    root.touched();
+                                }
+                            }
+                        }
+                        Setting {
+                            name: @tr("Whole pictures in the grid");
+                            Toggle {
+                                name: @tr("Whole pictures in the grid");
+                                on <=> root.whole;
+                                enabled: root.pictures-index == 0;
+                                turned => {
+                                    root.touched();
+                                }
+                            }
+                        }
+                        Setting {
+                            name: @tr("Names below the pictures");
+                            Toggle {
+                                name: @tr("Names below the pictures");
+                                on <=> root.names;
+                                turned => {
+                                    root.touched();
+                                }
+                            }
+                        }
+                        Setting {
+                            name: @tr("RAW + JPEG of the same picture are one");
+                            Toggle {
+                                name: @tr("RAW + JPEG of the same picture are one");
+                                on <=> root.join-raw;
+                                turned => {
+                                    root.touched();
+                                }
+                            }
+                        }
+                        Setting {
+                            name: @tr("Go on with the next folder");
+                            what: @tr("After the last picture the next folder comes (preview, quick sorting)");
+                            Toggle {
+                                name: @tr("Go on with the next folder");
+                                on <=> root.next-folder;
+                                turned => {
+                                    root.touched();
+                                }
+                            }
+                        }
+                        Setting {
+                            name: @tr("Show the folder tree");
+                            Toggle {
+                                name: @tr("Show the folder tree");
+                                on <=> root.show-tree;
+                                turned => {
+                                    root.touched();
+                                }
+                            }
+                        }
+                        Setting {
+                            name: @tr("Show the sidebar");
+                            Toggle {
+                                name: @tr("Show the sidebar");
+                                on <=> root.show-info;
+                                turned => {
+                                    root.touched();
+                                }
+                            }
+                        }
+                    }
+                    if root.page == 2: VerticalLayout {
+                        Setting {
+                            name: @tr("Collect pictures for the search");
+                            what: @tr("Collect the pictures of these folders in the background, for searching and filters");
+                            Toggle {
+                                name: @tr("Collect pictures for the search");
+                                on <=> root.index-on;
+                                turned => {
+                                    root.touched();
+                                }
+                            }
+                        }
+                        WideSetting {
+                            name: @tr("Folders");
+                            for folder[index] in root.watched: HorizontalLayout {
+                                spacing: 8px;
+                                Say {
+                                    horizontal-stretch: 1;
+                                    text: folder;
+                                    overflow: elide;
+                                }
+                                Soft {
+                                    text: @tr("Remove");
+                                    enabled: root.index-on;
+                                    clicked => {
+                                        root.watched-removed(index);
+                                        root.touched();
+                                    }
+                                }
+                            }
+                            HorizontalLayout {
+                                alignment: start;
+                                Soft {
+                                    text: @tr("Add a folder…");
+                                    enabled: root.index-on;
+                                    clicked => {
+                                        root.browse(20);
+                                    }
+                                }
+                            }
+                        }
+                        WideSetting {
+                            name: @tr("Leave out folders with these names");
+                            Line {
+                                text <=> root.exclude;
+                                kept => {
+                                    root.touched();
+                                }
+                            }
+                        }
+                        WideSetting {
+                            name: @tr("State");
+                            what: root.index-state;
+                            ProgressIndicator {
+                                progress: root.index-part;
+                            }
+                            Small {
+                                text: root.index-doing;
+                                overflow: elide;
+                            }
+                            HorizontalLayout {
+                                alignment: start;
+                                spacing: 8px;
+                                Soft {
+                                    text: root.index-paused ? @tr("Go on") : @tr("Pause");
+                                    clicked => {
+                                        root.index-act("pause");
+                                    }
+                                }
+                                Soft {
+                                    text: @tr("Make it anew");
+                                    clicked => {
+                                        root.index-act("rebuild");
+                                    }
+                                }
+                                Soft {
+                                    text: @tr("Open the file");
+                                    clicked => {
+                                        root.index-act("open");
+                                    }
+                                }
+                                Soft {
+                                    text: @tr("Save a copy…");
+                                    clicked => {
+                                        root.index-act("copy");
+                                    }
+                                }
+                            }
+                        }
+                        WideSetting {
+                            name: @tr("Folder of the index");
+                            what: @tr("The index is in this folder (index.db, an SQLite database); it goes along when you change it:");
+                            Browse {
+                                text <=> root.index-folder;
+                                kept => {
+                                    root.touched();
+                                }
+                                browse => {
+                                    root.browse(21);
+                                }
+                            }
+                        }
+                        WideSetting {
+                            name: @tr("Database of photo-describe");
+                            Browse {
+                                text <=> root.describe;
+                                hint: "photos.db";
+                                kept => {
+                                    root.touched();
+                                }
+                                browse => {
+                                    root.browse(22);
+                                }
+                            }
+                        }
+                        Setting {
+                            name: @tr("Write into the database, too");
+                            what: @tr("What I type about pictures, and where they went");
+                            Toggle {
+                                name: @tr("Write into the database, too");
+                                on <=> root.describe-write;
+                                turned => {
+                                    root.touched();
+                                }
+                            }
+                        }
+                    }
+                    if root.page == 3: VerticalLayout {
+                        Setting {
+                            name: @tr("One picture of a group always stays when I delete");
+                            Toggle {
+                                name: @tr("One picture of a group always stays when I delete");
+                                on <=> root.keep-one;
+                                turned => {
+                                    root.touched();
+                                }
+                            }
+                        }
+                        WideSetting {
+                            name: @tr("Protected folders");
+                            what: @tr("From these folders nothing is deleted while pictures that are alike are shown:");
+                            for folder[index] in root.protected: HorizontalLayout {
+                                spacing: 8px;
+                                Say {
+                                    horizontal-stretch: 1;
+                                    text: folder;
+                                    overflow: elide;
+                                }
+                                Soft {
+                                    text: @tr("Remove");
+                                    enabled: true;
+                                    clicked => {
+                                        root.protected-removed(index);
+                                        root.touched();
+                                    }
+                                }
+                            }
+                            HorizontalLayout {
+                                alignment: start;
+                                Soft {
+                                    text: @tr("Add a folder…");
+                                    enabled: true;
+                                    clicked => {
+                                        root.browse(23);
+                                    }
+                                }
+                            }
+                        }
+                        Note {
+                            text: @tr("The program itself never deletes anything: it only selects, and what you delete goes into the bin.");
+                        }
+                    }
+                    if root.page == 8: VerticalLayout {
+                        Note {
+                            text: @tr("Favourite folders: Ctrl+number copies the pictures there, Alt+number moves them. F5 and F6 offer them, too.");
+                        }
+                        for folder[index] in root.favourites: VerticalLayout {
+                            HorizontalLayout {
+                                padding-top: 7px;
+                                padding-bottom: 7px;
+                                spacing: 10px;
+                                Say {
+                                    width: 16px;
+                                    text: index == 9 ? "0" : (index + 1);
+                                }
+                                Browse {
+                                    text: folder;
+                                    kept(text) => {
+                                        root.favourite-edited(index, text);
+                                        root.touched();
+                                    }
+                                    browse => {
+                                        root.browse(index);
+                                    }
+                                }
+                            }
+                            Rectangle {
+                                height: 1px;
+                                background: Tone.line;
+                            }
+                        }
+                    }
+                    if root.page == 4: VerticalLayout {
+                        WideSetting {
+                            name: @tr("Pictures open with");
+                            what: @tr("With a double click or Enter. Empty: ExoImageViewer, or the large preview where it is missing.");
+                            Browse {
+                                text <=> root.viewer;
+                                hint: "exoimageviewer";
+                                kept => {
+                                    root.touched();
+                                }
+                                browse => {
+                                    root.browse(10);
+                                }
+                            }
+                            HorizontalLayout {
+                                alignment: start;
+                                Drop {
+                                    names: root.viewers;
+                                    chosen: -1;
+                                    empty: root.choose-program();
+                                    list-width: self.width;
+                                    changed-to(at) => {
+                                        root.viewer = self.names[at];
+                                        self.chosen = -1;
+                                        root.touched();
+                                    }
+                                }
+                            }
+                        }
+                        WideSetting {
+                            name: @tr("Edit in another program (F4, Ctrl+E)");
+                            Browse {
+                                text <=> root.editor;
+                                hint: "gimp";
+                                kept => {
+                                    root.touched();
+                                }
+                                browse => {
+                                    root.browse(11);
+                                }
+                            }
+                            HorizontalLayout {
+                                alignment: start;
+                                Drop {
+                                    names: root.editors;
+                                    chosen: -1;
+                                    empty: root.choose-program();
+                                    list-width: self.width;
+                                    changed-to(at) => {
+                                        root.editor = self.names[at];
+                                        self.chosen = -1;
+                                        root.touched();
+                                    }
+                                }
+                            }
+                        }
+                        WideSetting {
+                            name: "ffmpeg";
+                            what: @tr("Small pictures and length of videos come from ffmpeg. Empty: it is looked for; without it, ffmpegthumbnailer or the system itself is used.");
+                            Browse {
+                                text <=> root.ffmpeg;
+                                hint: root.ffmpeg-found == "" ? "ffmpeg" : root.ffmpeg-found;
+                                kept => {
+                                    root.touched();
+                                }
+                                browse => {
+                                    root.browse(12);
+                                }
+                            }
+                        }
+                        Note {
+                            text: @tr("Videos open in the player of the system.");
+                        }
+                    }
+                    if root.page == 6: VerticalLayout {
+                        if Ollama.state != 0 || Ollama.runs || Ollama.problem != "": WideSetting {
+                            name: "Ollama";
+                            OllamaBox {
+                                all: true;
+                                ink: Tone.text;
+                                quiet: Tone.quiet;
+                            }
+                        }
+                        WideSetting {
+                            name: @tr("Address of a server");
+                            what: @tr("Ollama, LM Studio and Lemonade on this computer are found by themselves. Another address, if there is one:");
+                            Line {
+                                text <=> root.ai-server;
+                                hint: "http://192.168.1.20:11434";
+                                kept => {
+                                    root.touched();
+                                }
+                            }
+                        }
+                        Setting {
+                            name: @tr("Also a server in my own network");
+                            what: @tr("The pictures go there.");
+                            Toggle {
+                                name: @tr("Also a server in my own network");
+                                on <=> root.ai-network;
+                                turned => {
+                                    root.touched();
+                                }
+                            }
+                        }
+                        Setting {
+                            name: @tr("The longer side of the picture for the model");
+                            what: @tr("Larger pictures show small things and texts better, but take longer.");
+                            Drop {
+                                list-width: 170px;
+                                names: ["1024", "2048", "4096", @tr("The whole picture")];
+                                chosen <=> root.ai-side;
+                                changed-to => {
+                                    root.touched();
+                                }
+                            }
+                        }
+                        WideSetting {
+                            name: @tr("Own question");
+                            what: @tr("A text file as for photo-describe --prompt. Empty: the usual one.");
+                            Browse {
+                                text <=> root.ai-question;
+                                hint: "prompt.txt";
+                                kept => {
+                                    root.touched();
+                                }
+                                browse => {
+                                    root.browse(24);
+                                }
+                            }
+                        }
+                        WideSetting {
+                            name: @tr("Own system prompt");
+                            what: @tr("As for photo-describe --system. Empty: none.");
+                            Browse {
+                                text <=> root.ai-system;
+                                hint: "system.txt";
+                                kept => {
+                                    root.touched();
+                                }
+                                browse => {
+                                    root.browse(25);
+                                }
+                            }
+                        }
+                        WideSetting {
+                            name: @tr("Copyright and author");
+                            what: @tr("When the texts are written into the pictures: copyright and author for photos of a camera or a phone that have none ({{year}} is the year of the picture). Empty: nothing.");
+                            HorizontalLayout {
+                                spacing: 8px;
+                                Line {
+                                    horizontal-stretch: 2;
+                                    text <=> root.ai-copyright;
+                                    hint: "Copyright (c) {year} …";
+                                    kept => {
+                                        root.touched();
+                                    }
+                                }
+                                Line {
+                                    horizontal-stretch: 1;
+                                    text <=> root.ai-creator;
+                                    hint: @tr("Author");
+                                    kept => {
+                                        root.touched();
+                                    }
+                                }
+                            }
+                        }
+                        if root.ai-kde-shown: Setting {
+                            name: @tr("Also for Dolphin");
+                            what: @tr("Tags and descriptions; your own ones stay.");
+                            Toggle {
+                                name: @tr("Also for Dolphin");
+                                on <=> root.ai-kde;
+                                turned => {
+                                    root.touched();
+                                }
+                            }
+                        }
+                        if root.ai-digikam-shown: Setting {
+                            name: @tr("Also for digiKam, while it is closed");
+                            what: @tr("Tags below AI/; your own ones stay.");
+                            Toggle {
+                                name: @tr("Also for digiKam, while it is closed");
+                                on <=> root.ai-digikam;
+                                turned => {
+                                    root.touched();
+                                }
+                            }
+                        }
+                        WideSetting {
+                            name: @tr("Names of places");
+                            PlacesRow {
+                                ink: Tone.quiet;
+                                size: 12px;
+                            }
+                        }
+                        Note {
+                            text: Extensions.cloud ? @tr("The extension for models in the internet is on: small copies of pictures go there only if you choose such a model.") : @tr("Models in the internet are not used: no picture leaves your computer or your network.");
+                        }
+                    }
+                    if root.page == 7: ExtensionsPage { }
+                    if root.page == 9 && Extensions.cloud: CloudPage { }
+                    if root.page == 10: VerticalLayout {
+                        Setting {
+                            name: "OpenStreetMap";
+                            what: @tr("With streets and houses, from the internet. The server sees which part of the map you look at, but nothing about your pictures.");
+                            Toggle {
+                                name: "OpenStreetMap";
+                                on <=> root.map-internet;
+                                turned => {
+                                    root.touched();
+                                }
+                            }
+                        }
+                        WideSetting {
+                            name: @tr("Address of the map");
+                            what: @tr("Another server for it. Look at its terms of use first. Empty: the one of OpenStreetMap.");
+                            Line {
+                                text <=> root.map-tiles;
+                                hint: "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+                                kept => {
+                                    root.touched();
+                                }
+                            }
+                        }
                     }
                 }
             }

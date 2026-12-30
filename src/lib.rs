@@ -9,6 +9,7 @@ pub mod decode;
 pub mod describe;
 pub mod describing;
 pub mod dirs;
+pub mod entry;
 pub mod fields;
 pub mod handover;
 pub mod index;
@@ -28,3 +29,11 @@ pub mod system_colours;
 pub mod texts;
 pub mod thumbs;
 pub mod video;
+
+/// Linux: called by the starter (src/starter.rs). The result is the exit code of the program.
+#[cfg(target_os = "linux")]
+#[no_mangle]
+pub extern "C" fn exoimagebrowser_main() -> i32 {
+    entry::run_program();
+    0
+}

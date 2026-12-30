@@ -64,6 +64,7 @@ impl App {
             "describe-forget" => self.describe_forget(),
             "describe-compare" => self.open_matrix(),
             "describe-settings" => self.open_settings(6),
+            "extensions" => self.open_settings(7),
             "copy-to" => self.ask_target(self.targets(), true),
             "move-to" => self.ask_target(self.targets(), false),
             "browse-target" => {
@@ -333,7 +334,7 @@ impl App {
 
     // ---------- clipboard ----------
 
-    fn clipboard<T>(
+    pub(super) fn clipboard<T>(
         &self,
         use_it: impl FnOnce(&mut arboard::Clipboard) -> Result<T, arboard::Error>,
     ) -> Option<T> {
@@ -585,6 +586,7 @@ impl App {
             Job::Edit(edit) => (6, edit.files.len()),
             Job::Clean { files, .. } => (6, files.len()),
             Job::Shrink { files, .. } => (7, files.len()),
+            Job::Action { files, .. } => (8, files.len()),
             Job::Purge => (5, 0),
             Job::Undo => (4, 0),
         };
@@ -746,6 +748,16 @@ impl App {
                 }
                 self.look_again();
             }
+            Job::Action { files, action } => {
+                parents(files);
+                let new = outcome.entry.as_ref().map_or(0, |entry| entry.count);
+                if new > 0 {
+                    parts.push(tr.invoke_new_files(new as i32));
+                } else if outcome.said.is_empty() && outcome.done > 0 {
+                    parts.push(tr.invoke_action_done(action.label.as_str().into()));
+                }
+                self.foreign_done(action, outcome);
+            }
             Job::Purge | Job::Undo => {}
         }
         if outcome.waiting {
@@ -772,12 +784,14 @@ impl App {
         // More than fits into one line: how much it was, and every picture that was left out.
         match job {
             Job::Shrink { .. } => self.report(text.as_str().into(), outcome, outcome.entry.is_some()),
-            Job::Clean { .. } if !outcome.skipped.is_empty() => {
+            Job::Clean { .. } | Job::Action { .. } if !outcome.skipped.is_empty() => {
                 self.report(text.as_str().into(), outcome, false)
             }
             _ => {}
         }
-        self.toast(text, outcome.entry.is_some());
+        if !text.is_empty() {
+            self.toast(text, outcome.entry.is_some());
+        }
         self.folders_touched(&touched.into_iter().collect::<Vec<_>>());
     }
 

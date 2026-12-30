@@ -2,6 +2,7 @@
 
 use crate::dirs::Sort;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -128,6 +129,9 @@ pub struct Settings {
     /// Programs that stand first in the menu, and those that are left out: a part of the name is enough. (Only in this file.)
     pub programs_pinned: Vec<String>,
     pub programs_hidden: Vec<String>,
+    /// Colours of a skin that the user has changed: by its folder ("papirus" without a skin), then "light" or "dark", then by the names of
+    /// the skin.toml: "#c58be6".
+    pub own_colors: BTreeMap<String, BTreeMap<String, BTreeMap<String, String>>>,
     /// The map of OpenStreetMap from the internet instead of the simple one.
     pub map_internet: bool,
     /// Where its squares come from. (Only in this file.)
@@ -210,6 +214,7 @@ impl Default for Settings {
             editor: None,
             programs_pinned: crate::programs::PINNED.map(String::from).to_vec(),
             programs_hidden: vec![],
+            own_colors: BTreeMap::new(),
             map_internet: false,
             map_tiles: OPEN_STREET_MAP.into(),
             ffmpeg: None,
@@ -218,7 +223,7 @@ impl Default for Settings {
 }
 
 const FILE: &str = "settings.json";
-const OPEN_STREET_MAP: &str = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+pub const OPEN_STREET_MAP: &str = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 
 impl Settings {
     /// 0 rows, 1 a grid, 2 the list, 3 columns.

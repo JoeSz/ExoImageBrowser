@@ -6,7 +6,7 @@ Az ExoImageBrowser a fényképeid átnézésére, válogatására és rendezés�
 
 ![A főablak: mappafa, képek, oldalsáv](pictures/main-hu.webp)
 
-**Tartalom:** [Első lépések](#első-lépések) · [Az ablak](#az-ablak) · [Billentyűk és egér](#billentyűk-és-egér) · [Képek áthelyezése húzással](#képek-áthelyezése-húzással) · [Két mappa egymás mellett](#két-mappa-egymás-mellett) · [Gyors válogatás](#gyors-válogatás) · [Keresés és szűrők](#keresés-és-szűrők) · [Hasonló képek és összehasonlítás](#hasonló-képek-és-összehasonlítás) · [Cím, címkék, idő, hely](#cím-címkék-idő-hely) · [Kisebb fájlok, extra adatok nélkül](#kisebb-fájlok-extra-adatok-nélkül) · [AI-leírás](#ai-leírás) · [Titkosított képek](#titkosított-képek) · [Bővítmények](#bővítmények) · [Megjelenés](#megjelenés) · [A beállítások, oldalanként](#a-beállítások-oldalanként) · [Parancssor](#parancssor) · [Hol vannak a beállítások?](#hol-vannak-a-beállítások)
+**Tartalom:** [Első lépések](#első-lépések) · [Az ablak](#az-ablak) · [Billentyűk és egér](#billentyűk-és-egér) · [Képek áthelyezése húzással](#képek-áthelyezése-húzással) · [Két mappa egymás mellett](#két-mappa-egymás-mellett) · [Gyors válogatás](#gyors-válogatás) · [Keresés és szűrők](#keresés-és-szűrők) · [Hasonló képek és összehasonlítás](#hasonló-képek-és-összehasonlítás) · [Naptár](#naptár) · [Térkép](#térkép) · [Cím, címkék, idő, hely](#cím-címkék-idő-hely) · [Kisebb fájlok, extra adatok nélkül](#kisebb-fájlok-extra-adatok-nélkül) · [AI-leírás](#ai-leírás) · [Titkosított képek](#titkosított-képek) · [Bővítmények](#bővítmények) · [Megjelenés](#megjelenés) · [A beállítások, oldalanként](#a-beállítások-oldalanként) · [Parancssor](#parancssor) · [Hol vannak a beállítások?](#hol-vannak-a-beállítások)
 
 ## Első lépések
 
@@ -223,34 +223,34 @@ A **Beállítások → Bővítmények** oldalon látod, melyik bővítmény van 
 ![A bővítmények oldala](pictures/extensions-hu.webp)
 
 - **AI ezen a gépen:** leírás és fordítás az Ollama, az LM Studio vagy a Lemonade modelljeivel. Az internetre nem tud kimenni. Ő indítja el az Ollamát, ha kell, és a program végén le is állítja; amit nem ő indított, ahhoz nem nyúl.
-- **AI az interneten:** ugyanez egy internetes szolgáltatással (OpenAI, vagy más, amelyik ugyanazt a nyelvet beszéli), a saját kulcsoddal. **Alapból ki van kapcsolva.** Ha bekapcsolod, itt adod meg a szolgáltatást és a kulcsot; a kulcs a rendszer jelszótárába kerül. Internetes modellt csak akkor használ, ha a leírás ablakában te választod ki, és ott kiírja, hová mennek a képek. Ez pénzbe kerülhet.
+- **AI az interneten:** ugyanez egy internetes szolgáltatással (OpenAI, vagy más, amelyik ugyanazt a nyelvet beszéli), a saját kulcsoddal. **Alapból ki van kapcsolva.** Ha bekapcsolod, saját oldala lesz ez alatt az oldal alatt, ott adod meg a szolgáltatást és a kulcsot; a kulcs a rendszer jelszótárába kerül. Internetes modellt csak akkor használ, ha a leírás ablakában te választod ki, és ott kiírja, hová mennek a képek. Ez pénzbe kerülhet.
 - **Ollama beállítása:** letölti, beállítja és eltávolítja az Ollamát, és letölti a modelleket. Csak egyszer kell: ha már kész, kikapcsolhatod, a leírás és a modellek összehasonlítása akkor is működik.
 - **Naptár** és **Térkép:** a két ilyen nevű nézet.
 - **Titkosított képek:** a jelszóval titkosított képek megnyitása. Ha kikapcsolod, a jelszavak azonnal törlődnek, és a képek helyén lakat marad.
 
-A bővítmények a program melletti `plugins` mappában vannak: ha a programot átmásolod máshová, ezt is vidd magaddal. Mások bővítményei az oldalon kiírt mappába tehetők, és megjelennek a listában, de a program egyelőre csak a sajátjait használja. [Hogyan működnek](../developer/hu.md#bővítmények).
+A bővítmények a program melletti `plugins` mappában vannak: ha a programot átmásolod máshová, ezt is vidd magaddal. **Mások bővítményei** az oldalon kiírt mappába tehetők. Ki vannak kapcsolva, amíg be nem kapcsolod őket; utána a kép menüjében, a **Bővítmények** alatt ott van, mit tudnak, több kijelölt képre is (ott az utolsó pont erre az oldalra visz). Ha az eredmény kép, új fájl lesz belőle az eredeti mellett, az eredetihez soha nem nyúl (a **Ctrl+Z** az új fájlt elveszi); ha szöveg, egy ablakban jelenik meg, ahonnan kimásolható. A bővítmény ugyanolyan program, mint bármelyik másik: csak olyat kapcsolj be, amelyiknek a készítőjében megbízol. Titkosított képet nem kapnak. [Hogyan működnek](../developer/hu.md#bővítmények).
 
 ## Megjelenés
 
 ![A skinek oldala](pictures/appearance-hu.webp)
 
-**Beállítások → Megjelenés**: világos, sötét vagy a rendszer színei, és **skinek** más színekkel és ikonokkal. Az alap a Papirus: színes ikonok, mint a nézőben. Tizenhat skin jön a programmal; a **Szalon** a korábbi vékony vonalas ikonokat hozza vissza. Saját skint a kiírt mappába tehetsz ([így készül](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.hu.md)). A képek elrendezése a **Nézet** oldalon választható: rács, oszlopok vagy kitöltött sorok.
+**Beállítások → Megjelenés**: világos, sötét vagy a rendszer színei, és **skinek** más színekkel és ikonokkal. Az alap a Papirus: színes ikonok, mint a nézőben. Tizenhat skin jön a programmal; a **Szalon** a korábbi vékony vonalas ikonokat hozza vissza. Saját skint a kiírt mappába tehetsz ([így készül](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.hu.md)). **Bármelyik skin színei át is írhatók:** ott vannak a skinek alatt, mindegyik az értékével (`#c58be6`). Amit beírsz, arra a skinre érvényes, külön a világosra és a sötétre; maga a skin nem változik, és egy gombbal a színei visszahozhatók. A képek elrendezése a **Nézet** oldalon választható: rács, oszlopok vagy kitöltött sorok.
 
 ## A beállítások, oldalanként
 
-A **Ctrl+,** nyitja meg. Amit átállítasz, az az **OK** után érvényes; a bővítmények kapcsolói azonnal hatnak.
+A **Ctrl+,** nyitja meg. **Minden azonnal érvényes**: a kapcsoló, amikor rákattintasz, a beírt szöveg, amikor kilépsz a mezőből vagy **Entert** nyomsz. A bal felső keresővel (**Ctrl+F**) egy oldalt vagy egyetlen beállítást is megtalálsz. Az **Esc** bezárja az ablakot.
 
 | Oldal | Mi van ott |
 |---|---|
 | **Általános** | a nyelv; a húzott képek áthelyeződjenek vagy másolódjanak; bejegyzés a Start menüben; hol vannak a beállítások |
 | **Nézet** | a képek elrendezése (rács, oszlopok, kitöltött sorok), egész kép vagy kitöltött csempe, nevek, RAW és JPEG egyben, az utolsó kép után jöjjön-e a következő mappa, mappafa és oldalsáv |
-| **Megjelenés** | világos vagy sötét, a program ikonja, skinek |
+| **Megjelenés** | világos vagy sötét, a program ikonja, skinek, saját színek |
 | **Index** | melyik mappák képeit gyűjtse, milyen nevű mappák maradjanak ki, hol tart, újraépítés, hol van az index és a leírások adatbázisa |
 | **Hasonló képek** | maradjon-e mindig egy kép a csoportból, és melyik mappákból ne töröljön |
 | **AI-leírás** | az Ollama beállítása, másik modell, egy kiszolgáló címe, mekkora képet kapjon a modell, saját kérés, copyright és szerző, Dolphin és digiKam |
 | **Kedvenc mappák** | a tíz mappa a **Ctrl**, illetve az **Alt** és egy szám billentyűhöz, és a gyors válogatáshoz |
 | **Programok** | mivel nyíljon meg egy kép dupla kattintásra, mivel szerkeszd (**F4**), beírva vagy a gép programjaiból választva, és hol van az `ffmpeg` a videókhoz |
-| **Bővítmények** | mi van bekapcsolva, és az internetes szolgáltatás kulcsa |
+| **Bővítmények** | mi van bekapcsolva. Amelyik bővítménynek van beállítása, annak saját oldala van alatta: **AI az interneten** (a szolgáltatás és a kulcsod), **Térkép** (OpenStreetMap, a térkép címe) |
 
 ## Parancssor
 

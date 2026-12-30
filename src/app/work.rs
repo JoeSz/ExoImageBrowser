@@ -530,7 +530,7 @@ pub fn large_pictures(tell: Tell) -> Sender<Wish> {
 
 // ---------- copying, moving, the bin ----------
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Job {
     Transfer {
         files: Vec<PathBuf>,
@@ -559,6 +559,11 @@ pub enum Job {
     Shrink {
         files: Vec<PathBuf>,
         rule: ops::Rule,
+    },
+    /// What an extension of somebody else does with them.
+    Action {
+        files: Vec<PathBuf>,
+        action: ops::Action,
     },
     /// The originals of the last shrinking go out of the bin for good.
     Purge,
@@ -650,6 +655,7 @@ pub fn worker(
                     ops::clean(files, *what, into.as_deref(), &*bin, &stopped, progress)
                 }
                 Job::Shrink { files, rule } => ops::shrink(files, rule, &*bin, &stopped, progress),
+                Job::Action { files, action } => ops::act(files, action, &stopped, progress),
                 Job::Purge => {
                     let count = journal.lock().expect("journal").purge_last(&*bin);
                     tell.tell(News::Purged(count.map_err(|error| error.to_string())));

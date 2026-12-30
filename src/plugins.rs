@@ -1,8 +1,8 @@
 // The plugins of this program: what they are, where they lie, and which of them the user has switched on. How a plugin is found and run is
 // the same as in ExoImageViewer (exoimage-core, plugins/mod.rs); the plugins themselves are our own ones (the folder "plugins").
 
-use exoimage_core::plugins::{end_kept, run, Answer, Host, Job, Other, Problem, Progress};
-pub use exoimage_core::plugins::{in_language, Found, Plugin, Switched, OLDER};
+use exoimage_core::plugins::{end_kept, run, Host, Job, Other, Problem, Progress};
+pub use exoimage_core::plugins::{in_language, Answer, Found, Input, Output, Plugin, Switched, OLDER};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
@@ -112,6 +112,28 @@ pub fn end_all() {
     end_kept(|_| false);
 }
 
+/// Those of others that the user has switched on.
+pub fn others() -> Vec<Plugin> {
+    let mut state = STATE.lock().unwrap_or_else(PoisonError::into_inner);
+    let state = state.get_or_insert_with(State::default);
+    let mut all = host(&state.data).switched_on(&state.switched);
+    all.retain(|plugin| plugin.id != CLOUD_AI && !OWN.contains(&plugin.id.as_str()));
+    all.sort_by(|a, b| a.name.cmp(&b.name));
+    all
+}
+
+/// One action with a picture (None: only with the name of its file). Waits.
+pub fn act(
+    plugin: &Plugin,
+    action: &str,
+    image: Option<Arc<image::DynamicImage>>,
+    path: &Path,
+    cancelled: Arc<AtomicBool>,
+) -> Result<Answer, String> {
+    let job = Job { action: action.into(), image, part: None, path: path.to_path_buf(), set: vec![] };
+    said(plugin, &job, cancelled, None)
+}
+
 /// One order; the answer is data. `other` gets what it says meanwhile. Waits: not on the thread of the window.
 pub fn order(
     id: &str,
@@ -149,12 +171,23 @@ fn ask(
 ) -> Result<Answer, String> {
     let plugin = find(id).ok_or_else(|| format!("{OFF}{id}"))?;
     let job = Job { action: action.into(), image: None, part: None, path: PathBuf::new(), set };
+    said(&plugin, &job, cancelled, other)
+}
+
+fn said(
+    plugin: &Plugin,
+    job: &Job,
+    cancelled: Arc<AtomicBool>,
+    other: Option<Other>,
+) -> Result<Answer, String> {
     let progress = Progress { report: Box::new(|_| ()), cancelled, used: Mutex::default(), other };
-    match run(&plugin, &job, &progress) {
+    match run(plugin, job, &progress) {
         Ok(answer) => Ok(answer),
         Err(Problem::Said(why)) => Err(why),
         Err(Problem::Cancelled) => Err("stopped".into()),
-        Err(_) => Err(format!("{id}: the plugin has ended")),
+        Err(Problem::TooLarge(width, height)) => Err(format!("{width} x {height}: too large for the memory")),
+        Err(Problem::Memory(gigabytes)) => Err(format!("{gigabytes} GB of free memory are needed")),
+        Err(_) => Err(format!("{}: the plugin has ended", plugin.id)),
     }
 }
 

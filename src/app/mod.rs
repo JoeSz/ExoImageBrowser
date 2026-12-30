@@ -10,6 +10,7 @@ mod describing;
 mod digikam;
 mod extensions;
 mod folders;
+mod foreign;
 mod front;
 mod grid;
 mod map;
@@ -114,6 +115,7 @@ struct Timers {
     found: Timer,
     digikam: Timer,
     map: Timer,
+    settings: Timer,
 }
 
 struct State {
@@ -480,6 +482,9 @@ impl App {
         on!(ui.on_map_bubble_clicked, |app, index| app.map_bubble(index));
         on!(ui.on_map_strip_clicked, |app, index| app.map_strip(index));
         on!(ui.on_map_internet_switched, |app, on| app.map_internet(on));
+        on!(ui.on_menu_opens, |app| app.show_programs());
+        on!(ui.on_foreign_act, |app, index| app.foreign_act(index));
+        on!(ui.on_said_copy, |app| app.copy_said());
         on!(ui.on_rated, |app, stars| app.rate(stars.clamp(0, 5) as u8));
         on!(ui.on_fields_filtered, |app| app.show_fields());
         on!(ui.on_field_typed, |app, field, text| app.field_typed(field, &text));

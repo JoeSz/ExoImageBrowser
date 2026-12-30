@@ -1,7 +1,7 @@
 // Our own store of small pictures, one SQLite file (thumbnails.db). For Windows and macOS, and for places without the
 // shared store. It can be deleted at any time.
 
-use super::{Cache, SIDES};
+use super::{has_profile, Cache, SIDES};
 use crate::dirs::Entry;
 use image::codecs::jpeg::JpegEncoder;
 use image::{DynamicImage, ImageFormat, RgbaImage};
@@ -13,6 +13,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub struct OwnStore {
     db: Mutex<Connection>,
+    /// Those that are older were made without looking at colour profiles.
+    since: i64,
 }
 
 impl OwnStore {
@@ -22,7 +24,8 @@ impl OwnStore {
             let _ = std::fs::remove_file(file);
             Self::prepare(file)
         })?;
-        Ok(OwnStore { db: Mutex::new(db) })
+        let since = db.query_row("SELECT since FROM colours", [], |row| row.get(0))?;
+        Ok(OwnStore { db: Mutex::new(db), since })
     }
 
     fn prepare(file: &Path) -> rusqlite::Result<Connection> {
@@ -35,8 +38,11 @@ impl OwnStore {
                  path TEXT NOT NULL, side INTEGER NOT NULL, modified INTEGER NOT NULL, size INTEGER NOT NULL,
                  added INTEGER NOT NULL, picture BLOB NOT NULL, PRIMARY KEY (path, side)
              ) WITHOUT ROWID;
-             CREATE INDEX IF NOT EXISTS thumbs_added ON thumbs (added);",
+             CREATE INDEX IF NOT EXISTS thumbs_added ON thumbs (added);
+             CREATE TABLE IF NOT EXISTS colours (since INTEGER NOT NULL);",
         )?;
+        let now = milliseconds(SystemTime::now());
+        db.execute("INSERT INTO colours SELECT ?1 WHERE NOT EXISTS (SELECT 1 FROM colours)", params![now])?;
         Ok(db)
     }
 
@@ -71,18 +77,21 @@ fn encoded(picture: &RgbaImage) -> Option<Vec<u8>> {
 
 impl Cache for OwnStore {
     fn read(&self, file: &Entry, side: u32) -> Option<RgbaImage> {
-        let data: Vec<u8> = {
+        let (data, added): (Vec<u8>, i64) = {
             let db = self.db.lock().expect("thumbs store");
             let mut question = db
                 .prepare_cached(
-                    "SELECT picture FROM thumbs WHERE path = ?1 AND side >= ?2 AND modified = ?3 AND size = ?4
+                    "SELECT picture, added FROM thumbs WHERE path = ?1 AND side >= ?2 AND modified = ?3 AND size = ?4
                      ORDER BY side LIMIT 1",
                 )
                 .ok()?;
             let of =
                 params![file.path.to_string_lossy(), side, milliseconds(file.modified), file.size as i64];
-            question.query_row(of, |row| row.get(0)).optional().ok()??
+            question.query_row(of, |row| Ok((row.get(0)?, row.get(1)?))).optional().ok()??
         };
+        if added < self.since && has_profile(&file.path) {
+            return None;
+        }
         Some(image::load_from_memory(&data).ok()?.into_rgba8())
     }
 
@@ -138,6 +147,25 @@ mod tests {
         store.write(&later, 256, &glass);
         assert_eq!(store.read(&later, 256).as_ref(), Some(&glass));
         assert_eq!(store.read(&entry("solid.jpg"), 256), None);
+    }
+
+    #[test]
+    fn a_pale_one_is_made_anew() {
+        let dir = Temp::new();
+        let picture = RgbaImage::from_pixel(4, 4, image::Rgba([1, 2, 3, 100]));
+        let with = |name: &str, data: &[u8]| Entry { path: dir.file(name, data), ..entry("") };
+        let (own, usual) = (with("own.jpg", b"....ICC_PROFILE\0...."), with("usual.jpg", b"...."));
+        let store = OwnStore::open(&dir.path("thumbnails.db")).unwrap();
+        for file in [&own, &usual] {
+            store.write(file, 256, &picture);
+            assert!(store.read(file, 256).is_some());
+        }
+        // As if they were from before.
+        store.db.lock().unwrap().execute("UPDATE thumbs SET added = 5", []).unwrap();
+        assert!(store.read(&own, 256).is_none() && store.read(&usual, 256).is_some());
+        store.write(&own, 256, &picture);
+        drop(store);
+        assert!(OwnStore::open(&dir.path("thumbnails.db")).unwrap().read(&own, 256).is_some());
     }
 
     #[test]
