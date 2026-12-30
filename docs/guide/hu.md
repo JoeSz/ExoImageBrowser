@@ -19,7 +19,7 @@ Ha a rendszer menüjében is ott legyen: **Beállítások → Általános → In
 ## Az ablak
 
 - **Fent:** vissza, előre, egy mappával feljebb; az útvonal (egy részére kattintva odaugrik, a ceruzával vagy a **Ctrl+L**-lel beírhatod); a keresőmező; az almappák képei is; csak a jelöltek; a rendezés; képek vagy lista; világos vagy sötét; a menü.
-- **A bal szélen:** böngészés, **gyors válogatás**, **két panel**, **hasonló képek**; alul a **napló** és a beállítások.
+- **A bal szélen:** böngészés, **gyors válogatás**, **két panel**, **hasonló képek**, **naptár**, **térkép**; alul a **napló** és a beállítások.
 - **A mappafa** a meghajtóiddal, mellette a **Szűrők** fül. Jobb kattintás egy mappán: új mappa benne, átnevezés, kedvenc mappa, felvétel az indexbe, vagy ez legyen a fa gyökere. Az **F9** elrejti a fát.
 - **Középen** a képek. Egy RAW fájl és a JPEG párja egy csempe. A videóknak kis képük és hosszuk van.
 - **Az oldalsáv** (**Alt+Enter**): előnézet, csillag, cím, leírás, címkék, idő, fényképező, hely, és amit a fájlról tudni lehet. Egy címkére kattintva rákeres.
@@ -119,6 +119,7 @@ Többre is képes ott, ahol a mappa az **indexben** van: címre, leírásra, cí
 | `címke:kutya+tenger` | mindkét címke rajta van |
 | `hely:"Lake Balaton"` | ott készült |
 | `csillag:4+` | legalább 4 csillag |
+| `térkép:46.8,17.9,47,18.2` | ezen a területen készült: dél, nyugat, észak, kelet (ezt a térkép magától beírja) |
 | `dátum:2024-07-15`, `hónap:7`, `évszak:nyár` | az időpont szerint |
 | `gép:canon`, `mappa:nyaralás` | ezzel a fényképezővel, ilyen nevű mappában |
 | `szöveg:balaton`, `minőség:jó`, `ember:3+` | amit egy modell talált: a képen lévő szöveg, a minőség, hány ember van rajta |
@@ -142,6 +143,25 @@ A **Ctrl+F6** az aktuális képhez hasonlókat keresi.
 Az **F8** két-négy képet tesz egymás mellé: a görgő mindet egyszerre nagyítja, a **Delete** az aktuálisat a Kukába küldi. Az elforgatott másolatot az elsővel egy irányban mutatja, és kiírja, mennyivel fordította el; a fájl nem változik.
 
 A **Beállítások → Hasonló képek** oldalon megadhatod, hogy törléskor egy kép mindig maradjon meg a csoportból, és azokat a mappákat is, amelyekből ilyenkor semmi ne törlődjön.
+
+## Naptár
+
+A bal oldali naptár gomb egy hónapot mutat: minden napon ott a legjobb kép, és hogy hány készült. A nyilakkal (vagy a **balra** és a **jobbra** billentyűvel) lapozhatsz, az **Év** gomb tizenkét hónapot mutat egyszerre, a bal oldali lista pedig egyből a hónapra visz. Ha egy napra kattintasz, alul látod a képeit; a **Képek mutatása** (vagy a dupla kattintás) az ablakba hozza őket, minden mappából. Az **Esc** visszavisz.
+
+![A naptár](pictures/calendar-hu.webp)
+
+A napot a fényképezőgép adataiból veszi, vagy abból, amit a leíró modell talált. A legjobb kép az, amelyiknek a legtöbb csillaga van, aztán amelyiknek a leírásban a legjobb a minősége, végül a legnagyobb. A dátum nélküli képeket csak megszámolja.
+
+## Térkép
+
+A térkép gomb azt mutatja, hol készültek a képek. Az egymáshoz közeliek egy buborékba kerülnek, rajta a számukkal. A térképet az egérrel húzhatod, a görgővel vagy dupla kattintással nagyíthatod. Ha egy buborékra kattintasz, jobb oldalt látod a helyet, az éveket és néhány képet; a **Képek mutatása** mindet az ablakba hozza.
+
+![A térkép](pictures/map-hu.webp)
+
+- **Az egyszerű térkép** a programmal jön, és nem kell hozzá internet: szárazföld, víz, folyók és határok. A városok neve akkor látszik, ha a helynevek adatai már le vannak töltve (lásd **AI-leírás**).
+- **Az OpenStreetMap** utcákat és házakat is mutat, de az internetről jön. **Alapból ki van kapcsolva**, a térkép mellett kapcsolhatod be. A kiszolgáló ilyenkor látja, a térkép melyik részét nézed; a képeidről semmi nem megy ki. Amit egyszer letöltött, azt a beállítások mappájában megőrzi, és egy ideig nem tölti le újra.
+
+A naptár és a térkép is az index képeit mutatja (**Beállítások → Index**), és mindkettő bővítmény: akinek nem kell, kikapcsolja, és a gombja is eltűnik.
 
 ## Cím, címkék, idő, hely
 
@@ -205,6 +225,7 @@ A **Beállítások → Bővítmények** oldalon látod, melyik bővítmény van 
 - **AI ezen a gépen:** leírás és fordítás az Ollama, az LM Studio vagy a Lemonade modelljeivel. Az internetre nem tud kimenni. Ő indítja el az Ollamát, ha kell, és a program végén le is állítja; amit nem ő indított, ahhoz nem nyúl.
 - **AI az interneten:** ugyanez egy internetes szolgáltatással (OpenAI, vagy más, amelyik ugyanazt a nyelvet beszéli), a saját kulcsoddal. **Alapból ki van kapcsolva.** Ha bekapcsolod, itt adod meg a szolgáltatást és a kulcsot; a kulcs a rendszer jelszótárába kerül. Internetes modellt csak akkor használ, ha a leírás ablakában te választod ki, és ott kiírja, hová mennek a képek. Ez pénzbe kerülhet.
 - **Ollama beállítása:** letölti, beállítja és eltávolítja az Ollamát, és letölti a modelleket. Csak egyszer kell: ha már kész, kikapcsolhatod, a leírás és a modellek összehasonlítása akkor is működik.
+- **Naptár** és **Térkép:** a két ilyen nevű nézet.
 - **Titkosított képek:** a jelszóval titkosított képek megnyitása. Ha kikapcsolod, a jelszavak azonnal törlődnek, és a képek helyén lakat marad.
 
 A bővítmények a program melletti `plugins` mappában vannak: ha a programot átmásolod máshová, ezt is vidd magaddal. Mások bővítményei az oldalon kiírt mappába tehetők, és megjelennek a listában, de a program egyelőre csak a sajátjait használja. [Hogyan működnek](../developer/hu.md#bővítmények).

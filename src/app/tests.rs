@@ -1822,6 +1822,92 @@ fn smaller_files_and_the_originals_for_good() {
     assert!(size(&b, "from/x.jpg") < old && b.app.journal.lock().unwrap().last().is_none());
 }
 
+/// Two pictures of a day at Lake Balaton, one of the winter in Erfurt, and two that know nothing.
+fn dated() -> Bench {
+    let b = indexed(4);
+    let index = rusqlite::Connection::open(b.dir.path("data/index.db")).unwrap();
+    for (name, taken, lat, lon) in [
+        ("p0", "2024:07:15 14:03:22", 46.9, 18.05),
+        ("p1", "2024:07:15 09:00:00", 46.9001, 18.0501),
+        ("p2", "2023:12:24 18:00:00", 50.98, 11.03),
+    ] {
+        let change =
+            "UPDATE images SET taken = ?1, lat = ?2, lon = ?3 WHERE path LIKE '%from/' || ?4 || '.png'";
+        assert_eq!(index.execute(change, rusqlite::params![taken, lat, lon, name]).unwrap(), 1);
+    }
+    b
+}
+
+#[test]
+fn the_calendar_shows_days_and_leads_to_their_pictures() {
+    let b = dated();
+    assert!(b.ui.get_has_calendar() && b.ui.get_page() == 0);
+    b.app.act("calendar");
+    b.until("counted", |b| b.ui.get_calendar_year_count() == 2);
+    // It opens where the newest pictures are: July 2024 began on a Monday.
+    assert_eq!(
+        (b.ui.get_calendar_title().as_str(), b.ui.get_calendar_cells().row_count()),
+        ("July 2024", 31)
+    );
+    let cell = b.ui.get_calendar_cells().row_data(14).unwrap();
+    assert_eq!((cell.number, cell.count), (15, 2));
+    b.until("its picture", |b| b.ui.get_calendar_cells().row_data(14).unwrap().picture.size().width > 0);
+    // Nothing happens to pictures that nobody sees.
+    b.key(Key::Delete);
+    b.key(Key::F2);
+    assert!(!b.ui.get_confirm_open() && b.names().len() == 4 && b.ui.get_page() == 1);
+    b.key(Key::LeftArrow);
+    assert_eq!(b.ui.get_calendar_title(), "June 2024");
+    b.app.act("calendar-year");
+    assert_eq!((b.ui.get_calendar_title().as_str(), b.ui.get_calendar_cells().row_count()), ("2024", 12));
+    b.app.act("calendar-back");
+    b.ui.invoke_calendar_cell_clicked(12);
+    assert_eq!(b.ui.get_calendar_chosen_title(), "December 2023");
+    assert_eq!(b.ui.get_calendar_strip().row_count(), 1);
+    b.app.act("calendar-open");
+    b.until("the picture of the winter", |b| b.names() == ["p2.png"]);
+    assert_eq!((b.ui.get_page(), b.ui.get_search_text().as_str()), (0, "date:2023-12"));
+    // The day once more, now with all that it has; Esc leads back without a search.
+    b.app.act("calendar");
+    b.ui.invoke_calendar_month_clicked(7);
+    b.key(Key::Escape);
+    assert_eq!(b.ui.get_page(), 0);
+}
+
+#[test]
+fn the_map_gathers_pictures_and_leads_to_them() {
+    let b = dated();
+    crate::describing::geo::tests::small(&b.dir);
+    std::fs::create_dir_all(b.dir.path("data/geo")).unwrap();
+    std::fs::rename(b.dir.path("geo.db"), b.dir.path("data/geo/geo.db")).unwrap();
+    b.app.act("map");
+    b.until("drawn", |b| b.ui.get_map_picture().size().width > 0 && b.ui.get_map_bubbles().row_count() == 2);
+    let bubble = b.ui.get_map_bubbles().row_data(0).unwrap();
+    assert_eq!((bubble.count, b.ui.get_map_without()), (2, 2));
+    b.ui.invoke_map_bubble_clicked(0);
+    assert_eq!(b.ui.get_map_chosen_name(), "Siófok");
+    assert_eq!(b.ui.get_map_chosen_about(), "2 pictures, 2024");
+    // Dragged, the bubbles go with the map; the wheel makes it larger.
+    b.ui.invoke_map_dragged(40.0, 0.0, false);
+    assert_eq!(b.ui.get_map_drag_x(), 40.0);
+    b.ui.invoke_map_dragged(40.0, 0.0, true);
+    let moved = b.ui.get_map_bubbles().row_data(0).unwrap();
+    assert!((moved.x - bubble.x - 40.0).abs() < 1.0 && b.ui.get_map_drag_x() == 0.0);
+    b.ui.invoke_map_zoomed(1.0, moved.x, moved.y);
+    let nearer = b.ui.get_map_bubbles().row_data(0).unwrap();
+    assert!((nearer.x - moved.x).abs() < 1.0, "the place below the mouse stays");
+    b.app.act("map-open");
+    b.until("the pictures of the bubble", |b| b.names() == ["p0.png", "p1.png"]);
+    assert!(b.ui.get_page() == 0 && b.ui.get_search_text().starts_with("map:"));
+    // Without its extension there is no button, and the view closes.
+    b.app.act("map");
+    assert_eq!(b.ui.get_page(), 2);
+    b.app.switch_plugin(crate::plugins::MAP, false);
+    assert!(b.ui.get_page() == 0 && !b.ui.get_has_map() && b.ui.get_has_calendar());
+    b.app.switch_plugin(crate::plugins::MAP, true);
+    assert!(b.ui.get_has_map());
+}
+
 /// How long a folder takes. Not part of the normal run:
 /// `BENCH_FOLDER=... cargo test --release -- --ignored --nocapture how_fast`
 #[test]

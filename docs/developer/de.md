@@ -118,7 +118,7 @@ Die Namen der 30 Symbole dieses Programms stehen in `ICONS` in `src/app/skins.rs
 
 Eine Erweiterung ist ein eigenes Programm in einem Ordner mit einer `plugin.toml`. Der Browser startet es, schreibt den Auftrag in seine Eingabe, ein JSON-Objekt je Zeile, und liest die Antworten aus seiner Ausgabe. Große Dinge wie Bilder liegen in einem Speicher, den beide sehen. Die Nachrichten und die `plugin.toml` sind dieselben wie im Betrachter: **[Eine Erweiterung schreiben](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md)**.
 
-**Was hier anders ist:** Der Betrachter nimmt die Aktionen jeder Erweiterung in sein Menü auf. ExoImageBrowser ruft seine eigenen vier an bestimmten Stellen auf, fremde bisher nicht; sie stehen nur in der Liste. An diesen Stellen tut eine Erweiterung also etwas:
+**Was hier anders ist:** Der Betrachter nimmt die Aktionen jeder Erweiterung in sein Menü auf. ExoImageBrowser ruft seine eigenen sechs an bestimmten Stellen auf, fremde bisher nicht; sie stehen nur in der Liste. An diesen Stellen tut eine Erweiterung also etwas:
 
 | Erweiterung | Auftrag | Wo er benutzt wird |
 |---|---|---|
@@ -128,6 +128,8 @@ Eine Erweiterung ist ein eigenes Programm in einem Ordner mit einer `plugin.toml
 | `cloud-ai` | `key`, `has-key`: der Schlüssel eines Dienstes im Passwortspeicher des Systems | die Seite der Erweiterungen |
 | `ollama-setup` | `set-up`, `load`, `remove`: Ollama und seine Modelle | die Frage im Fenster für Beschreibungen und in den Einstellungen |
 | `encrypted-pictures` | `open`: entschlüsselt eine Datei in gemeinsamen Speicher | kleine Bilder, Vorschau, Vergleich |
+| `calendar` | `days`: wie viele Bilder jeder Tag oder Monat hat, und das beste davon | der Kalender |
+| `map` | `draw`: die Karte eines beliebigen Ortes in beliebiger Größe, als Bild | die Karte |
 
 Die Einstellungen und Antworten jedes Auftrags stehen am Anfang seiner Quelle: [`plugins/common/work.rs`](../../plugins/common/work.rs), [`plugins/ollama-setup/main.rs`](../../plugins/ollama-setup/main.rs), [`plugins/encrypted-pictures/main.rs`](../../plugins/encrypted-pictures/main.rs). So wird zum Beispiel nach den Modellen eines Ollama gefragt:
 
@@ -144,7 +146,9 @@ Und die Antwort:
 
 ![Die Seite der Erweiterungen](../guide/pictures/extensions-de.webp)
 
-**Eine neue Erweiterung des Programms selbst** braucht ihren Ordner in `plugins/`, eine Zeile in `[workspace]` der `Cargo.toml` und ihren Namen in `src/plugins.rs`; dort steht auch, ob sie von selbst an ist. Die Regel: Was nicht jeder braucht, oder nur selten, ist eine Erweiterung; was ins Internet geht, ist immer eine, und ist aus.
+**Eine neue Erweiterung des Programms selbst** braucht ihren Ordner in `plugins/`, eine Zeile in `[workspace]` der `Cargo.toml` und ihren Namen in `src/plugins.rs`; dort steht auch, ob sie von selbst an ist. Die Regel: Was nicht jeder braucht, oder nur selten, ist eine Erweiterung; was ins Internet geht, ist immer eine, und ist aus. (Die Karte hat dafür einen eigenen Schalter: Nur die Kacheln von OpenStreetMap werden geladen, und nur, wenn sie eingeschaltet wurden.)
+
+**Die einfache Karte** ist `plugins/map/world.map`, erzeugt von [`tools/map-data.py`](../../tools/map-data.py) aus den Daten von [Natural Earth](https://www.naturalearthdata.com) (gemeinfrei). Ein anderer Server für die Kacheln lässt sich in der `settings.json` als `map_tiles` angeben; bitte vorher dessen Nutzungsbedingungen ansehen.
 
 `cloud-ai` ist der einzige Teil des Programms, der ein Bild ins Internet schicken kann, und `local-ai` lehnt jede Adresse außerhalb des eigenen Netzwerks ab.
 

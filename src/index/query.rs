@@ -27,10 +27,12 @@ pub enum Field {
     Ending,
     Media,
     Stars,
+    /// South, west, north, east: written by the map.
+    Area,
 }
 
 impl Field {
-    pub const ALL: [Field; 21] = [
+    pub const ALL: [Field; 22] = [
         Field::Tag,
         Field::Category,
         Field::Kind,
@@ -52,6 +54,7 @@ impl Field {
         Field::Ending,
         Field::Media,
         Field::Stars,
+        Field::Area,
     ];
 }
 
@@ -78,6 +81,7 @@ const NAMES: &[(Field, &[&str])] = &[
     (Field::Ending, &["ext", "ext", "ext", "típus", "typ"]),
     (Field::Media, &["média", "medien", "media"]),
     (Field::Stars, &["csillag", "sterne", "stars", "rating"]),
+    (Field::Area, &["térkép", "karte", "map"]),
 ];
 
 fn field_of(name: &str) -> Option<Field> {

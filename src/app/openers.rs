@@ -113,25 +113,42 @@ impl App {
 
     /// A double click: a video in the player of the system, a picture in the viewer; without a viewer the large preview.
     pub(super) fn open_current(&self) {
-        let (file, chosen) = {
+        let file = {
             let st = self.st.borrow();
             let Some(file) = st.grid.pick.focus().and_then(|i| st.grid.files.get(i)) else { return };
-            (file.path.clone(), st.settings.viewer.clone())
+            file.path.clone()
         };
-        if decode::is_video(&file) {
-            return self.started(start::open(&file), "");
+        if !self.open_outside(&file) {
+            self.open_preview();
         }
-        if crate::sealed::is_locked(&file) {
-            return self.ask_password(&file);
+    }
+
+    /// One that need not be among the pictures in the window: without a viewer the program of the system shows it.
+    pub(super) fn open_file(&self, file: &Path) {
+        if !self.open_outside(file) {
+            self.started(start::open(file), "");
+        }
+    }
+
+    /// False: there is no viewer.
+    fn open_outside(&self, file: &Path) -> bool {
+        let chosen = self.st.borrow().settings.viewer.clone();
+        if decode::is_video(file) {
+            self.started(start::open(file), "");
+            return true;
+        }
+        if crate::sealed::is_locked(file) {
+            self.ask_password(file);
+            return true;
         }
         let viewer = match chosen.filter(|text| !text.trim().is_empty()) {
-            Some(text) => Some(self.program_named(&text, &file)),
+            Some(text) => Some(self.program_named(&text, file)),
             None => start::viewer(None).map(|viewer| programs::named(&viewer.to_string_lossy(), &[])),
         };
-        match viewer {
-            Some(viewer) => self.open_in(&viewer, vec![file]),
-            None => self.open_preview(),
+        if let Some(viewer) = &viewer {
+            self.open_in(viewer, vec![file.to_path_buf()]);
         }
+        viewer.is_some()
     }
 
     /// (Nobody has to type a password twice; but only our viewer gets it, no other program.)

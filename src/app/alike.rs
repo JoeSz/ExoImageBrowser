@@ -22,6 +22,7 @@ const WIDER: u8 = 6;
 impl App {
     /// The groups of what is shown now; once more: the folder again.
     pub(super) fn toggle_alike(self: &Rc<App>) {
+        self.open_page(None);
         if self.is_sorting() {
             self.set_sorting(false);
         }

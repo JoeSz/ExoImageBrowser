@@ -1667,6 +1667,85 @@ msgstr "Szerkesztés ezzel"
 msgid "Another program…"
 msgstr "Másik program…"
 
+msgid "Calendar"
+msgstr "Naptár"
+
+msgid "Map"
+msgstr "Térkép"
+
+msgid "Mon"
+msgstr "H"
+
+msgid "Tue"
+msgstr "K"
+
+msgid "Wed"
+msgstr "Sze"
+
+msgid "Thu"
+msgstr "Cs"
+
+msgid "Fri"
+msgstr "P"
+
+msgid "Sat"
+msgstr "Szo"
+
+msgid "Sun"
+msgstr "V"
+
+msgid "Earlier"
+msgstr "Korábbi"
+
+msgid "Later"
+msgstr "Későbbi"
+
+msgid "Without a day: {}"
+msgstr "Dátum nélkül: {}"
+
+msgid "Show these pictures"
+msgstr "Képek mutatása"
+
+msgid "Nearer"
+msgstr "Közelebb"
+
+msgid "Farther"
+msgstr "Távolabb"
+
+msgid "Click a bubble to see its pictures."
+msgstr "Kattints egy buborékra, és itt látod a képeit."
+
+msgid "OpenStreetMap (internet)"
+msgstr "OpenStreetMap (internet)"
+
+msgid "The server sees which part of the map you look at, but nothing about your pictures."
+msgstr "A kiszolgáló látja, a térkép melyik részét nézed, de a képeidről semmit."
+
+msgid "This simple map needs no internet."
+msgstr "Ehhez az egyszerű térképhez nem kell internet."
+
+msgid "Without a place: {}"
+msgstr "Hely nélkül: {}"
+
+msgid "There are no pictures in the index yet. Which folders it looks through: Settings → Index."
+msgstr "Az indexben még nincs kép. Hogy melyik mappákat nézi át: Beállítások → Index."
+
+msgid "None of the pictures knows where it was taken."
+msgstr "Egyik képben sincs benne, hogy hol készült."
+
+msgid "The map from the internet did not come: {}"
+msgstr "Az internetes térkép nem jött meg: {}"
+
+msgid "{n} picture, {}"
+msgid_plural "{n} pictures, {}"
+msgstr[0] "{n} kép, {}"
+msgstr[1] "{n} kép, {}"
+
+msgid "{n} picture, {} to {}"
+msgid_plural "{n} pictures, {} to {}"
+msgstr[0] "{n} kép, {} és {} között"
+msgstr[1] "{n} kép, {} és {} között"
+
 msgid "Choose from the programs of this computer…"
 msgstr "Választás a gép programjaiból…"
 

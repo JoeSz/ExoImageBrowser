@@ -118,7 +118,7 @@ A program 30 ikonjának a neve az `ICONS` listában van, a `src/app/skins.rs`-be
 
 A bővítmény egy külön program egy mappában, egy `plugin.toml` fájllal. A böngésző elindítja, a bemenetére írja a feladatot, soronként egy JSON objektumot, és a kimenetéről olvassa a választ. A nagy dolgok, például a képek, olyan memóriában vannak, amelyet mindketten látnak. Az üzenetek és a `plugin.toml` ugyanazok, mint a nézőben: **[Bővítmény készítése](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md)**.
 
-**Ami itt más:** a néző minden bővítmény műveleteit felveszi a menüjébe. Az ExoImageBrowser a saját négy bővítményét hívja meg, meghatározott helyeken, másokét egyelőre nem; azok csak a listában látszanak. A bővítmények tehát itt csinálnak valamit:
+**Ami itt más:** a néző minden bővítmény műveleteit felveszi a menüjébe. Az ExoImageBrowser a saját hat bővítményét hívja meg, meghatározott helyeken, másokét egyelőre nem; azok csak a listában látszanak. A bővítmények tehát itt csinálnak valamit:
 
 | Bővítmény | Feladat | Hol használja |
 |---|---|---|
@@ -128,6 +128,8 @@ A bővítmény egy külön program egy mappában, egy `plugin.toml` fájllal. A 
 | `cloud-ai` | `key`, `has-key`: egy szolgáltatás kulcsa a rendszer jelszótárában | a bővítmények oldala |
 | `ollama-setup` | `set-up`, `load`, `remove`: az Ollama és a modelljei | a kérdés a leírás ablakában és a beállításokban |
 | `encrypted-pictures` | `open`: közös memóriába fejt vissza egy fájlt | kis képek, előnézet, összehasonlítás |
+| `calendar` | `days`: melyik napon vagy hónapban hány kép készült, és melyik a legjobb | a naptár |
+| `map` | `draw`: bármelyik hely térképe, bármekkora méretben, képként | a térkép |
 
 Az egyes feladatok beállításai és válaszai a forrásuk elején vannak: [`plugins/common/work.rs`](../../plugins/common/work.rs), [`plugins/ollama-setup/main.rs`](../../plugins/ollama-setup/main.rs), [`plugins/encrypted-pictures/main.rs`](../../plugins/encrypted-pictures/main.rs). Például így kérdezi meg egy Ollama modelljeit:
 
@@ -144,7 +146,9 @@ Az egyes feladatok beállításai és válaszai a forrásuk elején vannak: [`pl
 
 ![A bővítmények oldala](../guide/pictures/extensions-hu.webp)
 
-**A program új, saját bővítményéhez** kell a mappája a `plugins/` alatt, egy sor a `Cargo.toml` `[workspace]` részében, és a neve a `src/plugins.rs`-ben; ott áll az is, hogy magától be van-e kapcsolva. A szabály: ami nem kell mindenkinek, vagy csak ritkán, az bővítmény; ami az internetre megy, az mindig az, és ki van kapcsolva.
+**A program új, saját bővítményéhez** kell a mappája a `plugins/` alatt, egy sor a `Cargo.toml` `[workspace]` részében, és a neve a `src/plugins.rs`-ben; ott áll az is, hogy magától be van-e kapcsolva. A szabály: ami nem kell mindenkinek, vagy csak ritkán, az bővítmény; ami az internetre megy, az mindig az, és ki van kapcsolva. (A térképnek erre saját kapcsolója van: csak az OpenStreetMap négyzeteit tölti le, és csak akkor, ha a felhasználó bekapcsolta.)
+
+**Az egyszerű térkép** a `plugins/map/world.map`, ezt a [`tools/map-data.py`](../../tools/map-data.py) készíti a [Natural Earth](https://www.naturalearthdata.com) adataiból (közkincs). A négyzetekhez más kiszolgáló is megadható a `settings.json`-ban, `map_tiles` néven; előbb nézd meg a felhasználási feltételeit.
 
 A programból egyedül a `cloud-ai` tud képet küldeni az internetre, a `local-ai` pedig minden címet visszautasít, amely a saját hálózaton kívül van.
 

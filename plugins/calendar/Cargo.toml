@@ -1,0 +1,16 @@
+# Sorts pictures by their days. Built together with the program (see [workspace] in the Cargo.toml above).
+[package]
+name = "calendar"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Plugin of ExoImageBrowser: the pictures of each day, and the best one of them"
+publish = false
+
+[[bin]]
+name = "calendar"
+path = "main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

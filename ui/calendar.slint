@@ -1,0 +1,302 @@
+// The calendar: a month or a whole year, each day (month) with its best picture and how many there are; below it the pictures of the chosen
+// one (src/app/calendar.rs, the extension "calendar").
+
+import { Button, Icon, IconButton, Icons, Label, Look } from "theme.slint";
+
+export struct CalendarCell {
+    // Of the month, or the number of the month; 0: an empty place before the first day.
+    number: int,
+    count: int,
+    picture: image,
+    today: bool,
+}
+
+export struct CalendarRow {
+    name: string,
+    // 1 to 12.
+    month: int,
+    count: int,
+    // Of the month with the most pictures: 0 to 1.
+    part: float,
+}
+
+component Count inherits Rectangle {
+    in property <string> text;
+    in property <bool> strong;
+    width: label.preferred-width + 10px;
+    height: 18px;
+    border-radius: 6px;
+    background: Look.canvas.with-alpha(0.78);
+    label := Text {
+        text: root.text;
+        color: Look.canvas-text;
+        font-size: 11px;
+        font-weight: root.strong ? 700 : 400;
+    }
+}
+
+component Cell inherits Rectangle {
+    in property <CalendarCell> cell;
+    in property <string> name;
+    in property <bool> chosen;
+    callback clicked();
+    callback opened();
+    visible: root.cell.number > 0;
+    border-radius: 8px;
+    background: touch.has-hover ? Look.hover : Look.panel;
+    clip: true;
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-item-selected: root.chosen;
+    accessible-action-default => {
+        root.clicked();
+    }
+    Image {
+        width: 100%;
+        height: 100%;
+        source: root.cell.picture;
+        image-fit: cover;
+    }
+    if root.cell.count > 0: Count {
+        x: parent.width - self.width - 4px;
+        y: parent.height - self.height - 4px;
+        text: root.cell.count;
+    }
+    Count {
+        x: 4px;
+        y: 4px;
+        text: root.name;
+        strong: true;
+    }
+    Rectangle {
+        border-radius: parent.border-radius;
+        border-width: root.chosen ? 2px : root.cell.today ? 1px : 0px;
+        border-color: root.chosen ? Look.accent : Look.quiet;
+    }
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+        double-clicked => {
+            root.opened();
+        }
+    }
+}
+
+export component Calendar inherits Rectangle {
+    // "July 2024", or "2024".
+    in property <string> title;
+    in property <bool> whole-year;
+    in property <[CalendarCell]> cells;
+    in property <[CalendarRow]> months;
+    // "Mon" …, and the names of the months for a whole year.
+    in property <[string]> weekdays;
+    in property <[string]> month-names;
+    in property <int> month;
+    in property <string> year;
+    in property <int> year-count;
+    // The number of the chosen cell; 0: none.
+    in property <int> chosen;
+    in property <string> chosen-title;
+    in property <[image]> strip;
+    // Pictures without a day.
+    in property <int> undated;
+    in property <string> message;
+    callback act(string);
+    callback month-clicked(int);
+    callback cell-clicked(int);
+    callback strip-clicked(int);
+
+    property <int> columns: root.whole-year ? 4 : 7;
+    property <int> rows: max(1, ceil(root.cells.length / root.columns));
+    HorizontalLayout {
+        spacing: 9px;
+        Rectangle {
+            width: 190px;
+            background: Look.panel;
+            border-radius: Look.round + 3px;
+            VerticalLayout {
+                padding: 10px;
+                spacing: 2px;
+                alignment: start;
+                HorizontalLayout {
+                    height: 26px;
+                    Label {
+                        text: root.year;
+                        font-weight: 700;
+                    }
+                    Label {
+                        text: root.year-count;
+                        color: Look.quiet;
+                        horizontal-alignment: right;
+                    }
+                }
+                for row in root.months: Rectangle {
+                    height: 25px;
+                    border-radius: 6px;
+                    background: row.month == root.month && !root.whole-year ? Look.chosen : row-touch.has-hover ? Look.hover : transparent;
+                    accessible-role: button;
+                    accessible-label: row.name;
+                    accessible-action-default => {
+                        root.month-clicked(row.month);
+                    }
+                    HorizontalLayout {
+                        padding-left: 6px;
+                        padding-right: 6px;
+                        spacing: 6px;
+                        Label {
+                            width: 82px;
+                            text: row.name;
+                            overflow: elide;
+                            color: row.count > 0 ? Look.text : Look.quiet;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                height: 6px;
+                                Rectangle {
+                                    x: 0;
+                                    width: row.count > 0 ? max(4px, parent.width * row.part) : 0px;
+                                    border-radius: 3px;
+                                    background: Look.accent;
+                                }
+                            }
+                        }
+                    }
+                    row-touch := TouchArea {
+                        clicked => {
+                            root.month-clicked(row.month);
+                        }
+                    }
+                }
+                if root.undated > 0: Label {
+                    text: @tr("Without a day: {}", root.undated);
+                    color: Look.quiet;
+                    font-size: 12px;
+                    height: 30px;
+                }
+            }
+        }
+        VerticalLayout {
+            spacing: 8px;
+            HorizontalLayout {
+                height: 34px;
+                spacing: 8px;
+                IconButton {
+                    icon: Icons.go-previous;
+                    hint: @tr("Earlier");
+                    clicked => {
+                        root.act("calendar-back");
+                    }
+                }
+                Label {
+                    width: 170px;
+                    text: root.title;
+                    font-size: 16px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                }
+                IconButton {
+                    icon: Icons.go-next;
+                    hint: @tr("Later");
+                    clicked => {
+                        root.act("calendar-forward");
+                    }
+                }
+                Rectangle { }
+                Button {
+                    text: root.whole-year ? @tr("Month") : @tr("Year");
+                    clicked => {
+                        root.act("calendar-year");
+                    }
+                }
+            }
+            if !root.whole-year: HorizontalLayout {
+                height: 18px;
+                spacing: 5px;
+                for name in root.weekdays: Label {
+                    horizontal-stretch: 1;
+                    preferred-width: 1px;
+                    min-width: 0px;
+                    text: name;
+                    font-size: 12px;
+                    color: Look.quiet;
+                    horizontal-alignment: center;
+                }
+            }
+            field := Rectangle {
+                vertical-stretch: 1;
+                property <length> wide: (self.width - (root.columns - 1) * 5px) / root.columns;
+                property <length> high: (self.height - (root.rows - 1) * 5px) / root.rows;
+                for cell[index] in root.cells: Cell {
+                    x: mod(index, root.columns) * (field.wide + 5px);
+                    y: floor(index / root.columns) * (field.high + 5px);
+                    width: field.wide;
+                    height: field.high;
+                    cell: cell;
+                    name: root.whole-year ? root.month-names[cell.number - 1] : cell.number;
+                    chosen: cell.number == root.chosen;
+                    clicked => {
+                        root.cell-clicked(cell.number);
+                    }
+                    opened => {
+                        root.act("calendar-open");
+                    }
+                }
+                if root.message != "": Label {
+                    width: 100%;
+                    text: root.message;
+                    color: Look.quiet;
+                    wrap: word-wrap;
+                    horizontal-alignment: center;
+                }
+            }
+            if root.chosen > 0: Rectangle {
+                height: 112px;
+                background: Look.panel;
+                border-radius: Look.round + 3px;
+                VerticalLayout {
+                    padding: 8px;
+                    spacing: 6px;
+                    HorizontalLayout {
+                        height: 30px;
+                        Label {
+                            text: root.chosen-title;
+                            font-weight: 600;
+                            horizontal-stretch: 1;
+                            overflow: elide;
+                        }
+                        Button {
+                            text: @tr("Show these pictures");
+                            clicked => {
+                                root.act("calendar-open");
+                            }
+                        }
+                    }
+                    strip := Rectangle {
+                        clip: true;
+                        for picture[index] in root.strip: Rectangle {
+                            x: index * 92px;
+                            width: 86px;
+                            height: parent.height;
+                            border-radius: 6px;
+                            clip: true;
+                            background: Look.hover;
+                            Image {
+                                width: 100%;
+                                height: 100%;
+                                source: picture;
+                                image-fit: cover;
+                            }
+                            TouchArea {
+                                clicked => {
+                                    root.strip-clicked(index);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

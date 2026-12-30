@@ -1,0 +1,14 @@
+api = 2
+type = "program"
+name = "Calendar"
+names = { de = "Kalender", hu = "Naptár" }
+version = "1.0.0"
+file = "calendar"
+keep_running = true
+
+# (In no menu: the program itself asks.)
+[[action]]
+id = "days"
+label = "Shows the pictures by the day they were taken: a month or a year, with the best picture of each day"
+labels = { de = "Zeigt die Bilder nach dem Tag der Aufnahme: einen Monat oder ein Jahr, mit dem besten Bild jedes Tages", hu = "A felvétel napja szerint mutatja a képeket: egy hónapot vagy egy évet, minden napon a legjobb képpel" }
+output = "data"

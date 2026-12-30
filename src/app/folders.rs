@@ -44,6 +44,7 @@ impl App {
         if folder.as_os_str().is_empty() {
             return;
         }
+        self.open_page(None);
         let same = {
             let mut st = self.st.borrow_mut();
             // Another folder ends the search; with everything below it goes on there.

@@ -57,6 +57,9 @@ impl App {
         if self.is_sorting() == on {
             return;
         }
+        if on {
+            self.open_page(None);
+        }
         let ui = self.ui();
         self.st.borrow_mut().sorting = on;
         ui.set_sorting(on);

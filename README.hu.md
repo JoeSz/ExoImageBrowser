@@ -38,6 +38,7 @@ A címek a [használati útmutató](docs/guide/hu.md) részletes leírásához v
 | **[Gyors válogatás](docs/guide/hu.md#gyors-válogatás)** | Egy kép nagyban, tíz kedvenc mappához egy-egy billentyű, és már jön a következő |
 | **[Keresés és szűrők](docs/guide/hu.md#keresés-és-szűrők)** | `év:2024 hely:"Lake Balaton" -tag:macska`, vagy ugyanez kattintással; az index a háttérben készül |
 | **[Hasonló képek](docs/guide/hu.md#hasonló-képek-és-összehasonlítás)** | Azonos fájlok, kisebb és elforgatott másolatok, sorozatfelvételek; két-négy kép egymás mellett |
+| **[Naptár](docs/guide/hu.md#naptár)** és **[térkép](docs/guide/hu.md#térkép)** | Mikor és hol készültek a képek; a térkép internet nélkül is működik, az OpenStreetMap bekapcsolható |
 | **[Cím, címkék, idő, hely](docs/guide/hu.md#cím-címkék-idő-hely)** | A képfájlba írva, egy vagy sok képre egyszerre; az EXIF, az IPTC és az XMP minden mezője; átnevezés mintával, mappákba rendezés dátum szerint |
 | **[Kisebb fájlok, extra adatok nélkül](docs/guide/hu.md#kisebb-fájlok-extra-adatok-nélkül)** | JPEG veszteség nélkül, JPEG és HEIC választott minőséggel; a hely vagy minden adat törlése, tiszta másolatba is |
 | **[AI-leírás](docs/guide/hu.md#ai-leírás)** | Cím, leírás, címkék és a képen olvasható szöveg egész mappákhoz, magyar vagy német fordítással; Ollamával, LM Studióval vagy Lemonade-del |
@@ -67,4 +68,5 @@ Csomagold ki, és indítsd el. Ha a programot máshová viszed, a `plugins` mapp
 
 GPL-3.0-or-later ([LICENSE](LICENSE)). A kész programban benne van a [zenjpeg](https://github.com/imazen/zenjpeg), amely AGPL-3.0 alatt áll; a két licenc ezt
 megengedi (mindkettő 13. pontja), és arra a részre az AGPL feltételei érvényesek. A helynevek a [GeoNamestől](https://www.geonames.org) jönnek
-(CC BY 4.0). Az ikonok licencei a skinek mellett vannak.
+(CC BY 4.0), az egyszerű térkép a [Natural Earth](https://www.naturalearthdata.com) adataiból (közkincs), az internetes pedig, ha bekapcsolod, az
+[OpenStreetMaptől](https://www.openstreetmap.org/copyright) (© OpenStreetMap közreműködők, ODbL). Az ikonok licencei a skinek mellett vannak.

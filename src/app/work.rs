@@ -47,6 +47,12 @@ pub enum News {
     },
     /// Some small pictures are ready.
     Thumbs,
+    /// For the calendar and the map: when and where the pictures of the index were taken.
+    Shots(Result<Vec<index::shots::Shot>, String>),
+    /// The extension "calendar" has counted them.
+    Days(Result<super::calendar::Days, String>),
+    /// The extension "map" has drawn.
+    Map(Box<super::map::Drawn>),
     /// Another program did something in the folder of a pane.
     Changed {
         right: bool,

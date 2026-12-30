@@ -13,6 +13,7 @@ pub mod details;
 pub mod keeper;
 pub mod names;
 pub mod query;
+pub mod shots;
 pub mod words;
 
 use crate::decode;
@@ -610,6 +611,16 @@ impl Index {
             Field::Folder => has(&["i.dir".into()]),
             Field::People => number(&self.pd("people")),
             Field::Stars => number("i.rating"),
+            Field::Area => {
+                let edges: Option<Vec<f64>> = value.split(',').map(|edge| edge.trim().parse().ok()).collect();
+                match edges.as_deref() {
+                    Some([south, west, north, east]) => (
+                        "i.lat BETWEEN ? AND ? AND i.lon BETWEEN ? AND ?".into(),
+                        [south, north, west, east].map(|edge| Value::from(*edge)).to_vec(),
+                    ),
+                    _ => nothing(),
+                }
+            }
             Field::Ending => {
                 let endings = endings(value.trim_start_matches('.'));
                 let each = vec!["lower(i.path) LIKE '%.' || ?"; endings.len()].join(" OR ");
@@ -1136,6 +1147,14 @@ mod tests {
         assert_eq!(find("dátum:2024-7"), ["IMG_2.jpg"]);
         assert_eq!(find("date:2024.08.01"), ["IMG_10.JPEG"]);
         assert_eq!(find("év:tegnap"), [""; 0]);
+        // (None of them knows where it was taken.)
+        assert_eq!(find("map:-90,-180,90,180"), [""; 0]);
+        assert_eq!(find("map:1,2,3"), [""; 0]);
+        let shots = index.shots(None).unwrap();
+        assert_eq!(shots.len(), 5);
+        let best = shots.iter().find(|shot| shot.stars == 5).unwrap();
+        assert_eq!((best.taken.as_deref(), best.pixels, best.at), (Some("2024:07:15 14:03:22"), 600, None));
+        assert_eq!(index.shots(Some(&dir.path("Képek/Rajzok"))).unwrap().len(), 1);
         assert_eq!(find("gép:canon").len(), 2);
         assert_eq!(find("-gép:canon").len(), 3, "a picture without a camera is not one of Canon");
         assert_eq!(find("ext:jpg"), ["IMG_2.jpg", "IMG_10.JPEG"]);

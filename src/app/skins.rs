@@ -62,7 +62,7 @@ const USUAL: [[u32; 7]; 2] = [
 
 /// The names of the icons that a skin can bring, in the order of `Icons` in ui/theme.slint. They are the same in all three
 /// programs (docs/skins.md of the viewer).
-const ICONS: [&str; 30] = [
+const ICONS: [&str; 32] = [
     "folder-tree",
     "go-previous",
     "go-next",
@@ -93,10 +93,12 @@ const ICONS: [&str; 30] = [
     "folder",
     "folder-new",
     "edit-delete",
+    "calendar",
+    "map",
 ];
 
 /// What the icon sets of Linux call them, where that is another name; the first one that is there is taken.
-const ALSO: [(&str, &[&str]); 25] = [
+const ALSO: [(&str, &[&str]); 27] = [
     ("folder-tree", &["view-list-tree", "view-sidetree"]),
     ("edit-find", &["system-search", "search"]),
     ("window-close", &["dialog-close", "gtk-close"]),
@@ -122,6 +124,8 @@ const ALSO: [(&str, &[&str]); 25] = [
     ("folder-home", &["user-home", "go-home"]),
     ("drive", &["drive-harddisk"]),
     ("folder-new", &["folder-add"]),
+    ("calendar", &["view-calendar", "office-calendar", "x-office-calendar"]),
+    ("map", &["applications-maps", "mark-location", "map-globe"]),
 ];
 
 /// For the small picture of a skin in the list.

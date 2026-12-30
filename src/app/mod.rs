@@ -4,6 +4,7 @@
 mod about;
 mod actions;
 mod alike;
+mod calendar;
 mod compare;
 mod describing;
 mod digikam;
@@ -11,6 +12,7 @@ mod extensions;
 mod folders;
 mod front;
 mod grid;
+mod map;
 mod marks;
 mod matrix;
 mod mouse;
@@ -31,6 +33,7 @@ mod system_drag;
 #[cfg(test)]
 mod tests;
 mod tidy;
+mod views;
 mod work;
 
 use crate::dirs::name_of;
@@ -63,6 +66,8 @@ pub struct App {
     st: RefCell<State>,
     /// The small pictures of the left and the right pane.
     loaders: [Loader; 2],
+    /// The calendar and the map.
+    views: RefCell<views::Views>,
     /// The right pane is the active one.
     right: Cell<bool>,
     /// The other pane is being looked after at the moment (`with_other`).
@@ -108,6 +113,7 @@ struct Timers {
     typing: Timer,
     found: Timer,
     digikam: Timer,
+    map: Timer,
 }
 
 struct State {
@@ -271,6 +277,7 @@ impl App {
             Loader::new(threads, decode::thumbnail, cache.clone(), move || thumbs.tell(News::Thumbs))
         };
         let loaders = [loader(), loader()];
+        let views = RefCell::new(views::Views::new(loader()));
         let journal = Arc::new(Mutex::new(Journal::open(&data.join("undo.json"))));
 
         let last = settings.last_folder.clone().filter(|folder| folder.is_dir());
@@ -358,6 +365,7 @@ impl App {
                 reads: 0,
             }),
             loaders,
+            views,
             right: Cell::new(right),
             aside: Cell::new(false),
             worker: work::worker(bin, journal.clone(), copying, describe.clone(), tell.clone()),
@@ -395,6 +403,7 @@ impl App {
         app.connect_ollama(&ui.global::<Ollama>());
         app.show_skin();
         app.show_left();
+        app.show_view_buttons();
         app.plan_index();
         app.plan_describe();
         app.watch_digikam();
@@ -462,6 +471,15 @@ impl App {
         on!(ui.on_notes_cancelled, |app| app.close_notes());
         on!(ui.on_open_with, |app, index| app.open_with(index, false));
         on!(ui.on_edit_with, |app, index| app.open_with(index, true));
+        on!(ui.on_calendar_month_clicked, |app, month| app.calendar_month(month));
+        on!(ui.on_calendar_cell_clicked, |app, cell| app.calendar_cell(cell));
+        on!(ui.on_calendar_strip_clicked, |app, index| app.calendar_strip(index));
+        on!(ui.on_map_sized, |app, width, height| app.map_sized(width, height));
+        on!(ui.on_map_dragged, |app, x, y, ended| app.map_dragged(x.into(), y.into(), ended));
+        on!(ui.on_map_zoomed, |app, steps, x, y| app.map_zoomed(steps.into(), x.into(), y.into()));
+        on!(ui.on_map_bubble_clicked, |app, index| app.map_bubble(index));
+        on!(ui.on_map_strip_clicked, |app, index| app.map_strip(index));
+        on!(ui.on_map_internet_switched, |app, on| app.map_internet(on));
         on!(ui.on_rated, |app, stars| app.rate(stars.clamp(0, 5) as u8));
         on!(ui.on_fields_filtered, |app| app.show_fields());
         on!(ui.on_field_typed, |app, field, text| app.field_typed(field, &text));
@@ -508,6 +526,9 @@ impl App {
         while let Ok(news) = self.news.try_recv() {
             match news {
                 News::Thumbs => thumbs = true,
+                News::Shots(shots) => self.shots_read(shots),
+                News::Days(days) => self.days_counted(days),
+                News::Map(drawn) => self.map_drawn(*drawn),
                 News::Listed { round, read, listing, pixels } => {
                     self.in_round(round, |app| app.listed(read, listing, pixels));
                 }
@@ -568,6 +589,7 @@ impl App {
         }
         if thumbs {
             self.in_both(|app| app.show());
+            self.view_pictures();
             let ui = self.ui();
             let [left, right] = [0, 1].map(|side: usize| self.loaders[side].progress());
             let (done, all) = (left.0 + right.0, left.1 + right.1);
@@ -716,6 +738,7 @@ impl App {
     }
 
     fn set_view(self: &Rc<App>, list: bool) {
+        self.open_page(None);
         self.set_sorting(false);
         self.st.borrow_mut().settings.set_list(list);
         self.in_both(|app| app.shape());

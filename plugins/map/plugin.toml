@@ -1,0 +1,14 @@
+api = 2
+type = "program"
+name = "Map"
+names = { de = "Karte", hu = "Térkép" }
+version = "1.0.0"
+file = "map"
+keep_running = true
+
+# (In no menu: the program itself asks.)
+[[action]]
+id = "draw"
+label = "Shows on a map where the pictures were taken. A simple map comes with it; OpenStreetMap only if you switch it on"
+labels = { de = "Zeigt auf einer Karte, wo die Bilder aufgenommen wurden. Eine einfache Karte ist dabei; OpenStreetMap nur, wenn Sie es einschalten", hu = "Térképen mutatja, hol készültek a képek. Egy egyszerű térkép benne van; az OpenStreetMap csak akkor, ha bekapcsolod" }
+output = "image"

@@ -19,7 +19,7 @@ If it shall be in the menu of the system, too: **Settings → General → Integr
 ## The window
 
 - **At the top:** back, forward, one folder up; the path (a click on a part goes there, the pencil or **Ctrl+L** lets you type it); the search field; the pictures of the folders inside, too; only the marked ones; the order; pictures or a list; light or dark; the menu.
-- **At the far left:** looking through, **quick sorting**, **two panes**, **pictures that are alike**; at the bottom the **journal** and the settings.
+- **At the far left:** looking through, **quick sorting**, **two panes**, **pictures that are alike**, the **calendar**, the **map**; at the bottom the **journal** and the settings.
 - **The folder tree** with your drives, and beside it the tab **Filters**. A right click on a folder makes a new one inside, renames it, makes it a favourite one, takes it into the index, or shows only this folder in the tree. **F9** hides the tree.
 - **In the middle** the pictures. A RAW file and its JPEG are one tile. Videos have a small picture and their length.
 - **The sidebar** (**Alt+Enter**) has the preview, stars, title, description, tags, day, camera and place, and what is known about the file. A click on a tag searches for it.
@@ -119,6 +119,7 @@ It can do more where a folder is in the **index**: titles, descriptions, tags, d
 | `tag:dog+sea` | has both tags |
 | `place:"Lake Balaton"` | taken there |
 | `stars:4+` | at least 4 stars |
+| `map:46.8,17.9,47,18.2` | taken in this area: south, west, north, east (the map writes this by itself) |
 | `date:2024-07-15`, `month:7`, `season:summer` | by the day |
 | `camera:canon`, `folder:holiday` | of this camera, in such a folder |
 | `text:balaton`, `quality:good`, `people:3+` | what a model has found: text on the picture, quality, how many people |
@@ -142,6 +143,25 @@ If you think that another picture is the best one, choose it and press **Ctrl+B*
 **F8** puts two to four pictures side by side: the wheel zooms all of them, **Delete** sends the current one into the bin. A turned copy is shown the same way up as the first one, with a note by how much it was turned; the file is not changed.
 
 **Settings → Pictures that are alike** can make sure that one picture of a group always stays, and names folders nothing is deleted from.
+
+## Calendar
+
+The button with the calendar on the left shows a month: each day with its best picture and how many there are. The arrows (or **left** and **right**) go to the month before or after, **Year** shows twelve months at once, and the list on the left goes directly to one. A click on a day shows its pictures below; **Show these pictures** (or a double click) brings them into the window, from all folders. **Esc** leads back.
+
+![The calendar](pictures/calendar-en.webp)
+
+It takes the day from the camera, or the one a model has found. The best picture is the one with the most stars, then the one with the best quality in the descriptions, then the largest. Pictures without a day are only counted.
+
+## Map
+
+The button with the map shows where the pictures were taken. Pictures that lie near each other are one bubble with their number; drag the map with the mouse, and make it larger with the wheel or a double click. A click on a bubble shows the place, the years and some of its pictures at the right; **Show these pictures** brings all of them into the window.
+
+![The map](pictures/map-en.webp)
+
+- **The simple map** comes with the program and needs no internet: land, water, rivers and borders. The names of towns are there once the data of places has been loaded (see **Descriptions by AI**).
+- **OpenStreetMap** has streets and houses, but it comes from the internet. **It is off until you switch it on** beside the map. The server then sees which part of the map you look at; nothing about your pictures goes there. What was loaded once is kept in the folder of the settings and is not loaded again so soon.
+
+Both the calendar and the map show the pictures of the index (**Settings → Index**), and both are extensions: whoever does not need them switches them off, and the button is gone.
 
 ## Title, tags, day, place
 
@@ -205,6 +225,7 @@ Pictures that are encrypted with a password (such as `holiday.jpg.age`, the form
 - **AI on this computer:** descriptions and translations by the models of Ollama, LM Studio or Lemonade. It cannot reach the internet. It also starts Ollama when it is needed, and ends it with the program; one that it has not started is left alone.
 - **AI in the internet:** the same by a service in the internet (OpenAI, or another one with its language), with your own key. **It is off until you switch it on.** Then you enter the service and the key here; the key lies in the password store of the system. A model in the internet is only used if you choose it in the window for descriptions, which says where the pictures go. It may cost money.
 - **Setting up Ollama:** loads Ollama and models for it, sets it up and removes it again. It is needed only once: when that is done you can switch it off, and descriptions and the comparison of models still work.
+- **Calendar** and **Map:** the two views with these names.
 - **Encrypted pictures:** opens pictures that are encrypted with a password. If you switch it off, the passwords are forgotten at once, and a lock stands in place of the pictures.
 
 The extensions lie in the folder `plugins` beside the program: if you copy the program to another place, take it along. Extensions of others can be put into the folder that is named on the page and appear in the list, but so far the program only calls its own. [How they work](../developer/en.md#extensions).

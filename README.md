@@ -38,6 +38,7 @@ The headings lead to the detailed description in the [user guide](docs/guide/en.
 | **[Quick sorting](docs/guide/en.md#quick-sorting)** | One picture large, one key for each of ten favourite folders, and the next one is there |
 | **[Search and filters](docs/guide/en.md#search-and-filters)** | `year:2024 place:"Lake Balaton" -tag:cat`, or the same with a click; an index that is made in the background |
 | **[Pictures that are alike](docs/guide/en.md#pictures-that-are-alike-and-comparing)** | The same file twice, smaller and turned copies, photos taken in one go; two to four pictures side by side |
+| **[Calendar](docs/guide/en.md#calendar)** and **[map](docs/guide/en.md#map)** | When and where the pictures were taken; the map works without the internet, OpenStreetMap can be switched on |
 | **[Title, tags, day, place](docs/guide/en.md#title-tags-day-place)** | Written into the file, for one picture or many at once; every field of EXIF, IPTC and XMP; names from a pattern, folders by date |
 | **[Smaller files, no extra data](docs/guide/en.md#smaller-files-and-no-extra-data)** | JPEG without loss, JPEG and HEIC with a chosen quality; the place or everything taken out, also into clean copies |
 | **[Descriptions by AI](docs/guide/en.md#descriptions-by-ai)** | Title, description, tags and readable text for whole folders, translated into Hungarian or German; with Ollama, LM Studio or Lemonade |
@@ -67,4 +68,5 @@ Unpack it and start it. Take the folder `plugins` along if you move the program.
 
 GPL-3.0-or-later ([LICENSE](LICENSE)). The built program contains [zenjpeg](https://github.com/imazen/zenjpeg), which is under the AGPL-3.0; the two
 licences allow that (section 13 of both), and the terms of the AGPL count for that part. Names of places come from [GeoNames](https://www.geonames.org)
-(CC BY 4.0). The licences of the icons lie beside the skins.
+(CC BY 4.0), the simple map from [Natural Earth](https://www.naturalearthdata.com) (public domain), and the one from the internet, when it is switched on, from
+[OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap contributors, ODbL). The licences of the icons lie beside the skins.

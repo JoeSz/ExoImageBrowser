@@ -1,6 +1,7 @@
 // What the keys, the menu and the buttons do, and what comes back from copying and moving.
 
 use super::folders::Way;
+use super::views::View;
 use super::work::{self, For, Job, Side};
 use super::{text_of, App, SharedString, TargetRow, Tr};
 use crate::dirs::{self, name_of};
@@ -76,7 +77,12 @@ impl App {
             "erase" => self.ask_erase(),
             "sorting" => self.set_sorting(true),
             "sort-next" => self.sort_next(),
+            "calendar" => self.open_page(Some(View::Calendar)),
+            "map" => self.open_page(Some(View::Map)),
+            _ if what.starts_with("calendar-") => self.calendar_act(what),
+            _ if what.starts_with("map-") => self.map_act(what),
             "browsing" => {
+                self.open_page(None);
                 self.end_alike();
                 self.st.borrow_mut().settings.panes = false;
                 self.set_sorting(false);
@@ -832,6 +838,11 @@ impl App {
         }
         if self.is_sorting() {
             if let Some(used) = self.key_in_sorting(text, ctrl, shift, alt) {
+                return used;
+            }
+        }
+        if self.has_page() {
+            if let Some(used) = self.key_on_page(text, ctrl) {
                 return used;
             }
         }

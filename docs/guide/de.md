@@ -19,7 +19,7 @@ Soll das Programm auch im Menü des Systems stehen: **Einstellungen → Allgemei
 ## Das Fenster
 
 - **Oben:** zurück, vorwärts, einen Ordner nach oben; der Pfad (ein Klick auf einen Teil führt dorthin, mit dem Stift oder **Strg+L** tippen Sie ihn ein); das Suchfeld; auch die Bilder der Unterordner; nur die markierten; die Sortierung; Bilder oder Liste; hell oder dunkel; das Menü.
-- **Ganz links:** ansehen, **schnell sortieren**, **zwei Fenster**, **ähnliche Bilder**; unten das **Protokoll** und die Einstellungen.
+- **Ganz links:** ansehen, **schnell sortieren**, **zwei Fenster**, **ähnliche Bilder**, der **Kalender**, die **Karte**; unten das **Protokoll** und die Einstellungen.
 - **Der Ordnerbaum** mit Ihren Laufwerken, daneben die Karte **Filter**. Ein Rechtsklick auf einen Ordner legt darin einen neuen an, benennt ihn um, macht ihn zum Lieblingsordner, nimmt ihn in den Index auf oder zeigt nur diesen Ordner im Baum. **F9** blendet den Baum aus.
 - **In der Mitte** die Bilder. Eine RAW-Datei und ihr JPEG sind eine Kachel. Videos haben ein kleines Bild und ihre Länge.
 - **Die Seitenleiste** (**Alt+Enter**): Vorschau, Sterne, Titel, Beschreibung, Schlagwörter, Aufnahmezeit, Kamera, Ort und was über die Datei bekannt ist. Ein Klick auf ein Schlagwort sucht danach.
@@ -119,6 +119,7 @@ Mehr ist möglich, wenn ein Ordner im **Index** ist: Titel, Beschreibungen, Schl
 | `tag:Hund+Meer` | hat beide Schlagwörter |
 | `ort:"Lake Balaton"` | dort aufgenommen |
 | `sterne:4+` | mindestens 4 Sterne |
+| `karte:46.8,17.9,47,18.2` | in diesem Gebiet aufgenommen: Süd, West, Nord, Ost (das schreibt die Karte selbst) |
 | `datum:2024-07-15`, `monat:7`, `jahreszeit:sommer` | nach dem Zeitpunkt |
 | `kamera:canon`, `ordner:urlaub` | mit dieser Kamera, in einem solchen Ordner |
 | `text:balaton`, `qualität:gut`, `personen:3+` | was ein Modell gefunden hat: Text auf dem Bild, Qualität, wie viele Menschen |
@@ -142,6 +143,25 @@ Halten Sie ein anderes Bild für das beste, wählen Sie es aus und drücken Sie 
 **F8** stellt zwei bis vier Bilder nebeneinander: Das Mausrad vergrößert alle gemeinsam, **Entf** legt das aktuelle in den Papierkorb. Eine gedrehte Kopie wird wie das erste Bild ausgerichtet gezeigt, mit einem Hinweis, um wie viel sie gedreht wurde; die Datei bleibt unverändert.
 
 Unter **Einstellungen → Ähnliche Bilder** legen Sie fest, dass beim Löschen immer ein Bild der Gruppe bleibt, und aus welchen Ordnern dabei nichts gelöscht wird.
+
+## Kalender
+
+Die Schaltfläche mit dem Kalender links zeigt einen Monat: jeden Tag mit seinem besten Bild und der Anzahl. Mit den Pfeilen (oder den Tasten **links** und **rechts**) blättern Sie, **Jahr** zeigt zwölf Monate auf einmal, und die Liste links führt direkt zu einem Monat. Ein Klick auf einen Tag zeigt unten seine Bilder; **Bilder zeigen** (oder ein Doppelklick) holt sie ins Fenster, aus allen Ordnern. **Esc** führt zurück.
+
+![Der Kalender](pictures/calendar-de.webp)
+
+Der Tag kommt aus den Daten der Kamera oder aus dem, was ein Modell gefunden hat. Das beste Bild ist das mit den meisten Sternen, dann das mit der besten Qualität in den Beschreibungen, dann das größte. Bilder ohne Datum werden nur gezählt.
+
+## Karte
+
+Die Schaltfläche mit der Karte zeigt, wo die Bilder aufgenommen wurden. Bilder, die nahe beieinander liegen, sind eine Blase mit ihrer Anzahl. Die Karte lässt sich mit der Maus ziehen und mit dem Mausrad oder einem Doppelklick vergrößern. Ein Klick auf eine Blase zeigt rechts den Ort, die Jahre und einige der Bilder; **Bilder zeigen** holt alle ins Fenster.
+
+![Die Karte](pictures/map-de.webp)
+
+- **Die einfache Karte** kommt mit dem Programm und braucht kein Internet: Land, Wasser, Flüsse und Grenzen. Die Namen der Städte erscheinen, sobald die Ortsdaten geladen sind (siehe **KI-Beschreibungen**).
+- **OpenStreetMap** hat Straßen und Häuser, kommt aber aus dem Internet. **Sie ist aus, bis Sie sie einschalten**, neben der Karte. Der Server sieht dann, welchen Teil der Karte Sie ansehen; über Ihre Bilder erfährt er nichts. Was einmal geladen ist, bleibt im Ordner der Einstellungen und wird so bald nicht wieder geladen.
+
+Kalender und Karte zeigen die Bilder des Index (**Einstellungen → Index**), und beide sind Erweiterungen: Wer sie nicht braucht, schaltet sie aus, und die Schaltfläche verschwindet.
 
 ## Titel, Schlagwörter, Zeit, Ort
 
@@ -205,6 +225,7 @@ Unter **Einstellungen → Erweiterungen** sehen Sie, welche Erweiterungen einges
 - **KI auf diesem Rechner:** Beschreibungen und Übersetzungen mit den Modellen von Ollama, LM Studio oder Lemonade. Das Internet kann sie nicht erreichen. Sie startet auch Ollama, wenn es gebraucht wird, und beendet es mit dem Programm; was sie nicht gestartet hat, lässt sie in Ruhe.
 - **KI im Internet:** dasselbe mit einem Dienst im Internet (OpenAI oder ein anderer mit dessen Schnittstelle) und Ihrem eigenen Schlüssel. **Sie ist aus, bis Sie sie einschalten.** Dann geben Sie hier den Dienst und den Schlüssel an; der Schlüssel liegt im Passwortspeicher des Systems. Ein Modell im Internet wird nur verwendet, wenn Sie es im Fenster für Beschreibungen wählen; dort steht auch, wohin die Bilder gehen. Das kann Geld kosten.
 - **Ollama einrichten:** lädt Ollama und die Modelle, richtet es ein und entfernt es auch wieder. Das wird nur einmal gebraucht: Danach können Sie die Erweiterung ausschalten, Beschreibungen und der Vergleich von Modellen funktionieren weiter.
+- **Kalender** und **Karte:** die beiden Ansichten mit diesen Namen.
 - **Verschlüsselte Bilder:** öffnet mit einem Passwort verschlüsselte Bilder. Schalten Sie sie aus, werden die Passwörter sofort vergessen, und an der Stelle der Bilder steht ein Schloss.
 
 Die Erweiterungen liegen im Ordner `plugins` neben dem Programm: Kopieren Sie das Programm an einen anderen Ort, nehmen Sie ihn mit. Erweiterungen anderer können in den Ordner gelegt werden, der auf der Seite genannt ist, und erscheinen in der Liste; das Programm ruft bisher aber nur seine eigenen auf. [Wie sie arbeiten](../developer/de.md#erweiterungen).

@@ -118,7 +118,7 @@ The names of the 30 icons of this program are in `ICONS` in `src/app/skins.rs`, 
 
 An extension is a program of its own in a folder with a `plugin.toml`. The program starts it, writes an order into its input, one JSON object in each line, and reads the answers from its output. Large things such as pictures lie in memory that both see. The messages and the `plugin.toml` are the same as in the viewer: **[Writing a plugin](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md)**.
 
-**What is different here:** the viewer puts the actions of every plugin into its menu. ExoImageBrowser calls its own four extensions at certain places and does not call others yet; they are only listed on the page. So these are the places where an extension does something:
+**What is different here:** the viewer puts the actions of every plugin into its menu. ExoImageBrowser calls its own six extensions at certain places and does not call others yet; they are only listed on the page. So these are the places where an extension does something:
 
 | Extension | Order | Where it is used |
 |---|---|---|
@@ -128,6 +128,8 @@ An extension is a program of its own in a folder with a `plugin.toml`. The progr
 | `cloud-ai` | `key`, `has-key`: the key of a service, in the password store of the system | the page of the extensions |
 | `ollama-setup` | `set-up`, `load`, `remove`: Ollama and its models | the question in the window for descriptions and in the settings |
 | `encrypted-pictures` | `open`: decrypts a file into shared memory | small pictures, preview, comparing |
+| `calendar` | `days`: how many pictures each day or month has, and the best one | the calendar |
+| `map` | `draw`: a map of any place and size, as a picture | the map |
 
 The settings of each order and its answers stand at the beginning of its source: [`plugins/common/work.rs`](../../plugins/common/work.rs), [`plugins/ollama-setup/main.rs`](../../plugins/ollama-setup/main.rs), [`plugins/encrypted-pictures/main.rs`](../../plugins/encrypted-pictures/main.rs). For example, this is how the models of an Ollama are asked for:
 
@@ -144,7 +146,9 @@ And the answer:
 
 ![The page of the extensions](../guide/pictures/extensions-en.webp)
 
-**A new extension of the program itself** needs its folder in `plugins/`, a line for it in the `[workspace]` of `Cargo.toml`, and its name in `src/plugins.rs`, where it also stands whether it is on without a word of the user. The rule: what not everybody needs, or only seldom, is an extension; what goes into the internet always is, and is off.
+**A new extension of the program itself** needs its folder in `plugins/`, a line for it in the `[workspace]` of `Cargo.toml`, and its name in `src/plugins.rs`, where it also stands whether it is on without a word of the user. The rule: what not everybody needs, or only seldom, is an extension; what goes into the internet always is, and is off. (The map has a switch of its own for that: only the squares of OpenStreetMap are loaded, and only when the user has switched them on.)
+
+**The simple map** is `plugins/map/world.map`, made by [`tools/map-data.py`](../../tools/map-data.py) from the data of [Natural Earth](https://www.naturalearthdata.com) (public domain). Another server for the squares can be set in `settings.json` as `map_tiles`; look at its terms of use first.
 
 `cloud-ai` is the only part of the program that can send a picture into the internet, and `local-ai` refuses every address outside of the own network.
 

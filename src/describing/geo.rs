@@ -79,6 +79,15 @@ pub struct Place {
     pub code: String,
 }
 
+/// A town for the map.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Town {
+    pub lat: f64,
+    pub lon: f64,
+    pub name: String,
+    pub people: i64,
+}
+
 pub struct Geo {
     db: Connection,
     /// The towns have a size (made of the number of people), not only a point.
@@ -99,6 +108,21 @@ pub fn usual(own: &Path) -> Vec<PathBuf> {
 }
 
 impl Geo {
+    /// The largest ones between these edges: south, west, north, east (west is larger where the map goes over the edge of the world).
+    pub fn towns(&self, [south, west, north, east]: [f64; 4], most: usize) -> Vec<Town> {
+        let across = if west <= east { "lon BETWEEN ?2 AND ?4" } else { "(lon >= ?2 OR lon <= ?4)" };
+        // (A database without the number of people has no order: then there are no names.)
+        let sql = format!(
+            "SELECT lat, lon, name, pop FROM places WHERE lat BETWEEN ?1 AND ?3 AND {across} AND pop > 0 ORDER BY pop DESC, name LIMIT ?5"
+        );
+        let Ok(mut rows) = self.db.prepare(&sql) else { return vec![] };
+        let town = |row: &rusqlite::Row| {
+            Ok(Town { lat: row.get(0)?, lon: row.get(1)?, name: row.get(2)?, people: row.get(3)? })
+        };
+        let towns = rows.query_map(params![south, west, north, east, most as i64], town);
+        towns.map(|towns| towns.flatten().collect()).unwrap_or_default()
+    }
+
     pub fn open(files: &[PathBuf]) -> Option<Geo> {
         let file = files.iter().find(|file| file.is_file())?;
         let db = Connection::open_with_flags(file, OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
@@ -178,5 +202,9 @@ pub mod tests {
             (siofok.region.as_str(), siofok.country.as_str(), siofok.code.as_str()),
             ("Somogy", "Hungary", "HU")
         );
+        let towns = |edges| geo.towns(edges, 2).into_iter().map(|town| town.name).collect::<Vec<_>>();
+        assert_eq!(towns([45.0, 10.0, 55.0, 20.0]), ["Erfurt", "Siófok"], "the largest ones");
+        assert_eq!(towns([45.0, 17.0, 55.0, 12.0]), ["Erfurt", "Siófok"], "over the edge of the world");
+        assert_eq!(towns([0.0, 0.0, 1.0, 1.0]), [""; 0]);
     }
 }

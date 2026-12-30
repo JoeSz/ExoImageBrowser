@@ -538,6 +538,33 @@ Edit in another program (F4) | Szerkesztés másik programban (F4) | In anderem 
 Open with | Megnyitás ezzel | Öffnen mit
 Edit with | Szerkesztés ezzel | Bearbeiten mit
 Another program… | Másik program… | Anderes Programm…
+Calendar | Naptár | Kalender
+Map | Térkép | Karte
+Mon | H | Mo
+Tue | K | Di
+Wed | Sze | Mi
+Thu | Cs | Do
+Fri | P | Fr
+Sat | Szo | Sa
+Sun | V | So
+Earlier | Korábbi | Früher
+Later | Későbbi | Später
+Month | Hónap | Monat
+Year | Év | Jahr
+Without a day: {} | Dátum nélkül: {} | Ohne Datum: {}
+Show these pictures | Képek mutatása | Bilder zeigen
+Nearer | Közelebb | Näher
+Farther | Távolabb | Weiter weg
+Click a bubble to see its pictures. | Kattints egy buborékra, és itt látod a képeit. | Klicken Sie auf eine Blase, um ihre Bilder zu sehen.
+OpenStreetMap (internet) | OpenStreetMap (internet) | OpenStreetMap (Internet)
+The server sees which part of the map you look at, but nothing about your pictures. | A kiszolgáló látja, a térkép melyik részét nézed, de a képeidről semmit. | Der Server sieht, welchen Teil der Karte Sie ansehen, aber nichts über Ihre Bilder.
+This simple map needs no internet. | Ehhez az egyszerű térképhez nem kell internet. | Diese einfache Karte braucht kein Internet.
+Without a place: {} | Hely nélkül: {} | Ohne Ort: {}
+There are no pictures in the index yet. Which folders it looks through: Settings → Index. | Az indexben még nincs kép. Hogy melyik mappákat nézi át: Beállítások → Index. | Im Index sind noch keine Bilder. Welche Ordner er durchsieht: Einstellungen → Index.
+None of the pictures knows where it was taken. | Egyik képben sincs benne, hogy hol készült. | In keinem der Bilder steht, wo es aufgenommen wurde.
+The map from the internet did not come: {} | Az internetes térkép nem jött meg: {} | Die Karte aus dem Internet kam nicht: {}
+{n} picture, {} || {n} pictures, {} | {n} kép, {} || {n} kép, {} | {n} Bild, {} || {n} Bilder, {}
+{n} picture, {} to {} || {n} pictures, {} to {} | {n} kép, {} és {} között || {n} kép, {} és {} között | {n} Bild, {} bis {} || {n} Bilder, {} bis {}
 Choose from the programs of this computer… | Választás a gép programjaiból… | Aus den Programmen dieses Rechners wählen…
 Open {n} picture in {}? || Open {n} pictures in {}? | {n} kép megnyitása ebben: {}? || {n} kép megnyitása ebben: {}? | {n} Bild in {} öffnen? || {n} Bilder in {} öffnen?
 Copy to a folder… (F5) | Másolás mappába… (F5) | In einen Ordner kopieren… (F5)

@@ -14,6 +14,8 @@ import { SettingsWindow } from "settings_window.slint";
 import { Preview } from "preview.slint";
 import { Compare, ComparePicture } from "compare.slint";
 import { Sorting, StripPicture, SortTarget } from "sorting.slint";
+import { Calendar, CalendarCell, CalendarRow } from "calendar.slint";
+import { MapView, MapBubble, MapName } from "map.slint";
 import { Tr } from "tr.slint";
 
 import { Places } from "places.slint";
@@ -632,6 +634,51 @@ export component MainWindow inherits Window {
     in property <SortTarget> sort-again;
     callback sort-clicked(string, bool);
     callback sort-go(int);
+
+    // 0: the pictures, 1: the calendar, 2: the map. The buttons are there while their extensions are switched on.
+    in property <int> page;
+    in property <bool> has-calendar;
+    in property <bool> has-map;
+    in property <string> calendar-title;
+    in property <bool> calendar-whole-year;
+    in property <[CalendarCell]> calendar-cells;
+    in property <[CalendarRow]> calendar-months;
+    in property <[string]> calendar-month-names;
+    in property <int> calendar-month;
+    in property <string> calendar-year;
+    in property <int> calendar-year-count;
+    in property <int> calendar-chosen;
+    in property <string> calendar-chosen-title;
+    in property <[image]> calendar-strip;
+    in property <int> calendar-undated;
+    in property <string> calendar-message;
+    callback calendar-month-clicked(int);
+    callback calendar-cell-clicked(int);
+    callback calendar-strip-clicked(int);
+    in property <image> map-picture;
+    in property <length> map-shift-x;
+    in property <length> map-shift-y;
+    in property <float> map-scale: 1;
+    in property <float> map-reach: 1;
+    in property <length> map-drag-x;
+    in property <length> map-drag-y;
+    in property <[MapBubble]> map-bubbles;
+    in property <[MapName]> map-names;
+    in property <string> map-chosen-name;
+    in property <string> map-chosen-about;
+    in property <[image]> map-strip;
+    in property <string> map-message;
+    in property <int> map-without;
+    in-out property <bool> map-internet;
+    in property <string> map-trouble;
+    // The missing squares are on their way.
+    in-out property <bool> map-loading;
+    callback map-sized(length, length);
+    callback map-dragged(length, length, bool);
+    callback map-zoomed(float, length, length);
+    callback map-bubble-clicked(int);
+    callback map-strip-clicked(int);
+    callback map-internet-switched(bool);
 
     callback news();
 
@@ -1488,7 +1535,7 @@ export component MainWindow inherits Window {
                     RailButton {
                         icon: Icons.view-grid;
                         hint: @tr("Browse");
-                        on: !root.sorting && !root.panes && root.alike == 0;
+                        on: !root.sorting && !root.panes && root.alike == 0 && root.page == 0;
                         clicked => {
                             root.act("browsing");
                             keys.focus();
@@ -1505,7 +1552,7 @@ export component MainWindow inherits Window {
                     RailButton {
                         icon: Icons.view-panes;
                         hint: @tr("Two panes (Ctrl+F4)");
-                        on: root.panes;
+                        on: root.panes && root.page == 0;
                         clicked => {
                             root.act("two-panes");
                             keys.focus();
@@ -1514,10 +1561,26 @@ export component MainWindow inherits Window {
                     RailButton {
                         icon: Icons.similar-pictures;
                         hint: @tr("Pictures that are alike (Ctrl+F5)");
-                        on: root.alike > 0 && !root.sorting;
+                        on: root.alike > 0 && !root.sorting && root.page == 0;
                         clicked => {
                             root.act("alike");
                             keys.focus();
+                        }
+                    }
+                    if root.has-calendar: RailButton {
+                        icon: Icons.calendar;
+                        hint: @tr("Calendar");
+                        on: root.page == 1;
+                        clicked => {
+                            root.act("calendar");
+                        }
+                    }
+                    if root.has-map: RailButton {
+                        icon: Icons.map;
+                        hint: @tr("Map");
+                        on: root.page == 2;
+                        clicked => {
+                            root.act("map");
                         }
                     }
                     Rectangle {
@@ -1626,7 +1689,7 @@ export component MainWindow inherits Window {
                         y: 0;
                         width: root.panes ? (parent.width - 8px) / 2 : !root.right-active ? parent.width : 0px;
                         height: parent.height - (root.panes ? 35px : 0px);
-                        visible: !root.sorting && (root.panes || !root.right-active);
+                        visible: !root.sorting && root.page == 0 && (root.panes || !root.right-active);
                         framed: root.panes;
                         active: !root.right-active;
                         typing: root.path-open;
@@ -1723,7 +1786,7 @@ export component MainWindow inherits Window {
                         y: 0;
                         width: root.panes ? (parent.width - 8px) / 2 : root.right-active ? parent.width : 0px;
                         height: parent.height - (root.panes ? 35px : 0px);
-                        visible: !root.sorting && (root.panes || root.right-active);
+                        visible: !root.sorting && root.page == 0 && (root.panes || root.right-active);
                         framed: root.panes;
                         active: root.right-active;
                         typing: root.path-open;
@@ -1824,6 +1887,83 @@ export component MainWindow inherits Window {
                             root.act(what);
                         }
                     }
+                    if root.page == 1: Calendar {
+                        width: 100%;
+                        height: 100%;
+                        title: root.calendar-title;
+                        whole-year: root.calendar-whole-year;
+                        cells: root.calendar-cells;
+                        months: root.calendar-months;
+                        weekdays: [@tr("Mon"), @tr("Tue"), @tr("Wed"), @tr("Thu"), @tr("Fri"), @tr("Sat"), @tr("Sun")];
+                        month-names: root.calendar-month-names;
+                        month: root.calendar-month;
+                        year: root.calendar-year;
+                        year-count: root.calendar-year-count;
+                        chosen: root.calendar-chosen;
+                        chosen-title: root.calendar-chosen-title;
+                        strip: root.calendar-strip;
+                        undated: root.calendar-undated;
+                        message: root.calendar-message;
+                        act(what) => {
+                            root.act(what);
+                            keys.focus();
+                        }
+                        month-clicked(month) => {
+                            root.calendar-month-clicked(month);
+                            keys.focus();
+                        }
+                        cell-clicked(cell) => {
+                            root.calendar-cell-clicked(cell);
+                            keys.focus();
+                        }
+                        strip-clicked(index) => {
+                            root.calendar-strip-clicked(index);
+                        }
+                    }
+                    if root.page == 2: MapView {
+                        width: 100%;
+                        height: 100%;
+                        map: root.map-picture;
+                        shift-x: root.map-shift-x;
+                        shift-y: root.map-shift-y;
+                        scale: root.map-scale;
+                        reach: root.map-reach;
+                        drag-x: root.map-drag-x;
+                        drag-y: root.map-drag-y;
+                        bubbles: root.map-bubbles;
+                        names: root.map-names;
+                        chosen-name: root.map-chosen-name;
+                        chosen-about: root.map-chosen-about;
+                        strip: root.map-strip;
+                        message: root.map-message;
+                        without: root.map-without;
+                        internet <=> root.map-internet;
+                        trouble: root.map-trouble;
+                        act(what) => {
+                            root.act(what);
+                            keys.focus();
+                        }
+                        sized(wide, high) => {
+                            root.map-sized(wide, high);
+                        }
+                        dragged(x, y, ended) => {
+                            root.map-dragged(x, y, ended);
+                            keys.focus();
+                        }
+                        zoomed(steps, x, y) => {
+                            root.map-zoomed(steps, x, y);
+                        }
+                        bubble-clicked(index) => {
+                            root.map-bubble-clicked(index);
+                            keys.focus();
+                        }
+                        strip-clicked(index) => {
+                            root.map-strip-clicked(index);
+                        }
+                        internet-switched(on) => {
+                            root.map-internet-switched(on);
+                        }
+                    }
                     if root.sorting: Sorting {
                         name: root.count > 0 ? root.preview-name : "";
                         place: root.count > 0 ? root.preview-place : "";
@@ -1855,7 +1995,7 @@ export component MainWindow inherits Window {
                         }
                     }
                 }
-                if root.show-info && root.width > 820px: Rectangle {
+                if root.show-info && root.width > 820px && root.page == 0: Rectangle {
                     width: root.width < 1040px ? 220px : 272px;
                     background: Look.panel;
                     border-radius: Look.round + 3px;
@@ -2143,7 +2283,7 @@ export component MainWindow inherits Window {
                 VerticalLayout {
                     alignment: center;
                     Slide {
-                        visible: !root.sorting;
+                        visible: !root.sorting && root.page == 0;
                         width: 120px;
                         hint: @tr("Size of the small pictures (Ctrl + wheel)");
                         least: root.least-size;
@@ -2157,7 +2297,7 @@ export component MainWindow inherits Window {
                 VerticalLayout {
                     alignment: center;
                     size-box := Entry {
-                        visible: !root.sorting;
+                        visible: !root.sorting && root.page == 0;
                         width: 52px;
                         height: 24px;
                         accepted => {

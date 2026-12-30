@@ -3,7 +3,9 @@
 use super::work::News;
 use super::{language, model, text_of, App, Extensions, PluginRow, SettingsWindow, Tr};
 use crate::ai::server::{self, NO_KEY, OPENAI};
-use crate::plugins::{self, in_language, Switched, CLOUD_AI, ENCRYPTED, LOCAL_AI, OFF, OLDER, OLLAMA_SETUP};
+use crate::plugins::{
+    self, in_language, Switched, CALENDAR, CLOUD_AI, ENCRYPTED, LOCAL_AI, MAP, OFF, OLDER, OLLAMA_SETUP,
+};
 use crate::settings::Settings;
 use crate::start;
 use slint::{ComponentHandle, SharedString};
@@ -62,7 +64,7 @@ impl App {
         let mut rows: Vec<PluginRow> = Vec::new();
         let found = plugins::all(&self.data);
         // (Our own ones first, in this order; also if one is missing: a program that was taken along without its folder.)
-        let ours = [LOCAL_AI, CLOUD_AI, OLLAMA_SETUP, ENCRYPTED];
+        let ours = [LOCAL_AI, CLOUD_AI, OLLAMA_SETUP, ENCRYPTED, CALENDAR, MAP];
         for id in ours {
             if !found.iter().any(|found| found.id == id) {
                 rows.push(PluginRow {
@@ -157,6 +159,7 @@ impl App {
         if !on {
             self.ollama_plugin_off(id);
         }
+        self.show_view_buttons();
         self.open_extensions();
         self.open_ollama();
         if self.ui().get_describe_open() && !self.ui().get_describe_state().running {

@@ -287,6 +287,7 @@ impl App {
 
     /// The search is another one, or it is over: then the folder is there again.
     pub(super) fn look(self: &Rc<App>) {
+        self.open_page(None);
         let ui = self.ui();
         {
             let mut st = self.st.borrow_mut();
@@ -542,7 +543,7 @@ impl App {
 
     // ---------- the filters ----------
 
-    fn language(&self) -> Language {
+    pub(super) fn language(&self) -> Language {
         Language::of(&language(self.st.borrow().settings.language.as_deref()))
     }
 

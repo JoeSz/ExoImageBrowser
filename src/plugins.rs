@@ -15,8 +15,10 @@ pub const CLOUD_AI: &str = "cloud-ai";
 /// Loads Ollama and models, sets it up, removes it: needed once.
 pub const OLLAMA_SETUP: &str = "ollama-setup";
 pub const ENCRYPTED: &str = "encrypted-pictures";
+pub const CALENDAR: &str = "calendar";
+pub const MAP: &str = "map";
 /// On until the user switches them off.
-const OWN: [&str; 3] = [LOCAL_AI, OLLAMA_SETUP, ENCRYPTED];
+const OWN: [&str; 5] = [LOCAL_AI, OLLAMA_SETUP, ENCRYPTED, CALENDAR, MAP];
 
 /// The answer when a plugin is needed that is not there or switched off: with its name.
 pub const OFF: &str = "plugin off: ";
@@ -118,12 +120,38 @@ pub fn order(
     cancelled: Arc<AtomicBool>,
     other: Option<Other>,
 ) -> Result<serde_json::Value, String> {
+    match ask(id, action, set, cancelled, other)? {
+        Answer::Data(data) => Ok(data),
+        _ => Ok(serde_json::Value::Null),
+    }
+}
+
+/// One order; the answer is a picture.
+pub fn picture(
+    id: &str,
+    action: &str,
+    set: Vec<(&'static str, String)>,
+    cancelled: Arc<AtomicBool>,
+    other: Option<Other>,
+) -> Result<image::DynamicImage, String> {
+    match ask(id, action, set, cancelled, other)? {
+        Answer::Image(picture) => Ok(picture),
+        _ => Err(format!("{id}: no picture")),
+    }
+}
+
+fn ask(
+    id: &str,
+    action: &str,
+    set: Vec<(&'static str, String)>,
+    cancelled: Arc<AtomicBool>,
+    other: Option<Other>,
+) -> Result<Answer, String> {
     let plugin = find(id).ok_or_else(|| format!("{OFF}{id}"))?;
     let job = Job { action: action.into(), image: None, part: None, path: PathBuf::new(), set };
     let progress = Progress { report: Box::new(|_| ()), cancelled, used: Mutex::default(), other };
     match run(&plugin, &job, &progress) {
-        Ok(Answer::Data(data)) => Ok(data),
-        Ok(_) => Ok(serde_json::Value::Null),
+        Ok(answer) => Ok(answer),
         Err(Problem::Said(why)) => Err(why),
         Err(Problem::Cancelled) => Err("stopped".into()),
         Err(_) => Err(format!("{id}: the plugin has ended")),
@@ -136,13 +164,13 @@ pub mod tests {
     use std::sync::LazyLock;
 
     /// A folder with our plugins as cargo has just built them: "cargo build -p local-ai -p cloud-ai -p ollama-setup
-    /// -p encrypted-pictures" has to come before the tests.
+    /// -p encrypted-pictures -p calendar -p map" has to come before the tests.
     pub fn built() -> &'static Path {
         static FOLDER: LazyLock<PathBuf> = LazyLock::new(|| {
             let folder = std::env::temp_dir().join(format!("exoimagebrowser-plugins-{}", std::process::id()));
             let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins");
             let running = std::env::current_exe().unwrap();
-            for id in [LOCAL_AI, CLOUD_AI, OLLAMA_SETUP, ENCRYPTED] {
+            for id in [LOCAL_AI, CLOUD_AI, OLLAMA_SETUP, ENCRYPTED, CALENDAR, MAP] {
                 let name = format!("{id}{}", std::env::consts::EXE_SUFFIX);
                 let program = running.ancestors().map(|above| above.join(&name)).find(|file| file.is_file());
                 let program = program.unwrap_or_else(|| panic!("not built yet: cargo build -p {id}"));
@@ -161,14 +189,15 @@ pub mod tests {
         let data = std::env::temp_dir().join("exoimagebrowser-no-data");
         let all = all(&data);
         let ids: Vec<_> = all.iter().map(|found| (found.id.as_str(), found.own)).collect();
-        assert_eq!(ids, [(CLOUD_AI, false), (ENCRYPTED, true), (LOCAL_AI, true), (OLLAMA_SETUP, true)]);
+        let own = [(CALENDAR, true), (CLOUD_AI, false), (ENCRYPTED, true), (LOCAL_AI, true), (MAP, true)];
+        assert_eq!(ids, [&own[..], &[(OLLAMA_SETUP, true)]].concat());
         assert!(all.iter().all(|found| found.plugin.is_ok()));
         // The one for the internet is off until the user wants it.
         let on =
             |switched: &Switched| -> Vec<bool> { all.iter().map(|found| found.is_on(switched)).collect() };
-        assert_eq!(on(&Switched::default()), [false, true, true, true]);
+        assert_eq!(on(&Switched::default()), [true, false, true, true, true, true]);
         let other = Switched { on: vec![CLOUD_AI.into()], off: vec![LOCAL_AI.into()] };
-        assert_eq!(on(&other), [true, true, false, true]);
+        assert_eq!(on(&other), [true, true, true, false, true, true]);
         for language in ["de", "hu"] {
             for plugin in all.iter().filter_map(|found| found.plugin.as_ref().ok()) {
                 assert_ne!(in_language(&plugin.names, &plugin.name, language), plugin.name);

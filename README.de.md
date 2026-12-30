@@ -38,6 +38,7 @@ Die Überschriften führen zur ausführlichen Beschreibung in der [Anleitung](do
 | **[Schnelles Sortieren](docs/guide/de.md#schnell-sortieren)** | Ein Bild groß, je eine Taste für zehn Lieblingsordner, und schon kommt das nächste |
 | **[Suche und Filter](docs/guide/de.md#suche-und-filter)** | `jahr:2024 ort:"Lake Balaton" -tag:Katze`, oder dasselbe mit einem Klick; der Index entsteht im Hintergrund |
 | **[Ähnliche Bilder](docs/guide/de.md#ähnliche-bilder-und-vergleichen)** | Dieselbe Datei doppelt, kleinere und gedrehte Kopien, Serienaufnahmen; zwei bis vier Bilder nebeneinander |
+| **[Kalender](docs/guide/de.md#kalender)** und **[Karte](docs/guide/de.md#karte)** | Wann und wo die Bilder aufgenommen wurden; die Karte geht ohne Internet, OpenStreetMap lässt sich einschalten |
 | **[Titel, Schlagwörter, Zeit, Ort](docs/guide/de.md#titel-schlagwörter-zeit-ort)** | In die Datei geschrieben, für ein Bild oder viele auf einmal; jedes Feld von EXIF, IPTC und XMP; Namen nach einem Muster, Ordner nach Datum |
 | **[Kleinere Dateien, ohne Zusatzdaten](docs/guide/de.md#kleinere-dateien-ohne-zusatzdaten)** | JPEG verlustfrei, JPEG und HEIC mit gewählter Qualität; den Ort oder alles entfernen, auch in saubere Kopien |
 | **[KI-Beschreibungen](docs/guide/de.md#ki-beschreibungen)** | Titel, Beschreibung, Schlagwörter und lesbarer Text für ganze Ordner, ins Deutsche oder Ungarische übersetzt; mit Ollama, LM Studio oder Lemonade |
@@ -67,4 +68,5 @@ Entpacken und starten. Wenn Sie das Programm an einen anderen Ort legen, nehmen 
 
 GPL-3.0-or-later ([LICENSE](LICENSE)). Das fertige Programm enthält [zenjpeg](https://github.com/imazen/zenjpeg), das unter der AGPL-3.0 steht; die beiden
 Lizenzen erlauben das (jeweils Abschnitt 13), und für diesen Teil gelten die Bedingungen der AGPL. Ortsnamen kommen von [GeoNames](https://www.geonames.org)
-(CC BY 4.0). Die Lizenzen der Symbole liegen bei den Skins.
+(CC BY 4.0), die einfache Karte von [Natural Earth](https://www.naturalearthdata.com) (gemeinfrei) und die aus dem Internet, wenn sie eingeschaltet ist, von
+[OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap-Mitwirkende, ODbL). Die Lizenzen der Symbole liegen bei den Skins.

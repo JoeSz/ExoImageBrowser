@@ -1667,6 +1667,85 @@ msgstr "Bearbeiten mit"
 msgid "Another program…"
 msgstr "Anderes Programm…"
 
+msgid "Calendar"
+msgstr "Kalender"
+
+msgid "Map"
+msgstr "Karte"
+
+msgid "Mon"
+msgstr "Mo"
+
+msgid "Tue"
+msgstr "Di"
+
+msgid "Wed"
+msgstr "Mi"
+
+msgid "Thu"
+msgstr "Do"
+
+msgid "Fri"
+msgstr "Fr"
+
+msgid "Sat"
+msgstr "Sa"
+
+msgid "Sun"
+msgstr "So"
+
+msgid "Earlier"
+msgstr "Früher"
+
+msgid "Later"
+msgstr "Später"
+
+msgid "Without a day: {}"
+msgstr "Ohne Datum: {}"
+
+msgid "Show these pictures"
+msgstr "Bilder zeigen"
+
+msgid "Nearer"
+msgstr "Näher"
+
+msgid "Farther"
+msgstr "Weiter weg"
+
+msgid "Click a bubble to see its pictures."
+msgstr "Klicken Sie auf eine Blase, um ihre Bilder zu sehen."
+
+msgid "OpenStreetMap (internet)"
+msgstr "OpenStreetMap (Internet)"
+
+msgid "The server sees which part of the map you look at, but nothing about your pictures."
+msgstr "Der Server sieht, welchen Teil der Karte Sie ansehen, aber nichts über Ihre Bilder."
+
+msgid "This simple map needs no internet."
+msgstr "Diese einfache Karte braucht kein Internet."
+
+msgid "Without a place: {}"
+msgstr "Ohne Ort: {}"
+
+msgid "There are no pictures in the index yet. Which folders it looks through: Settings → Index."
+msgstr "Im Index sind noch keine Bilder. Welche Ordner er durchsieht: Einstellungen → Index."
+
+msgid "None of the pictures knows where it was taken."
+msgstr "In keinem der Bilder steht, wo es aufgenommen wurde."
+
+msgid "The map from the internet did not come: {}"
+msgstr "Die Karte aus dem Internet kam nicht: {}"
+
+msgid "{n} picture, {}"
+msgid_plural "{n} pictures, {}"
+msgstr[0] "{n} Bild, {}"
+msgstr[1] "{n} Bilder, {}"
+
+msgid "{n} picture, {} to {}"
+msgid_plural "{n} pictures, {} to {}"
+msgstr[0] "{n} Bild, {} bis {}"
+msgstr[1] "{n} Bilder, {} bis {}"
+
 msgid "Choose from the programs of this computer…"
 msgstr "Aus den Programmen dieses Rechners wählen…"
 

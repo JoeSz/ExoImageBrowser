@@ -1,0 +1,294 @@
+// The map: where the pictures were taken. The map itself is a picture that the extension "map" draws; the bubbles, the names of towns and the
+// buttons are drawn here (src/app/map.rs).
+
+import { Button, Check, Icon, IconButton, Icons, Label, Look } from "theme.slint";
+
+export struct MapBubble {
+    // The middle, in the picture of the map.
+    x: length,
+    y: length,
+    size: length,
+    picture: image,
+    count: int,
+    chosen: bool,
+}
+
+export struct MapName {
+    x: length,
+    y: length,
+    name: string,
+    large: bool,
+}
+
+export component MapView inherits Rectangle {
+    in property <image> map;
+    // Until a new one is drawn the shown one lies so far away from its place, and it has to be so much larger.
+    in property <length> shift-x;
+    in property <length> shift-y;
+    in property <float> scale: 1;
+    // The picture is so much larger than what is seen of it: there is something to see while it is dragged.
+    in property <float> reach: 1;
+    // All of it, while the mouse drags it.
+    in property <length> drag-x;
+    in property <length> drag-y;
+    in property <[MapBubble]> bubbles;
+    in property <[MapName]> names;
+    in property <string> chosen-name;
+    in property <string> chosen-about;
+    in property <[image]> strip;
+    in property <string> message;
+    in property <int> without;
+    in-out property <bool> internet;
+    in property <string> trouble;
+    // (Of the names: the simple map is light or dark like the window, whatever the skin says about the ground of pictures.)
+    in property <color> ink: Look.dark ? #e8ecef : #30363c;
+    property <bool> dark: Look.dark;
+    changed dark => {
+        root.act("map-colours");
+    }
+    callback act(string);
+    callback sized(length, length);
+    callback dragged(length, length, bool);
+    // Steps, and the place that stays where it is.
+    callback zoomed(float, length, length);
+    callback bubble-clicked(int);
+    callback strip-clicked(int);
+    callback internet-switched(bool);
+
+    HorizontalLayout {
+        spacing: 9px;
+        field := Rectangle {
+            horizontal-stretch: 1;
+            border-radius: Look.round + 3px;
+            clip: true;
+            background: Look.canvas;
+            init => {
+                root.sized(self.width, self.height);
+            }
+            changed width => {
+                root.sized(self.width, self.height);
+            }
+            changed height => {
+                root.sized(self.width, self.height);
+            }
+            Image {
+                width: parent.width * root.scale * root.reach;
+                height: parent.height * root.scale * root.reach;
+                x: (parent.width - self.width) / 2 + root.shift-x + root.drag-x;
+                y: (parent.height - self.height) / 2 + root.shift-y + root.drag-y;
+                source: root.map;
+                image-fit: fill;
+            }
+            for name in root.names: Text {
+                x: name.x - self.width / 2 + root.drag-x;
+                y: name.y - self.height / 2 + root.drag-y;
+                text: name.name;
+                color: root.ink;
+                opacity: name.large ? 0.95 : 0.75;
+                font-size: name.large ? 13px : 11px;
+                font-weight: name.large ? 600 : 400;
+            }
+            touch := TouchArea {
+                property <length> from-x;
+                property <length> from-y;
+                mouse-cursor: self.pressed ? grabbing : default;
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down) {
+                        self.from-x = self.mouse-x;
+                        self.from-y = self.mouse-y;
+                    } else if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left) {
+                        root.dragged(self.mouse-x - self.from-x, self.mouse-y - self.from-y, true);
+                    }
+                }
+                moved => {
+                    if (self.pressed) {
+                        root.dragged(self.mouse-x - self.from-x, self.mouse-y - self.from-y, false);
+                    }
+                }
+                scroll-event(event) => {
+                    root.zoomed(event.delta-y > 0 ? 0.5 : -0.5, self.mouse-x, self.mouse-y);
+                    accept
+                }
+                double-clicked => {
+                    root.zoomed(1, self.mouse-x, self.mouse-y);
+                }
+            }
+            for bubble[index] in root.bubbles: Rectangle {
+                x: bubble.x - self.width / 2 + root.drag-x;
+                y: bubble.y - self.height / 2 + root.drag-y;
+                width: bubble.size;
+                height: bubble.size;
+                accessible-role: button;
+                accessible-label: @tr("{n} picture" | "{n} pictures" % bubble.count);
+                accessible-action-default => {
+                    root.bubble-clicked(index);
+                }
+                Rectangle {
+                    border-radius: self.width / 2;
+                    clip: true;
+                    background: Look.panel;
+                    Image {
+                        width: 100%;
+                        height: 100%;
+                        source: bubble.picture;
+                        image-fit: cover;
+                    }
+                }
+                Rectangle {
+                    border-radius: self.width / 2;
+                    border-width: bubble.chosen ? 3px : 2px;
+                    border-color: bubble.chosen ? #ffc107 : Look.accent;
+                }
+                if bubble.count > 1: Rectangle {
+                    y: parent.height - 10px;
+                    width: max(22px, number.preferred-width + 10px);
+                    height: 17px;
+                    border-radius: 8px;
+                    background: Look.canvas;
+                    number := Text {
+                        text: bubble.count;
+                        color: Look.canvas-text;
+                        font-size: 11px;
+                    }
+                }
+                TouchArea {
+                    clicked => {
+                        root.bubble-clicked(index);
+                    }
+                }
+            }
+            VerticalLayout {
+                x: parent.width - self.width - 10px;
+                y: 10px;
+                width: 34px;
+                spacing: 6px;
+                for sign[index] in ["+", "−"]: Rectangle {
+                    height: 34px;
+                    border-radius: 9px;
+                    background: zoom-touch.has-hover ? Look.hover : Look.panel;
+                    accessible-role: button;
+                    accessible-label: index == 0 ? @tr("Nearer") : @tr("Farther");
+                    accessible-action-default => {
+                        root.zoomed(index == 0 ? 1 : -1, field.width / 2, field.height / 2);
+                    }
+                    Label {
+                        text: sign;
+                        font-size: 18px;
+                        horizontal-alignment: center;
+                    }
+                    zoom-touch := TouchArea {
+                        clicked => {
+                            root.zoomed(index == 0 ? 1 : -1, field.width / 2, field.height / 2);
+                        }
+                    }
+                }
+            }
+            // (The licence of the map wants it to be seen, always.)
+            Rectangle {
+                x: parent.width - self.width;
+                y: parent.height - self.height;
+                width: credit.preferred-width + 12px;
+                height: 19px;
+                background: Look.canvas.with-alpha(0.7);
+                credit := Text {
+                    text: root.internet ? "© OpenStreetMap contributors" : "Natural Earth · GeoNames";
+                    color: Look.canvas-text;
+                    font-size: 11px;
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.act("map-licence");
+                    }
+                }
+            }
+            if root.message != "" || root.trouble != "": Rectangle {
+                y: 10px;
+                width: min(parent.width - 120px, words.preferred-width + 24px);
+                height: words.preferred-height + 14px;
+                border-radius: 9px;
+                background: Look.panel;
+                words := Label {
+                    width: parent.width - 24px;
+                    text: root.trouble != "" ? root.trouble : root.message;
+                    wrap: word-wrap;
+                    horizontal-alignment: center;
+                }
+            }
+        }
+        Rectangle {
+            width: 210px;
+            background: Look.panel;
+            border-radius: Look.round + 3px;
+            VerticalLayout {
+                padding: 12px;
+                spacing: 8px;
+                alignment: start;
+                if root.chosen-name != "": Label {
+                    text: root.chosen-name;
+                    font-size: 15px;
+                    font-weight: 700;
+                    wrap: word-wrap;
+                }
+                if root.chosen-name != "": Label {
+                    text: root.chosen-about;
+                    color: Look.quiet;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+                if root.chosen-name == "": Label {
+                    text: @tr("Click a bubble to see its pictures.");
+                    color: Look.quiet;
+                    wrap: word-wrap;
+                }
+                if root.strip.length > 0: Rectangle {
+                    height: ceil(root.strip.length / 2) * 78px;
+                    for picture[index] in root.strip: Rectangle {
+                        x: mod(index, 2) * 94px;
+                        y: floor(index / 2) * 78px;
+                        width: 90px;
+                        height: 74px;
+                        border-radius: 6px;
+                        clip: true;
+                        background: Look.hover;
+                        Image {
+                            width: 100%;
+                            height: 100%;
+                            source: picture;
+                            image-fit: cover;
+                        }
+                        TouchArea {
+                            clicked => {
+                                root.strip-clicked(index);
+                            }
+                        }
+                    }
+                }
+                if root.chosen-name != "": Button {
+                    text: @tr("Show these pictures");
+                    clicked => {
+                        root.act("map-open");
+                    }
+                }
+                Check {
+                    text: @tr("OpenStreetMap (internet)");
+                    on <=> root.internet;
+                    changed on => {
+                        root.internet-switched(self.on);
+                    }
+                }
+                Label {
+                    text: root.internet ? @tr("The server sees which part of the map you look at, but nothing about your pictures.") : @tr("This simple map needs no internet.");
+                    color: Look.quiet;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+                if root.without > 0: Label {
+                    text: @tr("Without a place: {}", root.without);
+                    color: Look.quiet;
+                    font-size: 12px;
+                }
+            }
+        }
+    }
+}

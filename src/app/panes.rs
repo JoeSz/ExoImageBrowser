@@ -153,6 +153,7 @@ impl App {
     }
 
     pub(super) fn set_panes(self: &Rc<App>, on: bool) {
+        self.open_page(None);
         self.st.borrow_mut().settings.panes = on;
         if self.is_sorting() {
             self.set_sorting(false);

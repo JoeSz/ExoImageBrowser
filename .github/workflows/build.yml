@@ -16,7 +16,7 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   # The state of ExoImageViewer whose shared code (crates/exoimage-core) is built in.
-  VIEWER: "8637dfdbac4ac508f8db5179bd47b3f97f8cac88"
+  VIEWER: "bbaf0e3de3d647bd35ac2bc4b0c1e5755c7dc038"
 
 # The two projects lie beside each other, as Cargo.toml expects it.
 defaults:
@@ -80,7 +80,7 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          bash tools/ci-run.sh cargo build --release -p local-ai -p cloud-ai -p ollama-setup -p encrypted-pictures
+          bash tools/ci-run.sh cargo build --release -p local-ai -p cloud-ai -p ollama-setup -p encrypted-pictures -p calendar -p map
           bash tools/ci-run.sh cargo test --release --no-fail-fast --workspace --features "$FEATURES"
 
       # The programs are built even if a test fails, so that there is something to try. A release needs all of it.
@@ -157,7 +157,7 @@ jobs:
       - name: Tests
         id: tests
         run: |
-          bash tools/ci-run.sh cargo build --release -p local-ai -p cloud-ai -p ollama-setup -p encrypted-pictures
+          bash tools/ci-run.sh cargo build --release -p local-ai -p cloud-ai -p ollama-setup -p encrypted-pictures -p calendar -p map
           bash tools/ci-run.sh cargo test --release --no-fail-fast --workspace
 
       # Built even if a test fails, so that there is something to try. A release needs all of it.
