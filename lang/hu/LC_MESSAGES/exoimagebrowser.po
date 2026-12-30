@@ -43,6 +43,9 @@ msgstr "A titkosított képeket egy bővítmény nyitja meg, és az most ki van 
 msgid "The extensions for AI are switched off: Settings → Extensions."
 msgstr "Az AI bővítményei ki vannak kapcsolva: Beállítások → Bővítmények."
 
+msgid "The extension that loads Ollama and models is switched off: Settings → Extensions."
+msgstr "Az Ollamát és a modelleket letöltő bővítmény ki van kapcsolva: Beállítások → Bővítmények."
+
 msgid "There is no key for this service yet: Settings → Extensions."
 msgstr "Ehhez a szolgáltatáshoz még nincs kulcs: Beállítások → Bővítmények."
 

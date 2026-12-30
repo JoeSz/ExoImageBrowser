@@ -1,0 +1,168 @@
+# ExoImageBrowser: for developers
+
+Languages: English · [Magyar](hu.md) · [Deutsch](de.md)
+
+How the program is built, how to run and test it, and how to add something: a language, a skin, an extension, or a change of the program itself.
+What the program does for its users is in the [user guide](../guide/en.md).
+
+| I want to … | Read |
+|---|---|
+| … change colours and icons | [Skins](#skins) (no programming) |
+| … translate it into my language | [Texts and languages](#texts-and-languages) |
+| … know how the extensions work | [Extensions](#extensions) |
+| … build it, or change the program itself | [Building](#building) and everything after it |
+| … report a fault | [Faults and proposals](#faults-and-proposals) |
+
+## The parts
+
+The program is written in Rust, its windows in [Slint](https://slint.dev). Qt draws them on Linux, Slint itself on Windows and macOS. Reading picture files, small pictures and running extensions is the same code as in [ExoImageViewer](https://github.com/JoeSz/ExoImageViewer): the crate `exoimage-core`, which lies in the project of the viewer.
+
+```mermaid
+flowchart LR
+    ui["ui/*.slint<br>the windows"] <--> app["src/app/<br>connects windows and work"]
+    app --> work["src/<br>the work, without windows"]
+    work --> core["exoimage-core (of the viewer)<br>picture files, data, plugin host"]
+    work <-->|JSON lines and<br>shared memory| plugins["plugins/<br>programs of their own"]
+    work <--> index[("index.db")]
+```
+
+| Folder | What is in it |
+|---|---|
+| `ui/` | the windows; `main.slint` is the main one, `theme.slint` has colours and icons, `tr.slint` the texts that are used from Rust |
+| `src/app/` | what happens when something is clicked: one file for each window or panel |
+| `src/index/` | the index: collecting pictures in the background, the language of the search field (`query.rs`), pictures that are alike (`alike.rs`) |
+| `src/ops/` | copying, moving, renaming, the bin, and the journal that takes all of it back |
+| `src/thumbs/` | the stores of small pictures |
+| `src/describing/` | descriptions by AI for whole folders: the run itself, translating, names of places, digiKam |
+| `src/ai/` | the way to the extensions for AI |
+| `src/` | everything else, one file for each subject: `dirs.rs` folders, `layout.rs` where the pictures lie, `pick.rs` the selection, `command.rs` the command line … The first lines of every file say what it is for. |
+| `plugins/` | the extensions that come with the program |
+| `skins/`, `lang/` | the skins and the translations |
+| `docs/` | the user guide and these pages |
+| `tools/` | the scripts that make the packages and the translations |
+
+### How the pictures get onto the screen
+
+1. `src/dirs.rs` reads the folder, `src/layout.rs` says where each tile lies.
+2. `src/thumbs/` gives the small picture: out of the memory, out of the store on the disk, or made anew by a few threads. What can be seen comes first. On Linux the store is the one that Dolphin and other programs use, too.
+3. `src/app/grid.rs` keeps only the tiles that can be seen, so a folder with fifty thousand pictures is as quick as one with fifty.
+
+**Nothing slow runs on the thread of the window.** Work goes to a thread of its own and sends its news (`News` in `src/app/work.rs`) back to the window.
+
+### How files are moved
+
+`src/ops/plan.rs` first says what would happen, and what stands in the way. `run.rs` does it, `journal.rs` writes down how to take it back. A copy to another disk is read again and compared before the original goes. Nothing is deleted without the bin unless the user has asked for it.
+
+## Building
+
+You need a current stable Rust ([rustup](https://rustup.rs)). On Linux also Qt 6 with its headers, a C++ compiler, clang, cmake and libjpeg-turbo. The two projects have to lie beside each other.
+
+Arch Linux:
+
+```bash
+sudo pacman -S --needed rustup base-devel clang cmake pkgconf qt6-base qt6-svg qt6-wayland libjpeg-turbo
+rustup default stable
+git clone https://github.com/JoeSz/ExoImageViewer.git
+git clone https://github.com/JoeSz/ExoImageBrowser.git
+cd ExoImageBrowser
+QMAKE=/usr/bin/qmake6 cargo build --release
+tools/pack-linux.sh          # dist/linux/…tar.gz: the program with its extensions and skins, ready to run
+```
+
+Debian, Windows and macOS: every step is in [.github/workflows/build.yml](../../.github/workflows/build.yml), with all packages by name. `VIEWER` in that file is the state of ExoImageViewer that belongs to this one. The program for Windows is also built on Linux, with `--target x86_64-pc-windows-gnu`.
+
+A program that was only built, not packed, does not find its extensions: they belong into `plugins/NAME` beside it, each with its `plugin.toml`. `tools/pack-plugins.sh target/release FOLDER` puts them there.
+
+## Testing
+
+```bash
+cargo build -p local-ai -p cloud-ai -p ollama-setup -p encrypted-pictures   # the tests start them
+QT_QPA_PLATFORM=offscreen cargo test --workspace                            # all tests
+cargo test --lib journal                                                    # only those with this word in their name
+cargo fmt
+```
+
+- The tests stand at the end of the file they belong to; those that use the window like a user, with mouse and keys, are in `src/app/tests.rs`. They need no screen.
+- Pictures for them are drawn while they run. Servers are imitated: no test needs the internet or a real model.
+- `EXOIMAGEBROWSER_DATA=FOLDER` lets the program use other settings than your own, together with their index, extensions and skins. Use it whenever you try something out.
+
+## Texts and languages
+
+The text in the program is English: `@tr("Quick sorting")` in the `.slint` files. All translations stand in one place, `tools/lang.py`, one line for each text: English, Hungarian, German. This writes the files in `lang/` and says what is missing:
+
+```bash
+python tools/lang.py
+```
+
+**Correcting a text:** change its line there and run the script.
+
+**A new language**, for example French:
+
+1. Add a column to the lines in `tools/lang.py`, and its code where `("hu", "de")` stands. What is missing stays English.
+2. Add the language to the list in `ui/settings_window.slint`, to `LANGUAGES` in `src/app/options.rs`, and its code to `language` in `src/app/mod.rs`.
+3. The words of the search field (`year:`, `tag:` …) are in `src/index/query.rs`; the English ones always work.
+4. The user guide: copy `docs/guide/en.md` to `fr.md` and translate it. This can come later.
+5. The extensions say their names themselves: `names` and `labels` in each `plugin.toml`.
+
+A button in German or Hungarian is easily twice as long as in English, so look at the windows once in your language.
+
+## Skins
+
+A skin is a folder or a zip file with colours and, if you like, icons. The format is the same in ExoImageViewer, ExoImageBrowser and ExoMotion, and one skin works in all of them: **[Making a skin](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.md)**.
+
+The names of the 30 icons of this program are in `ICONS` in `src/app/skins.rs`, together with the names that the icon sets of Linux use for them (`ALSO`). The program's own ones are in `ui/icons/color`.
+
+![The page of the skins](../guide/pictures/appearance-en.webp)
+
+## Extensions
+
+An extension is a program of its own in a folder with a `plugin.toml`. The program starts it, writes an order into its input, one JSON object in each line, and reads the answers from its output. Large things such as pictures lie in memory that both see. The messages and the `plugin.toml` are the same as in the viewer: **[Writing a plugin](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md)**.
+
+**What is different here:** the viewer puts the actions of every plugin into its menu. ExoImageBrowser calls its own four extensions at certain places and does not call others yet; they are only listed on the page. So these are the places where an extension does something:
+
+| Extension | Order | Where it is used |
+|---|---|---|
+| `local-ai`, `cloud-ai` | `models`: the list of models of a server | the window for descriptions, comparing models |
+| | `ask`: a question, with a picture or without; the answer comes in pieces | describing, translating, comparing |
+| `local-ai` | `ollama`: starts Ollama and holds it until the order is cancelled | whenever a model is needed |
+| `cloud-ai` | `key`, `has-key`: the key of a service, in the password store of the system | the page of the extensions |
+| `ollama-setup` | `set-up`, `load`, `remove`: Ollama and its models | the question in the window for descriptions and in the settings |
+| `encrypted-pictures` | `open`: decrypts a file into shared memory | small pictures, preview, comparing |
+
+The settings of each order and its answers stand at the beginning of its source: [`plugins/common/work.rs`](../../plugins/common/work.rs), [`plugins/ollama-setup/main.rs`](../../plugins/ollama-setup/main.rs), [`plugins/encrypted-pictures/main.rs`](../../plugins/encrypted-pictures/main.rs). For example, this is how the models of an Ollama are asked for:
+
+```json
+{"type":"run","action":"models","settings":{"server":"http://127.0.0.1:11434","kind":"ollama","farthest":"here"}}
+```
+
+And the answer:
+
+```json
+{"type":"data","data":[{"name":"qwen3.5:9b","sees":true,"cloud":""}]}
+{"type":"done"}
+```
+
+![The page of the extensions](../guide/pictures/extensions-en.webp)
+
+**A new extension of the program itself** needs its folder in `plugins/`, a line for it in the `[workspace]` of `Cargo.toml`, and its name in `src/plugins.rs`, where it also stands whether it is on without a word of the user. The rule: what not everybody needs, or only seldom, is an extension; what goes into the internet always is, and is off.
+
+`cloud-ai` is the only part of the program that can send a picture into the internet, and `local-ai` refuses every address outside of the own network.
+
+## Changing the program
+
+- **One subject, one file.** The work does not know the windows (`src/`), the windows do not do the work (`src/app/`, `ui/`). So most things can be tested without a window.
+- **Comments say why**, in English and in plain words. The code says what.
+- **No new dependency without need.** Every line in `Cargo.toml` says what it is for.
+- **What the user has must not get lost.** Every change of files can be undone or goes through the bin, and nothing that was written by hand is overwritten by a model.
+- **Pictures stay on the computer.** Nothing goes into the internet unless the user has switched it on, and what is encrypted never comes to the disk unencrypted. Changes that would alter this are not taken.
+- A change of the shared code belongs into ExoImageViewer first.
+
+## Releases
+
+The version stands in `Cargo.toml`. A tag with the same number (`v0.21.0`) starts the build on GitHub: tests, then the packages for Linux, Windows and macOS, and at the end the release with their checksums. If GitHub has no free Mac, the release comes without that package.
+
+## Faults and proposals
+
+Please write to the [issues](https://github.com/JoeSz/ExoImageBrowser/issues): what you did, what you expected, and what happened instead. **F1** says the version. If one certain file makes trouble, it helps most to have it; look first whether there is something private in it.
+
+For a larger change, please ask there first, before you put work into it. The licence is GPL-3.0-or-later; what you contribute comes under the same one.

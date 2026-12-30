@@ -43,6 +43,9 @@ msgstr "Verschlüsselte Bilder öffnet eine Erweiterung, die ausgeschaltet ist: 
 msgid "The extensions for AI are switched off: Settings → Extensions."
 msgstr "Die Erweiterungen für KI sind ausgeschaltet: Einstellungen → Erweiterungen."
 
+msgid "The extension that loads Ollama and models is switched off: Settings → Extensions."
+msgstr "Die Erweiterung, die Ollama und Modelle lädt, ist ausgeschaltet: Einstellungen → Erweiterungen."
+
 msgid "There is no key for this service yet: Settings → Extensions."
 msgstr "Für diesen Dienst gibt es noch keinen Schlüssel: Einstellungen → Erweiterungen."
 

@@ -1,11 +1,13 @@
 // Ollama with a model that sees pictures, set up with one question; how far that is; and another model for an Ollama that runs
-// (src/app/ollama.rs). The same in the settings and in the window for describing.
+// (src/app/ollama.rs, the plugin "ollama-setup"). The same in the settings and in the window for describing.
 
 import { Button, CheckBox, ComboBox, Field, ProgressIndicator } from "controls.slint";
 
 export global Ollama {
     // 0 nothing to offer, 1 it is offered, 2 the question, 3 it works, 4 it was set up here.
     in property <int> state;
+    // The extension that loads, sets up and removes is on.
+    in property <bool> can;
     // An Ollama answers: models can be loaded into it.
     in property <bool> runs;
     // The model: 0 the better one, 1 the smaller one, 2 none; the sizes belong to them (in GB).
@@ -218,6 +220,7 @@ export component OllamaBox inherits VerticalLayout {
         VerticalLayout {
             alignment: center;
             Button {
+                visible: Ollama.can;
                 text: root.removes ? @tr("Yes, remove it") : @tr("Remove…");
                 clicked => {
                     if (root.removes) {
@@ -244,7 +247,11 @@ export component OllamaBox inherits VerticalLayout {
             Ollama.turned(self.checked);
         }
     }
-    if Ollama.runs && Ollama.state != 2 && Ollama.state != 3: HorizontalLayout {
+    if !Ollama.can && !root.all && Ollama.state != 3: Words {
+        text: @tr("The extension that loads Ollama and models is switched off: Settings → Extensions.");
+        color: root.ink;
+    }
+    if Ollama.can && Ollama.runs && Ollama.state != 2 && Ollama.state != 3: HorizontalLayout {
         spacing: 6px;
         Words {
             horizontal-stretch: 1;

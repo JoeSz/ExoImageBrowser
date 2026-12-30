@@ -3,9 +3,10 @@
 
 use super::translate::{Text, Translator, Words};
 use super::{answer, ask, geo::Geo, goals, labels, series, store::Described, store::Store};
+use crate::ai::ollama;
 use crate::ai::server::{Kind, Model, Question, Server};
 use crate::{decode, describe, index::details};
-use exoimage_core::setup::{ollama, running::answers};
+use exoimage_core::setup::{ollama::ADDRESS, running::answers};
 use image::codecs::jpeg::JpegEncoder;
 use image::{imageops, GrayImage, RgbaImage};
 use std::collections::VecDeque;
@@ -79,7 +80,7 @@ pub struct Job {
 impl Job {
     /// Our Ollama has ended meanwhile (the viewer had started it, and was closed): it starts again. True: now it answers.
     fn wake(&self) -> bool {
-        let gone = |_: &&(PathBuf, PathBuf)| !answers(ollama::ADDRESS);
+        let gone = |_: &&(PathBuf, PathBuf)| !answers(ADDRESS);
         let ours = self.ollama.as_ref().filter(gone);
         ours.is_some_and(|(folder, models)| ollama::make_sure(folder, models).is_ok())
     }

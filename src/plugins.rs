@@ -12,9 +12,11 @@ use std::sync::{Arc, Mutex, PoisonError};
 pub const LOCAL_AI: &str = "local-ai";
 /// Those in the internet; off until the user switches it on.
 pub const CLOUD_AI: &str = "cloud-ai";
+/// Loads Ollama and models, sets it up, removes it: needed once.
+pub const OLLAMA_SETUP: &str = "ollama-setup";
 pub const ENCRYPTED: &str = "encrypted-pictures";
 /// On until the user switches them off.
-const OWN: [&str; 2] = [LOCAL_AI, ENCRYPTED];
+const OWN: [&str; 3] = [LOCAL_AI, OLLAMA_SETUP, ENCRYPTED];
 
 /// The answer when a plugin is needed that is not there or switched off: with its name.
 pub const OFF: &str = "plugin off: ";
@@ -90,6 +92,11 @@ pub fn find(id: &str) -> Option<Plugin> {
     state.found.entry(id.to_string()).or_insert_with(look).clone()
 }
 
+/// Whether it is on without a word of the user.
+pub fn is_usual(id: &str) -> bool {
+    OWN.contains(&id)
+}
+
 pub fn is_on(id: &str) -> bool {
     find(id).is_some()
 }
@@ -128,14 +135,14 @@ pub mod tests {
     use super::*;
     use std::sync::LazyLock;
 
-    /// A folder with our plugins as cargo has just built them: "cargo build -p local-ai -p cloud-ai -p encrypted-pictures" has to come
-    /// before the tests.
+    /// A folder with our plugins as cargo has just built them: "cargo build -p local-ai -p cloud-ai -p ollama-setup
+    /// -p encrypted-pictures" has to come before the tests.
     pub fn built() -> &'static Path {
         static FOLDER: LazyLock<PathBuf> = LazyLock::new(|| {
             let folder = std::env::temp_dir().join(format!("exoimagebrowser-plugins-{}", std::process::id()));
             let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins");
             let running = std::env::current_exe().unwrap();
-            for id in [LOCAL_AI, CLOUD_AI, ENCRYPTED] {
+            for id in [LOCAL_AI, CLOUD_AI, OLLAMA_SETUP, ENCRYPTED] {
                 let name = format!("{id}{}", std::env::consts::EXE_SUFFIX);
                 let program = running.ancestors().map(|above| above.join(&name)).find(|file| file.is_file());
                 let program = program.unwrap_or_else(|| panic!("not built yet: cargo build -p {id}"));
@@ -154,14 +161,14 @@ pub mod tests {
         let data = std::env::temp_dir().join("exoimagebrowser-no-data");
         let all = all(&data);
         let ids: Vec<_> = all.iter().map(|found| (found.id.as_str(), found.own)).collect();
-        assert_eq!(ids, [(CLOUD_AI, false), (ENCRYPTED, true), (LOCAL_AI, true)]);
+        assert_eq!(ids, [(CLOUD_AI, false), (ENCRYPTED, true), (LOCAL_AI, true), (OLLAMA_SETUP, true)]);
         assert!(all.iter().all(|found| found.plugin.is_ok()));
         // The one for the internet is off until the user wants it.
         let on =
             |switched: &Switched| -> Vec<bool> { all.iter().map(|found| found.is_on(switched)).collect() };
-        assert_eq!(on(&Switched::default()), [false, true, true]);
+        assert_eq!(on(&Switched::default()), [false, true, true, true]);
         let other = Switched { on: vec![CLOUD_AI.into()], off: vec![LOCAL_AI.into()] };
-        assert_eq!(on(&other), [true, true, false]);
+        assert_eq!(on(&other), [true, true, false, true]);
         for language in ["de", "hu"] {
             for plugin in all.iter().filter_map(|found| found.plugin.as_ref().ok()) {
                 assert_ne!(in_language(&plugin.names, &plugin.name, language), plugin.name);

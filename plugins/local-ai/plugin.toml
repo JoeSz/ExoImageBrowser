@@ -2,7 +2,7 @@ api = 2
 type = "program"
 name = "AI on this computer"
 names = { de = "KI auf diesem Rechner", hu = "AI ezen a gépen" }
-version = "1.0.0"
+version = "1.1.0"
 file = "local-ai"
 keep_running = true
 

@@ -1,7 +1,7 @@
 # Asks language models on this computer. Built together with the program (see [workspace] in the Cargo.toml above).
 [package]
 name = "local-ai"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Plugin of ExoImageBrowser: language models on this computer or in the own network"
@@ -10,16 +10,23 @@ publish = false
 [[bin]]
 name = "local-ai"
 path = "main.rs"
+# (The tests of what is included here run where it lies, those of plugins/common with "cloud-ai".)
+test = false
 
 [dependencies]
 ureq = { version = "3", default-features = false, features = ["rustls"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 base64 = "0.23"
+# The shared code "setup" of the viewer, for starting and ending Ollama.
+ring = "0.17"
+tar = { version = "0.4", default-features = false }
+zstd = { version = "0.13", default-features = false }
+flate2 = "1"
 
 # Memory that two programs see at the same time (exoimage-core/src/plugins/shared_memory.rs).
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Memory"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Memory", "Win32_System_SystemInformation", "Win32_System_Threading"] }

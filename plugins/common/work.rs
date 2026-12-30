@@ -18,7 +18,7 @@ use super::server::{Kind, Model, Question, Server};
 use super::shared_memory::SharedMemory;
 
 /// When the user has stopped it.
-const STOPPED: &str = "stopped";
+pub const STOPPED: &str = "stopped";
 
 pub fn serve() {
     // Read on a thread of its own, so "cancel" is seen during the work.
@@ -39,7 +39,7 @@ pub fn serve() {
         let done = match action.as_str() {
             "models" => work.models(),
             "ask" => work.ask(),
-            other => limits::more(other, &settings),
+            other => limits::more(other, &settings, &orders),
         };
         match done {
             Ok(data) => {

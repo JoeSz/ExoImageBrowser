@@ -1,47 +1,50 @@
 # ExoImageBrowser
 
-[Magyar](README.hu.md)
-
-Look through your photos, sort them into folders, throw away what you do not need. For Linux, Windows and macOS; works alone, or together
-with the image viewer [ExoImageViewer](https://github.com/JoeSz/ExoImageViewer).
-
-**This is an early version.** It never deletes anything without the trash unless you ask for it, and every move can be undone, but keep a
-backup of photos that matter.
+English · [Magyar](README.hu.md) · [Deutsch](README.de.md)
 
 ![The main window: folder tree, pictures, sidebar](docs/guide/pictures/main-en.webp)
 
-**User guide:** [English](docs/guide/en.md) · [Magyar](docs/guide/hu.md) · [Deutsch](docs/guide/de.md)
+Look through your photos, sort them into folders, find them again, throw away what you do not need. For Linux, Windows and macOS, without installing
+anything. Works alone, or together with the image viewer [ExoImageViewer](https://github.com/JoeSz/ExoImageViewer).
 
-| Search and filters | Pictures that are alike, turned copies too | Quick sorting |
-|---|---|---|
-| ![Searching with the filters](docs/guide/pictures/search-en.webp) | ![Pictures that are alike, in groups](docs/guide/pictures/alike-en.webp) | ![Quick sorting](docs/guide/pictures/sort-en.webp) |
+### [📖 User guide](docs/guide/en.md) · [🛠 For developers](docs/developer/en.md) · [⬇ Download](#download)
+
+- **Quick.** Written in Rust, without a browser inside. The small pictures are made in the background, and what you see comes first.
+- **Careful.** Nothing is deleted without the bin unless you ask for it, **Ctrl+Z** takes back the last 50 steps, and a copy is checked before the original goes.
+- **Finds things.** By words, tags, date, place, camera and stars, also with a letter or two wrong. And pictures that are alike, turned copies too.
+- **Private.** The AI runs on your own computer. Nothing goes into the internet unless you switch it on.
+- **Free and open source.** GPL-3.0, no advertising, no account, no data collection. English, German and Hungarian.
+
+**This is an early version.** Keep a backup of photos that matter.
+
+## What it looks like
+
+| One key sends a picture to its folder | Pictures that are alike, the best one first |
+|---|---|
+| ![Quick sorting](docs/guide/pictures/sort-en.webp) | ![Pictures that are alike, in groups](docs/guide/pictures/alike-en.webp) |
+| **Searching, with filters and numbers** | **Comparing with one zoom** |
+| ![Searching with the filters](docs/guide/pictures/search-en.webp) | ![Two pictures side by side](docs/guide/pictures/compare-en.webp) |
+| **Descriptions by a model on your computer** | **Sixteen skins** |
+| ![The window for descriptions by AI](docs/guide/pictures/ai-en.webp) | ![The page of the skins](docs/guide/pictures/appearance-en.webp) |
 
 ## What it can do
 
-- Folder tree with drives; pictures and whole folders can be dragged onto it, also from and into other programs
-- Grid, masonry, filled rows or a list; the small pictures are made in the background, only what you see comes first
-- JPEG, PNG, WebP, GIF, TIFF, HEIC, AVIF, JPEG XL, SVG, Photoshop, RAW; RAW + JPEG of the same picture as one
-- **Videos** with a small picture and their length: from `ffmpeg` (or `ffmpegthumbnailer`, picture only) on Linux and macOS, from the system itself on Windows; without them they have a sign
-- **Quick sorting** (Ctrl+F3): one picture large, a number key sends it to one of ten favourite folders, and the next one is there
-- **Search** (Ctrl+F) in an index that is made in the background: words, tags, dates, places, cameras, stars (`year:2024 place:"Lake Balaton" -tag:cat`);
-  file names also in folders without an index, and with a letter or two wrong; filters with numbers, and the descriptions of photo-describe if you use it
-- **Title, description, tags, stars, day, place, author** (Ctrl+I), of one picture or of many at once, written into the files; undo brings the old ones back
-- **Smaller JPEG and HEIC files** in their place: JPEG without loss, or both with a chosen quality (JPEG by a jpegli in Rust), tried side by side first; the originals go into the bin
-- **Taking the extra data out** (camera, place, tags), also of HEIC, from the files or into clean copies, and **every field to edit**: EXIF, IPTC, XMP
-- **New names from a pattern** (F2 with several selected) and **sorting into folders by date**, both with a preview
-- **Descriptions by AI** for whole folders: title, description, tags, category, quality and readable text from a model on your computer (Ollama, LM Studio, Lemonade; if there is none, one question sets Ollama up with a model), with the time it will take, and translated into Hungarian or German by a dictionary that you can change; can be stopped and goes on later. Names of places come from the coordinates, with data that one button loads once from [GeoNames](https://www.geonames.org) (CC BY 4.0). The database is that of photo-describe
-- **Similar pictures** (Ctrl+F5): the same file twice, smaller copies, turned ones, photos taken in one go, group by group with the best one first; you decide what goes
-- **Skins**: other colours and icons from a folder or a zip file (Settings → Appearance), the same format as in ExoImageViewer. The usual icons are coloured ones in the style of Papirus, as in the viewer; sixteen skins come with the program (the licences of the icons lie beside them)
-- **Compare** (F8) two to four pictures side by side with one zoom
-- **Encrypted pictures** (`photo.jpg.age`): shown with a lock, and with their password as usual; decrypted only in the memory
-- **Extensions** (Settings → Extensions): AI on this computer, AI in the internet (off until you switch it on, with your own key) and encrypted pictures are plugins that can be switched off one by one
-- **Two panes** (Ctrl+F4): two folders side by side, F5 copies and F6 moves to the other one
-- Copy, move, rename, trash, clipboard; a journal of the last 50 steps, Ctrl+Z takes them back
-- Checks every copy to another disk before the original goes; asks when a name is taken, with both pictures side by side
-- Marks (Q) that go along with the picture, rejects that go into the trash together
-- Large preview (F3); double click opens the picture in the viewer, and Ctrl+Shift+B there leads back to it
-- **Command line**: `--search` prints the pictures the index knows, `--open` shows them in the window, `--index-only` brings the index up to date (see below)
-- English, German, Hungarian; light and dark
+The headings lead to the detailed description in the [user guide](docs/guide/en.md).
+
+| | |
+|---|---|
+| **[Looking through](docs/guide/en.md#the-window)** | Folder tree with drives; grid, columns, filled rows or a list; large preview; JPEG, PNG, WebP, GIF, TIFF, HEIC, AVIF, JPEG XL, SVG, Photoshop, RAW (with its JPEG as one picture), videos with their length |
+| **[Moving](docs/guide/en.md#moving-pictures-by-dragging)** | Drag pictures and whole folders, also from and into other programs; [two folders side by side](docs/guide/en.md#two-folders-side-by-side); a journal that takes everything back |
+| **[Quick sorting](docs/guide/en.md#quick-sorting)** | One picture large, one key for each of ten favourite folders, and the next one is there |
+| **[Search and filters](docs/guide/en.md#search-and-filters)** | `year:2024 place:"Lake Balaton" -tag:cat`, or the same with a click; an index that is made in the background |
+| **[Pictures that are alike](docs/guide/en.md#pictures-that-are-alike-and-comparing)** | The same file twice, smaller and turned copies, photos taken in one go; two to four pictures side by side |
+| **[Title, tags, day, place](docs/guide/en.md#title-tags-day-place)** | Written into the file, for one picture or many at once; every field of EXIF, IPTC and XMP; names from a pattern, folders by date |
+| **[Smaller files, no extra data](docs/guide/en.md#smaller-files-and-no-extra-data)** | JPEG without loss, JPEG and HEIC with a chosen quality; the place or everything taken out, also into clean copies |
+| **[Descriptions by AI](docs/guide/en.md#descriptions-by-ai)** | Title, description, tags and readable text for whole folders, translated into Hungarian or German; with Ollama, LM Studio or Lemonade |
+| **[Encrypted pictures](docs/guide/en.md#encrypted-pictures)** | `photo.jpg.age` behind a lock, decrypted only in the memory |
+| **[Extensions](docs/guide/en.md#extensions)** | What not everybody needs can be switched off, one by one |
+| **[Appearance](docs/guide/en.md#appearance)** and **[settings](docs/guide/en.md#the-settings-page-by-page)** | Light, dark, skins; everything else page by page |
+| **[Command line](docs/guide/en.md#command-line)** | Searching without the window, for scripts and timers |
 
 ## Download
 
@@ -54,49 +57,14 @@ On the [releases page](https://github.com/JoeSz/ExoImageBrowser/releases/latest)
 | Linux, everything in one file | `exoimagebrowser-VERSION-linux-x86_64.AppImage` |
 | macOS (Apple / Intel) | `exoimagebrowser-VERSION-macos-arm64.zip` / `…-x86_64.zip` |
 
+Unpack it and start it. Take the folder `plugins` along if you move the program.
+
 - **Linux:** needs glibc 2.41 or newer (Debian 13, Fedora 42, Ubuntu 25.04, Arch …); the `.tar.gz` also needs Qt 6 with its SVG part and libjpeg-turbo, the AppImage has them in it.
-- **Start menu:** nothing is installed. Settings → General → "Integrate into the system" (or `--integrate`) puts the program into the start menu, on
-  Linux also into "Open with" of folders, on Windows into their menu; the same button takes it out again. On Wayland the picture in the task
-  bar comes from there, too. An AppImage that is replaced by a newer one in the same folder keeps its entry.
-- **Windows, macOS:** the files are not signed. The system may ask at the first start; Windows with Smart App Control may refuse to start
-  it. The macOS version is built automatically and nobody has tried it yet.
-
-## Command line
-
-```bash
-exoimagebrowser --search dog year:2024 place:"Lake Balaton" -tag:sea   # as in the search field; every argument is a condition
-exoimagebrowser --search dog --in ~/Pictures/2024 --limit 20           # only below this folder, at most 20
-exoimagebrowser --search dog --open                                    # in the window; in the one that runs already, if there is one
-exoimagebrowser --search dog --null | xargs -0 cp -t /tmp/dogs         # to another program: only the paths, all of them
-exoimagebrowser --index-only                                           # goes through the watched folders and ends
-exoimagebrowser --integrate                                            # into the start menu; --remove-integration takes it out
-```
-
-On a screen it shows at most 50 pictures with their descriptions (`--limit 0`: all). The exit code is 0 when something was found, 1 when
-not, 2 after an error. On Windows `cmd` and PowerShell do not wait for a program with a window: `start /wait`, or `| more`.
-
-## Building
-
-The code that both programs share is in the project of the viewer, so the two folders have to lie beside each other:
-
-```bash
-git clone https://github.com/JoeSz/ExoImageViewer.git
-git clone https://github.com/JoeSz/ExoImageBrowser.git
-cd ExoImageBrowser
-cargo build --release
-```
-
-Arch Linux needs `rustup base-devel clang cmake pkgconf qt6-base qt6-svg qt6-wayland libjpeg-turbo` and `QMAKE=/usr/bin/qmake6`. Debian,
-Windows and macOS: see [.github/workflows/build.yml](.github/workflows/build.yml).
-
-## Source
-
-- `ui/*.slint`: the window; `ui/tr.slint`: texts used from Rust.
-- `src/app/` connects the window with the rest; `src/dirs.rs` folders, `src/layout.rs` where the pictures lie, `src/pick.rs` the selection,
-  `src/ops/` copying, moving, the trash and the journal, `src/thumbs/` the small pictures, `src/index/` searching.
-- `lang/LANGUAGE/LC_MESSAGES/exoimagebrowser.po`: translations, written by `tools/lang.py`.
+- **Start menu:** Settings → General → "Integrate into the system" puts the program there and takes it out again. An AppImage that is replaced by a newer one in the same folder keeps its entry.
+- **Windows, macOS:** the files are not signed. The system may ask at the first start; Windows with Smart App Control may refuse to start it. The macOS version is built automatically and nobody has tried it yet.
 
 ## License
 
 GPL-3.0-or-later ([LICENSE](LICENSE)). The built program contains [zenjpeg](https://github.com/imazen/zenjpeg), which is under the AGPL-3.0; the two
-licences allow that (section 13 of both), and the terms of the AGPL count for that part.
+licences allow that (section 13 of both), and the terms of the AGPL count for that part. Names of places come from [GeoNames](https://www.geonames.org)
+(CC BY 4.0). The licences of the icons lie beside the skins.

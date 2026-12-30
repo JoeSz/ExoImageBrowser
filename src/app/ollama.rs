@@ -1,15 +1,19 @@
-// Ollama with a model that sees pictures, set up with one question, started when it is needed, and ended with this program. The
-// work itself is in the shared code (exoimage-core, setup/ollama.rs): what the viewer has set up is used here, too, and the other
-// way round. The question is in the settings and in the window for describing; both show how far it is.
+// Ollama with a model that sees pictures, set up with one question, started when it is needed, and ended with this program. Two plugins do
+// the work: "ollama-setup" loads, sets up and removes it, "local-ai" starts and ends it (src/ai/ollama.rs). Here is what the question says,
+// and how far it is; both are in the settings and in the window for describing. What the viewer has set up is used here, too, and the
+// other way round (the shared code: exoimage-core, setup/ollama.rs).
 
 use super::work::{self, For, News};
 use super::{model, text_of, App, Ollama, SettingsWindow, Tr};
+use crate::ai::ollama as held;
+use crate::plugins::{self, LOCAL_AI, OLLAMA_SETUP};
 use crate::settings::Settings;
 use exoimage_core::setup::computer::{self, Card};
 use exoimage_core::setup::download::STOPPED;
 pub use exoimage_core::setup::ollama::ADDRESS;
-use exoimage_core::setup::ollama::{self, Sizes, Step, OFFERS};
+use exoimage_core::setup::ollama::{self, Sizes, OFFERS};
 use exoimage_core::setup::running::answers;
+use serde_json::Value;
 use slint::{ComponentHandle, SharedString};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -29,6 +33,7 @@ pub enum Told {
     Step(i32, i32),
     /// These models are there now and shall be used; and what went wrong.
     Ended(Vec<Wanted>, Result<(), String>),
+    Removed(Result<(), String>),
 }
 
 /// A model, and what it is for.
@@ -105,19 +110,50 @@ fn folders(settings: &Settings, data: &Path) -> (PathBuf, PathBuf) {
 /// The one that was set up, if it may start by itself. For `ollama::make_sure`, on another thread.
 pub(super) fn needed(settings: &Settings, data: &Path) -> Option<(PathBuf, PathBuf)> {
     let all = folders(settings, data);
-    let wanted = settings.ollama_by_itself && crate::plugins::is_on(crate::plugins::LOCAL_AI);
+    let wanted = settings.ollama_by_itself && plugins::is_on(LOCAL_AI);
     (wanted && ollama::is_there(&all.0)).then_some(all)
 }
 
 /// Waits until it answers; nothing if it is not needed, or if one runs already. Not on the thread of the window.
 pub(super) fn start(needed: Option<&(PathBuf, PathBuf)>) -> Result<(), String> {
     needed.map_or(Ok(()), |(folder, models)| {
-        ollama::make_sure(folder, models).map_err(|why| format!("Ollama: {why}"))
+        held::make_sure(folder, models).map_err(|why| format!("Ollama: {why}"))
     })
 }
 
 pub(super) fn runs() -> bool {
     answers(ADDRESS)
+}
+
+/// The work of the plugin "ollama-setup": what is there afterwards, and how it went. Waits.
+fn by_plugin(
+    action: &'static str,
+    set: Vec<(&'static str, String)>,
+    report: &dyn Fn(i32, u64, u64),
+    stop: &Arc<AtomicBool>,
+) -> (Vec<Wanted>, Result<(), String>) {
+    let (say, said) = std::sync::mpsc::channel::<Value>();
+    let other = move |message: &Value| _ = say.send(message.clone());
+    let cancelled = Arc::clone(stop);
+    let order = std::thread::spawn(move || {
+        plugins::order(OLLAMA_SETUP, action, set, cancelled, Some(Box::new(other))).map(|_| ())
+    });
+    let mut wanted = Vec::new();
+    // (Ends when the order has ended.)
+    for message in said {
+        let step = message["step"].as_i64().unwrap_or(0) as i32;
+        match (message["type"].as_str(), message["model"].as_str()) {
+            (Some("step"), _) => report(step, message["share"].as_u64().unwrap_or(0), 1000),
+            (Some("ready"), Some(model)) if step == 4 => wanted.push(Wanted::Translates(model.into())),
+            (Some("ready"), Some(model)) => wanted.push(Wanted::Describes(model.into())),
+            _ => {}
+        }
+    }
+    (wanted, order.join().unwrap_or_else(|_| Err("the plugin has ended".into())))
+}
+
+fn text(path: &Path) -> String {
+    path.to_string_lossy().into_owned()
 }
 
 impl App {
@@ -130,13 +166,14 @@ impl App {
         let (folder, models) = self.ollama_folders();
         let st = self.st.borrow();
         let now = &st.setup;
+        let can = plugins::is_on(OLLAMA_SETUP);
         let state = match () {
             () if now.stop.is_some() => 3,
             () if now.asks.is_some() => 2,
             // (Without its plugin nobody could ask it.)
-            () if !crate::plugins::is_on(crate::plugins::LOCAL_AI) => 0,
+            () if !plugins::is_on(LOCAL_AI) => 0,
             () if ollama::is_there(&folder) => 4,
-            () if ollama::is_possible() && now.runs == Some(false) => 1,
+            () if can && ollama::is_possible() && now.runs == Some(false) => 1,
             () => 0,
         };
         let stopping = now.stop.as_ref().is_some_and(|stop| stop.load(Ordering::Relaxed));
@@ -160,6 +197,7 @@ impl App {
             window.set_stopping(stopping);
             window.set_problem(now.problem.as_str().into());
             window.set_by_itself(st.settings.ollama_by_itself);
+            window.set_can(can);
             window.set_state(state);
         };
         show(self.ui().global::<Ollama>());
@@ -234,7 +272,7 @@ impl App {
     /// Runs the work beside the window, which shows how far it is.
     pub(super) fn ollama_works(
         &self,
-        work: impl FnOnce(&dyn Fn(i32, u64, u64), &AtomicBool) -> (Vec<Wanted>, Result<(), String>)
+        work: impl FnOnce(&dyn Fn(i32, u64, u64), &Arc<AtomicBool>) -> (Vec<Wanted>, Result<(), String>)
             + Send
             + 'static,
     ) {
@@ -268,28 +306,17 @@ impl App {
         self.save();
         let (folder, models) = self.ollama_folders();
         let see = OFFERS.get(choice.max(0) as usize).map(|offer| offer.model);
+        let set = vec![
+            ("folder", text(&folder)),
+            ("models", text(&models)),
+            ("see", see.unwrap_or_default().to_string()),
+            ("translator", if translator { TRANSLATOR.into() } else { String::new() }),
+            ("size", TRANSLATOR_SIZE.to_string()),
+        ];
         self.ollama_works(move |report, stop| {
-            let steps = |step: Step, loaded: u64, all: u64| {
-                let step = match step {
-                    Step::Program => 1,
-                    Step::Model => 2,
-                    Step::First => 3,
-                };
-                report(step, loaded, all);
-            };
-            if let Err(why) = ollama::run(&folder, computer::card(), &models, see, &steps, stop) {
-                return (vec![], Err(why));
-            }
-            // (Without the second one the first one works already.)
-            let mut wanted: Vec<_> = see.map(|name| Wanted::Describes(name.into())).into_iter().collect();
-            if translator {
-                let loads = |loaded: u64, all: u64| report(4, loaded, all.max(TRANSLATOR_SIZE));
-                if let Err(why) = ollama::pull(ADDRESS, TRANSLATOR, &loads, stop) {
-                    return (wanted, Err(why));
-                }
-                wanted.push(Wanted::Translates(TRANSLATOR.into()));
-            }
-            (wanted, Ok(()))
+            // (An older one of ours may run: its files are replaced.)
+            held::end();
+            by_plugin("set-up", set, report, stop)
         });
     }
 
@@ -301,15 +328,17 @@ impl App {
             self.st.borrow_mut().setup.problem = why.into();
             return self.show_ollama(false);
         }
-        self.ollama_works(move |report, stop| {
-            (vec![], ollama::pull(ADDRESS, &name, &|loaded, all| report(2, loaded, all), stop))
-        });
+        self.ollama_works(move |report, stop| by_plugin("load", vec![("model", name)], report, stop));
     }
 
     pub(super) fn ollama_told(self: &Rc<App>, told: Told) {
         match told {
             Told::Runs(runs) => self.st.borrow_mut().setup.runs = Some(runs),
             Told::Step(step, share) => self.st.borrow_mut().setup.step = (step, share),
+            Told::Removed(went) => {
+                self.st.borrow_mut().setup.problem = went.err().unwrap_or_default();
+                return self.show_ollama(true);
+            }
             Told::Ended(wanted, went) => {
                 let ui = self.ui();
                 let ready = !wanted.is_empty();
@@ -353,9 +382,21 @@ impl App {
         self.describe_stop();
         self.matrix_act("stop");
         self.ollama_halt();
-        ollama::end();
+        held::end();
         // (Somebody may have been about to start it just then.)
-        ollama::end();
+        held::end();
+    }
+
+    /// What a plugin has begun ends with it.
+    pub(super) fn ollama_plugin_off(&self, id: &str) {
+        match id {
+            OLLAMA_SETUP => {
+                self.ollama_halt();
+                self.st.borrow_mut().setup.asks = None;
+            }
+            LOCAL_AI => _ = std::thread::spawn(held::end),
+            _ => {}
+        }
     }
 
     /// What has come so far stays, and the next time it goes on.
@@ -396,11 +437,13 @@ impl App {
         on!(on_load_model, |app, name| app.ollama_load(&name));
         // (The question before it stands in the window.)
         on!(on_remove, |app| {
-            let went = ollama::remove(&app.ollama_folders().0);
-            app.st.borrow_mut().setup.problem = went.err().map(|error| error.to_string()).unwrap_or_default();
-            let tell = app.tell.clone();
-            std::thread::spawn(move || tell.tell(News::Ollama(Told::Runs(runs()))));
-            app.show_ollama(true);
+            let (tell, set) = (app.tell.clone(), vec![("folder", text(&app.ollama_folders().0))]);
+            std::thread::spawn(move || {
+                held::end();
+                let went = by_plugin("remove", set, &|_, _, _| (), &Arc::default()).1;
+                tell.tell(News::Ollama(Told::Runs(runs())));
+                tell.tell(News::Ollama(Told::Removed(went)));
+            });
         });
         on!(on_turned, |app, by_itself| {
             let before = std::mem::replace(&mut app.st.borrow_mut().settings.ollama_by_itself, by_itself);

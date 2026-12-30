@@ -1,0 +1,30 @@
+# Sets Ollama up. Built together with the program (see [workspace] in the Cargo.toml above).
+[package]
+name = "ollama-setup"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Plugin of ExoImageBrowser: loads Ollama and models for it, sets it up and removes it again"
+publish = false
+
+[[bin]]
+name = "ollama-setup"
+path = "main.rs"
+# (The tests of what is included here run where it lies.)
+test = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# The shared code "setup" of the viewer: loading down, checking, unpacking.
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+ring = "0.17"
+tar = { version = "0.4", default-features = false }
+zstd = { version = "0.13", default-features = false }
+flate2 = "1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Memory", "Win32_System_SystemInformation", "Win32_System_Threading"] }

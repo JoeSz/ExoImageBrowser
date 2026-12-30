@@ -6,6 +6,8 @@ Az ExoImageBrowser a fényképeid átnézésére, válogatására és rendezés�
 
 ![A főablak: mappafa, képek, oldalsáv](pictures/main-hu.webp)
 
+**Tartalom:** [Első lépések](#első-lépések) · [Az ablak](#az-ablak) · [Billentyűk és egér](#billentyűk-és-egér) · [Képek áthelyezése húzással](#képek-áthelyezése-húzással) · [Két mappa egymás mellett](#két-mappa-egymás-mellett) · [Gyors válogatás](#gyors-válogatás) · [Keresés és szűrők](#keresés-és-szűrők) · [Hasonló képek és összehasonlítás](#hasonló-képek-és-összehasonlítás) · [Cím, címkék, idő, hely](#cím-címkék-idő-hely) · [Kisebb fájlok, extra adatok nélkül](#kisebb-fájlok-extra-adatok-nélkül) · [AI-leírás](#ai-leírás) · [Titkosított képek](#titkosított-képek) · [Bővítmények](#bővítmények) · [Megjelenés](#megjelenés) · [A beállítások, oldalanként](#a-beállítások-oldalanként) · [Parancssor](#parancssor) · [Hol vannak a beállítások?](#hol-vannak-a-beállítások)
+
 ## Első lépések
 
 A program nem igényel telepítést: csomagold ki, és indítsd el. Bal oldalon van a **mappafa**, középen a képek, jobb oldalon az oldalsáv a kép adataival. Egy mappára kattintva annak a képei jelennek meg; a nyíl vagy a dupla kattintás kinyitja a mappát.
@@ -13,6 +15,17 @@ A program nem igényel telepítést: csomagold ki, és indítsd el. Bal oldalon 
 Ha a rendszer menüjében is ott legyen: **Beállítások → Általános → Integrálás a rendszerbe**. Linuxon a mappák „Megnyitás ezzel” listájába is bekerül, Windowson a mappák menüjébe. Ugyanez a gomb ki is veszi. Az AppImage helyére ugyanabba a mappába tett újabb változatot a bejegyzés követi.
 
 **Magától semmit nem töröl.** Amit törölsz, a Kukába kerül, és a **Ctrl+Z** az utolsó 50 műveletet visszavonja. A fontos képekről ettől még legyen mentésed.
+
+## Az ablak
+
+- **Fent:** vissza, előre, egy mappával feljebb; az útvonal (egy részére kattintva odaugrik, a ceruzával vagy a **Ctrl+L**-lel beírhatod); a keresőmező; az almappák képei is; csak a jelöltek; a rendezés; képek vagy lista; világos vagy sötét; a menü.
+- **A bal szélen:** böngészés, **gyors válogatás**, **két panel**, **hasonló képek**; alul a **napló** és a beállítások.
+- **A mappafa** a meghajtóiddal, mellette a **Szűrők** fül. Jobb kattintás egy mappán: új mappa benne, átnevezés, kedvenc mappa, felvétel az indexbe, vagy ez legyen a fa gyökere. Az **F9** elrejti a fát.
+- **Középen** a képek. Egy RAW fájl és a JPEG párja egy csempe. A videóknak kis képük és hosszuk van.
+- **Az oldalsáv** (**Alt+Enter**): előnézet, csillag, cím, leírás, címkék, idő, fényképező, hely, és amit a fájlról tudni lehet. Egy címkére kattintva rákeres.
+- **Lent:** hány kép van kijelölve, melyik kép van az egér alatt, hol tart a háttérben futó munka, és mekkorák a kis képek.
+
+Dupla kattintásra a kép az ExoImageViewerben nyílik meg, ha megvan, különben a nagy előnézetben. A nézőből a **Ctrl+Shift+B** visszavisz hozzá.
 
 ## Billentyűk és egér
 
@@ -65,6 +78,16 @@ Húzás közben a fában borostyánszínű keret és az „innen” felirat jelz
 
 Másik lemezre másolva a program ellenőrzi a másolatot, mielőtt az eredeti törlődne. Ha már van ott ilyen nevű fájl, a két képet egymás mellett mutatja, és megkérdezi, mi legyen.
 
+## Két mappa egymás mellett
+
+![Két panel](pictures/panes-hu.webp)
+
+A **Ctrl+F4** egy második mappát mutat az első mellett. A **Tab** átlép a másik oldalra, az **F5** odamásol, az **F6** áthelyez, és húzni is lehet egyikből a másikba.
+
+**A napló** balra lent az utolsó 50 műveletet őrzi: mit helyeztél át, másoltál, neveztél át, töröltél, vagy írtál képekbe. A **Ctrl+Z** az utolsót visszavonja, akkor is, ha közben bezártad a programot.
+
+**A jelölés** (**Q**) a képpel marad, áthelyezéskor is. Akkor jó, ha több napon át válogatsz össze valamit: a **Shift+Q** csak a jelölteket mutatja.
+
 ## Gyors válogatás
 
 ![Gyors válogatás](pictures/sort-hu.webp)
@@ -94,6 +117,10 @@ Többre is képes ott, ahol a mappa az **indexben** van: címre, leírásra, cí
 | `címke:kutya+tenger` | mindkét címke rajta van |
 | `hely:"Lake Balaton"` | ott készült |
 | `csillag:4+` | legalább 4 csillag |
+| `dátum:2024-07-15`, `hónap:7`, `évszak:nyár` | az időpont szerint |
+| `gép:canon`, `mappa:nyaralás` | ezzel a fényképezővel, ilyen nevű mappában |
+| `szöveg:balaton`, `minőség:jó`, `ember:3+` | amit egy modell talált: a képen lévő szöveg, a minőség, hány ember van rajta |
+| `leírt:nem` | amihez még nincs leírás |
 | `média:videó`, `ext:png` | videók, PNG-fájlok |
 
 Ugyanezek kattintással is mennek: a mappafa melletti **Szűrők** fülön minden érték mellett ott a darabszám. **Ctrl** + kattintás kizárja, **Shift** + kattintás egy címkén a többivel együtt kéri.
@@ -106,20 +133,37 @@ A **Ctrl+F5** csoportokba teszi a hasonló képeket: azonos fájlokat, kisebb va
 
 Ha szerinted egy másik kép a legjobb, válaszd ki, és nyomj **Ctrl+B**-t (vagy a menüben **Ez a legjobb**, az összehasonlításban a gomb vagy a **B**). A program megjegyzi, áthelyezés és átnevezés után is. Még egyszer megnyomva megint ő dönt.
 
-A **Ctrl+F6** az aktuális képhez hasonlókat keresi. Az **F8** két-négy képet tesz egymás mellé: a görgő mindet egyszerre nagyítja, a **Delete** az aktuálisat a Kukába küldi. Az elforgatott másolatot az elsővel egy irányban mutatja, és kiírja, mennyivel fordította el; a fájl nem változik.
+A **Ctrl+F6** az aktuális képhez hasonlókat keresi.
+
+![Két kép egymás mellett](pictures/compare-hu.webp)
+
+Az **F8** két-négy képet tesz egymás mellé: a görgő mindet egyszerre nagyítja, a **Delete** az aktuálisat a Kukába küldi. Az elforgatott másolatot az elsővel egy irányban mutatja, és kiírja, mennyivel fordította el; a fájl nem változik.
 
 A **Beállítások → Hasonló képek** oldalon megadhatod, hogy törléskor egy kép mindig maradjon meg a csoportból, és azokat a mappákat is, amelyekből ilyenkor semmi ne törlődjön.
 
 ## Cím, címkék, idő, hely
 
+![Egy kép címe, címkéi, ideje és helye](pictures/notes-hu.webp)
+
 A **Ctrl+I** egy vagy sok kép adatait írja át egyszerre: cím, leírás, címkék, csillag, a felvétel ideje, hely, szerző, copyright. A képfájlba kerül, így más programok is látják. Rosszul járó fényképezőnél az időt el is tolhatod. A menü **A fájlok** pontjában van még:
 
 - **Minden mező (EXIF, IPTC, XMP)…**: minden adat egyenként.
-- **Extra adatok törlése…**: a hely vagy minden adat kivétele, a fájlokból vagy tiszta másolatokba.
-- **Tömörítés…**: kisebb JPEG és HEIC a helyén, veszteségmentesen vagy választott minőséggel. Előbb egy képen kipróbálhatod.
 - **Mappákba dátum szerint…**: négyféle felosztás, előnézettel.
 
-**Átnevezés mintával:** jelölj ki több képet, és nyomd meg az **F2**-t. Például: `{dátum} {hely} {sorszám:3}`.
+**Átnevezés mintával:** jelölj ki több képet, és nyomd meg az **F2**-t. Például: `{dátum} {hely} {sorszám:3}`. Használható: `{dátum}`, `{idő}`, `{év}`, `{hónap}`, `{nap}`, `{hely}`, `{cím}`, `{név}` (a régi) és `{sorszám}`; az előnézet minden új nevet megmutat, mielőtt bármit átnevezne.
+
+## Kisebb fájlok, extra adatok nélkül
+
+![Tömörítés](pictures/smaller-hu.webp)
+
+**A fájlok → Tömörítés…** a kijelölt képekkel vagy az egész mappával dolgozik:
+
+- **Veszteségmentes:** ugyanazok a képpontok, csak jobban csomagolva. Néhány százalék.
+- **Veszteséges:** sokkal kisebb. 85-nél a különbség alig látszik. A **Próba az aktuális képen** egymás mellett mutatja a kettőt, mielőtt bármi történne.
+
+A méret, a dátum, a címkék és minden adat megmarad. Az eredetik a Kukába kerülnek, így a hely csak az ürítése után szabadul fel. A mozgóképes és a HDR-fotók kimaradnak, a HEIC csak akkor kerül sorra, ha bejelölöd.
+
+**A fájlok → Extra adatok törlése…** azokhoz a képekhez való, amelyeket kiadsz a kezedből. **Csak a helyet (GPS)**, vagy **Mindent**: fényképező, idő, cím, címkék, megjegyzések. Vagy magukból a fájlokból, vagy **tiszta másolatként egy mappába**; ilyenkor a saját képeid nem változnak.
 
 ## AI-leírás
 
@@ -142,6 +186,8 @@ A leírások adatbázisa ugyanaz, mint a photo-describe programé, a kettő felv
 
 A jelszóval titkosított képek (például `nyaralás.jpg.age`, az **age** formátum; az ExoImageViewer is ilyet készít) a többi közt látszanak, lakattal a kép helyén.
 
+![Titkosított képek, nyitva és még lezárva](pictures/locked-hu.webp)
+
 - **Megnyitás:** dupla kattintás vagy **Enter**, aztán a jelszó, és ha van, a kulcsfájl. Ha a jelszó jó, a rendes kis kép jelenik meg, a jobb felső sarkában kis zöld lakattal. A többi titkosított képen is magától kipróbálja.
 - Ezután a nagy előnézetben (**F3**) és az összehasonlításban (**F8**) is látszik. Újabb dupla kattintásra az ExoImageViewer nyitja meg, és a jelszót is megkapja.
 - **Biztonság:** a jelszó és a visszafejtett kép csak a memóriában van, a program bezárásáig. A menü **A titkosított képek jelszavának elfelejtése** pontja előbb is törli. Sem a kis képük, sem az adataik nem kerülnek a gyorsítótárba, az indexbe vagy az adatbázisba; keresni csak a nevükre lehet.
@@ -152,15 +198,36 @@ A jelszóval titkosított képek (például `nyaralás.jpg.age`, az **age** form
 
 A **Beállítások → Bővítmények** oldalon látod, melyik bővítmény van bekapcsolva. A kapcsoló azonnal hat.
 
-- **AI ezen a gépen:** leírás és fordítás az Ollama, az LM Studio vagy a Lemonade modelljeivel. Az internetre nem tud kimenni.
+![A bővítmények oldala](pictures/extensions-hu.webp)
+
+- **AI ezen a gépen:** leírás és fordítás az Ollama, az LM Studio vagy a Lemonade modelljeivel. Az internetre nem tud kimenni. Ő indítja el az Ollamát, ha kell, és a program végén le is állítja; amit nem ő indított, ahhoz nem nyúl.
 - **AI az interneten:** ugyanez egy internetes szolgáltatással (OpenAI, vagy más, amelyik ugyanazt a nyelvet beszéli), a saját kulcsoddal. **Alapból ki van kapcsolva.** Ha bekapcsolod, itt adod meg a szolgáltatást és a kulcsot; a kulcs a rendszer jelszótárába kerül. Internetes modellt csak akkor használ, ha a leírás ablakában te választod ki, és ott kiírja, hová mennek a képek. Ez pénzbe kerülhet.
+- **Ollama beállítása:** letölti, beállítja és eltávolítja az Ollamát, és letölti a modelleket. Csak egyszer kell: ha már kész, kikapcsolhatod, a leírás és a modellek összehasonlítása akkor is működik.
 - **Titkosított képek:** a jelszóval titkosított képek megnyitása. Ha kikapcsolod, a jelszavak azonnal törlődnek, és a képek helyén lakat marad.
 
-A bővítmények a program melletti `plugins` mappában vannak: ha a programot átmásolod máshová, ezt is vidd magaddal. Mások bővítményeit az oldalon kiírt mappába tedd; ezek ki vannak kapcsolva, amíg be nem kapcsolod őket. [Így készül egy bővítmény](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) (angolul).
+A bővítmények a program melletti `plugins` mappában vannak: ha a programot átmásolod máshová, ezt is vidd magaddal. Mások bővítményei az oldalon kiírt mappába tehetők, és megjelennek a listában, de a program egyelőre csak a sajátjait használja. [Hogyan működnek](../developer/hu.md#bővítmények).
 
 ## Megjelenés
 
-**Beállítások → Megjelenés**: világos, sötét vagy a rendszer színei, és **skinek** más színekkel és ikonokkal. Az alap a Papirus: színes ikonok, mint a nézőben. Tizenhat skin jön a programmal; a **Szalon** a korábbi vékony vonalas ikonokat hozza vissza. Saját skint a kiírt mappába tehetsz. A képek elrendezése a **Nézet** oldalon választható: rács, oszlopok vagy kitöltött sorok.
+![A skinek oldala](pictures/appearance-hu.webp)
+
+**Beállítások → Megjelenés**: világos, sötét vagy a rendszer színei, és **skinek** más színekkel és ikonokkal. Az alap a Papirus: színes ikonok, mint a nézőben. Tizenhat skin jön a programmal; a **Szalon** a korábbi vékony vonalas ikonokat hozza vissza. Saját skint a kiírt mappába tehetsz ([így készül](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.hu.md)). A képek elrendezése a **Nézet** oldalon választható: rács, oszlopok vagy kitöltött sorok.
+
+## A beállítások, oldalanként
+
+A **Ctrl+,** nyitja meg. Amit átállítasz, az az **OK** után érvényes; a bővítmények kapcsolói azonnal hatnak.
+
+| Oldal | Mi van ott |
+|---|---|
+| **Általános** | a nyelv; a húzott képek áthelyeződjenek vagy másolódjanak; bejegyzés a Start menüben; hol vannak a beállítások |
+| **Nézet** | a képek elrendezése (rács, oszlopok, kitöltött sorok), egész kép vagy kitöltött csempe, nevek, RAW és JPEG egyben, az utolsó kép után jöjjön-e a következő mappa, mappafa és oldalsáv |
+| **Megjelenés** | világos vagy sötét, a program ikonja, skinek |
+| **Index** | melyik mappák képeit gyűjtse, milyen nevű mappák maradjanak ki, hol tart, újraépítés, hol van az index és a leírások adatbázisa |
+| **Hasonló képek** | maradjon-e mindig egy kép a csoportból, és melyik mappákból ne töröljön |
+| **AI-leírás** | az Ollama beállítása, másik modell, egy kiszolgáló címe, mekkora képet kapjon a modell, saját kérés, copyright és szerző, Dolphin és digiKam |
+| **Kedvenc mappák** | a tíz mappa a **Ctrl**, illetve az **Alt** és egy szám billentyűhöz, és a gyors válogatáshoz |
+| **Programok** | mivel nyíljon meg egy kép, mivel szerkeszd (**F4**), és hol van az `ffmpeg` a videókhoz |
+| **Bővítmények** | mi van bekapcsolva, és az internetes szolgáltatás kulcsa |
 
 ## Parancssor
 
@@ -168,8 +235,13 @@ A bővítmények a program melletti `plugins` mappában vannak: ha a programot �
 exoimagebrowser --search kutya év:2024 hely:"Lake Balaton"   # kiírja a képeket
 exoimagebrowser --search kutya --open                        # az ablakban mutatja
 exoimagebrowser --index-only                                 # frissíti az indexet
+exoimagebrowser --search kutya --in ~/Képek/2024 --limit 20  # csak ebben a mappában és alatta, legfeljebb 20
+exoimagebrowser --search kutya --null | xargs -0 cp -t /tmp/kutyak  # más programnak: csak az útvonalak, mind
+exoimagebrowser --integrate                                  # felveszi a Start menübe; a --remove-integration kiveszi
 exoimagebrowser --help                                       # minden lehetőség
 ```
+
+A `--search` után minden szó egy feltétel, mint a keresőmezőben. Képernyőre legfeljebb 50 képet ír ki, a leírásukkal együtt (`--limit 0`: mind). A kilépési kód 0, ha van találat, 1, ha nincs, 2 hiba esetén. Windowson a `cmd` és a PowerShell nem várja meg az ablakos programokat: `start /wait` vagy `| more` segít.
 
 ## Hol vannak a beállítások?
 

@@ -6,6 +6,8 @@ Mit ExoImageBrowser sehen Sie Ihre Fotos durch, sortieren sie und räumen auf, u
 
 ![Das Hauptfenster: Ordnerbaum, Bilder, Seitenleiste](pictures/main-de.webp)
 
+**Inhalt:** [Erste Schritte](#erste-schritte) · [Das Fenster](#das-fenster) · [Tasten und Maus](#tasten-und-maus) · [Bilder durch Ziehen verschieben](#bilder-durch-ziehen-verschieben) · [Zwei Ordner nebeneinander](#zwei-ordner-nebeneinander) · [Schnell sortieren](#schnell-sortieren) · [Suche und Filter](#suche-und-filter) · [Ähnliche Bilder und Vergleichen](#ähnliche-bilder-und-vergleichen) · [Titel, Schlagwörter, Zeit, Ort](#titel-schlagwörter-zeit-ort) · [Kleinere Dateien, ohne Zusatzdaten](#kleinere-dateien-ohne-zusatzdaten) · [KI-Beschreibungen](#ki-beschreibungen) · [Verschlüsselte Bilder](#verschlüsselte-bilder) · [Erweiterungen](#erweiterungen) · [Aussehen](#aussehen) · [Die Einstellungen, Seite für Seite](#die-einstellungen-seite-für-seite) · [Kommandozeile](#kommandozeile) · [Wo liegen die Einstellungen?](#wo-liegen-die-einstellungen)
+
 ## Erste Schritte
 
 Eine Installation ist nicht nötig: Programm entpacken und starten. Links steht der **Ordnerbaum**, in der Mitte die Bilder, rechts die Seitenleiste mit den Angaben zum Bild. Ein Klick auf einen Ordner zeigt seine Bilder; der Pfeil oder ein Doppelklick klappt ihn auf.
@@ -13,6 +15,17 @@ Eine Installation ist nicht nötig: Programm entpacken und starten. Links steht 
 Soll das Programm auch im Menü des Systems stehen: **Einstellungen → Allgemein → In das System integrieren**. Unter Linux erscheint es außerdem bei Ordnern unter „Öffnen mit“, unter Windows im Menü der Ordner. Dieselbe Schaltfläche entfernt es wieder. Eine neuere AppImage-Datei im selben Ordner übernimmt den Eintrag.
 
 **Von sich aus löscht das Programm nichts.** Was Sie löschen, kommt in den Papierkorb, und **Strg+Z** nimmt die letzten 50 Schritte zurück. Sichern Sie wichtige Fotos trotzdem.
+
+## Das Fenster
+
+- **Oben:** zurück, vorwärts, einen Ordner nach oben; der Pfad (ein Klick auf einen Teil führt dorthin, mit dem Stift oder **Strg+L** tippen Sie ihn ein); das Suchfeld; auch die Bilder der Unterordner; nur die markierten; die Sortierung; Bilder oder Liste; hell oder dunkel; das Menü.
+- **Ganz links:** ansehen, **schnell sortieren**, **zwei Fenster**, **ähnliche Bilder**; unten das **Protokoll** und die Einstellungen.
+- **Der Ordnerbaum** mit Ihren Laufwerken, daneben die Karte **Filter**. Ein Rechtsklick auf einen Ordner legt darin einen neuen an, benennt ihn um, macht ihn zum Lieblingsordner, nimmt ihn in den Index auf oder zeigt nur diesen Ordner im Baum. **F9** blendet den Baum aus.
+- **In der Mitte** die Bilder. Eine RAW-Datei und ihr JPEG sind eine Kachel. Videos haben ein kleines Bild und ihre Länge.
+- **Die Seitenleiste** (**Alt+Enter**): Vorschau, Sterne, Titel, Beschreibung, Schlagwörter, Aufnahmezeit, Kamera, Ort und was über die Datei bekannt ist. Ein Klick auf ein Schlagwort sucht danach.
+- **Unten:** wie viele ausgewählt sind, das Bild unter der Maus, wie weit die Arbeit im Hintergrund ist, und die Größe der kleinen Bilder.
+
+Ein Doppelklick öffnet das Bild im ExoImageViewer, wenn er da ist, sonst in der großen Vorschau. **Strg+Umschalt+B** führt im Betrachter hierher zurück.
 
 ## Tasten und Maus
 
@@ -65,6 +78,16 @@ Beim Ziehen zeigt ein bernsteinfarbener Rahmen mit „von hier“, wo es begann,
 
 Eine Kopie auf einen anderen Datenträger wird geprüft, bevor das Original gelöscht wird. Gibt es dort schon eine Datei mit diesem Namen, sehen Sie beide Bilder nebeneinander und werden gefragt.
 
+## Zwei Ordner nebeneinander
+
+![Zwei Ordner nebeneinander](pictures/panes-de.webp)
+
+**Strg+F4** zeigt einen zweiten Ordner neben dem ersten. **Tab** wechselt die Seite, **F5** kopiert dorthin, **F6** verschiebt dorthin, und Sie können von einer Seite zur anderen ziehen.
+
+**Das Protokoll** links unten merkt sich die letzten 50 Schritte: was verschoben, kopiert, umbenannt, gelöscht oder in Bilder geschrieben wurde. **Strg+Z** nimmt den letzten zurück, auch wenn das Programm inzwischen geschlossen war.
+
+**Markierungen** (**Q**) bleiben beim Bild, auch wenn es verschoben wird. Das hilft, wenn Sie über mehrere Tage etwas zusammensuchen: **Umschalt+Q** zeigt nur die markierten.
+
 ## Schnell sortieren
 
 ![Schnell sortieren](pictures/sort-de.webp)
@@ -94,6 +117,10 @@ Mehr ist möglich, wenn ein Ordner im **Index** ist: Titel, Beschreibungen, Schl
 | `tag:Hund+Meer` | hat beide Schlagwörter |
 | `ort:"Lake Balaton"` | dort aufgenommen |
 | `sterne:4+` | mindestens 4 Sterne |
+| `datum:2024-07-15`, `monat:7`, `jahreszeit:sommer` | nach dem Zeitpunkt |
+| `kamera:canon`, `ordner:urlaub` | mit dieser Kamera, in einem solchen Ordner |
+| `text:balaton`, `qualität:gut`, `personen:3+` | was ein Modell gefunden hat: Text auf dem Bild, Qualität, wie viele Menschen |
+| `beschrieben:nein` | noch ohne Beschreibung |
 | `medien:Video`, `ext:png` | Videos, PNG-Dateien |
 
 Dasselbe per Klick: Der Reiter **Filter** neben dem Ordnerbaum zeigt jeden Wert mit der Anzahl der Bilder. **Strg** + Klick schließt ihn aus, **Umschalt** + Klick auf ein Schlagwort verlangt es zusammen mit den anderen.
@@ -106,20 +133,37 @@ Dasselbe per Klick: Der Reiter **Filter** neben dem Ordnerbaum zeigt jeden Wert 
 
 Halten Sie ein anderes Bild für das beste, wählen Sie es aus und drücken Sie **Strg+B** (oder **Das ist das beste** im Menü; beim Vergleichen die Schaltfläche oder **B**). Das Programm merkt es sich, auch nach dem Verschieben oder Umbenennen. Ein zweites Mal gedrückt, entscheidet es wieder selbst.
 
-**Strg+F6** sucht Bilder, die dem aktuellen ähneln. **F8** stellt zwei bis vier Bilder nebeneinander: Das Mausrad vergrößert alle gemeinsam, **Entf** legt das aktuelle in den Papierkorb. Eine gedrehte Kopie wird wie das erste Bild ausgerichtet gezeigt, mit einem Hinweis, um wie viel sie gedreht wurde; die Datei bleibt unverändert.
+**Strg+F6** sucht Bilder, die dem aktuellen ähneln.
+
+![Zwei Bilder nebeneinander](pictures/compare-de.webp)
+
+**F8** stellt zwei bis vier Bilder nebeneinander: Das Mausrad vergrößert alle gemeinsam, **Entf** legt das aktuelle in den Papierkorb. Eine gedrehte Kopie wird wie das erste Bild ausgerichtet gezeigt, mit einem Hinweis, um wie viel sie gedreht wurde; die Datei bleibt unverändert.
 
 Unter **Einstellungen → Ähnliche Bilder** legen Sie fest, dass beim Löschen immer ein Bild der Gruppe bleibt, und aus welchen Ordnern dabei nichts gelöscht wird.
 
 ## Titel, Schlagwörter, Zeit, Ort
 
+![Titel, Schlagwörter, Zeit und Ort eines Bildes](pictures/notes-de.webp)
+
 **Strg+I** ändert die Angaben zu einem oder vielen Bildern auf einmal: Titel, Beschreibung, Schlagwörter, Sterne, Aufnahmezeit, Ort, Autor, Copyright. Sie stehen in der Datei selbst, andere Programme sehen sie also auch. Ging die Uhr der Kamera falsch, lässt sich die Zeit verschieben. **Die Dateien** im Menü bietet noch mehr:
 
 - **Alle Felder (EXIF, IPTC, XMP)…**: jede einzelne Angabe.
-- **Zusatzdaten entfernen…**: den Ort oder alles, aus den Dateien oder in saubere Kopien.
-- **Dateien verkleinern…**: kleinere JPEG- und HEIC-Dateien an ihrem Platz, verlustfrei oder mit gewählter Qualität. Probieren Sie es zuerst an einem Bild.
 - **In Ordner nach Datum…**: vier Aufteilungen, mit Vorschau.
 
-**Umbenennen mit Muster:** mehrere Bilder auswählen und **F2** drücken, zum Beispiel `{datum} {ort} {nummer:3}`.
+**Umbenennen mit Muster:** mehrere Bilder auswählen und **F2** drücken, zum Beispiel `{datum} {ort} {nummer:3}`. Es gibt `{datum}`, `{zeit}`, `{jahr}`, `{monat}`, `{tag}`, `{ort}`, `{titel}`, `{name}` (den alten) und `{nummer}`; die Vorschau zeigt jeden neuen Namen, bevor etwas umbenannt wird.
+
+## Kleinere Dateien, ohne Zusatzdaten
+
+![Dateien verkleinern](pictures/smaller-de.webp)
+
+**Die Dateien → Dateien verkleinern…** arbeitet mit den ausgewählten Bildern oder mit dem ganzen Ordner:
+
+- **Verlustfrei:** dieselben Bildpunkte, nur besser gepackt. Einige Prozent.
+- **Verlustbehaftet:** viel kleiner. Bei 85 ist der Unterschied kaum zu sehen. **Am aktuellen Bild versuchen** zeigt beide nebeneinander, bevor etwas geschieht.
+
+Größe, Datum, Schlagwörter und alle Daten bleiben. Die Originale kommen in den Papierkorb, der Platz ist also erst frei, wenn er geleert wird. Bewegte Fotos und HDR-Fotos bleiben aus, HEIC kommt nur mit, wenn Sie es ankreuzen.
+
+**Die Dateien → Zusatzdaten entfernen…** ist für Bilder, die Sie weitergeben. **Nur den Ort (GPS)** oder **Alles**: Kamera, Zeit, Titel, Schlagwörter, Kommentare. Entweder aus den Dateien selbst oder als **saubere Kopien in einen Ordner**; dann bleiben Ihre eigenen Bilder, wie sie sind.
 
 ## KI-Beschreibungen
 
@@ -142,6 +186,8 @@ Die Datenbank der Beschreibungen ist dieselbe wie bei photo-describe; beide Prog
 
 Mit einem Passwort verschlüsselte Bilder (zum Beispiel `urlaub.jpg.age`, das Format **age**; auch ExoImageViewer erstellt sie) stehen zwischen den anderen, mit einem Schloss an der Stelle des Bildes.
 
+![Verschlüsselte Bilder, geöffnet und noch verschlossen](pictures/locked-de.webp)
+
 - **Öffnen:** Doppelklick oder **Enter**, dann das Passwort und, falls vorhanden, die Schlüsseldatei. Passt das Passwort, erscheint das normale kleine Bild mit einem kleinen grünen Schloss in der rechten oberen Ecke. Es wird auch bei den anderen verschlüsselten Bildern versucht.
 - Danach ist das Bild auch in der großen Vorschau (**F3**) und beim Vergleichen (**F8**) zu sehen. Ein weiterer Doppelklick öffnet es in ExoImageViewer, der das Passwort mitbekommt.
 - **Sicherheit:** Das Passwort und das entschlüsselte Bild sind nur im Speicher, bis das Programm endet. **Passwörter verschlüsselter Bilder vergessen** im Menü löscht sie schon vorher. Weder die kleinen Bilder noch ihre Daten kommen in den Zwischenspeicher, den Index oder die Datenbank; suchen lassen sie sich nur nach dem Namen.
@@ -152,15 +198,36 @@ Mit einem Passwort verschlüsselte Bilder (zum Beispiel `urlaub.jpg.age`, das Fo
 
 Unter **Einstellungen → Erweiterungen** sehen Sie, welche Erweiterungen eingeschaltet sind. Ein Schalter wirkt sofort.
 
-- **KI auf diesem Rechner:** Beschreibungen und Übersetzungen mit den Modellen von Ollama, LM Studio oder Lemonade. Das Internet kann sie nicht erreichen.
+![Die Seite der Erweiterungen](pictures/extensions-de.webp)
+
+- **KI auf diesem Rechner:** Beschreibungen und Übersetzungen mit den Modellen von Ollama, LM Studio oder Lemonade. Das Internet kann sie nicht erreichen. Sie startet auch Ollama, wenn es gebraucht wird, und beendet es mit dem Programm; was sie nicht gestartet hat, lässt sie in Ruhe.
 - **KI im Internet:** dasselbe mit einem Dienst im Internet (OpenAI oder ein anderer mit dessen Schnittstelle) und Ihrem eigenen Schlüssel. **Sie ist aus, bis Sie sie einschalten.** Dann geben Sie hier den Dienst und den Schlüssel an; der Schlüssel liegt im Passwortspeicher des Systems. Ein Modell im Internet wird nur verwendet, wenn Sie es im Fenster für Beschreibungen wählen; dort steht auch, wohin die Bilder gehen. Das kann Geld kosten.
+- **Ollama einrichten:** lädt Ollama und die Modelle, richtet es ein und entfernt es auch wieder. Das wird nur einmal gebraucht: Danach können Sie die Erweiterung ausschalten, Beschreibungen und der Vergleich von Modellen funktionieren weiter.
 - **Verschlüsselte Bilder:** öffnet mit einem Passwort verschlüsselte Bilder. Schalten Sie sie aus, werden die Passwörter sofort vergessen, und an der Stelle der Bilder steht ein Schloss.
 
-Die Erweiterungen liegen im Ordner `plugins` neben dem Programm: Kopieren Sie das Programm an einen anderen Ort, nehmen Sie ihn mit. Erweiterungen anderer gehören in den Ordner, der auf der Seite genannt ist; sie sind aus, bis Sie sie einschalten. [So entsteht eine Erweiterung](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) (englisch).
+Die Erweiterungen liegen im Ordner `plugins` neben dem Programm: Kopieren Sie das Programm an einen anderen Ort, nehmen Sie ihn mit. Erweiterungen anderer können in den Ordner gelegt werden, der auf der Seite genannt ist, und erscheinen in der Liste; das Programm ruft bisher aber nur seine eigenen auf. [Wie sie arbeiten](../developer/de.md#erweiterungen).
 
 ## Aussehen
 
-**Einstellungen → Aussehen**: hell, dunkel oder die Farben des Systems, dazu **Skins** mit anderen Farben und Symbolen. Üblich ist Papirus: farbige Symbole wie im Betrachter. Sechzehn Skins liegen bei; **Salon** bringt die früheren dünnen Liniensymbole zurück. Eigene gehören in den dort angezeigten Ordner. Wie die Bilder liegen, wählen Sie auf der Seite **Ansicht**: Raster, Spalten oder gefüllte Reihen.
+![Die Seite der Skins](pictures/appearance-de.webp)
+
+**Einstellungen → Aussehen**: hell, dunkel oder die Farben des Systems, dazu **Skins** mit anderen Farben und Symbolen. Üblich ist Papirus: farbige Symbole wie im Betrachter. Sechzehn Skins liegen bei; **Salon** bringt die früheren dünnen Liniensymbole zurück. Eigene gehören in den dort angezeigten Ordner ([so entsteht einer](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.de.md)). Wie die Bilder liegen, wählen Sie auf der Seite **Ansicht**: Raster, Spalten oder gefüllte Reihen.
+
+## Die Einstellungen, Seite für Seite
+
+**Strg+,** öffnet sie. Was Sie ändern, gilt mit **OK**; die Schalter der Erweiterungen wirken sofort.
+
+| Seite | Was dort steht |
+|---|---|
+| **Allgemein** | die Sprache; ob gezogene Bilder verschoben oder kopiert werden; der Eintrag im Startmenü; wo die Einstellungen liegen |
+| **Ansicht** | die Anordnung der Bilder (Raster, Spalten, gefüllte Reihen), ganze Bilder oder gefüllte Kacheln, Namen, RAW und JPEG als eines, ob nach dem letzten Bild der nächste Ordner kommt, Ordnerbaum und Seitenleiste |
+| **Aussehen** | hell oder dunkel, das Symbol des Programms, Skins |
+| **Index** | die Ordner, deren Bilder erfasst werden, Namen von Ordnern, die ausgelassen werden, wie weit er ist, neu aufbauen, wo der Index und die Datenbank der Beschreibungen liegen |
+| **Ähnliche Bilder** | ob immer eines einer Gruppe bleibt, und Ordner, aus denen nichts gelöscht wird |
+| **KI-Beschreibungen** | Ollama einrichten, ein anderes Modell, die Adresse eines Servers, die Größe des Bildes für das Modell, eine eigene Frage, Copyright und Autor, Dolphin und digiKam |
+| **Lieblingsordner** | die zehn Ordner für **Strg** und **Alt** mit einer Zahl und für das schnelle Sortieren |
+| **Programme** | womit ein Bild geöffnet und womit es bearbeitet wird (**F4**), und wo `ffmpeg` für Videos liegt |
+| **Erweiterungen** | was eingeschaltet ist, und der Schlüssel für einen Dienst im Internet |
 
 ## Kommandozeile
 
@@ -168,8 +235,13 @@ Die Erweiterungen liegen im Ordner `plugins` neben dem Programm: Kopieren Sie da
 exoimagebrowser --search Hund jahr:2024 ort:"Lake Balaton"   # gibt die Bilder aus
 exoimagebrowser --search Hund --open                         # zeigt sie im Fenster
 exoimagebrowser --index-only                                 # bringt den Index auf den neuesten Stand
+exoimagebrowser --search Hund --in ~/Bilder/2024 --limit 20  # nur in diesem Ordner und darunter, höchstens 20
+exoimagebrowser --search Hund --null | xargs -0 cp -t /tmp/hunde  # für ein anderes Programm: nur die Pfade, alle
+exoimagebrowser --integrate                                  # in das Startmenü; --remove-integration nimmt es heraus
 exoimagebrowser --help                                       # alle Möglichkeiten
 ```
+
+Jedes Wort nach `--search` ist eine Bedingung, wie im Suchfeld. Auf einem Bildschirm zeigt es höchstens 50 Bilder mit ihren Beschreibungen (`--limit 0`: alle). Der Rückgabewert ist 0, wenn etwas gefunden wurde, 1, wenn nicht, 2 nach einem Fehler. Unter Windows warten `cmd` und PowerShell nicht auf ein Programm mit Fenster: `start /wait` oder `| more` hilft.
 
 ## Wo liegen die Einstellungen?
 

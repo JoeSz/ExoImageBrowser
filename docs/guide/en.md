@@ -6,6 +6,8 @@ ExoImageBrowser is for looking through, sorting and tidying up your photos, on L
 
 ![The main window: folder tree, pictures, sidebar](pictures/main-en.webp)
 
+**Contents:** [First steps](#first-steps) · [The window](#the-window) · [Keys and mouse](#keys-and-mouse) · [Moving pictures by dragging](#moving-pictures-by-dragging) · [Two folders side by side](#two-folders-side-by-side) · [Quick sorting](#quick-sorting) · [Search and filters](#search-and-filters) · [Pictures that are alike, and comparing](#pictures-that-are-alike-and-comparing) · [Title, tags, day, place](#title-tags-day-place) · [Smaller files, and no extra data](#smaller-files-and-no-extra-data) · [Descriptions by AI](#descriptions-by-ai) · [Encrypted pictures](#encrypted-pictures) · [Extensions](#extensions) · [Appearance](#appearance) · [The settings, page by page](#the-settings-page-by-page) · [Command line](#command-line) · [Where are the settings?](#where-are-the-settings)
+
 ## First steps
 
 Nothing has to be installed: unpack the program and start it. At the left there is the **folder tree**, in the middle the pictures, at the right the sidebar with what is known about a picture. A click on a folder shows its pictures; the arrow or a double click opens it in the tree.
@@ -13,6 +15,17 @@ Nothing has to be installed: unpack the program and start it. At the left there 
 If it shall be in the menu of the system, too: **Settings → General → Integrate into the system**. On Linux it also goes into "Open with" of folders, on Windows into their menu. The same button takes it out again. A newer AppImage in the same folder keeps the entry.
 
 **The program never deletes anything by itself.** What you delete goes into the bin, and **Ctrl+Z** takes back the last 50 steps. Keep a backup of important photos all the same.
+
+## The window
+
+- **At the top:** back, forward, one folder up; the path (a click on a part goes there, the pencil or **Ctrl+L** lets you type it); the search field; the pictures of the folders inside, too; only the marked ones; the order; pictures or a list; light or dark; the menu.
+- **At the far left:** looking through, **quick sorting**, **two panes**, **pictures that are alike**; at the bottom the **journal** and the settings.
+- **The folder tree** with your drives, and beside it the tab **Filters**. A right click on a folder makes a new one inside, renames it, makes it a favourite one, takes it into the index, or shows only this folder in the tree. **F9** hides the tree.
+- **In the middle** the pictures. A RAW file and its JPEG are one tile. Videos have a small picture and their length.
+- **The sidebar** (**Alt+Enter**) has the preview, stars, title, description, tags, day, camera and place, and what is known about the file. A click on a tag searches for it.
+- **At the bottom:** how many are selected, the picture below the mouse, how far work in the background is, and the size of the small pictures.
+
+A double click opens a picture in ExoImageViewer if it is there, otherwise in the large preview. **Ctrl+Shift+B** in the viewer leads back to it.
 
 ## Keys and mouse
 
@@ -65,6 +78,16 @@ While dragging, an amber frame with "from here" shows where it began, and below 
 
 A copy to another disk is checked before the original goes. When there is a file with the same name already, you see both pictures side by side and are asked what to do.
 
+## Two folders side by side
+
+![Two panes](pictures/panes-en.webp)
+
+**Ctrl+F4** shows a second folder beside the first one. **Tab** goes to the other side, **F5** copies there, **F6** moves there, and you can drag from one to the other.
+
+**The journal** at the lower left keeps the last 50 steps: what was moved, copied, renamed, deleted or written into pictures. **Ctrl+Z** takes back the last one, also after the program was closed.
+
+**Marks** (**Q**) stay with a picture, also when it is moved. They help when something shall be picked out over several days: **Shift+Q** shows only the marked ones.
+
 ## Quick sorting
 
 ![Quick sorting](pictures/sort-en.webp)
@@ -94,6 +117,10 @@ It can do more where a folder is in the **index**: titles, descriptions, tags, d
 | `tag:dog+sea` | has both tags |
 | `place:"Lake Balaton"` | taken there |
 | `stars:4+` | at least 4 stars |
+| `date:2024-07-15`, `month:7`, `season:summer` | by the day |
+| `camera:canon`, `folder:holiday` | of this camera, in such a folder |
+| `text:balaton`, `quality:good`, `people:3+` | what a model has found: text on the picture, quality, how many people |
+| `described:no` | without a description yet |
 | `media:video`, `ext:png` | videos, PNG files |
 
 The same with a click: the tab **Filters** beside the folder tree shows every value with its number of pictures. **Ctrl** + click leaves it out, **Shift** + click on a tag wants it together with the others.
@@ -106,20 +133,37 @@ The same with a click: the tab **Filters** beside the folder tree shows every va
 
 If you think that another picture is the best one, choose it and press **Ctrl+B** (or **This is the best one** in the menu; while comparing the button, or **B**). The program remembers it, also when the picture is moved or renamed. Press it once more, and the program decides again.
 
-**Ctrl+F6** looks for pictures like the current one. **F8** puts two to four pictures side by side: the wheel zooms all of them, **Delete** sends the current one into the bin. A turned copy is shown the same way up as the first one, with a note by how much it was turned; the file is not changed.
+**Ctrl+F6** looks for pictures like the current one.
+
+![Two pictures side by side](pictures/compare-en.webp)
+
+**F8** puts two to four pictures side by side: the wheel zooms all of them, **Delete** sends the current one into the bin. A turned copy is shown the same way up as the first one, with a note by how much it was turned; the file is not changed.
 
 **Settings → Pictures that are alike** can make sure that one picture of a group always stays, and names folders nothing is deleted from.
 
 ## Title, tags, day, place
 
+![Title, tags, day and place of a picture](pictures/notes-en.webp)
+
 **Ctrl+I** changes what is written about one picture or many at once: title, description, tags, stars, the day it was taken, place, author, copyright. It goes into the file, so other programs see it, too. For a camera with a wrong clock the time can be moved. **The files** in the menu has more:
 
 - **All fields (EXIF, IPTC, XMP)…**: every single one.
-- **Take the extra data out…**: the place, or everything, from the files or into clean copies.
-- **Make the files smaller…**: smaller JPEG and HEIC files in their place, without loss or with a quality you choose. Try it with one picture first.
 - **Into folders by date…**: four ways to part them, with a preview.
 
-**New names from a pattern:** select several pictures and press **F2**. For example `{date} {place} {number:3}`.
+**New names from a pattern:** select several pictures and press **F2**. For example `{date} {place} {number:3}`. There are `{date}`, `{time}`, `{year}`, `{month}`, `{day}`, `{place}`, `{title}`, `{name}` (the old one) and `{number}`; the preview shows every new name before anything is renamed.
+
+## Smaller files, and no extra data
+
+![Making files smaller](pictures/smaller-en.webp)
+
+**The files → Make the files smaller…** works on the selected pictures or on the whole folder:
+
+- **Without loss:** the same pixels, only packed better. A few percent.
+- **Lower quality:** much smaller. With 85 the difference can hardly be seen. **Try with the current one** shows both side by side, before anything happens.
+
+Size, date, tags and all data stay. The originals go into the bin, so the space is free only when it is emptied. Motion photos and HDR photos are left out, HEIC only comes along if you say so.
+
+**The files → Take the extra data out…** is for pictures that you give away. **Only the place (GPS)**, or **Everything**: camera, day, title, tags, comments. Either from the files themselves, or as **clean copies into a folder**; then your own pictures stay as they are.
 
 ## Descriptions by AI
 
@@ -142,6 +186,8 @@ The database of the descriptions is the one of photo-describe; both programs can
 
 Pictures that are encrypted with a password (such as `holiday.jpg.age`, the format **age**; ExoImageViewer makes them, too) are shown among the others, with a lock in place of the picture.
 
+![Encrypted pictures, open and still locked](pictures/locked-en.webp)
+
 - **Opening:** a double click or **Enter**, then the password, and the key file if there is one. If the password fits, the usual small picture appears, with a small green lock in its upper right corner. It is tried with the other encrypted pictures, too.
 - After that it can be seen in the large preview (**F3**) and when comparing (**F8**). Another double click opens it in ExoImageViewer, which gets the password as well.
 - **Safety:** the password and the decrypted picture are only in the memory, until the program ends. **Forget the passwords of encrypted pictures** in the menu does that earlier. Neither their small pictures nor their data go into the store of small pictures, the index or the database; they can only be searched by name.
@@ -152,15 +198,36 @@ Pictures that are encrypted with a password (such as `holiday.jpg.age`, the form
 
 **Settings → Extensions** shows which extensions are switched on. A switch acts at once.
 
-- **AI on this computer:** descriptions and translations by the models of Ollama, LM Studio or Lemonade. It cannot reach the internet.
+![The page of the extensions](pictures/extensions-en.webp)
+
+- **AI on this computer:** descriptions and translations by the models of Ollama, LM Studio or Lemonade. It cannot reach the internet. It also starts Ollama when it is needed, and ends it with the program; one that it has not started is left alone.
 - **AI in the internet:** the same by a service in the internet (OpenAI, or another one with its language), with your own key. **It is off until you switch it on.** Then you enter the service and the key here; the key lies in the password store of the system. A model in the internet is only used if you choose it in the window for descriptions, which says where the pictures go. It may cost money.
+- **Setting up Ollama:** loads Ollama and models for it, sets it up and removes it again. It is needed only once: when that is done you can switch it off, and descriptions and the comparison of models still work.
 - **Encrypted pictures:** opens pictures that are encrypted with a password. If you switch it off, the passwords are forgotten at once, and a lock stands in place of the pictures.
 
-The extensions lie in the folder `plugins` beside the program: if you copy the program to another place, take it along. Extensions of others belong into the folder that is named on the page; they are off until you switch them on. [How to write one](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md).
+The extensions lie in the folder `plugins` beside the program: if you copy the program to another place, take it along. Extensions of others can be put into the folder that is named on the page and appear in the list, but so far the program only calls its own. [How they work](../developer/en.md#extensions).
 
 ## Appearance
 
-**Settings → Appearance**: light, dark or the colours of the system, and **skins** with other colours and icons. The usual look is Papirus: coloured icons as in the viewer. Sixteen skins come with the program; **Szalon** brings back the earlier thin line icons. Your own ones belong into the folder that is shown there. How the pictures lie is chosen on the page **View**: a grid, columns or filled rows.
+![The page of the skins](pictures/appearance-en.webp)
+
+**Settings → Appearance**: light, dark or the colours of the system, and **skins** with other colours and icons. The usual look is Papirus: coloured icons as in the viewer. Sixteen skins come with the program; **Szalon** brings back the earlier thin line icons. Your own ones belong into the folder that is shown there. [How to make one](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.md). How the pictures lie is chosen on the page **View**: a grid, columns or filled rows.
+
+## The settings, page by page
+
+**Ctrl+,** opens them. What you change counts with **OK**; the switches of the extensions act at once.
+
+| Page | What is there |
+|---|---|
+| **General** | the language; whether dragged pictures are moved or copied; the entry in the start menu; where the settings lie |
+| **View** | how the pictures lie (grid, columns, filled rows), whole pictures or filled tiles, names, RAW and JPEG as one, whether the next folder follows after the last picture, folder tree and sidebar |
+| **Appearance** | light or dark, the icon of the program, skins |
+| **Index** | the folders whose pictures are collected, names of folders to leave out, how far it is, making it anew, where the index and the database of descriptions lie |
+| **Pictures that are alike** | whether one of a group always stays, and folders nothing is deleted from |
+| **Descriptions by AI** | setting up Ollama, another model, the address of a server, the size of the picture for the model, a question of your own, copyright and author, Dolphin and digiKam |
+| **Favourite folders** | the ten folders for **Ctrl** and **Alt** with a number, and for quick sorting |
+| **Programs** | what opens a picture, what edits it (**F4**), and where `ffmpeg` is for videos |
+| **Extensions** | what is switched on, and the key for a service in the internet |
 
 ## Command line
 
@@ -168,8 +235,13 @@ The extensions lie in the folder `plugins` beside the program: if you copy the p
 exoimagebrowser --search dog year:2024 place:"Lake Balaton"   # prints the pictures
 exoimagebrowser --search dog --open                           # shows them in the window
 exoimagebrowser --index-only                                  # brings the index up to date
+exoimagebrowser --search dog --in ~/Pictures/2024 --limit 20   # only below this folder, at most 20
+exoimagebrowser --search dog --null | xargs -0 cp -t /tmp/dogs # to another program: only the paths, all of them
+exoimagebrowser --integrate                                   # into the start menu; --remove-integration takes it out
 exoimagebrowser --help                                        # everything it can do
 ```
+
+Every argument after `--search` is a condition, as in the search field. On a screen it shows at most 50 pictures with their descriptions (`--limit 0`: all). The exit code is 0 when something was found, 1 when not, 2 after an error. On Windows `cmd` and PowerShell do not wait for a program with a window: `start /wait`, or `| more`.
 
 ## Where are the settings?
 

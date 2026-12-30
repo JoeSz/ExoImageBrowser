@@ -1,0 +1,13 @@
+api = 2
+type = "program"
+name = "Setting up Ollama"
+names = { de = "Ollama einrichten", hu = "Ollama beállítása" }
+version = "1.0.0"
+file = "ollama-setup"
+
+# (In no menu: the program itself asks.)
+[[action]]
+id = "set-up"
+label = "Loads Ollama and models for it with one question, and removes them again. Needed only once"
+labels = { de = "Lädt Ollama und Modelle dafür nach einer einzigen Frage und entfernt sie auch wieder. Wird nur einmal gebraucht", hu = "Egy kérdés után letölti és beállítja az Ollamát és a modelljeit, és el is távolítja. Csak egyszer kell" }
+output = "data"

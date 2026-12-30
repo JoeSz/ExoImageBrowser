@@ -545,7 +545,8 @@ fn an_ollama_that_was_set_up_is_known_and_can_go() {
     window.invoke_turned(true);
     assert_eq!(needed(&b).map(|all| all.0), Some(folder.clone()));
     window.invoke_remove();
-    assert!(window.get_state() != 4 && !folder.exists());
+    b.until("removed", |_| window.get_state() != 4 && !folder.exists());
+    assert_eq!(window.get_problem(), "");
 }
 
 #[test]
