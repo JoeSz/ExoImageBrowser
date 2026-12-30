@@ -25,7 +25,9 @@ Soll das Programm auch im Menü des Systems stehen: **Einstellungen → Allgemei
 - **Die Seitenleiste** (**Alt+Enter**): Vorschau, Sterne, Titel, Beschreibung, Schlagwörter, Aufnahmezeit, Kamera, Ort und was über die Datei bekannt ist. Ein Klick auf ein Schlagwort sucht danach.
 - **Unten:** wie viele ausgewählt sind, das Bild unter der Maus, wie weit die Arbeit im Hintergrund ist, und die Größe der kleinen Bilder.
 
-Ein Doppelklick öffnet das Bild im ExoImageViewer, wenn er da ist, sonst in der großen Vorschau. **Strg+Umschalt+B** führt im Betrachter hierher zurück.
+Ein Doppelklick öffnet das Bild im ExoImageViewer, wenn er da ist, sonst in der großen Vorschau; unter **Einstellungen → Programme** lässt sich ein anderes Programm angeben. **Öffnen mit** und **Bearbeiten mit** im Menü eines Bildes zeigen die Programme Ihres Rechners, am Ende steht **Anderes Programm…**. Bei mehr als zehn Bildern auf einmal wird vorher gefragt. **Strg+Umschalt+B** führt im Betrachter hierher zurück.
+
+![Das Menü eines Bildes mit den Programmen des Computers](pictures/open-with-de.webp)
 
 ## Tasten und Maus
 
@@ -226,7 +228,7 @@ Die Erweiterungen liegen im Ordner `plugins` neben dem Programm: Kopieren Sie da
 | **Ähnliche Bilder** | ob immer eines einer Gruppe bleibt, und Ordner, aus denen nichts gelöscht wird |
 | **KI-Beschreibungen** | Ollama einrichten, ein anderes Modell, die Adresse eines Servers, die Größe des Bildes für das Modell, eine eigene Frage, Copyright und Autor, Dolphin und digiKam |
 | **Lieblingsordner** | die zehn Ordner für **Strg** und **Alt** mit einer Zahl und für das schnelle Sortieren |
-| **Programme** | womit ein Bild geöffnet und womit es bearbeitet wird (**F4**), und wo `ffmpeg` für Videos liegt |
+| **Programme** | womit ein Doppelklick ein Bild öffnet und womit es bearbeitet wird (**F4**), eingetippt oder aus den Programmen Ihres Rechners gewählt, und wo `ffmpeg` für Videos liegt |
 | **Erweiterungen** | was eingeschaltet ist, und der Schlüssel für einen Dienst im Internet |
 
 ## Kommandozeile

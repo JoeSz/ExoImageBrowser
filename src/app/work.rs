@@ -117,6 +117,8 @@ pub enum News {
     Password(PathBuf, Result<(), crate::sealed::Refused>),
     /// How far the setup of Ollama is.
     Ollama(super::ollama::Told),
+    /// What files of this sort can be opened with.
+    Programs(String, Vec<crate::programs::Program>),
     /// What there is of a comparison of models; true: that is all.
     Matrix(Box<crate::describing::matrix::Matrix>, bool),
     MatrixPictures(Vec<Option<image::RgbaImage>>),
@@ -153,6 +155,8 @@ pub enum For {
     Setting(i32),
     /// A question for comparing models.
     MatrixQuestion,
+    /// A program for the selected pictures.
+    Program,
     /// The key file for an encrypted picture.
     KeyFile,
     /// Where Ollama goes, or its models.
@@ -165,8 +169,10 @@ pub enum For {
 pub fn choose(what: For, start: PathBuf, tell: Tell) {
     let show = move || {
         let dialog = rfd::FileDialog::new();
-        let program =
-            matches!(what, For::Setting(10 | 11 | 12 | 22 | 24 | 25) | For::MatrixQuestion | For::KeyFile);
+        let program = matches!(
+            what,
+            For::Setting(10 | 11 | 12 | 22 | 24 | 25) | For::MatrixQuestion | For::KeyFile | For::Program
+        );
         let chosen = if program { dialog.pick_file() } else { dialog.set_directory(start).pick_folder() };
         if let Some(path) = chosen {
             tell.tell(News::Chosen(what, path));

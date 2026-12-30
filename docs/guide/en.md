@@ -25,7 +25,9 @@ If it shall be in the menu of the system, too: **Settings → General → Integr
 - **The sidebar** (**Alt+Enter**) has the preview, stars, title, description, tags, day, camera and place, and what is known about the file. A click on a tag searches for it.
 - **At the bottom:** how many are selected, the picture below the mouse, how far work in the background is, and the size of the small pictures.
 
-A double click opens a picture in ExoImageViewer if it is there, otherwise in the large preview. **Ctrl+Shift+B** in the viewer leads back to it.
+A double click opens a picture in ExoImageViewer if it is there, otherwise in the large preview; **Settings → Programs** can name another one. **Open with** and **Edit with** in the menu of a picture list the programs of your computer, with **Another program…** at the end. For more than ten pictures at once you are asked first. **Ctrl+Shift+B** in the viewer leads back to it.
+
+![The menu of a picture with the programs of the computer](pictures/open-with-en.webp)
 
 ## Keys and mouse
 
@@ -226,7 +228,7 @@ The extensions lie in the folder `plugins` beside the program: if you copy the p
 | **Pictures that are alike** | whether one of a group always stays, and folders nothing is deleted from |
 | **Descriptions by AI** | setting up Ollama, another model, the address of a server, the size of the picture for the model, a question of your own, copyright and author, Dolphin and digiKam |
 | **Favourite folders** | the ten folders for **Ctrl** and **Alt** with a number, and for quick sorting |
-| **Programs** | what opens a picture, what edits it (**F4**), and where `ffmpeg` is for videos |
+| **Programs** | what opens a picture with a double click and what edits it (**F4**), typed in or chosen from the programs of your computer, and where `ffmpeg` is for videos |
 | **Extensions** | what is switched on, and the key for a service in the internet |
 
 ## Command line

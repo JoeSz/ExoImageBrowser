@@ -112,6 +112,12 @@ export global Tr {
     public pure function erase-help() -> string {
         @tr("It does not go into the bin and cannot be undone.")
     }
+    public pure function open-many(n: int, program: string) -> string {
+        @tr("Open {n} picture in {}?" | "Open {n} pictures in {}?" % n, program)
+    }
+    public pure function open-them() -> string {
+        @tr("Open")
+    }
     public pure function erase() -> string {
         @tr("Delete for good")
     }

@@ -397,6 +397,11 @@ export component MainWindow inherits Window {
     callback notes-from-file();
     callback notes-cancelled();
     callback rated(int);
+    // Programs for the current picture; -1: another one.
+    in property <[string]> viewers;
+    in property <[string]> editors;
+    callback open-with(int);
+    callback edit-with(int);
 
     // The files themselves
     in-out property <bool> fields-open;
@@ -718,6 +723,40 @@ export component MainWindow inherits Window {
                 enabled: root.has-current;
                 activated => {
                     root.act("edit");
+                }
+            }
+            Menu {
+                title: @tr("Open with");
+                enabled: root.has-current;
+                for name[index] in root.viewers: MenuItem {
+                    title: name;
+                    activated => {
+                        root.open-with(index);
+                    }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    title: @tr("Another program…");
+                    activated => {
+                        root.open-with(-1);
+                    }
+                }
+            }
+            Menu {
+                title: @tr("Edit with");
+                enabled: root.has-current;
+                for name[index] in root.editors: MenuItem {
+                    title: name;
+                    activated => {
+                        root.edit-with(index);
+                    }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    title: @tr("Another program…");
+                    activated => {
+                        root.edit-with(-1);
+                    }
                 }
             }
             MenuSeparator { }

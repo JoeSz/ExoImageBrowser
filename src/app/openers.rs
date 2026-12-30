@@ -1,0 +1,224 @@
+// "Open with" and "Edit with" in the menu, F4, and what a double click starts: with the programs of this computer (src/programs.rs).
+
+use super::work::{self, For, News};
+use super::{model, App, SettingsWindow, Tr};
+use crate::programs::{self, Program, MANY};
+use crate::{decode, start};
+use slint::{ComponentHandle, SharedString};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+#[derive(Default)]
+pub struct Openers {
+    /// By `programs::key`; an empty list: they are being looked for.
+    lists: RefCell<HashMap<String, Rc<Vec<Program>>>>,
+    /// The key of what the menu shows.
+    shown: RefCell<Option<String>>,
+    /// So many files that it is asked first.
+    asked: RefCell<Option<(Program, Vec<PathBuf>)>>,
+}
+
+/// For the settings, where there is no picture.
+const SOME_PICTURE: &str = "picture.jpg";
+
+fn editors(list: &[Program]) -> impl Iterator<Item = &Program> {
+    list.iter().filter(|one| one.edits)
+}
+
+impl App {
+    /// The menu gets the programs for this file. They are looked for beside the window, once for each sort of files.
+    pub(super) fn offer_programs(&self, file: Option<&Path>) {
+        let key = file.map(programs::key);
+        if *self.openers.shown.borrow() == key {
+            return;
+        }
+        *self.openers.shown.borrow_mut() = key;
+        self.show_programs();
+        if let Some(file) = file {
+            self.look_for_programs(file);
+        }
+    }
+
+    fn look_for_programs(&self, file: &Path) {
+        let key = programs::key(file);
+        if self.openers.lists.borrow().contains_key(&key) {
+            return;
+        }
+        self.openers.lists.borrow_mut().insert(key.clone(), Rc::default());
+        let (pinned, hidden) = {
+            let settings = &self.st.borrow().settings;
+            (settings.programs_pinned.clone(), settings.programs_hidden.clone())
+        };
+        let (tell, file) = (self.tell.clone(), file.to_path_buf());
+        std::thread::spawn(move || {
+            tell.tell(News::Programs(key, programs::all(&file, &pinned, &hidden)));
+        });
+    }
+
+    pub(super) fn programs_found(&self, key: String, list: Vec<Program>) {
+        self.openers.lists.borrow_mut().insert(key, Rc::new(list));
+        self.show_programs();
+        if let Some(window) = self.options.borrow().as_ref() {
+            self.fill_programs(window);
+        }
+    }
+
+    fn list(&self, key: &str) -> Rc<Vec<Program>> {
+        self.openers.lists.borrow().get(key).cloned().unwrap_or_default()
+    }
+
+    fn show_programs(&self) {
+        let list = self.openers.shown.borrow().as_deref().map(|key| self.list(key)).unwrap_or_default();
+        let names = |all: Vec<&Program>| model(all.iter().map(|one| one.name.as_str().into()).collect());
+        self.ui().set_viewers(names(list.iter().collect()));
+        self.ui().set_editors(names(editors(&list).collect()));
+    }
+
+    /// The two lists of the settings; the first row is a word, no program.
+    fn fill_programs(&self, window: &SettingsWindow) {
+        let list = self.list(&programs::key(Path::new(SOME_PICTURE)));
+        let names = |all: Vec<&Program>| {
+            let first = std::iter::once(window.invoke_choose_program());
+            model(first.chain(all.iter().map(|one| SharedString::from(one.name.as_str()))).collect())
+        };
+        window.set_viewers(names(list.iter().collect()));
+        window.set_editors(names(editors(&list).collect()));
+    }
+
+    /// When the settings open: a program may be new since the last time.
+    pub(super) fn open_programs(&self, window: &SettingsWindow) {
+        self.openers.lists.borrow_mut().clear();
+        self.look_for_programs(Path::new(SOME_PICTURE));
+        self.fill_programs(window);
+        // (The menu needs its own list again, too.)
+        let shown = self.st.borrow().grid.pick.focus();
+        let file = shown.and_then(|i| self.st.borrow().grid.files.get(i).map(|file| file.path.clone()));
+        if let Some(file) = file {
+            self.look_for_programs(&file);
+        }
+    }
+
+    /// What the settings name: a file, or one out of the list.
+    fn program_named(&self, text: &str, file: &Path) -> Program {
+        let mut list = self.list(&programs::key(file));
+        if list.is_empty() {
+            // (Nobody has found them yet.)
+            let settings = &self.st.borrow().settings;
+            list = Rc::new(programs::all(file, &settings.programs_pinned, &settings.programs_hidden));
+        }
+        programs::named(text, &list)
+    }
+
+    /// A double click: a video in the player of the system, a picture in the viewer; without a viewer the large preview.
+    pub(super) fn open_current(&self) {
+        let (file, chosen) = {
+            let st = self.st.borrow();
+            let Some(file) = st.grid.pick.focus().and_then(|i| st.grid.files.get(i)) else { return };
+            (file.path.clone(), st.settings.viewer.clone())
+        };
+        if decode::is_video(&file) {
+            return self.started(start::open(&file), "");
+        }
+        if crate::sealed::is_locked(&file) {
+            return self.ask_password(&file);
+        }
+        let viewer = match chosen.filter(|text| !text.trim().is_empty()) {
+            Some(text) => Some(self.program_named(&text, &file)),
+            None => start::viewer(None).map(|viewer| programs::named(&viewer.to_string_lossy(), &[])),
+        };
+        match viewer {
+            Some(viewer) => self.open_in(&viewer, vec![file]),
+            None => self.open_preview(),
+        }
+    }
+
+    /// (Nobody has to type a password twice; but only our viewer gets it, no other program.)
+    fn open_in(&self, program: &Program, files: Vec<PathBuf>) {
+        if let (Some(viewer), [file]) = (program.file().filter(|file| start::is_our_viewer(file)), &files[..])
+        {
+            if let Some(words) = Some(())
+                .filter(|()| crate::sealed::is_sealed(file))
+                .and_then(|()| crate::sealed::for_viewer())
+            {
+                return self.started(start::open_sealed(viewer, file, words), &program.name);
+            }
+        }
+        self.started(program.start(&files), &program.name);
+    }
+
+    pub(super) fn edit(self: &Rc<App>) {
+        let editor = self.st.borrow().settings.editor.clone().filter(|text| !text.trim().is_empty());
+        let some = !self.targets().is_empty();
+        let files = self.plain_targets();
+        match (editor, files.first()) {
+            (_, None) if some => {}
+            (_, None) => self.toast(self.ui().global::<Tr>().invoke_nothing_chosen(), false),
+            (Some(editor), Some(first)) => {
+                let program = self.program_named(&editor, first);
+                self.start_program(program, files);
+            }
+            (None, _) => {
+                self.toast(self.ui().global::<Tr>().invoke_no_editor(), false);
+                self.open_settings(4);
+            }
+        }
+    }
+
+    /// One of the menu. `index`: its place in the list; -1: another one, that the user looks for.
+    pub(super) fn open_with(self: &Rc<App>, index: i32, edits: bool) {
+        let list = self.openers.shown.borrow().as_deref().map(|key| self.list(key)).unwrap_or_default();
+        let program = usize::try_from(index)
+            .ok()
+            .and_then(|index| if edits { editors(&list).nth(index) } else { list.get(index) }.cloned());
+        // An encrypted one can only be shown by our viewer.
+        let ours = program.as_ref().and_then(Program::file).is_some_and(start::is_our_viewer);
+        let files = if ours { self.targets() } else { self.plain_targets() };
+        match (program, files.first()) {
+            (_, None) => {}
+            (Some(program), _) => self.start_program(program, files),
+            #[cfg(windows)]
+            (None, Some(file)) => {
+                let (tell, file) = (self.tell.clone(), file.clone());
+                std::thread::spawn(move || {
+                    if programs::ask_the_system(&file).is_err() {
+                        work::choose(For::Program, PathBuf::new(), tell);
+                    }
+                });
+            }
+            #[cfg(not(windows))]
+            (None, Some(_)) => work::choose(For::Program, PathBuf::new(), self.tell.clone()),
+        }
+    }
+
+    /// The file of a program was chosen on the disk.
+    pub(super) fn program_chosen(&self, program: &Path) {
+        let files = self.plain_targets();
+        if !files.is_empty() {
+            self.start_program(programs::named(&program.to_string_lossy(), &[]), files);
+        }
+    }
+
+    fn start_program(&self, program: Program, files: Vec<PathBuf>) {
+        if files.len() <= MANY {
+            return self.open_in(&program, files);
+        }
+        let ui = self.ui();
+        let tr = ui.global::<Tr>();
+        ui.set_confirm_title(tr.invoke_open_many(files.len() as i32, program.name.as_str().into()));
+        ui.set_confirm_help("".into());
+        ui.set_confirm_yes(tr.invoke_open_them());
+        *self.openers.asked.borrow_mut() = Some((program, files));
+        ui.set_confirm_open(true);
+    }
+
+    /// The answer to that question. False: it was another question.
+    pub(super) fn many_answered(&self, yes: bool) -> bool {
+        let Some((program, files)) = self.openers.asked.take() else { return false };
+        if yes {
+            self.open_in(&program, files);
+        }
+        true
+    }
+}

@@ -41,6 +41,7 @@ impl App {
         self.show_places();
         self.open_ollama();
         self.open_extensions();
+        self.open_programs(&window);
         self.show_index_state();
         window.invoke_show_page(page);
         if let Err(error) = window.show() {

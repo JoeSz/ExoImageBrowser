@@ -19,6 +19,7 @@ pub mod notes;
 pub mod ops;
 pub mod pick;
 pub mod plugins;
+pub mod programs;
 pub mod sealed;
 pub mod settings;
 pub mod skin;

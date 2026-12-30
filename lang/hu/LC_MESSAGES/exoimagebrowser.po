@@ -1658,6 +1658,23 @@ msgstr "Átnevezés… (F2)"
 msgid "Edit in another program (F4)"
 msgstr "Szerkesztés másik programban (F4)"
 
+msgid "Open with"
+msgstr "Megnyitás ezzel"
+
+msgid "Edit with"
+msgstr "Szerkesztés ezzel"
+
+msgid "Another program…"
+msgstr "Másik program…"
+
+msgid "Choose from the programs of this computer…"
+msgstr "Választás a gép programjaiból…"
+
+msgid "Open {n} picture in {}?"
+msgid_plural "Open {n} pictures in {}?"
+msgstr[0] "{n} kép megnyitása ebben: {}?"
+msgstr[1] "{n} kép megnyitása ebben: {}?"
+
 msgid "Copy to a folder… (F5)"
 msgstr "Másolás mappába… (F5)"
 

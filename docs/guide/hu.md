@@ -25,7 +25,9 @@ Ha a rendszer menüjében is ott legyen: **Beállítások → Általános → In
 - **Az oldalsáv** (**Alt+Enter**): előnézet, csillag, cím, leírás, címkék, idő, fényképező, hely, és amit a fájlról tudni lehet. Egy címkére kattintva rákeres.
 - **Lent:** hány kép van kijelölve, melyik kép van az egér alatt, hol tart a háttérben futó munka, és mekkorák a kis képek.
 
-Dupla kattintásra a kép az ExoImageViewerben nyílik meg, ha megvan, különben a nagy előnézetben. A nézőből a **Ctrl+Shift+B** visszavisz hozzá.
+Dupla kattintásra a kép az ExoImageViewerben nyílik meg, ha megvan, különben a nagy előnézetben; a **Beállítások → Programok** oldalon mást is megadhatsz. A kép menüjében a **Megnyitás ezzel** és a **Szerkesztés ezzel** a gépeden lévő programokat sorolja fel, a végén a **Másik program…** ponttal. Tíznél több képnél előbb rákérdez. A nézőből a **Ctrl+Shift+B** visszavisz hozzá.
+
+![Egy kép menüje a gép programjaival](pictures/open-with-hu.webp)
 
 ## Billentyűk és egér
 
@@ -226,7 +228,7 @@ A **Ctrl+,** nyitja meg. Amit átállítasz, az az **OK** után érvényes; a b�
 | **Hasonló képek** | maradjon-e mindig egy kép a csoportból, és melyik mappákból ne töröljön |
 | **AI-leírás** | az Ollama beállítása, másik modell, egy kiszolgáló címe, mekkora képet kapjon a modell, saját kérés, copyright és szerző, Dolphin és digiKam |
 | **Kedvenc mappák** | a tíz mappa a **Ctrl**, illetve az **Alt** és egy szám billentyűhöz, és a gyors válogatáshoz |
-| **Programok** | mivel nyíljon meg egy kép, mivel szerkeszd (**F4**), és hol van az `ffmpeg` a videókhoz |
+| **Programok** | mivel nyíljon meg egy kép dupla kattintásra, mivel szerkeszd (**F4**), beírva vagy a gép programjaiból választva, és hol van az `ffmpeg` a videókhoz |
 | **Bővítmények** | mi van bekapcsolva, és az internetes szolgáltatás kulcsa |
 
 ## Parancssor

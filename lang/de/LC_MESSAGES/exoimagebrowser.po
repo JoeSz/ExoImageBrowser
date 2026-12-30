@@ -1658,6 +1658,23 @@ msgstr "Umbenennen… (F2)"
 msgid "Edit in another program (F4)"
 msgstr "In anderem Programm bearbeiten (F4)"
 
+msgid "Open with"
+msgstr "Öffnen mit"
+
+msgid "Edit with"
+msgstr "Bearbeiten mit"
+
+msgid "Another program…"
+msgstr "Anderes Programm…"
+
+msgid "Choose from the programs of this computer…"
+msgstr "Aus den Programmen dieses Rechners wählen…"
+
+msgid "Open {n} picture in {}?"
+msgid_plural "Open {n} pictures in {}?"
+msgstr[0] "{n} Bild in {} öffnen?"
+msgstr[1] "{n} Bilder in {} öffnen?"
+
 msgid "Copy to a folder… (F5)"
 msgstr "In einen Ordner kopieren… (F5)"
 

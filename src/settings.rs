@@ -125,6 +125,9 @@ pub struct Settings {
     pub viewer: Option<String>,
     /// "Edit in another program".
     pub editor: Option<String>,
+    /// Programs that stand first in the menu, and those that are left out: a part of the name is enough. (Only in this file.)
+    pub programs_pinned: Vec<String>,
+    pub programs_hidden: Vec<String>,
     /// For small pictures of videos; None: it is looked for.
     pub ffmpeg: Option<String>,
 }
@@ -201,6 +204,8 @@ impl Default for Settings {
             recent: vec![],
             viewer: None,
             editor: None,
+            programs_pinned: crate::programs::PINNED.map(String::from).to_vec(),
+            programs_hidden: vec![],
             ffmpeg: None,
         }
     }

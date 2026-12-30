@@ -17,6 +17,7 @@ mod mouse;
 mod naming;
 mod notes;
 mod ollama;
+mod openers;
 mod options;
 mod panes;
 mod places;
@@ -89,6 +90,7 @@ pub struct App {
     clipboard: RefCell<Option<arboard::Clipboard>>,
     options: RefCell<Option<SettingsWindow>>,
     skins: skins::State,
+    openers: openers::Openers,
     data: PathBuf,
     timers: Timers,
     /// (The settings are not written while the window is still being set up.)
@@ -378,6 +380,7 @@ impl App {
             clipboard: RefCell::default(),
             options: RefCell::default(),
             skins: Default::default(),
+            openers: Default::default(),
             data: data.to_path_buf(),
             timers: Timers::default(),
             ready: Cell::new(false),
@@ -457,6 +460,8 @@ impl App {
         on!(ui.on_notes_save, |app, target| app.save_notes(target));
         on!(ui.on_notes_from_file, |app| app.notes_from_file());
         on!(ui.on_notes_cancelled, |app| app.close_notes());
+        on!(ui.on_open_with, |app, index| app.open_with(index, false));
+        on!(ui.on_edit_with, |app, index| app.open_with(index, true));
         on!(ui.on_rated, |app, stars| app.rate(stars.clamp(0, 5) as u8));
         on!(ui.on_fields_filtered, |app| app.show_fields());
         on!(ui.on_field_typed, |app, field, text| app.field_typed(field, &text));
@@ -544,6 +549,7 @@ impl App {
                 News::Places(step) => self.places_told(step),
                 News::Ollama(told) => self.ollama_told(told),
                 News::Key(there) => self.key_told(there),
+                News::Programs(key, list) => self.programs_found(key, list),
                 News::Version(there) => self.version_told(there),
                 News::Password(path, went) => self.password_tried(&path, went),
                 News::Matrix(made, ended) => self.matrix_news(*made, ended),
@@ -684,6 +690,7 @@ impl App {
         let path = current.map(|i| st.grid.files[i].path.clone());
         let sorting = st.sorting;
         drop(guard);
+        self.offer_programs(path.as_deref());
         self.ask_about(path);
         if sorting {
             self.show_sorting();

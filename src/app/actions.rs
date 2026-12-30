@@ -7,7 +7,7 @@ use crate::dirs::{self, name_of};
 use crate::index::keeper::Order;
 use crate::layout::Direction;
 use crate::ops::{Answer, Back, Entry, Mode, Outcome, Question, Reason, Skipped, UndoOutcome, What};
-use crate::{decode, sealed, start, texts};
+use crate::{start, texts};
 use slint::platform::Key;
 use slint::ComponentHandle;
 use std::collections::BTreeSet;
@@ -217,46 +217,6 @@ impl App {
         st.grid.paths(&st.grid.pick.targets())
     }
 
-    /// A video in the player of the system, a picture in the viewer; without a viewer the large preview.
-    fn open_current(&self) {
-        let (file, chosen) = {
-            let st = self.st.borrow();
-            let Some(file) = st.grid.pick.focus().and_then(|i| st.grid.files.get(i)) else { return };
-            (file.path.clone(), st.settings.viewer.clone())
-        };
-        if decode::is_video(&file) {
-            return self.started(start::open(&file), "");
-        }
-        if sealed::is_locked(&file) {
-            return self.ask_password(&file);
-        }
-        // (Nobody has to type a password twice; but only the viewer gets it, no other program.)
-        let words = Some(()).filter(|()| sealed::is_sealed(&file)).and_then(|()| sealed::for_viewer());
-        match start::viewer(chosen.as_deref()) {
-            Some(viewer) if words.is_some() && start::is_our_viewer(&viewer) => {
-                let went = start::open_sealed(&viewer, &file, words.unwrap_or_default());
-                self.started(went, &viewer.to_string_lossy());
-            }
-            Some(viewer) => self.started(start::open_with(&viewer, &[file]), &viewer.to_string_lossy()),
-            None => self.open_preview(),
-        }
-    }
-
-    fn edit(self: &Rc<App>) {
-        let editor = self.st.borrow().settings.editor.clone();
-        let some = !self.targets().is_empty();
-        let files = self.plain_targets();
-        match editor {
-            _ if files.is_empty() && some => {}
-            _ if files.is_empty() => self.toast(self.ui().global::<Tr>().invoke_nothing_chosen(), false),
-            Some(editor) => self.started(start::open_with(Path::new(&editor), &files), &editor),
-            None => {
-                self.toast(self.ui().global::<Tr>().invoke_no_editor(), false);
-                self.open_settings(4);
-            }
-        }
-    }
-
     // ---------- where to ----------
 
     fn ask_target(&self, files: Vec<PathBuf>, copy: bool) {
@@ -360,6 +320,7 @@ impl App {
             For::Setting(field) => self.setting_chosen(field, path),
             For::MatrixQuestion => self.matrix_question(path),
             For::KeyFile => self.ui().set_password_key_file(text_of(path)),
+            For::Program => self.program_chosen(path),
             For::Ollama { models } => self.ollama_folder_chosen(models, path),
         }
     }
@@ -442,6 +403,9 @@ impl App {
 
     pub(super) fn confirmed(&self, yes: bool) {
         self.ui().set_confirm_open(false);
+        if self.many_answered(yes) {
+            return;
+        }
         if std::mem::take(&mut self.st.borrow_mut().tidy.purging) {
             if yes {
                 let _ = self.worker.jobs.send(Job::Purge);

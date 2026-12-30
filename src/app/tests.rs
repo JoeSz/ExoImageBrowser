@@ -473,6 +473,29 @@ fn ollama_is_set_up_with_one_question() {
 }
 
 #[test]
+fn many_pictures_in_one_program_are_a_question() {
+    use slint::Model;
+    let b = bench(12);
+    let key = crate::programs::key(Path::new("a.png"));
+    // (Nothing is there to be started: only who would be.)
+    let program = |name: &str| crate::programs::named(name, &[]);
+    b.click(b.tile(0), LEFT);
+    b.app.programs_found(key, vec![program("/nobody/one"), program("/nobody/two")]);
+    let names: Vec<String> = b.ui.get_viewers().iter().map(|name| name.to_string()).collect();
+    assert!(names == ["/nobody/one", "/nobody/two"] && b.ui.get_editors().row_count() == 0);
+    // One picture: it is tried at once, and the window says that it did not work.
+    b.app.open_with(1, false);
+    assert!(b.ui.get_toast().contains("/nobody/two") && !b.ui.get_confirm_open());
+    b.app.act("all");
+    b.app.open_with(0, false);
+    assert!(b.ui.get_confirm_open() && b.ui.get_confirm_title().contains("12"));
+    b.app.confirmed(false);
+    assert!(!b.ui.get_confirm_open());
+    // The next question is another one.
+    assert!(!b.app.many_answered(true));
+}
+
+#[test]
 fn an_encrypted_picture_is_seen_with_its_password() {
     use crate::sealed::{self, tests::encrypted};
     let _alone = sealed::tests::ALONE.lock();
