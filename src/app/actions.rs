@@ -44,6 +44,23 @@ impl App {
                 self.ask_new_folder(parent, vec![], false);
             }
             "all" => self.select(|pick, len| pick.all(len)),
+            "all-or-none" => {
+                let all = {
+                    let st = self.st.borrow();
+                    st.grid.pick.selected().len() == st.grid.files.len()
+                };
+                self.act(if all { "none" } else { "all" });
+            }
+            "read-again" => {
+                let folder = self.st.borrow().folder.clone();
+                self.refresh(&[folder]);
+            }
+            "copy-info" => self.copy_info(),
+            "side-map" => self.load_side_map(),
+            "clean-place" => {
+                self.open_clean();
+                self.ui().set_clean_place(true);
+            }
             "none" => self.select(|pick, _| pick.none()),
             "invert" => self.select(|pick, len| pick.invert(len)),
             "previous" => self.select(|pick, _| pick.restore_previous()),
@@ -103,6 +120,7 @@ impl App {
             "search" => self.ui().invoke_focus_search(),
             "alike" => self.toggle_alike(),
             "alike-this" => self.alike_this(),
+            "usual-widths" => self.usual_widths(),
             "alike-best" => self.best_this(),
             "alike-end" => self.end_alike(),
             "alike-exact" => self.toggle_exact(),
@@ -405,6 +423,7 @@ impl App {
         ui.set_confirm_title(tr.invoke_erase_question(files.len() as i32));
         ui.set_confirm_help(tr.invoke_erase_help());
         ui.set_confirm_yes(tr.invoke_erase());
+        ui.set_confirm_bad(true);
         self.st.borrow_mut().erasing = files;
         ui.set_confirm_open(true);
     }

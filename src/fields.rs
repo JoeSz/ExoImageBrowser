@@ -387,6 +387,11 @@ pub struct Written {
     pub tags: Vec<String>,
     /// See `said_key`.
     pub said: String,
+    /// What the camera has written: the usual fields (src/camera.rs), and all others.
+    pub camera: crate::camera::Rows,
+    pub more: crate::camera::Rows,
+    /// "Display P3"; empty: none, or nobody knows its name.
+    pub colours: String,
 }
 
 /// The field for what a model has said about an encrypted picture.
@@ -457,6 +462,12 @@ pub fn written_in(file: &Held) -> Written {
     let iptc = blocks.iptc.as_deref().and_then(datasets).unwrap_or_default();
     let caption = iptc.iter().any(|(id, value)| *id == (2, 120) && !decoded(value).trim().is_empty());
     let exif = file.at(exoimage_core::image_io::read_exif);
+    if let Some(exif) = &exif {
+        (found.camera, found.more) = (crate::camera::usual(exif), crate::camera::others(exif));
+    }
+    let profile = file.at(exoimage_core::image_io::read_metadata).icc;
+    found.colours =
+        profile.and_then(|profile| exoimage_core::colour::name(&profile)).unwrap_or_default().trim().into();
     let exif = exif.as_ref().and_then(|exif| exif.get_field(exif::Tag::ImageDescription, exif::In::PRIMARY));
     let exif = exif.is_some_and(|field| match &field.value {
         exif::Value::Ascii(parts) => parts.iter().any(|part| part.iter().any(|b| !matches!(b, 0 | b' '))),

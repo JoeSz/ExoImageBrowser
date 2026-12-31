@@ -24,13 +24,13 @@ component Count inherits Rectangle {
     in property <string> text;
     in property <bool> strong;
     width: label.preferred-width + 10px;
-    height: 18px;
+    height: 18px * Look.by;
     border-radius: 6px;
     background: Look.canvas.with-alpha(0.78);
     label := Text {
         text: root.text;
         color: Look.canvas-text;
-        font-size: 11px;
+        font-size: Look.small - 1px;
         font-weight: root.strong ? 700 : 400;
     }
 }
@@ -112,7 +112,7 @@ export component Calendar inherits Rectangle {
     HorizontalLayout {
         spacing: 9px;
         Rectangle {
-            width: 190px;
+            width: 190px * Look.by;
             background: Look.panel;
             border-radius: Look.round + 3px;
             VerticalLayout {
@@ -120,7 +120,7 @@ export component Calendar inherits Rectangle {
                 spacing: 2px;
                 alignment: start;
                 HorizontalLayout {
-                    height: 26px;
+                    height: 26px * Look.by;
                     Label {
                         text: root.year;
                         font-weight: 700;
@@ -132,7 +132,7 @@ export component Calendar inherits Rectangle {
                     }
                 }
                 for row in root.months: Rectangle {
-                    height: 25px;
+                    height: 25px * Look.by;
                     border-radius: 6px;
                     background: row.month == root.month && !root.whole-year ? Look.chosen : row-touch.has-hover ? Look.hover : transparent;
                     accessible-role: button;
@@ -145,7 +145,7 @@ export component Calendar inherits Rectangle {
                         padding-right: 6px;
                         spacing: 6px;
                         Label {
-                            width: 82px;
+                            width: 82px * Look.by;
                             text: row.name;
                             overflow: elide;
                             color: row.count > 0 ? Look.text : Look.quiet;
@@ -172,15 +172,15 @@ export component Calendar inherits Rectangle {
                 if root.undated > 0: Label {
                     text: @tr("Without a day: {}", root.undated);
                     color: Look.quiet;
-                    font-size: 12px;
-                    height: 30px;
+                    font-size: Look.small;
+                    height: 30px * Look.by;
                 }
             }
         }
         VerticalLayout {
             spacing: 8px;
             HorizontalLayout {
-                height: 34px;
+                height: 34px * Look.by;
                 spacing: 8px;
                 IconButton {
                     icon: Icons.go-previous;
@@ -190,9 +190,9 @@ export component Calendar inherits Rectangle {
                     }
                 }
                 Label {
-                    width: 170px;
+                    width: 170px * Look.by;
                     text: root.title;
-                    font-size: 16px;
+                    font-size: Look.large;
                     font-weight: 700;
                     horizontal-alignment: center;
                 }
@@ -212,14 +212,14 @@ export component Calendar inherits Rectangle {
                 }
             }
             if !root.whole-year: HorizontalLayout {
-                height: 18px;
+                height: 18px * Look.by;
                 spacing: 5px;
                 for name in root.weekdays: Label {
                     horizontal-stretch: 1;
                     preferred-width: 1px;
                     min-width: 0px;
                     text: name;
-                    font-size: 12px;
+                    font-size: Look.small;
                     color: Look.quiet;
                     horizontal-alignment: center;
                 }
@@ -252,14 +252,14 @@ export component Calendar inherits Rectangle {
                 }
             }
             if root.chosen > 0: Rectangle {
-                height: 112px;
+                height: 112px * Look.by;
                 background: Look.panel;
                 border-radius: Look.round + 3px;
                 VerticalLayout {
                     padding: 8px;
                     spacing: 6px;
                     HorizontalLayout {
-                        height: 30px;
+                        height: 30px * Look.by;
                         Label {
                             text: root.chosen-title;
                             font-weight: 600;

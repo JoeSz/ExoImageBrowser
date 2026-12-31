@@ -5,6 +5,8 @@ use crate::{app, command, settings, start};
 use std::io::{stderr, stdout, BufWriter, IsTerminal};
 
 pub fn run_program() {
+    // (First of all: it is about the environment.)
+    exocommon::own_menus();
     let data = settings::data_folder;
     match start::parse(std::env::args_os().skip(1)) {
         start::Command::Version => {
@@ -38,9 +40,9 @@ pub fn run_program() {
             let _ = std::io::Write::flush(&mut out);
             std::process::exit(code);
         }
-        // (One that is only an icon beside the clock comes back instead of a second one.)
+        // (The one that is there may want to stay the only one, or be only an icon beside the clock.)
         start::Command::Run(target)
-            if target.picture.is_none() && handover::call_back(target.folder.as_deref()) => {}
+            if handover::call_back(target.folder.as_deref(), target.picture.as_deref()) => {}
         start::Command::Run(target) => run(target, None),
         start::Command::Select(picture) => show(Wanted::Picture(picture)),
     }

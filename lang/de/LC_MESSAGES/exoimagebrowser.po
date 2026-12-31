@@ -88,14 +88,8 @@ msgstr "Videos laufen unter der Maus"
 msgid "Without sound, when the mouse rests on them; moving pictures, too. Videos need ffmpeg for it."
 msgstr "Ohne Ton, wenn die Maus darauf ruht; auch bewegte Bilder. Für Videos ist ffmpeg nötig."
 
-msgid "In the file"
-msgstr "In der Datei"
-
 msgid "Nothing is written in the file."
 msgstr "In der Datei steht nichts."
-
-msgid "Exposure"
-msgstr "Belichtung"
 
 msgid "Flash"
 msgstr "Blitz"
@@ -636,9 +630,6 @@ msgstr "JPEG- und HEIC-Dateien verkleinern"
 msgid "Making smaller"
 msgstr "Verkleinern"
 
-msgid "Made smaller"
-msgstr "Verkleinert"
-
 msgid "Show only:"
 msgstr "Nur zeigen:"
 
@@ -721,8 +712,11 @@ msgstr[1] "{n} Felder ändern sich"
 msgid "Altitude (m)"
 msgstr "Höhe (m)"
 
-msgid "Maker of the camera"
-msgstr "Hersteller der Kamera"
+msgid "Make"
+msgstr "Hersteller"
+
+msgid "Camera model"
+msgstr "Modell"
 
 msgid "Lens"
 msgstr "Objektiv"
@@ -851,7 +845,7 @@ msgstr "Stunden"
 msgid "minutes"
 msgstr "Minuten"
 
-msgid "Place (GPS)"
+msgid "Location (GPS)"
 msgstr "Ort (GPS)"
 
 msgid "Day: 2024-07-15 14:03. Place: 46.9076, 18.0465 (copied from a map)."
@@ -1240,9 +1234,6 @@ msgstr "Sterne"
 msgid "Taken"
 msgstr "Aufgenommen"
 
-msgid "Picture"
-msgstr "Bild"
-
 msgid "no faults"
 msgstr "keine Fehler"
 
@@ -1368,6 +1359,15 @@ msgstr "Diesen Ordner als Anfang des Baums zeigen"
 
 msgid "Show all folders"
 msgstr "Alle Ordner zeigen"
+
+msgid "Only one instance"
+msgstr "Nur eine Instanz"
+
+msgid "Started once more, the window that is open comes to the front."
+msgstr "Bei einem weiteren Start kommt das offene Fenster nach vorn."
+
+msgid "With the icon beside the clock there is always only one."
+msgstr "Mit dem Symbol neben der Uhr läuft immer nur eine."
 
 msgid "RAW + JPEG of the same picture are one"
 msgstr "RAW + JPEG desselben Bildes als eines zeigen"
@@ -1578,6 +1578,81 @@ msgstr "Im Dateimanager zeigen"
 
 msgid "Names below the pictures"
 msgstr "Namen unter den Bildern"
+
+msgid "File size and dimensions on the pictures"
+msgstr "Dateigröße und Abmessungen auf den Bildern"
+
+msgid "In small letters at the lower edge, beside the kind of the file"
+msgstr "Klein am unteren Rand, neben der Art der Datei"
+
+msgid "Width of folder tree and sidebar"
+msgstr "Breite von Ordnerbaum und Seitenleiste"
+
+msgid "Drag their edge with the mouse; the width is remembered. A double click on the edge brings back the usual one."
+msgstr "Ziehen Sie den Rand mit der Maus; die Breite wird gemerkt. Ein Doppelklick auf den Rand stellt die übliche wieder her."
+
+msgid "Usual widths"
+msgstr "Übliche Breiten"
+
+msgid "Usual widths of the sidebars"
+msgstr "Übliche Breiten der Seitenleisten"
+
+msgid "Drag: wider or narrower. Double click: the usual width"
+msgstr "Ziehen: breiter oder schmaler. Doppelklick: übliche Breite"
+
+msgid "More EXIF data"
+msgstr "Weitere EXIF-Daten"
+
+msgid "Fewer EXIF data"
+msgstr "Weniger EXIF-Daten"
+
+msgid "All data of the camera…"
+msgstr "Alle Daten der Kamera…"
+
+msgid "Copy all"
+msgstr "Alles kopieren"
+
+msgid "Properties"
+msgstr "Eigenschaften"
+
+msgid "Details"
+msgstr "Details"
+
+msgid "Exposure"
+msgstr "Belichtung"
+
+msgid "Latitude"
+msgstr "Breitengrad"
+
+msgid "Longitude"
+msgstr "Längengrad"
+
+msgid "Load map"
+msgstr "Karte laden"
+
+msgid "Loading map…"
+msgstr "Karte wird geladen…"
+
+msgid "No connection to the map server"
+msgstr "Keine Verbindung zum Kartenserver"
+
+msgid "From OpenStreetMap: its server sees which place you look at"
+msgstr "Von OpenStreetMap: Dessen Server sieht, welchen Ort Sie ansehen"
+
+msgid "Remove the location…"
+msgstr "Ort entfernen…"
+
+msgid "Remove all data…"
+msgstr "Alle Daten entfernen…"
+
+msgid "Read again (Ctrl+R)"
+msgstr "Neu einlesen (Strg+R)"
+
+msgid "Select all pictures (Ctrl+A); once more: none"
+msgstr "Alle Bilder auswählen (Strg+A); noch einmal: keines"
+
+msgid "Colour profile"
+msgstr "Farbprofil"
 
 msgid "Undo (Ctrl+Z)"
 msgstr "Rückgängig (Strg+Z)"

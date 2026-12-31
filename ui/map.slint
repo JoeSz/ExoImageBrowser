@@ -85,7 +85,7 @@ export component MapView inherits Rectangle {
                 text: name.name;
                 color: root.ink;
                 opacity: name.large ? 0.95 : 0.75;
-                font-size: name.large ? 13px : 11px;
+                font-size: name.large ? Look.size : Look.small - 1px;
                 font-weight: name.large ? 600 : 400;
             }
             touch := TouchArea {
@@ -142,13 +142,13 @@ export component MapView inherits Rectangle {
                 if bubble.count > 1: Rectangle {
                     y: parent.height - 10px;
                     width: max(22px, number.preferred-width + 10px);
-                    height: 17px;
+                    height: 17px * Look.by;
                     border-radius: 8px;
                     background: Look.canvas;
                     number := Text {
                         text: bubble.count;
                         color: Look.canvas-text;
-                        font-size: 11px;
+                        font-size: Look.small - 1px;
                     }
                 }
                 TouchArea {
@@ -173,7 +173,7 @@ export component MapView inherits Rectangle {
                     }
                     Label {
                         text: sign;
-                        font-size: 18px;
+                        font-size: Look.large + 2px;
                         horizontal-alignment: center;
                     }
                     zoom-touch := TouchArea {
@@ -191,12 +191,12 @@ export component MapView inherits Rectangle {
                 x: parent.width - self.width;
                 y: parent.height - self.height;
                 width: credit.preferred-width + 12px;
-                height: 19px;
+                height: 19px * Look.by;
                 background: Look.canvas.with-alpha(0.7);
                 credit := Text {
                     text: root.internet ? "© OpenStreetMap contributors" : "Natural Earth · GeoNames";
                     color: Look.canvas-text;
-                    font-size: 11px;
+                    font-size: Look.small - 1px;
                 }
                 TouchArea {
                     mouse-cursor: pointer;
@@ -220,7 +220,7 @@ export component MapView inherits Rectangle {
             }
         }
         Rectangle {
-            width: 210px;
+            width: 210px * Look.by;
             background: Look.panel;
             border-radius: Look.round + 3px;
             VerticalLayout {
@@ -229,14 +229,14 @@ export component MapView inherits Rectangle {
                 alignment: start;
                 if root.chosen-name != "": Label {
                     text: root.chosen-name;
-                    font-size: 15px;
+                    font-size: Look.large;
                     font-weight: 700;
                     wrap: word-wrap;
                 }
                 if root.chosen-name != "": Label {
                     text: root.chosen-about;
                     color: Look.quiet;
-                    font-size: 12px;
+                    font-size: Look.small;
                     wrap: word-wrap;
                 }
                 if root.chosen-name == "": Label {
@@ -283,13 +283,13 @@ export component MapView inherits Rectangle {
                 Label {
                     text: root.internet ? @tr("The server sees which part of the map you look at, but nothing about your pictures.") : @tr("This simple map needs no internet.");
                     color: Look.quiet;
-                    font-size: 12px;
+                    font-size: Look.small;
                     wrap: word-wrap;
                 }
                 if root.without > 0: Label {
                     text: @tr("Without a place: {}", root.without);
                     color: Look.quiet;
-                    font-size: 12px;
+                    font-size: Look.small;
                 }
             }
         }

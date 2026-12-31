@@ -12,104 +12,23 @@ import { Describe, DescribeForm, DescribeState } from "describe.slint";
 import { Matrix, MatrixChoice, MatrixColumn, MatrixRow, MatrixSaid, MatrixState } from "matrix.slint";
 import { SettingsWindow, Exo, Texts } from "settings_window.slint";
 import { ExoTray } from "@exo/tray.slint";
+import { MenuDress, Toast } from "@exo/settings.slint";
+import { ExoMenuIcons } from "@exo/menu_icons.slint";
+import { ExoMenu } from "@exo/menu_colors.slint";
 import { Preview } from "preview.slint";
 import { Compare, ComparePicture } from "compare.slint";
 import { Sorting, StripPicture, SortTarget } from "sorting.slint";
 import { Said } from "said.slint";
 import { Calendar, CalendarCell, CalendarRow } from "calendar.slint";
 import { MapView, MapBubble, MapName } from "map.slint";
+import { SidePanel, About, AiLine, AiWord, Facts, FileRow } from "side.slint";
 import { Tr } from "tr.slint";
 
 import { Places } from "places.slint";
 import { Ollama } from "ollama.slint";
 import { PasswordQuestion } from "sealed.slint";
 import { AboutProgram } from "about.slint";
-export { Look, Icons, ProgramIcon, Drops, Tr, Places, Ollama, Exo, Texts, Playing, SettingsWindow, ExoTray }
-
-export struct Facts {
-    name: string,
-    date: string,
-    pixels: string,
-    size: string,
-    kind: string,
-    folder: string,
-    picture: image,
-    // width / height
-    ratio: float,
-}
-
-// "Lens", "35mm f/1.8"
-export struct FileRow {
-    name: string,
-    value: string,
-    // "46.907600,18.046500": it can be shown on a map in the browser.
-    place: string,
-}
-
-// A small word in the sidebar. `query`: what a click on it looks for; "" = nothing to click.
-export struct AiWord {
-    text: string,
-    query: string,
-}
-
-// `wide`: many words, they stand below the name. Without words there is a text.
-export struct AiLine {
-    name: string,
-    wide: bool,
-    words: [AiWord],
-    text: string,
-}
-
-export struct About {
-    title: string,
-    description: string,
-    tags: [AiWord],
-    taken: string,
-    camera: string,
-    place: string,
-    stars: int,
-    // What the model wrote (photo-describe). 0: there is no database for it, 1: it stands here, 2: not described yet.
-    ai-state: int,
-    ai-title: string,
-    ai-description: string,
-    // "en"
-    ai-language: string,
-    ai-description2: string,
-    ai: [AiLine],
-    // A model can be asked about it: a plugin for that is on.
-    ai-ask: bool,
-    // Where it stands. 0: in the picture, 1: only in the database, 2: only in a database beside the pictures.
-    ai-from: int,
-    // Of a video: "1:23".
-    length: string,
-    // "without loss, 6 % smaller"
-    smaller: string,
-    // What stands in the file itself. (Empty also while it is not read yet.)
-    is-read: bool,
-    in-file: [FileRow],
-}
-
-component Fact inherits HorizontalLayout {
-    in property <string> name;
-    in property <string> value;
-    in property <TextWrap> wrap: word-wrap;
-    spacing: 8px;
-    Label {
-        width: 86px;
-        text: root.name;
-        font-size: 12px;
-        color: Look.quiet;
-        vertical-alignment: top;
-        wrap: word-wrap;
-    }
-    Label {
-        text: root.value;
-        font-size: 12px;
-        horizontal-stretch: 1;
-        vertical-alignment: top;
-        wrap: root.wrap;
-    }
-}
+export { Look, Icons, ProgramIcon, Drops, Tr, Places, Ollama, Exo, ExoMenu, Texts, Playing, SettingsWindow, ExoTray }
 
 component RailButton inherits Rectangle {
     in property <Symbol> icon;
@@ -140,89 +59,49 @@ component RailButton inherits Rectangle {
     }
 }
 
-// A part of the right side that can be folded.
-// Small words side by side, on as many lines as they need.
-component Words inherits FlexboxLayout {
-    in property <[AiWord]> words;
-    callback clicked(string);
-    spacing: 5px;
-    cross-axis-alignment: center;
-    for word in root.words: Rectangle {
-        property <bool> links: word.query != "";
-        property <bool> hovered;
-        height: 21px;
-        border-radius: 6px;
-        background: !self.links ? transparent : self.hovered ? Look.chosen : Look.hover;
-        HorizontalLayout {
-            padding-left: links ? 7px : 1px;
-            padding-right: self.padding-left;
-            Label {
-                text: word.text;
-                font-size: 12px;
-                color: links ? Look.accent-ink : Look.quiet;
-                vertical-alignment: center;
-                overflow: elide;
-            }
-        }
-        if links: Rectangle {
-            accessible-role: button;
-            accessible-label: word.text;
-            accessible-action-default => {
-                root.clicked(word.query);
-            }
-            TouchArea {
-                mouse-cursor: MouseCursor.pointer;
-                changed has-hover => {
-                    hovered = self.has-hover;
-                }
-                clicked => {
-                    root.clicked(word.query);
-                }
-            }
-        }
-    }
-}
-
-component Section inherits VerticalLayout {
-    in property <string> title;
-    in-out property <bool> open: true;
-    spacing: 9px;
-    alignment: start;
+// The edge of the folder tree or of the sidebar: dragged with the mouse it makes them wider, a double click brings back the usual width.
+component Edge inherits Rectangle {
+    // The panel lies at the right of it.
+    in property <bool> at-right;
+    // How wide the panel is.
+    in property <length> now;
+    callback dragged(width: length);
+    callback let-go();
+    callback usual();
+    width: 9px;
+    height: 100%;
     Rectangle {
-        height: 30px;
-        border-radius: 6px;
-        background: touch.has-hover ? Look.hover : Look.view;
-        accessible-role: button;
-        accessible-label: root.title;
-        accessible-expanded: root.open;
-        accessible-action-default => {
-            root.open = !root.open;
-        }
-        HorizontalLayout {
-            padding-left: 8px;
-            spacing: 7px;
-            VerticalLayout {
-                alignment: center;
-                Icon {
-                    size: 11px;
-                    symbol: Icons.tw;
-                    ink: Look.quiet;
-                    transform-rotation: root.open ? 90deg : 0deg;
-                }
-            }
-            Label {
-                text: root.title;
-                font-weight: 600;
-                horizontal-stretch: 1;
+        width: 3px;
+        height: parent.height - 12px;
+        border-radius: 1.5px;
+        background: touch.pressed ? Look.accent : touch.has-hover ? Look.accent.with-alpha(0.6) : transparent;
+    }
+    touch := TouchArea {
+        property <length> from;
+        property <length> before;
+        // (The edge moves along: only its place in the window says how far the mouse is.)
+        property <length> here: self.absolute-position.x + self.mouse-x;
+        mouse-cursor: ew-resize;
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                self.from = self.here;
+                self.before = root.now;
+            } else if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up) {
+                root.let-go();
             }
         }
-        touch := TouchArea {
-            clicked => {
-                root.open = !root.open;
+        moved => {
+            if (self.pressed && abs((self.here - self.from) / 1px) > 2) {
+                root.dragged(self.before + (root.at-right ? self.from - self.here : self.here - self.from));
             }
+        }
+        double-clicked => {
+            root.usual();
+        }
+        changed has-hover => {
+            Look.point(self.has-hover, @tr("Drag: wider or narrower. Double click: the usual width"), @tr("Drag: wider or narrower. Double click: the usual width"), self.absolute-position, self.width, 40px);
         }
     }
-    @children
 }
 
 component Segment inherits Rectangle {
@@ -230,8 +109,8 @@ component Segment inherits Rectangle {
     in property <string> hint;
     in property <bool> on;
     callback clicked();
-    width: 34px;
-    height: 26px;
+    width: 34px * Look.by;
+    height: 26px * Look.by;
     border-radius: 7px;
     background: !root.on ? transparent : root.icon.coloured ? Look.chosen : Look.accent;
     accessible-role: button;
@@ -240,7 +119,7 @@ component Segment inherits Rectangle {
         root.clicked();
     }
     Icon {
-        size: 16px;
+        size: 16px * Look.by;
         symbol: root.icon;
         ink: root.on ? Look.on-accent : touch.has-hover ? Look.text : Look.quiet;
     }
@@ -262,7 +141,7 @@ export component MainWindow inherits Window {
     preferred-height: 900px;
     min-width: 640px;
     min-height: 360px;
-    default-font-size: 13px;
+    default-font-size: Look.size;
 
     // What belongs to one pane; the active one, which all keys and buttons work on.
     in-out property <[Tile]> tiles;
@@ -496,6 +375,8 @@ export component MainWindow inherits Window {
     callback fields-done();
     in-out property <bool> clean-open;
     in property <string> clean-title;
+    // It begins with "only the place".
+    in property <bool> clean-place;
     callback clean-done(bool, bool);
     in-out property <bool> describe-open;
     in-out property <DescribeForm> describe-form;
@@ -607,6 +488,14 @@ export component MainWindow inherits Window {
     pure callback folder-watch(string) -> int;
     property <int> menu-folder-watch;
     in-out property <bool> show-tree: true;
+    // How wide the user has made the folder tree and the sidebar; 0: as usual.
+    in-out property <length> tree-size;
+    in-out property <length> info-size;
+    property <length> least: 150px;
+    // (The pictures always keep some room between them.)
+    property <length> most: max(root.least, root.width * 0.38);
+    property <length> tree-now: root.tree-size > 0px ? clamp(root.tree-size, root.least, root.most) : root.width < 1040px ? 200px : 248px;
+    property <length> info-now: root.info-size > 0px ? clamp(root.info-size, root.least, root.most) : root.width < 1040px ? 220px : root.width < 1200px ? 272px : 299px;
     in-out property <bool> show-info: true;
     callback open-folder(string);
     callback toggle-folder(string);
@@ -649,6 +538,7 @@ export component MainWindow inherits Window {
     // 0: an action works on the current picture.
     in property <bool> can-undo;
     in property <bool> whole;
+    in property <bool> badges: true;
 
     // Right side and status bar
     in property <int> loaded;
@@ -659,7 +549,7 @@ export component MainWindow inherits Window {
     in property <int> work-all;
 
     // Message at the bottom
-    in property <string> toast;
+    in-out property <string> toast;
     in property <bool> toast-undo;
 
     // Dialogs
@@ -681,6 +571,7 @@ export component MainWindow inherits Window {
     in property <string> confirm-title;
     in property <string> confirm-help;
     in property <string> confirm-yes;
+    in property <bool> confirm-bad;
     callback confirmed(bool);
     in-out property <bool> targets-open;
     in property <string> targets-title;
@@ -768,6 +659,11 @@ export component MainWindow inherits Window {
     callback foreign-act(int);
     // A place from the sidebar, on a map in the browser: 0 OpenStreetMap, 1 Google Maps.
     callback place-on-map(string, int);
+    callback copy-text(string);
+    in property <[float]> histogram;
+    // A small map of the place in the sidebar (ui/side.slint).
+    in property <int> side-map-state;
+    in property <image> side-map;
     in-out property <bool> said-open;
     in property <string> said-title;
     in property <string> said-text;
@@ -848,6 +744,8 @@ export component MainWindow inherits Window {
         keys.focus();
     }
 
+    MenuDress { }
+
     // On a picture. What belongs together lies in one line; what does not belong to a picture is in the menu below.
     menu := ContextMenuArea {
         enabled: false;
@@ -856,6 +754,7 @@ export component MainWindow inherits Window {
         Menu {
             MenuItem {
                 title: @tr("Open");
+                icon: ExoMenuIcons.open;
                 enabled: root.has-current;
                 activated => {
                     root.act("open");
@@ -863,6 +762,7 @@ export component MainWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Large preview (F3)");
+                icon: ExoMenuIcons.view;
                 enabled: root.has-current;
                 activated => {
                     root.act("preview");
@@ -870,6 +770,7 @@ export component MainWindow inherits Window {
             }
             Menu {
                 title: @tr("Open with");
+                icon: ExoMenuIcons.window;
                 enabled: root.has-current;
                 for name[index] in root.viewers: MenuItem {
                     title: name;
@@ -887,6 +788,7 @@ export component MainWindow inherits Window {
                 MenuSeparator { }
                 if root.searching: MenuItem {
                     title: @tr("Go to its folder");
+                    icon: ExoMenuIcons.folder;
                     enabled: root.has-current;
                     activated => {
                         root.act("its-folder");
@@ -894,6 +796,7 @@ export component MainWindow inherits Window {
                 }
                 MenuItem {
                     title: @tr("Show in the file manager");
+                    icon: ExoMenuIcons.folder;
                     activated => {
                         root.act("file-manager");
                     }
@@ -901,9 +804,11 @@ export component MainWindow inherits Window {
             }
             Menu {
                 title: @tr("Edit");
+                icon: ExoMenuIcons.picture;
                 enabled: root.has-current;
                 MenuItem {
                     title: @tr("Edit in another program (F4)");
+                    icon: ExoMenuIcons.picture;
                     enabled: root.has-current;
                     activated => {
                         root.act("edit");
@@ -926,6 +831,7 @@ export component MainWindow inherits Window {
             MenuSeparator { }
             if root.panes: MenuItem {
                 title: @tr("Copy to the other pane (F5)");
+                icon: ExoMenuIcons.copy;
                 enabled: root.has-current;
                 activated => {
                     root.act("copy-over");
@@ -933,6 +839,7 @@ export component MainWindow inherits Window {
             }
             if root.panes: MenuItem {
                 title: @tr("Move to the other pane (F6)");
+                icon: ExoMenuIcons.move;
                 enabled: root.has-current;
                 activated => {
                     root.act("move-over");
@@ -940,6 +847,7 @@ export component MainWindow inherits Window {
             }
             MenuItem {
                 title: root.panes ? @tr("Copy to a folder…") : @tr("Copy to a folder… (F5)");
+                icon: ExoMenuIcons.copy;
                 enabled: root.has-current;
                 activated => {
                     root.act("copy-to");
@@ -947,6 +855,7 @@ export component MainWindow inherits Window {
             }
             MenuItem {
                 title: root.panes ? @tr("Move to a folder…") : @tr("Move to a folder… (F6)");
+                icon: ExoMenuIcons.move;
                 enabled: root.has-current;
                 activated => {
                     root.act("move-to");
@@ -954,8 +863,10 @@ export component MainWindow inherits Window {
             }
             Menu {
                 title: @tr("Clipboard");
+                icon: ExoMenuIcons.paste;
                 MenuItem {
                     title: @tr("Copy the files (Ctrl+C)");
+                    icon: ExoMenuIcons.copy;
                     enabled: root.has-current;
                     activated => {
                         root.act("clip-copy");
@@ -963,6 +874,7 @@ export component MainWindow inherits Window {
                 }
                 MenuItem {
                     title: @tr("Cut the files (Ctrl+X)");
+                    icon: ExoMenuIcons.cut;
                     enabled: root.has-current;
                     activated => {
                         root.act("clip-cut");
@@ -970,6 +882,7 @@ export component MainWindow inherits Window {
                 }
                 MenuItem {
                     title: @tr("Copy the paths (Ctrl+Shift+C)");
+                    icon: ExoMenuIcons.copy;
                     enabled: root.has-current;
                     activated => {
                         root.act("clip-paths");
@@ -977,6 +890,7 @@ export component MainWindow inherits Window {
                 }
                 MenuItem {
                     title: @tr("Paste into this folder (Ctrl+V)");
+                    icon: ExoMenuIcons.paste;
                     activated => {
                         root.act("paste");
                     }
@@ -984,22 +898,16 @@ export component MainWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Rename… (F2)");
+                icon: ExoMenuIcons.rename;
                 enabled: root.has-current;
                 activated => {
                     root.act("rename");
                 }
             }
-            // (The selected ones go, also when the menu was opened on another picture: so it says how many.)
-            MenuItem {
-                title: root.chosen-count > 0 ? @tr("Into the bin: {} selected (Del)" | "Into the bin: {} selected (Del)" % root.chosen-count, root.chosen-count) : @tr("Into the bin (Del)");
-                enabled: root.has-current;
-                activated => {
-                    root.act("bin");
-                }
-            }
             MenuSeparator { }
             MenuItem {
                 title: @tr("Title, tags, day, place… (Ctrl+I)");
+                icon: ExoMenuIcons.tag;
                 enabled: root.has-current;
                 activated => {
                     root.act("notes");
@@ -1007,6 +915,7 @@ export component MainWindow inherits Window {
             }
             Menu {
                 title: @tr("Stars and marks");
+                icon: ExoMenuIcons.star;
                 for stars[index] in ["★★★★★", "★★★★", "★★★", "★★", "★", @tr("No stars")]: MenuItem {
                     title: stars;
                     enabled: root.has-current;
@@ -1040,6 +949,7 @@ export component MainWindow inherits Window {
                 }
                 MenuItem {
                     title: @tr("Rejects of this folder into the bin ({})", root.reject-count);
+                    icon: ExoMenuIcons.delete;
                     enabled: root.reject-count > 0;
                     activated => {
                         root.act("bin-rejects");
@@ -1048,18 +958,13 @@ export component MainWindow inherits Window {
             }
             Menu {
                 title: @tr("The files");
+                icon: ExoMenuIcons.info;
                 MenuItem {
                     title: @tr("All fields (EXIF, IPTC, XMP)…");
+                    icon: ExoMenuIcons.info;
                     enabled: root.has-current;
                     activated => {
                         root.act("fields");
-                    }
-                }
-                MenuItem {
-                    title: @tr("Take the extra data out…");
-                    enabled: root.has-current;
-                    activated => {
-                        root.act("clean");
                     }
                 }
                 MenuItem {
@@ -1076,16 +981,27 @@ export component MainWindow inherits Window {
                 }
                 MenuItem {
                     title: @tr("Into folders by date…");
+                    icon: ExoMenuIcons.folder;
                     enabled: root.has-current;
                     activated => {
                         root.act("by-date");
                     }
                 }
+                MenuItem {
+                    title: @tr("Take the extra data out…");
+                    icon: ExoMenuIcons.delete;
+                    enabled: root.has-current;
+                    activated => {
+                        root.act("clean");
+                    }
+                }
             }
             Menu {
                 title: @tr("Alike and compare");
+                icon: ExoMenuIcons.find;
                 MenuItem {
                     title: @tr("Pictures like this one (Ctrl+F6)");
+                    icon: ExoMenuIcons.find;
                     enabled: root.has-current;
                     activated => {
                         root.act("alike-this");
@@ -1100,6 +1016,7 @@ export component MainWindow inherits Window {
                 }
                 MenuItem {
                     title: @tr("Compare (F8)");
+                    icon: ExoMenuIcons.view;
                     enabled: root.has-current;
                     activated => {
                         root.act("compare");
@@ -1117,6 +1034,7 @@ export component MainWindow inherits Window {
                 }
                 MenuItem {
                     title: @tr("Set up plugins…");
+                    icon: ExoMenuIcons.settings;
                     activated => {
                         root.act("extensions");
                     }
@@ -1125,8 +1043,10 @@ export component MainWindow inherits Window {
             MenuSeparator { }
             Menu {
                 title: @tr("Selection");
+                icon: ExoMenuIcons.choose;
                 MenuItem {
                     title: @tr("All (Ctrl+A)");
+                    icon: ExoMenuIcons.choose;
                     activated => {
                         root.act("all");
                     }
@@ -1165,9 +1085,20 @@ export component MainWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Undo (Ctrl+Z)");
+                icon: ExoMenuIcons.undo;
                 enabled: root.can-undo;
                 activated => {
                     root.act("undo");
+                }
+            }
+            MenuSeparator { }
+            // (The selected ones go, also when the menu was opened on another picture: so it says how many.)
+            MenuItem {
+                title: root.chosen-count > 0 ? @tr("Into the bin: {} selected (Del)" | "Into the bin: {} selected (Del)" % root.chosen-count, root.chosen-count) : @tr("Into the bin (Del)");
+                icon: ExoMenuIcons.delete;
+                enabled: root.has-current;
+                activated => {
+                    root.act("bin");
                 }
             }
         }
@@ -1180,18 +1111,21 @@ export component MainWindow inherits Window {
         Menu {
             MenuItem {
                 title: @tr("Paste into this folder (Ctrl+V)");
+                icon: ExoMenuIcons.paste;
                 activated => {
                     root.act("paste");
                 }
             }
             MenuItem {
                 title: @tr("New folder… (F7)");
+                icon: ExoMenuIcons.folder;
                 activated => {
                     root.act("new-folder");
                 }
             }
             MenuItem {
                 title: @tr("Show in the file manager");
+                icon: ExoMenuIcons.folder;
                 activated => {
                     root.act("file-manager");
                 }
@@ -1199,8 +1133,10 @@ export component MainWindow inherits Window {
             MenuSeparator { }
             Menu {
                 title: @tr("Selection");
+                icon: ExoMenuIcons.choose;
                 MenuItem {
                     title: @tr("All (Ctrl+A)");
+                    icon: ExoMenuIcons.choose;
                     activated => {
                         root.act("all");
                     }
@@ -1245,15 +1181,9 @@ export component MainWindow inherits Window {
                     root.act("only-marked");
                 }
             }
-            MenuItem {
-                title: @tr("Rejects of this folder into the bin ({})", root.reject-count);
-                enabled: root.reject-count > 0;
-                activated => {
-                    root.act("bin-rejects");
-                }
-            }
             Menu {
                 title: @tr("The files");
+                icon: ExoMenuIcons.info;
                 MenuItem {
                     title: @tr("Make the files smaller…");
                     activated => {
@@ -1270,6 +1200,7 @@ export component MainWindow inherits Window {
             MenuSeparator { }
             MenuItem {
                 title: @tr("Undo (Ctrl+Z)");
+                icon: ExoMenuIcons.undo;
                 enabled: root.can-undo;
                 activated => {
                     root.act("undo");
@@ -1282,15 +1213,34 @@ export component MainWindow inherits Window {
                 }
             }
             MenuItem {
+                title: @tr("Usual widths of the sidebars");
+                icon: ExoMenuIcons.again;
+                enabled: root.tree-size > 0px || root.info-size > 0px;
+                activated => {
+                    root.act("usual-widths");
+                }
+            }
+            MenuItem {
                 title: @tr("Settings… (Ctrl+,)");
+                icon: ExoMenuIcons.settings;
                 activated => {
                     root.act("settings");
                 }
             }
             MenuItem {
                 title: @tr("About ExoImageBrowser… (F1)");
+                icon: ExoMenuIcons.info;
                 activated => {
                     root.act("about");
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Rejects of this folder into the bin ({})", root.reject-count);
+                icon: ExoMenuIcons.delete;
+                enabled: root.reject-count > 0;
+                activated => {
+                    root.act("bin-rejects");
                 }
             }
         }
@@ -1328,24 +1278,28 @@ export component MainWindow inherits Window {
         Menu {
             MenuItem {
                 title: @tr("Open");
+                icon: ExoMenuIcons.open;
                 activated => {
                     root.folder-act("open", root.menu-folder);
                 }
             }
             if root.panes: MenuItem {
                 title: @tr("Open in the other pane");
+                icon: ExoMenuIcons.window;
                 activated => {
                     root.folder-act("open-other", root.menu-folder);
                 }
             }
             MenuItem {
                 title: @tr("New folder inside…");
+                icon: ExoMenuIcons.folder;
                 activated => {
                     root.folder-act("new-folder", root.menu-folder);
                 }
             }
             MenuItem {
                 title: @tr("Show in the file manager");
+                icon: ExoMenuIcons.folder;
                 activated => {
                     root.folder-act("file-manager", root.menu-folder);
                 }
@@ -1353,6 +1307,7 @@ export component MainWindow inherits Window {
             MenuSeparator { }
             MenuItem {
                 title: @tr("Rename…");
+                icon: ExoMenuIcons.rename;
                 enabled: root.menu-folder-moves;
                 activated => {
                     root.folder-act("rename", root.menu-folder);
@@ -1372,21 +1327,16 @@ export component MainWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Move to a folder…");
+                icon: ExoMenuIcons.move;
                 enabled: root.menu-folder-moves;
                 activated => {
                     root.folder-act("move-to", root.menu-folder);
                 }
             }
-            MenuItem {
-                title: @tr("Into the bin");
-                enabled: root.menu-folder-moves;
-                activated => {
-                    root.folder-act("bin", root.menu-folder);
-                }
-            }
             MenuSeparator { }
             MenuItem {
                 title: @tr("Make it a favourite folder");
+                icon: ExoMenuIcons.star;
                 activated => {
                     root.folder-act("favourite", root.menu-folder);
                 }
@@ -1412,8 +1362,18 @@ export component MainWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Read again");
+                icon: ExoMenuIcons.again;
                 activated => {
                     root.folder-act("refresh", root.menu-folder);
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Into the bin");
+                icon: ExoMenuIcons.delete;
+                enabled: root.menu-folder-moves;
+                activated => {
+                    root.folder-act("bin", root.menu-folder);
                 }
             }
         }
@@ -1460,7 +1420,7 @@ export component MainWindow inherits Window {
             height: root.height;
             // Top bar
             HorizontalLayout {
-                height: 48px;
+                height: 48px * Look.by;
                 padding: 8px;
                 padding-left: 12px;
                 padding-right: 10px;
@@ -1500,7 +1460,7 @@ export component MainWindow inherits Window {
                 }
                 Rectangle {
                     horizontal-stretch: 1;
-                    min-width: 60px;
+                    min-width: 60px * Look.by;
                     // (Of two panes each has its own path.)
                     if !root.panes: PathBar {
                         crumbs: root.crumbs;
@@ -1522,7 +1482,7 @@ export component MainWindow inherits Window {
                     }
                 }
                 search-field := Rectangle {
-                    width: root.width < 820px ? 130px : root.width < 1040px ? 190px : 280px;
+                    width: root.width < 820px * Look.by ? 130px : root.width < 1040px * Look.by ? 190px : 280px;
                     border-radius: 9px;
                     background: Look.panel;
                     border-width: 1px;
@@ -1541,26 +1501,26 @@ export component MainWindow inherits Window {
                         VerticalLayout {
                             alignment: center;
                             Icon {
-                                size: 15px;
+                                size: 15px * Look.by;
                                 symbol: Icons.edit-find;
                                 ink: Look.quiet;
                             }
                         }
                         Rectangle {
                             horizontal-stretch: 1;
-                            min-width: 20px;
+                            min-width: 20px * Look.by;
                             clip: true;
                             if search-input.text == "": Label {
                                 x: 0;
                                 text: @tr("Search (Ctrl+F)");
                                 color: Look.quiet;
-                                font-size: 12px;
+                                font-size: Look.small;
                             }
                             search-input := TextInput {
                                 width: 100%;
                                 height: 100%;
                                 color: Look.text;
-                                font-size: 13px;
+                                font-size: Look.size;
                                 single-line: true;
                                 vertical-alignment: center;
                                 selection-background-color: Look.accent;
@@ -1584,11 +1544,11 @@ export component MainWindow inherits Window {
                                 }
                             }
                         }
-                        if root.search-text != "" && root.width >= 820px: VerticalLayout {
+                        if root.search-text != "" && root.width >= 820px * Look.by: VerticalLayout {
                             alignment: center;
                             Rectangle {
                                 width: scope.preferred-width + 12px;
-                                height: 21px;
+                                height: 21px * Look.by;
                                 border-radius: 6px;
                                 background: scope-touch.has-hover ? Look.hover : Look.view;
                                 border-width: Look.edge-width;
@@ -1600,7 +1560,7 @@ export component MainWindow inherits Window {
                                 }
                                 scope := Label {
                                     text: root.search-everywhere ? @tr("Everywhere") : @tr("Here");
-                                    font-size: 11px;
+                                    font-size: Look.small - 1px;
                                     color: Look.accent-ink;
                                 }
                                 scope-touch := TouchArea {
@@ -1626,7 +1586,7 @@ export component MainWindow inherits Window {
                                     root.search-now("");
                                 }
                                 Icon {
-                                    size: 12px;
+                                    size: 12px * Look.by;
                                     symbol: Icons.window-close;
                                 }
                                 clear-touch := TouchArea {
@@ -1643,7 +1603,7 @@ export component MainWindow inherits Window {
                         }
                     }
                 }
-                if root.width >= 760px: IconButton {
+                if root.width >= 760px * Look.by: IconButton {
                     icon: Icons.folder-subfolders;
                     hint: @tr("With the folders inside");
                     on: root.search-below;
@@ -1651,12 +1611,37 @@ export component MainWindow inherits Window {
                         root.search-switch("below");
                     }
                 }
-                if root.width >= 760px: IconButton {
+                if root.width >= 960px * Look.by: IconButton {
+                    icon: Icons.select-all;
+                    hint: @tr("Select all pictures (Ctrl+A); once more: none");
+                    clicked => {
+                        root.act("all-or-none");
+                        keys.focus();
+                    }
+                }
+                if root.width >= 900px * Look.by: IconButton {
+                    icon: Icons.similar-pictures;
+                    hint: @tr("Pictures that are alike (Ctrl+F5)");
+                    on: root.alike > 0 && !root.sorting && root.page == 0;
+                    clicked => {
+                        root.act("alike");
+                        keys.focus();
+                    }
+                }
+                if root.width >= 760px * Look.by: IconButton {
                     icon: Icons.marked;
                     hint: @tr("Only the marked ones (Shift+Q)");
                     on: root.only-marked;
                     clicked => {
                         root.act("only-marked");
+                    }
+                }
+                if root.width >= 960px * Look.by: IconButton {
+                    icon: Icons.view-refresh;
+                    hint: @tr("Read again (Ctrl+R)");
+                    clicked => {
+                        root.act("read-again");
+                        keys.focus();
                     }
                 }
                 order-button := Rectangle {
@@ -1678,13 +1663,13 @@ export component MainWindow inherits Window {
                                 symbol: Icons.view-sort;
                             }
                         }
-                        if root.width >= 760px: Label {
+                        if root.width >= 760px * Look.by: Label {
                             text: (root.sort == 0 ? @tr("Name") : root.sort == 1 ? @tr("Date") : root.sort == 2 ? @tr("Size") : @tr("Type"));
                         }
                         VerticalLayout {
                             alignment: center;
                             Icon {
-                                size: 11px;
+                                size: 11px * Look.by;
                                 symbol: Icons.tw;
                                 transform-rotation: root.reversed ? 90deg : -90deg;
                             }
@@ -1700,7 +1685,7 @@ export component MainWindow inherits Window {
                     }
                 }
                 Rectangle {
-                    width: 73px;
+                    width: 73px * Look.by;
                     background: Look.panel;
                     border-width: Look.edge-width;
                     border-color: Look.edge;
@@ -1740,7 +1725,7 @@ export component MainWindow inherits Window {
                     icon: Icons.view-more;
                     hint: @tr("Folder and program");
                     clicked => {
-                        folder-space-menu.show({ x: more.absolute-position.x - 260px, y: more.absolute-position.y + 36px });
+                        folder-space-menu.show({ x: max(4px, more.absolute-position.x - 330px * Look.by), y: more.absolute-position.y + 36px });
                     }
                 }
                 IconButton {
@@ -1832,81 +1817,98 @@ export component MainWindow inherits Window {
                     }
                 }
                 Rectangle {
-                    width: root.show-tree ? (root.width < 1040px ? 200px : 248px) : 0px;
+                    width: root.show-tree ? root.tree-now : 0px;
                     visible: root.show-tree;
-                    background: Look.panel;
-                    border-radius: Look.round + 3px;
-                    border-width: Look.edge-width;
-                    border-color: Look.edge;
-                    clip: true;
-                    HorizontalLayout {
-                        y: 0;
-                        height: 34px;
-                        padding: 4px;
-                        padding-left: 6px;
-                        padding-right: 6px;
-                        spacing: 4px;
-                        for name[index] in [@tr("Folders"), @tr("Filters")]: Rectangle {
-                            border-radius: 7px;
-                            property <bool> on: (index == 1) == root.show-filters;
-                            background: self.on ? Look.chosen : page-touch.has-hover ? Look.hover : transparent;
-                            accessible-role: tab;
-                            accessible-label: name;
-                            accessible-item-selected: self.on;
-                            accessible-action-default => {
-                                root.filters-shown(index == 1);
-                            }
-                            Label {
-                                text: name;
-                                font-size: 12px;
-                                font-weight: 600;
-                                color: parent.on ? Look.accent-ink : Look.quiet;
-                            }
-                            page-touch := TouchArea {
-                                clicked => {
-                                    keys.focus();
+                    Rectangle {
+                        background: Look.panel;
+                        border-radius: Look.round + 3px;
+                        border-width: Look.edge-width;
+                        border-color: Look.edge;
+                        clip: true;
+                        HorizontalLayout {
+                            y: 0;
+                            height: 34px * Look.by;
+                            padding: 4px;
+                            padding-left: 6px;
+                            padding-right: 6px;
+                            spacing: 4px;
+                            for name[index] in [@tr("Folders"), @tr("Filters")]: Rectangle {
+                                border-radius: 7px;
+                                property <bool> on: (index == 1) == root.show-filters;
+                                background: self.on ? Look.chosen : page-touch.has-hover ? Look.hover : transparent;
+                                accessible-role: tab;
+                                accessible-label: name;
+                                accessible-item-selected: self.on;
+                                accessible-action-default => {
                                     root.filters-shown(index == 1);
+                                }
+                                Label {
+                                    text: name;
+                                    font-size: Look.small;
+                                    font-weight: 600;
+                                    color: parent.on ? Look.accent-ink : Look.quiet;
+                                }
+                                page-touch := TouchArea {
+                                    clicked => {
+                                        keys.focus();
+                                        root.filters-shown(index == 1);
+                                    }
                                 }
                             }
                         }
-                    }
-                    if root.show-filters: Filters {
-                        y: 34px;
-                        height: parent.height - 34px;
-                        rows: root.filters;
-                        clicked(index, ctrl, shift) => {
-                            keys.focus();
-                            root.filter-clicked(index, ctrl, shift);
-                        }
-                    }
-                    folder-tree := FolderTree {
-                        visible: !root.show-filters;
-                        y: 34px;
-                        height: parent.height - 34px;
-                        rows: root.tree;
-                        opened(path) => {
-                            root.toggle-folder(path);
-                        }
-                        chosen(path) => {
-                            root.open-folder(path);
-                        }
-                        menu(path, x, y) => {
-                            if (path != "+new" && path != "bin") {
-                                root.menu-folder = path;
-                                root.menu-folder-moves = root.folder-moves(path);
-                                root.menu-folder-watch = root.folder-watch(path);
-                                folder-menu.show({ x: x, y: y });
+                        if root.show-filters: Filters {
+                            y: 34px * Look.by;
+                            height: parent.height - 34px * Look.by;
+                            rows: root.filters;
+                            clicked(index, ctrl, shift) => {
+                                keys.focus();
+                                root.filter-clicked(index, ctrl, shift);
                             }
                         }
-                        new-folder => {
-                            root.act("new-folder");
+                        folder-tree := FolderTree {
+                            visible: !root.show-filters;
+                            y: 34px * Look.by;
+                            height: parent.height - 34px * Look.by;
+                            rows: root.tree;
+                            opened(path) => {
+                                root.toggle-folder(path);
+                            }
+                            chosen(path) => {
+                                root.open-folder(path);
+                            }
+                            menu(path, x, y) => {
+                                if (path != "+new" && path != "bin") {
+                                    root.menu-folder = path;
+                                    root.menu-folder-moves = root.folder-moves(path);
+                                    root.menu-folder-watch = root.folder-watch(path);
+                                    folder-menu.show({ x: x, y: y });
+                                }
+                            }
+                            new-folder => {
+                                root.act("new-folder");
+                            }
+                            rooted: root.tree-rooted;
+                            all-roots => {
+                                root.folder-act("all-roots", "");
+                            }
+                            show-bin => {
+                                root.act("show-bin");
+                            }
                         }
-                        rooted: root.tree-rooted;
-                        all-roots => {
-                            root.folder-act("all-roots", "");
+                    }
+                    // (In the gap between it and the pictures.)
+                    if root.show-tree: Edge {
+                        x: parent.width;
+                        now: root.tree-now;
+                        dragged(width) => {
+                            root.tree-size = clamp(width, root.least, root.most);
                         }
-                        show-bin => {
-                            root.act("show-bin");
+                        usual => {
+                            root.tree-size = 0px;
+                            root.panels-changed();
+                        }
+                        let-go => {
+                            root.panels-changed();
                         }
                     }
                 }
@@ -1918,7 +1920,7 @@ export component MainWindow inherits Window {
                         x: 0;
                         y: 0;
                         width: root.panes ? (parent.width - 8px) / 2 : !root.right-active ? parent.width : 0px;
-                        height: parent.height - (root.panes ? 35px : 0px);
+                        height: parent.height - (root.panes ? 34px * Look.by + 1px : 0px);
                         visible: !root.sorting && root.page == 0 && (root.panes || !root.right-active);
                         framed: root.panes;
                         active: !root.right-active;
@@ -1927,6 +1929,7 @@ export component MainWindow inherits Window {
                         label: root.label;
                         picture-size: root.picture-size * 1px;
                         whole: root.whole;
+                        badges: root.badges;
                         tiles: root.right-active ? root.other-tiles : root.tiles;
                         folders: root.right-active ? root.other-folders : root.folders;
                         crumbs: root.right-active ? root.other-crumbs : root.crumbs;
@@ -2015,7 +2018,7 @@ export component MainWindow inherits Window {
                         x: root.panes ? parent.width - self.width : 0;
                         y: 0;
                         width: root.panes ? (parent.width - 8px) / 2 : root.right-active ? parent.width : 0px;
-                        height: parent.height - (root.panes ? 35px : 0px);
+                        height: parent.height - (root.panes ? 34px * Look.by + 1px : 0px);
                         visible: !root.sorting && root.page == 0 && (root.panes || root.right-active);
                         framed: root.panes;
                         active: root.right-active;
@@ -2024,6 +2027,7 @@ export component MainWindow inherits Window {
                         label: root.label;
                         picture-size: root.picture-size * 1px;
                         whole: root.whole;
+                        badges: root.badges;
                         tiles: root.right-active ? root.tiles : root.other-tiles;
                         folders: root.right-active ? root.folders : root.other-folders;
                         crumbs: root.right-active ? root.crumbs : root.other-crumbs;
@@ -2226,303 +2230,85 @@ export component MainWindow inherits Window {
                     }
                 }
                 if root.show-info && root.width > 820px && root.page == 0: Rectangle {
-                    width: root.width < 1040px ? 220px : 272px;
-                    background: Look.panel;
-                    border-radius: Look.round + 3px;
-                    border-width: Look.edge-width;
-                    border-color: Look.edge;
-                    clip: true;
-                    // (It may be longer than the window.)
-                    side-view := Flickable {
-                        property <length> most: max(0px, side.preferred-height - self.height);
-                        interactive: false;
-                        content-width: self.width;
-                        content-height: side.preferred-height;
-                        changed most => {
-                            self.content-y = clamp(self.content-y, -self.most, 0px);
+                    width: root.info-now;
+                    Rectangle {
+                        background: Look.panel;
+                        border-radius: Look.round + 3px;
+                        border-width: Look.edge-width;
+                        border-color: Look.edge;
+                        clip: true;
+                        // (It may be longer than the window.)
+                        side-view := Flickable {
+                            property <length> most: max(0px, side.preferred-height - self.height);
+                            interactive: false;
+                            content-width: self.width;
+                            content-height: side.preferred-height;
+                            changed most => {
+                                self.content-y = clamp(self.content-y, -self.most, 0px);
+                            }
+                            side := SidePanel {
+                                width: parent.width;
+                                height: self.preferred-height;
+                                has-current: root.has-current;
+                                facts: root.facts;
+                                about: root.about;
+                                histogram: root.histogram;
+                                ai-soon: root.describe-soon;
+                                ai-busy: root.describe-state.running;
+                                has-map: root.has-map;
+                                map-state: root.side-map-state;
+                                map: root.side-map;
+                                act(what) => {
+                                    keys.focus();
+                                    root.act(what);
+                                }
+                                rated(stars) => {
+                                    keys.focus();
+                                    root.rated(stars);
+                                }
+                                word-clicked(query) => {
+                                    keys.focus();
+                                    root.word-clicked(query);
+                                }
+                                on-map(which) => {
+                                    root.place-on-map(root.about.position, which);
+                                }
+                                copy(text) => {
+                                    root.copy-text(text);
+                                }
+                            }
                         }
-                        side := VerticalLayout {
-                            width: parent.width;
-                            height: self.preferred-height;
-                            padding: 12px;
-                            spacing: 8px;
-                            alignment: start;
-                            if !root.has-current: Label {
-                                text: @tr("Click a picture to see its details here.");
-                                color: Look.quiet;
-                                wrap: word-wrap;
-                            }
-                            if root.has-current: Section {
-                                title: @tr("Preview");
-                                if self.open: Rectangle {
-                                    height: min(340px, self.width / max(root.facts.ratio, 0.2));
-                                    border-radius: 6px;
-                                    background: Look.hover;
-                                    clip: true;
-                                    Image {
-                                        width: 100%;
-                                        height: 100%;
-                                        source: root.facts.picture;
-                                        image-fit: contain;
-                                    }
-                                    TouchArea {
-                                        mouse-cursor: MouseCursor.pointer;
-                                        clicked => {
-                                            root.act("preview");
-                                        }
-                                    }
-                                }
-                            }
-                            if root.has-current: Section {
-                                title: @tr("Picture");
-                                if self.open: VerticalLayout {
-                                    padding-left: 8px;
-                                    padding-right: 8px;
-                                    spacing: 9px;
-                                    HorizontalLayout {
-                                        Stars {
-                                            value: root.about.stars;
-                                            chosen(stars) => {
-                                                keys.focus();
-                                                root.rated(stars);
-                                            }
-                                        }
-                                        Rectangle { }
-                                        IconButton {
-                                            icon: Icons.pencil;
-                                            hint: @tr("Title, tags, day, place… (Ctrl+I)");
-                                            clicked => {
-                                                root.act("notes");
-                                            }
-                                        }
-                                    }
-                                    if root.about.title != "": Label {
-                                        text: root.about.title;
-                                        font-weight: 600;
-                                        wrap: word-wrap;
-                                    }
-                                    if root.about.description != "": Label {
-                                        text: root.about.description;
-                                        font-size: 12px;
-                                        wrap: word-wrap;
-                                    }
-                                    if root.about.tags.length > 0: Words {
-                                        words: root.about.tags;
-                                        clicked(query) => {
-                                            keys.focus();
-                                            root.word-clicked(query);
-                                        }
-                                    }
-                                    if root.about.length != "": Fact {
-                                        name: @tr("Length");
-                                        value: root.about.length;
-                                    }
-                                    if root.about.taken != "": Fact {
-                                        name: @tr("Taken");
-                                        value: root.about.taken;
-                                    }
-                                    if root.about.camera != "": Fact {
-                                        name: @tr("Camera");
-                                        value: root.about.camera;
-                                    }
-                                    if root.about.place != "": Fact {
-                                        name: @tr("Place");
-                                        value: root.about.place;
-                                    }
-                                    if root.about.smaller != "": Fact {
-                                        name: @tr("Made smaller");
-                                        value: root.about.smaller;
-                                    }
-                                }
-                            }
-                            if root.has-current && root.about.ai-state != 0: Section {
-                                title: @tr("Description by AI");
-                                if self.open: VerticalLayout {
-                                    padding-left: 8px;
-                                    padding-right: 8px;
-                                    spacing: 9px;
-                                    if root.about.ai-state == 2: Label {
-                                        text: @tr("Not described yet.");
-                                        font-size: 12px;
-                                        color: Look.quiet;
-                                        wrap: word-wrap;
-                                    }
-                                    if root.about.ai-title != "": Label {
-                                        text: root.about.ai-title;
-                                        font-weight: 600;
-                                        wrap: word-wrap;
-                                    }
-                                    if root.about.ai-description != "": Label {
-                                        text: root.about.ai-description;
-                                        font-size: 12px;
-                                        wrap: word-wrap;
-                                    }
-                                    if root.about.ai-description2 != "": Label {
-                                        text: "(" + root.about.ai-language + ") " + root.about.ai-description2;
-                                        font-size: 12px;
-                                        color: Look.quiet;
-                                        wrap: word-wrap;
-                                    }
-                                    for line in root.about.ai: VerticalLayout {
-                                        if line.wide: VerticalLayout {
-                                            spacing: 5px;
-                                            Label {
-                                                text: line.name;
-                                                font-size: 12px;
-                                                color: Look.quiet;
-                                            }
-                                            Words {
-                                                words: line.words;
-                                                clicked(query) => {
-                                                    keys.focus();
-                                                    root.word-clicked(query);
-                                                }
-                                            }
-                                        }
-                                        if !line.wide && line.text != "": Fact {
-                                            name: line.name;
-                                            value: line.text;
-                                        }
-                                        if !line.wide && line.text == "": HorizontalLayout {
-                                            spacing: 8px;
-                                            Label {
-                                                width: 86px;
-                                                min-height: 21px;
-                                                text: line.name;
-                                                font-size: 12px;
-                                                color: Look.quiet;
-                                                vertical-alignment: center;
-                                                wrap: word-wrap;
-                                            }
-                                            Words {
-                                                horizontal-stretch: 1;
-                                                words: line.words;
-                                                clicked(query) => {
-                                                    keys.focus();
-                                                    root.word-clicked(query);
-                                                }
-                                            }
-                                        }
-                                    }
-                                    if root.about.ai-from != 0: Label {
-                                        text: root.about.ai-from == 1 ? @tr("Not written in the picture, only in the database.") : @tr("Not written in the picture, only in the database of its folder.");
-                                        font-size: 12px;
-                                        color: Look.quiet;
-                                        wrap: word-wrap;
-                                    }
-                                    if root.about.ai-ask && !root.describe-soon && !root.describe-state.running: HorizontalLayout {
-                                        alignment: start;
-                                        Button {
-                                            height: 28px;
-                                            text: root.about.ai-state == 1 ? @tr("Again with AI") : @tr("Describe with AI");
-                                            clicked => {
-                                                keys.focus();
-                                                root.act("describe-this");
-                                            }
-                                        }
-                                    }
-                                    if root.about.ai-ask && (root.describe-soon || root.describe-state.running): Label {
-                                        text: root.describe-soon ? @tr("The model is being started…") : @tr("The model is at work…");
-                                        font-size: 12px;
-                                        color: Look.accent-ink;
-                                        wrap: word-wrap;
-                                    }
-                                }
-                            }
-                            if root.has-current: Section {
-                                title: @tr("In the file");
-                                if self.open: VerticalLayout {
-                                    padding-left: 8px;
-                                    padding-right: 8px;
-                                    spacing: 9px;
-                                    if root.about.is-read && root.about.in-file.length == 0: Label {
-                                        text: @tr("Nothing is written in the file.");
-                                        font-size: 12px;
-                                        color: Look.quiet;
-                                        wrap: word-wrap;
-                                    }
-                                    for row in root.about.in-file: VerticalLayout {
-                                        spacing: 3px;
-                                        Fact {
-                                            name: row.name;
-                                            value: row.value;
-                                        }
-                                        if row.place != "": HorizontalLayout {
-                                            spacing: 12px;
-                                            alignment: end;
-                                            for map[which] in ["OpenStreetMap", "Google Maps"]: Label {
-                                                text: map;
-                                                font-size: 12px;
-                                                color: Look.accent-ink;
-                                                accessible-role: button;
-                                                accessible-action-default => {
-                                                    root.place-on-map(row.place, which);
-                                                }
-                                                TouchArea {
-                                                    mouse-cursor: MouseCursor.pointer;
-                                                    clicked => {
-                                                        root.place-on-map(row.place, which);
-                                                    }
-                                                    changed has-hover => {
-                                                        Look.point(self.has-hover, @tr("Shows the place in your browser"), @tr("Shows the place in your browser"), self.absolute-position, self.width, self.height);
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            if root.has-current: Section {
-                                title: @tr("File");
-                                if self.open: VerticalLayout {
-                                    padding-left: 8px;
-                                    padding-right: 8px;
-                                    spacing: 9px;
-                                    Fact {
-                                        name: @tr("Name");
-                                        value: root.facts.name;
-                                        wrap: char-wrap;
-                                    }
-                                    Fact {
-                                        name: @tr("Folder");
-                                        value: root.facts.folder;
-                                        wrap: char-wrap;
-                                    }
-                                    Fact {
-                                        name: @tr("File size");
-                                        value: root.facts.size;
-                                    }
-                                    Fact {
-                                        name: @tr("Changed");
-                                        value: root.facts.date;
-                                    }
-                                    Fact {
-                                        name: @tr("Format");
-                                        value: root.facts.kind;
-                                    }
-                                    if root.facts.pixels != "": Fact {
-                                        name: @tr("Size");
-                                        value: root.facts.pixels;
-                                    }
-                                }
+                        Scroller {
+                            x: parent.width - self.width;
+                            height: parent.height;
+                            content: side.preferred-height;
+                            page: side-view.height;
+                            top: -side-view.content-y;
+                            moved(top) => {
+                                side-view.content-y = -top;
                             }
                         }
                     }
-                    Scroller {
-                        x: parent.width - self.width;
-                        height: parent.height;
-                        content: side.preferred-height;
-                        page: side-view.height;
-                        top: -side-view.content-y;
-                        moved(top) => {
-                            side-view.content-y = -top;
+                    Edge {
+                        x: -self.width;
+                        at-right: true;
+                        now: root.info-now;
+                        dragged(width) => {
+                            root.info-size = clamp(width, root.least, root.most);
+                        }
+                        usual => {
+                            root.info-size = 0px;
+                            root.panels-changed();
+                        }
+                        let-go => {
+                            root.panels-changed();
                         }
                     }
                 }
             }
             // Status bar, like in the viewer: what it is about at the left, the size at the right.
             HorizontalLayout {
-                height: 34px;
+                height: 34px * Look.by;
                 padding-left: 12px;
                 padding-right: 12px;
                 spacing: 14px;
@@ -2533,7 +2319,7 @@ export component MainWindow inherits Window {
                     // The picture below the mouse, or else the current one.
                     property <string> about: root.hover >= 0 ? root.hover-text : root.current-text;
                     text: Drops.own ? @tr("{} from: {}  ·  Esc, or back to where it was: nothing happens", Drops.what, Drops.source-name) : Look.hint != "" ? Look.hint : root.selected-text + (self.about == "" ? "" : "  |  " + self.about);
-                    font-size: 12px;
+                    font-size: Look.small;
                     overflow: elide;
                 }
                 if root.work > 0: HorizontalLayout {
@@ -2546,7 +2332,7 @@ export component MainWindow inherits Window {
                     }
                     Label {
                         text: (root.work == 1 ? @tr("Copying") : root.work == 2 ? @tr("Moving") : root.work == 3 ? @tr("Into the bin") : root.work == 5 ? @tr("Deleting") : root.work == 6 ? @tr("Writing") : root.work == 7 ? @tr("Making smaller") : root.work == 8 ? @tr("A plugin is at work") : @tr("Undoing")) + (root.work-all > 0 ? " " + root.work-done + " / " + root.work-all : "");
-                        font-size: 12px;
+                        font-size: Look.small;
                         color: Look.quiet;
                     }
                     if root.work != 4: Rectangle {
@@ -2554,7 +2340,7 @@ export component MainWindow inherits Window {
                         VerticalLayout {
                             alignment: center;
                             stop := Button {
-                                height: 24px;
+                                height: 24px * Look.by;
                                 text: @tr("Stop");
                                 clicked => {
                                     root.act("stop");
@@ -2575,7 +2361,7 @@ export component MainWindow inherits Window {
                     }
                     Label {
                         text: (root.describe-state.phase == 1 ? @tr("Translation:") + " " : root.describe-state.phase == 2 ? @tr("Tags for KDE:") + " " : root.describe-state.phase == 3 ? @tr("Into the files:") + " " : "AI: ") + (root.describe-state.done + root.describe-state.failed) + " / " + root.describe-state.all + (root.describe-state.paused ? "  ·  " + @tr("Paused") : root.describe-state.left != "" ? "  ·  " + root.describe-state.left : "");
-                        font-size: 12px;
+                        font-size: Look.small;
                         color: Look.quiet;
                     }
                     Rectangle {
@@ -2583,7 +2369,7 @@ export component MainWindow inherits Window {
                         VerticalLayout {
                             alignment: center;
                             show-run := Button {
-                                height: 24px;
+                                height: 24px * Look.by;
                                 text: @tr("Show");
                                 clicked => {
                                     root.act("describe");
@@ -2598,7 +2384,7 @@ export component MainWindow inherits Window {
                     horizontal-stretch: 0;
                     Label {
                         text: @tr("Descriptions are not finished: {}", root.describe-left);
-                        font-size: 12px;
+                        font-size: Look.small;
                         color: Look.quiet;
                     }
                     Rectangle {
@@ -2606,7 +2392,7 @@ export component MainWindow inherits Window {
                         VerticalLayout {
                             alignment: center;
                             go-on := Button {
-                                height: 24px;
+                                height: 24px * Look.by;
                                 text: @tr("Go on");
                                 clicked => {
                                     root.act("describe-go-on");
@@ -2637,7 +2423,7 @@ export component MainWindow inherits Window {
                     }
                     Label {
                         text: root.index-phase == 1 ? @tr("Index: {} pictures", root.index-all) : root.index-phase == 2 ? @tr("Index: {} / {}", root.index-done, root.index-all) : @tr("Prints: {} / {}", root.index-printed, root.index-all);
-                        font-size: 12px;
+                        font-size: Look.small;
                         color: Look.quiet;
                     }
                 }
@@ -2651,7 +2437,7 @@ export component MainWindow inherits Window {
                     }
                     Label {
                         text: @tr("Loading {} / {}", root.loaded, root.to-load);
-                        font-size: 12px;
+                        font-size: Look.small;
                         color: Look.quiet;
                     }
                 }
@@ -2673,8 +2459,8 @@ export component MainWindow inherits Window {
                     alignment: center;
                     size-box := Entry {
                         visible: !root.sorting && root.page == 0;
-                        width: 52px;
-                        height: 24px;
+                        width: 52px * Look.by;
+                        height: 24px * Look.by;
                         accepted => {
                             root.size-chosen(self.text.is-float() ? self.text.to-float() : root.picture-size);
                             self.text = round(root.picture-size);
@@ -2744,7 +2530,7 @@ export component MainWindow inherits Window {
         x: clamp(Drops.x + (Drops.picture.width > 0 ? 92px : 18px), 4px, root.width - self.width - 4px);
         y: clamp(Drops.y + 14px, 4px, root.height - self.height - 4px);
         width: drop-text.preferred-width + 22px;
-        height: 30px;
+        height: 30px * Look.by;
         border-radius: 8px;
         background: Look.text;
         drop-shadow-blur: 14px;
@@ -2760,45 +2546,18 @@ export component MainWindow inherits Window {
         }
     }
 
-    if root.toast != "": Rectangle {
+    if root.toast != "": Toast {
         // (While sorting the buttons are down there.)
-        y: root.sorting ? 92px : root.height - (root.panes ? 112px : 52px) - self.height;
-        width: min(root.width - 40px, toast-box.preferred-width);
-        height: 40px;
-        border-radius: 10px;
-        background: Look.text;
-        drop-shadow-blur: 18px;
-        drop-shadow-offset-y: 5px;
-        drop-shadow-color: #00000060;
-        toast-box := HorizontalLayout {
-            padding-left: 15px;
-            padding-right: 15px;
-            spacing: 14px;
-            Label {
-                text: root.toast;
-                color: Look.view;
-                overflow: elide;
-                horizontal-stretch: 1;
-            }
-            if root.toast-undo: Rectangle {
-                width: undo-text.preferred-width;
-                accessible-role: button;
-                accessible-label: undo-text.text;
-                accessible-action-default => {
-                    root.act("undo");
-                }
-                undo-text := Label {
-                    text: @tr("Undo");
-                    color: Look.view;
-                    font-weight: 700;
-                }
-                TouchArea {
-                    mouse-cursor: MouseCursor.pointer;
-                    clicked => {
-                        root.act("undo");
-                    }
-                }
-            }
+        y: root.sorting ? 92px : root.height - (root.panes ? 112px : 52px) * Look.by - self.height;
+        room: root.width - 40px;
+        text: root.toast;
+        action: root.toast-undo ? @tr("Undo") : "";
+        close-name: @tr("Close");
+        done => {
+            root.act("undo");
+        }
+        gone => {
+            root.toast = "";
         }
     }
 
@@ -2819,6 +2578,7 @@ export component MainWindow inherits Window {
         title: root.confirm-title;
         help: root.confirm-help;
         yes: root.confirm-yes;
+        bad: root.confirm-bad;
         answered(yes) => {
             root.confirmed(yes);
         }
@@ -2897,6 +2657,7 @@ export component MainWindow inherits Window {
     }
     if root.clean-open: CleanUp {
         title: root.clean-title;
+        only-place: root.clean-place;
         done(only-place, copies) => {
             root.clean-done(only-place, copies);
         }
@@ -3106,7 +2867,7 @@ export component MainWindow inherits Window {
             x: 9px;
             width: min(self.preferred-width, 340px);
             text: Look.hint;
-            font-size: 12px;
+            font-size: Look.small;
             wrap: word-wrap;
         }
     }

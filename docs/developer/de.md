@@ -28,7 +28,7 @@ flowchart LR
 
 | Ordner | Was darin liegt |
 |---|---|
-| `ui/` | die Fenster; `main.slint` ist das Hauptfenster, `theme.slint` hat Farben und Symbole, `tr.slint` die Texte, die aus Rust kommen |
+| `ui/` | die Fenster; `main.slint` ist das Hauptfenster, `theme.slint` hat Farben und Symbole, `tr.slint` die Texte, die aus Rust kommen. Schriftgrößen sind `Look.size`, `.small` oder `.large`, nie eine Zahl, und was Text enthält, wird mit `Look.by` multipliziert: Die Größe ist einstellbar. Menüs und kurze Meldungen kommen aus exocommon |
 | `src/app/` | was bei einem Klick geschieht: eine Datei für jedes Fenster oder jede Leiste |
 | `src/index/` | der Index: Bilder im Hintergrund sammeln, die Sprache des Suchfelds (`query.rs`), ähnliche Bilder (`alike.rs`) |
 | `src/ops/` | kopieren, verschieben, umbenennen, der Papierkorb und das Protokoll, das alles zurücknimmt |
@@ -112,7 +112,7 @@ Eine Schaltfläche ist auf Deutsch oder Ungarisch leicht doppelt so lang wie auf
 
 Ein Skin ist ein Ordner oder eine Zip-Datei mit Farben und, wenn Sie möchten, Symbolen. Das Format ist in ExoImageViewer, ExoImageBrowser und ExoMotion dasselbe, ein Skin passt zu allen dreien: **[Einen Skin machen](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.md)**.
 
-Die Namen der 30 Symbole dieses Programms stehen in `ICONS` in `src/app/skins.rs`, daneben (`ALSO`) die Namen, die die Symbolsätze von Linux dafür haben. Die eigenen Symbole des Programms liegen in `ui/icons/color`.
+Die Namen der 33 Symbole dieses Programms stehen in `ICONS` in `src/app/skins.rs`, daneben (`ALSO`) die Namen, die die Symbolsätze von Linux dafür haben. Die eigenen Symbole des Programms liegen in `ui/icons/color`.
 
 ![Die Seite der Skins](../guide/pictures/appearance-de.webp)
 

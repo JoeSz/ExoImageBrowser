@@ -361,12 +361,12 @@ impl App {
         });
         self.views.borrow_mut().map.shown = Some(drawn.place);
         self.show_shift();
-        // (After trouble it is not tried again before the map is moved.)
-        if drawn.missing > 0 && drawn.trouble.is_empty() && !ui.get_map_loading() {
-            self.ui().set_map_loading(true);
+        // The next squares, until all are there. (After trouble it is not tried again before the map is moved.)
+        let more =
+            drawn.missing > 0 && drawn.trouble.is_empty() && self.views.borrow().open == Some(View::Map);
+        ui.set_map_loading(more);
+        if more {
             self.draw_map(true);
-        } else {
-            self.ui().set_map_loading(false);
         }
     }
 

@@ -306,6 +306,11 @@ fn a_taken_name_is_asked_for_once_for_all() {
         b.dir.file(&format!("to/p{n}.png"), b"another file");
     }
     b.key(Key::Home);
+    // The button in the bar above: all, and once more none.
+    b.app.act("all-or-none");
+    assert_eq!(b.selected().len(), b.app.st.borrow().grid.files.len());
+    b.app.act("all-or-none");
+    assert!(b.selected().is_empty());
     b.app.act("all");
     let to = b.row("to").unwrap();
     b.drag(0, to);
@@ -334,6 +339,8 @@ fn another_program_adds_and_removes_pictures() {
 fn hidden_panels_stay_hidden_after_a_restart() {
     let b = bench(1);
     b.ui.set_show_tree(false);
+    // The sidebar was made wider with the mouse; its own button brings back the usual width.
+    b.ui.set_info_size(333.0);
     b.ui.invoke_panels_changed();
     b.app.set_view(true);
     b.app.set_picture_size(60.0);
@@ -342,6 +349,51 @@ fn hidden_panels_stay_hidden_after_a_restart() {
     let b = window(dir);
     assert!(!b.ui.get_show_tree() && b.ui.get_show_info());
     assert_eq!((b.ui.get_view(), b.ui.get_picture_size()), (2, 60.0));
+    assert_eq!((b.ui.get_tree_size(), b.ui.get_info_size()), (0.0, 333.0));
+    b.app.act("usual-widths");
+    assert_eq!((b.ui.get_info_size(), b.app.st.borrow().settings.info_width), (0.0, 0.0));
+}
+
+#[test]
+fn larger_letters_make_more_room() {
+    let b = bench(2);
+    let height = || b.app.st.borrow().grid.arranged().height();
+    let (before, look) = (height(), b.ui.global::<Look>());
+    assert_eq!((look.get_size(), look.get_small(), look.get_by()), (14.0, 12.0, 1.0));
+    let change = |key: &str, value: Value| {
+        let old = b.app.st.borrow().settings.clone();
+        assert!(options::take(&mut b.app.st.borrow_mut().settings, key, &value));
+        b.app.settings_changed(&old);
+    };
+    change("letters", Value::Number(21));
+    assert_eq!((look.get_size(), look.get_by()), (21.0, 1.5));
+    assert!((height() - before - CARD_TEXT * 0.5).abs() < 0.1, "{before} {}", height());
+    // Smaller letters leave the room as it is; and there is an end.
+    change("letters", Value::Number(3));
+    assert_eq!((look.get_size(), look.get_by(), height()), (10.0, 1.0, before));
+    change("tray-look", Value::At(3));
+    assert_eq!(b.app.st.borrow().settings.tray_look, "colour");
+}
+
+#[test]
+fn with_the_icon_beside_the_clock_there_is_only_one_instance() {
+    let b = bench(0);
+    b.app.open_settings("general");
+    let options = b.app.options().unwrap();
+    let line = |key: &str| {
+        options.exo.read(|all| all.line(key).map(|line| (line.value.is_on(), line.enabled)).unwrap())
+    };
+    // Nothing of it as long as nobody wants it: closing the window ends the program.
+    assert_eq!((line("tray"), line("one_instance")), ((false, true), (false, true)));
+    assert!(!b.app.st.borrow().settings.is_alone() && !b.app.goes_into_the_tray());
+    options.exo.enter("tray", true);
+    assert_eq!((line("tray"), line("one_instance")), ((true, true), (true, false)));
+    // Without the icon it is again as it was chosen.
+    options.exo.enter("tray", false);
+    assert_eq!(line("one_instance"), (false, true));
+    options.exo.enter("one_instance", true);
+    let settings = Settings::load(&b.dir.path("data"));
+    assert!(settings.one_instance && settings.is_alone() && !settings.tray);
 }
 
 #[test]
@@ -1508,6 +1560,13 @@ fn pictures_that_are_alike_come_in_groups() {
     b.with_key(Key::Control, Key::F5);
     b.until("groups", |b| b.names().len() == 4);
     assert_eq!(b.names(), ["a.png", "a small.png", "b.png", "b small.jpg"]);
+    // One star in each group, and the size of the file and of the picture on every one.
+    {
+        use slint::Model;
+        let tiles: Vec<_> = b.ui.get_tiles().iter().filter(|tile| tile.index >= 0).collect();
+        assert!(tiles.iter().all(|tile| tile.best == (tile.note == "Best")), "{:?}", b.notes());
+        assert!(tiles.iter().any(|tile| tile.best) && tiles.iter().all(|tile| !tile.size.is_empty()));
+    }
     let notes = b.notes();
     assert_eq!((notes[0].1.as_str(), notes[2].1.as_str()), ("Best", "Best"));
     assert!(notes[1].1.ends_with(" %") && b.ui.get_alike() == 1, "{notes:?}");
@@ -1795,7 +1854,7 @@ fn what_is_written_about_one_picture() {
     assert!(!b.ui.get_notes_open());
     b.until("in both", |b| b.values("from/a.jpg").title.as_deref() == Some("A vizsla"));
     b.until("done", |b| b.ui.get_work() == 0 && b.ui.get_about().ai_title == "A vizsla");
-    let has = |b: &Bench, text: &str| b.ui.get_about().in_file.iter().any(|row| row.value == text);
+    let has = |b: &Bench, text: &str| b.ui.get_about().details.iter().any(|row| row.value == text);
     b.until("it stands in the file, too", |b| has(b, "A vizsla"));
     assert_eq!(ask(&db, "SELECT title || taken FROM photos"), "A vizsla2024:07:16 08:00:00");
     // Only into the picture.
@@ -1909,11 +1968,12 @@ fn all_fields_of_the_camera() {
     b.app.act("fields");
     assert!(b.ui.get_fields_open());
     let all = b.ui.get_fields_rows().row_count();
-    b.ui.set_fields_filter("maker".into());
+    b.ui.set_fields_filter("make".into());
     b.ui.invoke_fields_filtered();
     let rows = b.ui.get_fields_rows();
     assert!(rows.row_count() >= 1 && rows.row_count() < all);
-    b.ui.invoke_field_typed(rows.row_data(0).unwrap().field, "Exakta".into());
+    let make = rows.iter().find(|row| row.name == "Make").unwrap();
+    b.ui.invoke_field_typed(make.field, "Exakta".into());
     b.ui.set_fields_filter("day".into());
     b.ui.set_fields_filter("".into());
     b.ui.invoke_fields_filtered();

@@ -2,7 +2,7 @@ api = 2
 type = "program"
 name = "Map"
 names = { de = "Karte", hu = "Térkép" }
-version = "1.0.0"
+version = "1.1.0"
 file = "map"
 keep_running = true
 

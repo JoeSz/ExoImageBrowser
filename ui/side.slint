@@ -1,0 +1,583 @@
+// The sidebar at the right: what is known about the current picture. It looks like the properties of ExoImageViewer (joe, 2026-12-31): the
+// histogram, a card each for the camera, the file, the description and the place, and all details at the end. What only this program has
+// stands on cards of the same kind: the preview above it, and what the AI wrote.
+
+import { Button, Icon, Icons, Label, Look, Stars, Symbol } from "theme.slint";
+import { Tr } from "tr.slint";
+
+export struct Facts {
+    name: string,
+    date: string,
+    pixels: string,
+    size: string,
+    kind: string,
+    folder: string,
+    picture: image,
+    // width / height
+    ratio: float,
+}
+
+// "Lens", "35mm f/1.8"; without a value it is the head of a group.
+export struct FileRow {
+    name: string,
+    value: string,
+}
+
+// A small word in the sidebar. `query`: what a click on it looks for; "" = nothing to click.
+export struct AiWord {
+    text: string,
+    query: string,
+}
+
+// `wide`: many words, they stand below the name. Without words there is a text.
+export struct AiLine {
+    name: string,
+    wide: bool,
+    words: [AiWord],
+    text: string,
+}
+
+export struct About {
+    title: string,
+    description: string,
+    tags: [AiWord],
+    taken: string,
+    stars: int,
+    // "Joe · (c) 2026 Joe"
+    author: string,
+    // "Canon EOS R6", "RF24-105mm F4 L IS USM", and "f/2.8", "1/250 s", "ISO 200", "35 mm".
+    camera: string,
+    lens: string,
+    exposure: [string],
+    // "46.90750° N", "18.04639° E", "112 m", one below the other; and for a map "46.907500,18.046389".
+    gps: string,
+    position: string,
+    // What the model wrote (photo-describe). 0: there is no database for it, 1: it stands here, 2: not described yet.
+    ai-state: int,
+    ai-title: string,
+    ai-description: string,
+    // "en"
+    ai-language: string,
+    ai-description2: string,
+    ai: [AiLine],
+    // A model can be asked about it: a plugin for that is on.
+    ai-ask: bool,
+    // Where it stands. 0: in the picture, 1: only in the database, 2: only in a database beside the pictures.
+    ai-from: int,
+    // Of a video: "1:23".
+    length: string,
+    // "without loss, 6 % smaller"
+    smaller: string,
+    // What stands in the file itself, in groups. (Empty also while it is not read yet.)
+    is-read: bool,
+    details: [FileRow],
+    more: [FileRow],
+}
+
+// A box with a title; a click on the title closes and opens it.
+component Card inherits Rectangle {
+    in property <string> title;
+    in-out property <bool> open: true;
+    background: Look.view;
+    border-radius: 6px;
+    VerticalLayout {
+        padding: 8px;
+        spacing: 3px;
+        alignment: start;
+        Rectangle {
+            height: 17px * Look.by;
+            accessible-role: button;
+            accessible-label: root.title;
+            accessible-expanded: root.open;
+            accessible-action-default => {
+                root.open = !root.open;
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                Label {
+                    text: root.title;
+                    font-size: Look.small;
+                    font-weight: 700;
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    overflow: elide;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Icon {
+                        size: 9px;
+                        symbol: Icons.tw;
+                        ink: Look.quiet;
+                        opacity: touch.has-hover || !root.open ? 1 : 0.45;
+                        transform-rotation: root.open ? 90deg : 0deg;
+                    }
+                }
+            }
+            touch := TouchArea {
+                clicked => {
+                    root.open = !root.open;
+                }
+            }
+        }
+        @children
+    }
+}
+
+component Line inherits Label {
+    font-size: Look.small - 1px;
+    color: Look.quiet;
+    wrap: word-wrap;
+}
+
+// A small rounded button.
+component Chip inherits Rectangle {
+    in property <string> text;
+    in property <string> hint;
+    in property <Symbol> icon;
+    callback clicked();
+    height: 20px * Look.by;
+    border-radius: 9px;
+    background: touch.has-hover ? Look.chosen : Look.hover;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => {
+        root.clicked();
+    }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 4px;
+        if root.icon.picture.width > 0: VerticalLayout {
+            alignment: center;
+            Icon {
+                size: 13px;
+                symbol: root.icon;
+            }
+        }
+        Label {
+            text: root.text;
+            font-size: Look.small - 1px;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => {
+            root.clicked();
+        }
+        changed has-hover => {
+            if (root.hint != "") {
+                Look.point(self.has-hover, root.hint, root.hint, self.absolute-position, self.width, self.height);
+            }
+        }
+    }
+}
+
+component Words inherits FlexboxLayout {
+    in property <[AiWord]> words;
+    callback clicked(string);
+    spacing: 4px;
+    cross-axis-alignment: center;
+    for word in root.words: Rectangle {
+        property <bool> links: word.query != "";
+        property <bool> hovered;
+        height: 20px * Look.by;
+        border-radius: 9px;
+        background: !self.links ? transparent : self.hovered ? Look.chosen : Look.hover;
+        HorizontalLayout {
+            padding-left: links ? 7px : 1px;
+            padding-right: self.padding-left;
+            Label {
+                text: word.text;
+                font-size: Look.small - 1px;
+                color: links ? Look.accent-ink : Look.quiet;
+                overflow: elide;
+            }
+        }
+        if links: Rectangle {
+            accessible-role: button;
+            accessible-label: word.text;
+            accessible-action-default => {
+                root.clicked(word.query);
+            }
+            TouchArea {
+                mouse-cursor: MouseCursor.pointer;
+                changed has-hover => {
+                    hovered = self.has-hover;
+                }
+                clicked => {
+                    root.clicked(word.query);
+                }
+            }
+        }
+    }
+}
+
+// The name above the value, as in the viewer; a double click copies the value.
+component Detail inherits VerticalLayout {
+    in property <FileRow> entry;
+    callback copy(string);
+    property <bool> head: root.entry.value == "";
+    padding-top: root.head ? 8px : 1px;
+    Label {
+        text: root.entry.name;
+        color: root.head ? Look.accent-ink : Look.quiet;
+        font-weight: root.head ? 700 : 400;
+        font-size: root.head ? Look.small : Look.small - 1px;
+        wrap: word-wrap;
+    }
+    if !root.head: Label {
+        text: root.entry.value;
+        font-size: Look.small;
+        wrap: word-wrap;
+        TouchArea {
+            double-clicked => {
+                root.copy(root.entry.value);
+            }
+        }
+    }
+}
+
+component Histogram inherits Rectangle {
+    in property <[float]> values;
+    for value[i] in root.values: Rectangle {
+        x: i * root.width / root.values.length;
+        width: max(root.width / root.values.length - 1px, 1px);
+        height: max(value * root.height, 1px);
+        y: root.height - self.height;
+        background: Look.accent;
+        border-radius: 1px;
+    }
+}
+
+export component SidePanel inherits VerticalLayout {
+    in property <bool> has-current;
+    in property <Facts> facts;
+    in property <About> about;
+    in property <[float]> histogram;
+    // The model works, or is being looked for.
+    in property <bool> ai-soon;
+    in property <bool> ai-busy;
+    // The small map of the place: 0 not wanted yet, 1 on its way, 2 there, 3 no connection; false: there is no plugin for it.
+    in property <bool> has-map;
+    in property <int> map-state;
+    in property <image> map;
+    callback act(string);
+    callback rated(int);
+    callback word-clicked(string);
+    // 0 OpenStreetMap, 1 Google Maps, 2 Google Earth, 3 Bing, 4 Apple
+    callback on-map(int);
+    callback copy(string);
+    padding: 10px;
+    spacing: 8px;
+    alignment: start;
+    if !root.has-current: Label {
+        text: @tr("Click a picture to see its details here.");
+        color: Look.quiet;
+        wrap: word-wrap;
+    }
+    if root.has-current: Card {
+        title: @tr("Preview");
+        if self.open: Rectangle {
+            height: min(max(340px, self.width), self.width / max(root.facts.ratio, 0.2));
+            border-radius: 4px;
+            background: Look.hover;
+            clip: true;
+            Image {
+                width: 100%;
+                height: 100%;
+                source: root.facts.picture;
+                image-fit: contain;
+            }
+            TouchArea {
+                mouse-cursor: MouseCursor.pointer;
+                clicked => {
+                    root.act("preview");
+                }
+            }
+        }
+    }
+    if root.has-current: HorizontalLayout {
+        padding-left: 2px;
+        spacing: 6px;
+        Label {
+            text: @tr("Properties");
+            font-weight: 700;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            overflow: elide;
+        }
+        Chip {
+            text: @tr("Copy all");
+            clicked => {
+                root.act("copy-info");
+            }
+        }
+    }
+    if root.has-current && root.histogram.length > 0: Histogram {
+        values: root.histogram;
+        height: 44px * Look.by;
+    }
+    if root.about.camera != "": Card {
+        title: root.about.camera;
+        if self.open && root.about.lens != "": Line {
+            text: root.about.lens;
+        }
+        if self.open && root.about.exposure.length > 0: FlexboxLayout {
+            spacing: 4px;
+            for text in root.about.exposure: Rectangle {
+                height: 18px * Look.by;
+                border-radius: 9px;
+                background: Look.hover;
+                HorizontalLayout {
+                    padding-left: 7px;
+                    padding-right: 7px;
+                    Label {
+                        text: text;
+                        font-size: Look.small - 1px;
+                    }
+                }
+            }
+        }
+    }
+    if root.has-current: Card {
+        title: root.facts.name;
+        if self.open: Line {
+            text: root.facts.size + " · " + root.facts.kind;
+        }
+        if self.open && root.facts.pixels != "": Line {
+            text: root.facts.pixels;
+        }
+        if self.open && root.about.length != "": Line {
+            text: @tr("Length") + ": " + root.about.length;
+        }
+        if self.open && root.about.taken != "": Line {
+            text: root.about.taken;
+        }
+        if self.open: Line {
+            text: root.facts.date;
+        }
+        if self.open && root.about.smaller != "": Line {
+            text: root.about.smaller;
+        }
+    }
+    if root.has-current: Card {
+        title: @tr("Description");
+        if self.open && root.about.title != "": Label {
+            text: root.about.title;
+            font-size: Look.small;
+            font-weight: 600;
+            wrap: word-wrap;
+        }
+        if self.open && root.about.description != "": Label {
+            text: root.about.description;
+            font-size: Look.small - 1px;
+            wrap: word-wrap;
+        }
+        if self.open: HorizontalLayout {
+            alignment: start;
+            Stars {
+                value: root.about.stars;
+                chosen(stars) => {
+                    root.rated(stars);
+                }
+            }
+        }
+        if self.open && root.about.tags.length > 0: Words {
+            words: root.about.tags;
+            clicked(query) => {
+                root.word-clicked(query);
+            }
+        }
+        if self.open && root.about.author != "": Line {
+            text: root.about.author;
+        }
+        if self.open: HorizontalLayout {
+            alignment: start;
+            padding-top: 3px;
+            Chip {
+                icon: Icons.pencil;
+                text: @tr("Edit");
+                hint: @tr("Title, tags, day, place… (Ctrl+I)");
+                clicked => {
+                    root.act("notes");
+                }
+            }
+        }
+    }
+    if root.has-current && root.about.ai-state != 0: Card {
+        title: @tr("Description by AI");
+        if self.open && root.about.ai-state == 2: Line {
+            text: @tr("Not described yet.");
+        }
+        if self.open && root.about.ai-title != "": Label {
+            text: root.about.ai-title;
+            font-size: Look.small;
+            font-weight: 600;
+            wrap: word-wrap;
+        }
+        if self.open && root.about.ai-description != "": Label {
+            text: root.about.ai-description;
+            font-size: Look.small - 1px;
+            wrap: word-wrap;
+        }
+        if self.open && root.about.ai-description2 != "": Line {
+            text: "(" + root.about.ai-language + ") " + root.about.ai-description2;
+        }
+        for line in self.open ? root.about.ai : []: VerticalLayout {
+            padding-top: 2px;
+            spacing: 2px;
+            Line {
+                text: line.name;
+            }
+            if line.words.length > 0: Words {
+                words: line.words;
+                clicked(query) => {
+                    root.word-clicked(query);
+                }
+            }
+            if line.text != "": Label {
+                text: line.text;
+                font-size: Look.small;
+                wrap: word-wrap;
+            }
+        }
+        if self.open && root.about.ai-from != 0: Line {
+            text: root.about.ai-from == 1 ? @tr("Not written in the picture, only in the database.") : @tr("Not written in the picture, only in the database of its folder.");
+        }
+        if self.open && root.about.ai-ask && !root.ai-soon && !root.ai-busy: HorizontalLayout {
+            alignment: start;
+            padding-top: 3px;
+            Chip {
+                text: root.about.ai-state == 1 ? @tr("Again with AI") : @tr("Describe with AI");
+                clicked => {
+                    root.act("describe-this");
+                }
+            }
+        }
+        if self.open && root.about.ai-ask && (root.ai-soon || root.ai-busy): Label {
+            text: root.ai-soon ? @tr("The model is being started…") : @tr("The model is at work…");
+            font-size: Look.small - 1px;
+            color: Look.accent-ink;
+            wrap: word-wrap;
+        }
+    }
+    if root.about.gps != "": Card {
+        title: @tr("Location (GPS)");
+        if self.open: Label {
+            text: root.about.gps;
+            font-size: Look.small - 1px;
+            wrap: word-wrap;
+        }
+        if self.open && root.map-state == 2: Rectangle {
+            height: self.width * 150 / 262;
+            clip: true;
+            Image {
+                width: 100%;
+                height: 100%;
+                source: root.map;
+                image-fit: cover;
+            }
+            Rectangle {
+                width: 14px;
+                height: 14px;
+                border-radius: 7px;
+                border-width: 2px;
+                border-color: white;
+                background: #d6303a;
+            }
+        }
+        if self.open && root.map-state == 2: Line {
+            text: "© OpenStreetMap contributors";
+            font-size: Look.small - 3px;
+        }
+        if self.open && root.has-map && root.map-state != 2: HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            Chip {
+                text: root.map-state == 1 ? @tr("Loading map…") : @tr("Load map");
+                hint: @tr("From OpenStreetMap: its server sees which place you look at");
+                clicked => {
+                    root.act("side-map");
+                }
+            }
+            if root.map-state == 3: Line {
+                text: @tr("No connection to the map server");
+            }
+        }
+        if self.open: FlexboxLayout {
+            spacing: 4px;
+            padding-top: 2px;
+            for map in [{ name: "Google Maps", which: 1 }, { name: "Google Earth", which: 2 }, { name: "OpenStreetMap", which: 0 }, { name: "Bing", which: 3 }, { name: "Apple", which: 4 }]: Chip {
+                text: map.name;
+                hint: @tr("Shows the place in your browser");
+                clicked => {
+                    root.on-map(map.which);
+                }
+            }
+        }
+    }
+    if root.has-current: Card {
+        property <bool> all;
+        title: @tr("Details");
+        if self.open: FlexboxLayout {
+            spacing: 6px;
+            Chip {
+                icon: Icons.pencil;
+                text: @tr("Edit");
+                hint: @tr("All data of the camera…");
+                clicked => {
+                    root.act("fields");
+                }
+            }
+            if root.about.position != "": Chip {
+                text: @tr("Remove the location…");
+                clicked => {
+                    root.act("clean-place");
+                }
+            }
+            Chip {
+                text: @tr("Remove all data…");
+                clicked => {
+                    root.act("clean");
+                }
+            }
+        }
+        for row in self.open ? [{ name: @tr("File"), value: "" }, { name: @tr("Name"), value: root.facts.name }, { name: @tr("Folder"), value: root.facts.folder }, { name: @tr("File size"), value: root.facts.size }, { name: @tr("Changed"), value: root.facts.date }, { name: @tr("Format"), value: root.facts.kind }] : []: Detail {
+            entry: row;
+            copy(text) => {
+                root.copy(text);
+            }
+        }
+        if self.open && root.facts.pixels != "": Detail {
+            entry: { name: @tr("Size"), value: root.facts.pixels };
+            copy(text) => {
+                root.copy(text);
+            }
+        }
+        for row in self.open ? root.about.details : []: Detail {
+            entry: row;
+            copy(text) => {
+                root.copy(text);
+            }
+        }
+        if self.open && root.about.is-read && root.about.details.length == 0: Line {
+            text: @tr("Nothing is written in the file.");
+        }
+        if self.open && root.about.more.length > 0: HorizontalLayout {
+            alignment: start;
+            padding-top: 8px;
+            Chip {
+                text: all ? @tr("Fewer EXIF data") : @tr("More EXIF data") + " (" + root.about.more.length + ")";
+                clicked => {
+                    all = !all;
+                }
+            }
+        }
+        for row in self.open && all ? root.about.more : []: Detail {
+            entry: row;
+            copy(text) => {
+                root.copy(text);
+            }
+        }
+    }
+}

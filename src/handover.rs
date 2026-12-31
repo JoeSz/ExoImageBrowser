@@ -3,8 +3,8 @@
 // word in a file of the user, so that nobody else is listened to.
 // A message is the word, a zero, and the path (nothing: only "are you there?"); the answer is "ok". For a search there is
 // a question mark, its text, a zero and the folder (nothing: everywhere) instead of the path.
-// A program that is only an icon beside the clock comes back when it is started once more: an exclamation mark, and the folder it shall open; the
-// answer is "up", or "no" when its window is open (then the new one opens a window of its own).
+// Started once more: an exclamation mark and the folder it shall open, or a plus sign and the picture. The answer is "up" when only one instance is
+// wanted, or when the program is only an icon beside the clock: then its window comes. "no": the new one opens a window of its own.
 
 use crate::index::Search;
 use std::io::{Read, Write};
@@ -17,6 +17,13 @@ const PATIENCE: Duration = Duration::from_secs(2);
 
 /// The window of this program is closed, only its icon is left.
 static HIDDEN: AtomicBool = AtomicBool::new(false);
+
+/// Only one instance is wanted (a setting).
+static ALONE: AtomicBool = AtomicBool::new(false);
+
+pub fn alone(only_one: bool) {
+    ALONE.store(only_one, Ordering::Release);
+}
 
 pub fn hide(hidden: bool) {
     HIDDEN.store(hidden, Ordering::Release);
@@ -56,6 +63,9 @@ impl Wanted {
         if let Some(folder) = message.strip_prefix(b"!") {
             return Some(Wanted::Window(path(folder)));
         }
+        if let Some(picture) = message.strip_prefix(b"+") {
+            return path(picture).map(Wanted::Picture);
+        }
         let Some(search) = message.strip_prefix(b"?") else { return path(message).map(Wanted::Picture) };
         let zero = search.iter().position(|byte| *byte == 0)?;
         let text = String::from_utf8(search[..zero].to_vec()).ok()?;
@@ -70,16 +80,25 @@ pub fn hand_over(wanted: &Wanted) -> bool {
     hand_over_in(&place(), &wanted.message())
 }
 
-/// True: there was one without a window, and it comes back.
-pub fn call_back(folder: Option<&Path>) -> bool {
-    answer_in(&place(), &Wanted::Window(folder.and_then(|folder| std::path::absolute(folder).ok())).message())
-        .as_deref()
-        == Some("up")
+/// True: there is one already that takes this start, and its window comes.
+pub fn call_back(folder: Option<&Path>, picture: Option<&Path>) -> bool {
+    let whole = |path: Option<&Path>| path.and_then(|path| std::path::absolute(path).ok());
+    let message = match whole(picture) {
+        Some(picture) => started_with(&picture),
+        None => Wanted::Window(whole(folder)).message(),
+    };
+    answer_in(&place(), &message).as_deref() == Some("up")
+}
+
+/// Not like `Wanted::Picture`, which is always taken: "--select" means the window that is there.
+fn started_with(picture: &Path) -> Vec<u8> {
+    [b"+", picture.as_os_str().as_encoded_bytes()].concat()
 }
 
 /// `on_wanted` is called from the background. When another window listens already, this one does not (false).
 pub fn listen(on_wanted: impl Fn(Wanted) + Send + 'static) -> bool {
-    listen_in(&place(), on_wanted)
+    let open = || !is_hidden() && !ALONE.load(Ordering::Acquire);
+    listen_in(&place(), open, on_wanted)
 }
 
 fn place() -> PathBuf {
@@ -101,7 +120,12 @@ fn answer_in(dir: &Path, message: &[u8]) -> Option<String> {
     (sent.is_ok() && (&mut stream).take(2).read_to_string(&mut answer).is_ok()).then_some(answer)
 }
 
-fn listen_in(dir: &Path, on_wanted: impl Fn(Wanted) + Send + 'static) -> bool {
+/// `open`: whether somebody who starts the program once more gets a window of their own.
+fn listen_in(
+    dir: &Path,
+    open: impl Fn() -> bool + Send + 'static,
+    on_wanted: impl Fn(Wanted) + Send + 'static,
+) -> bool {
     if hand_over_in(dir, b"") {
         return false;
     }
@@ -119,11 +143,12 @@ fn listen_in(dir: &Path, on_wanted: impl Fn(Wanted) + Send + 'static) -> bool {
             };
             let wanted = Wanted::read(rest);
             // (`come` takes the mark away; two starts at once ask for the same window.)
-            let open = matches!(wanted, Some(Wanted::Window(_))) && !is_hidden();
-            let answer: &[u8] = match wanted {
-                Some(Wanted::Window(_)) if open => b"no",
-                Some(Wanted::Window(_)) => b"up",
-                _ => b"ok",
+            let started = rest.starts_with(b"!") || rest.starts_with(b"+");
+            let open = started && open();
+            let answer: &[u8] = match started {
+                true if open || wanted.is_none() => b"no",
+                true => b"up",
+                false => b"ok",
             };
             let _ = stream.write_all(answer);
             if let Some(wanted) = wanted.filter(|_| !open) {
@@ -222,11 +247,18 @@ mod tests {
         let picture = Wanted::Picture(std::env::temp_dir().join("Képek és más\u{a0}.jpg"));
         assert!(!hand_over_in(&dir, &picture.message()), "nobody is there");
         let (tell, told) = channel();
-        assert!(listen_in(&dir, move |wanted| tell.send(wanted).unwrap()));
+        // (Whether another window may open. In the program: `hide` and `alone`.)
+        let several = std::sync::Arc::new(AtomicBool::new(true));
+        let open = std::sync::Arc::clone(&several);
+        assert!(listen_in(
+            &dir,
+            move || open.load(Ordering::Acquire),
+            move |wanted| tell.send(wanted).unwrap()
+        ));
         assert!(hand_over_in(&dir, &picture.message()));
         assert_eq!(told.recv_timeout(PATIENCE).unwrap(), picture);
         // A second window does not take the place of the first, and its question is no picture.
-        assert!(!listen_in(&dir, |_| panic!("the first one listens")));
+        assert!(!listen_in(&dir, || true, |_| panic!("the first one listens")));
         assert!(hand_over_in(&dir, &picture.message()));
         assert_eq!(told.recv_timeout(PATIENCE).unwrap(), picture);
         assert!(told.try_recv().is_err());
@@ -235,14 +267,20 @@ mod tests {
             assert!(hand_over_in(&dir, &search.message()));
             assert_eq!(told.recv_timeout(PATIENCE).unwrap(), search);
         }
-        // Started once more: only one without a window comes back.
+        // Started once more: a window of its own, or the one that is there comes, with the folder or the picture.
         let back = Wanted::Window(Some(std::env::temp_dir()));
-        assert_eq!(answer_in(&dir, &back.message()).as_deref(), Some("no"));
+        let Wanted::Picture(path) = &picture else { unreachable!() };
+        for message in [back.message(), started_with(path)] {
+            assert_eq!(answer_in(&dir, &message).as_deref(), Some("no"));
+        }
         assert!(told.try_recv().is_err());
-        hide(true);
-        assert_eq!(answer_in(&dir, &back.message()).as_deref(), Some("up"));
-        assert_eq!(told.recv_timeout(PATIENCE).unwrap(), back);
-        hide(false);
+        several.store(false, Ordering::Release);
+        for (message, wanted) in [(back.message(), &back), (started_with(path), &picture)] {
+            assert_eq!(answer_in(&dir, &message).as_deref(), Some("up"));
+            assert_eq!(&told.recv_timeout(PATIENCE).unwrap(), wanted);
+        }
+        // (Something that cannot be read is nobody's start.)
+        assert_eq!(answer_in(&dir, b"+not whole.jpg").as_deref(), Some("no"));
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

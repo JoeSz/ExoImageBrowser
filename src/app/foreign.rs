@@ -3,11 +3,10 @@
 
 use super::views::model;
 use super::work::Job;
-use super::{App, Tr};
+use super::App;
 use crate::dirs::name_of;
 use crate::ops::{offered, Action, Outcome};
 use crate::plugins;
-use slint::ComponentHandle;
 
 impl App {
     /// Those of the switched-on ones, in the language of the program.
@@ -44,9 +43,6 @@ impl App {
     }
 
     pub(super) fn copy_said(&self) {
-        let text = self.ui().get_said_text().to_string();
-        if self.clipboard(|clipboard| clipboard.set_text(text)).is_some() {
-            self.toast(self.ui().global::<Tr>().invoke_text_copied(), false);
-        }
+        self.copy_text(&self.ui().get_said_text());
     }
 }

@@ -35,6 +35,8 @@ pub struct Grid {
     arranged: Arranged,
     pub shape: Shape,
     scale: f32,
+    /// How much larger than usual the letters are.
+    pub larger: f32,
     pub comma: bool,
     /// Which picture a tile of the window shows now.
     slots: Vec<usize>,
@@ -87,6 +89,7 @@ impl Grid {
             arranged: Arranged::default(),
             shape,
             scale: 1.0,
+            larger: 1.0,
             comma,
             slots: vec![],
             tiles: Rc::default(),
@@ -315,7 +318,8 @@ impl Grid {
         loader: &Loader,
         // Rejected, marked.
         marks: impl Fn(&std::path::Path) -> (bool, bool),
-        note: impl Fn(&Like) -> slint::SharedString,
+        // What stands below one that is like others, and whether it gets the star of the best one.
+        note: impl Fn(&Like) -> (slint::SharedString, bool),
     ) {
         let seen = self.arranged.visible(top, height);
         if seen != self.seen {
@@ -338,8 +342,8 @@ impl Grid {
             self.slots[slot] = i;
             let old = self.tiles.row_data(slot);
             let (rejected, marked) = marks(&self.files[i].path);
-            let note = self.alike.get(&self.files[i].path).map(&note).unwrap_or_default();
-            let tile = Tile { rejected, marked, note, ..self.tile(i, side, loader) };
+            let (note, best) = self.alike.get(&self.files[i].path).map(&note).unwrap_or_default();
+            let tile = Tile { rejected, marked, note, best, ..self.tile(i, side, loader) };
             if old.as_ref() != Some(&tile) {
                 self.tiles.set_row_data(slot, tile);
             }
@@ -372,16 +376,18 @@ impl Grid {
             w: place.width,
             h: place.height,
             picture: picture.unwrap_or_default(),
-            short_name: shortened(&file.name(), (place.width / 7.0) as usize).into(),
+            short_name: shortened(&file.name(), (place.width / (7.0 * self.larger.max(1.0))) as usize).into(),
             most: self.pixels.get(i).copied().flatten().map_or(f32::MAX, |(w, h)| w.max(h) as f32),
             state,
             rejected: false,
             marked: false,
             note: Default::default(),
+            best: false,
             selected: self.pick.is_selected(i),
             current: self.pick.focus() == Some(i),
             name: file.name().into(),
             pixels: self.pixels_text(i).into(),
+            dims: self.pixels[i].map_or(String::new(), |(w, h)| format!("{w} × {h}")).into(),
             size: texts::size(file.whole_size(), self.comma).into(),
             // "MP4 1:23"
             kind: match crate::video::length(&file.path).filter(|_| video) {

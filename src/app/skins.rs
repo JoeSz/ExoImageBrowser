@@ -2,7 +2,7 @@
 // format is described in docs/skins.md of ExoImageViewer.
 
 use super::options::Options;
-use super::{model, App, Icons, Look, SkinColors};
+use super::{model, App, ExoDress, Icons, Look, SkinColors};
 use crate::system_colours;
 use exocommon::skin::{self, Colors, OwnColors, Rgb, Skin};
 use exocommon::{words, CardSize, Colour, Looks, Plain, Sample};
@@ -70,7 +70,7 @@ fn usual(dark: bool) -> Colors {
 
 /// The names of the icons that a skin can bring, in the order of `Icons` in ui/theme.slint. They are the same in all three
 /// programs (docs/skins.md of the viewer).
-const ICONS: [&str; 32] = [
+const ICONS: [&str; 33] = [
     "folder-tree",
     "go-previous",
     "go-next",
@@ -103,6 +103,7 @@ const ICONS: [&str; 32] = [
     "edit-delete",
     "calendar",
     "map",
+    "view-refresh",
 ];
 
 /// What the icon sets of Linux call them, where that is another name; the first one that is there is taken.
@@ -377,6 +378,7 @@ impl App {
         ui.global::<Look>().set_choice(choice);
         dress(&ui, always, &colours);
         ui.invoke_show_colours();
+        self.dress_common(&ui);
         if let Some(options) = self.options() {
             let window = &options.window;
             window.global::<Look>().set_choice(choice);
@@ -386,8 +388,14 @@ impl App {
         }
     }
 
-    /// The window of the settings, and the colours of the chosen skin that stand in it, one by one.
-    pub(super) fn dress_settings(&self, options: &Options) {
+    /// What the common package draws in the main window (menus, the short message), and the size of all letters.
+    pub(super) fn dress_common(&self, ui: &super::MainWindow) {
+        let (_, below) = self.common_colours();
+        ui.exo_dress(&below, self.st.borrow().settings.letters);
+    }
+
+    /// The colours as they are now, and the same for what the common package draws.
+    fn common_colours(&self) -> (Colors, Colors) {
         let dark = self.is_dark();
         let own = self.own_colours().of(dark).clone();
         let now = usual(dark).with(&self.colours()[usize::from(dark)]);
@@ -396,7 +404,16 @@ impl App {
             // (Without a skin the panels have the brighter colour: the page stands on it.)
             below.window = below.button;
         }
+        (now, below)
+    }
+
+    /// The window of the settings, and the colours of the chosen skin that stand in it, one by one.
+    pub(super) fn dress_settings(&self, options: &Options) {
+        let dark = self.is_dark();
+        let own = self.own_colours().of(dark).clone();
+        let (now, below) = self.common_colours();
         options.exo.dress(&below);
+        options.exo.letters(self.st.borrow().settings.letters);
         let own = own.all();
         let canvas = options.looks.borrow().canvas.clone().unwrap_or_default();
         options.exo.edit(|all| {

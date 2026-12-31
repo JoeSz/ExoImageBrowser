@@ -1,6 +1,7 @@
 // The look "Szalon": colours, icons and the small parts all others are made of.
 
 import { Palette } from "std-widgets.slint";
+import { ExoLook } from "@exo/look.slint";
 
 // The colours of a skin for the windows (src/app/skins.rs); a transparent one: as without a skin.
 export struct SkinColors {
@@ -61,10 +62,17 @@ export global Look {
     out property <color> canvas-text: root.or(root.skin.canvas-text, #e8e8e8);
     out property <color> canvas-quiet: root.or(root.skin.canvas-quiet, #9aa0a8);
     out property <color> canvas-accent: root.or(root.skin.canvas-accent, #6aa6ff);
+    // What takes something away.
+    out property <color> bad: ExoLook.bad;
     out property <color> edge: root.skin.edge;
     out property <length> edge-width: root.edge.alpha > 0 ? 1px : 0px;
     // The star of the marked ones.
     out property <color> mark: root.dark ? #f2b84b : #c98a12;
+    // The three sizes of letters, the same as in all Exo programs (a setting), and how much larger than usual they are: what has a text in it grows along.
+    out property <length> size: ExoLook.size;
+    out property <length> small: ExoLook.small;
+    out property <length> large: ExoLook.large;
+    out property <float> by: max(1, ExoLook.size / 14px);
     out property <length> round: 10px;
     // What the button under the mouse does; the status bar shows it.
     in-out property <string> hint;
@@ -124,6 +132,7 @@ export global Icons {
     // These are never those of a skin.
     out property <Symbol> check: { picture: @image-url("icons/check.svg"), coloured: false };
     out property <Symbol> lock: { picture: @image-url("icons/lock.svg"), coloured: false };
+    out property <Symbol> select-all: { picture: @image-url("icons/select-all.svg"), coloured: false };
     out property <Symbol> tw: { picture: @image-url("icons/tw.svg"), coloured: false };
     out property <Symbol> folder-tree: root.pick(0, @image-url("icons/color/folder-tree.svg"));
     out property <Symbol> go-previous: root.pick(1, @image-url("icons/color/go-previous.svg"));
@@ -157,6 +166,7 @@ export global Icons {
     out property <Symbol> edit-delete: root.pick(29, @image-url("icons/color/edit-delete.svg"));
     out property <Symbol> calendar: root.pick(30, @image-url("icons/color/calendar.svg"));
     out property <Symbol> map: root.pick(31, @image-url("icons/color/map.svg"));
+    out property <Symbol> view-refresh: root.pick(32, @image-url("icons/color/view-refresh.svg"));
 }
 
 // The icon of the program: one of five, chosen in the settings.
@@ -170,7 +180,7 @@ export component Icon inherits Image {
     in property <Symbol> symbol;
     // The colour of our own ones.
     in property <color> ink: Look.text;
-    in property <length> size: 18px;
+    in property <length> size: 18px * Look.by;
     width: root.size;
     height: root.size;
     source: root.symbol.picture;
@@ -183,8 +193,8 @@ export component IconButton inherits Rectangle {
     in property <bool> on;
     in property <bool> enabled: true;
     callback clicked();
-    width: 32px;
-    height: 32px;
+    width: 32px * Look.by;
+    height: 32px * Look.by;
     border-radius: 9px;
     // (A coloured icon cannot show with its colour that something is on.)
     background: touch.has-hover && root.enabled ? Look.hover : root.on && root.icon.coloured ? Look.chosen : transparent;
@@ -222,7 +232,7 @@ export component IconButton inherits Rectangle {
 
 export component Label inherits Text {
     color: Look.text;
-    font-size: 13px;
+    font-size: Look.size;
     vertical-alignment: center;
 }
 
@@ -231,8 +241,10 @@ export component Button inherits Rectangle {
     // What it is, where the text is only a sign: it appears beside it.
     in property <string> hint;
     in property <bool> main;
+    // It takes something away.
+    in property <bool> bad;
     callback clicked();
-    height: 32px;
+    height: 32px * Look.by;
     min-width: label.preferred-width + 28px;
     horizontal-stretch: 0;
     border-radius: 8px;
@@ -258,7 +270,7 @@ export component Button inherits Rectangle {
     label := Label {
         text: root.text;
         horizontal-alignment: center;
-        color: root.main ? Look.on-accent : Look.text;
+        color: root.main ? Look.on-accent : root.bad ? Look.bad : Look.text;
         font-weight: root.main ? 600 : 400;
     }
     touch := TouchArea {
@@ -284,7 +296,7 @@ export component Entry inherits Rectangle {
     callback accepted();
     callback edited();
     horizontal-stretch: 1;
-    height: 32px;
+    height: 32px * Look.by;
     border-radius: 7px;
     border-width: 1px;
     border-color: input.has-focus ? Look.accent : Look.line;
@@ -305,7 +317,7 @@ export component Entry inherits Rectangle {
         padding-right: 9px;
         input := TextInput {
             color: Look.text;
-            font-size: 13px;
+            font-size: Look.size;
             single-line: true;
             input-type: root.secret ? InputType.password : InputType.text;
             accessible-label: root.hint;
@@ -325,7 +337,7 @@ export component Entry inherits Rectangle {
         width: parent.width - 20px;
         text: root.hint;
         color: Look.quiet;
-        font-size: 13px;
+        font-size: Look.size;
         vertical-alignment: center;
         overflow: elide;
         accessible-role: none;
@@ -435,7 +447,7 @@ export component Check inherits Rectangle {
     in property <string> text;
     in-out property <bool> on;
     width: label.preferred-width + 30px;
-    height: 28px;
+    height: 28px * Look.by;
     accessible-role: checkbox;
     accessible-label: root.text;
     accessible-checkable: true;
@@ -486,7 +498,7 @@ export component Stars inherits Rectangle {
     callback chosen(int);
     property <int> above: touch.has-hover && root.enabled ? floor(touch.mouse-x / 24px) + 1 : 0;
     width: 120px;
-    height: 28px;
+    height: 28px * Look.by;
     opacity: root.enabled ? 1 : 0.6;
     accessible-role: slider;
     accessible-label: @tr("Stars");

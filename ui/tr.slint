@@ -31,7 +31,14 @@ export global Tr {
     }
     // The lines about what stands in the file of a picture.
     public pure function file-word(which: int) -> string {
-        which == 0 ? @tr("Title") : which == 1 ? @tr("Description") : which == 2 ? @tr("Comment") : which == 3 ? @tr("Tags") : which == 4 ? @tr("Place") : which == 5 ? @tr("Lens") : which == 6 ? @tr("Exposure") : which == 7 ? @tr("Flash") : which == 8 ? @tr("Turned") : which == 9 ? @tr("Author") : which == 10 ? @tr("Copyright") : which == 11 ? @tr("Program") : which == 12 ? @tr("fired") : which == 13 ? @tr("did not fire") : which == 14 ? @tr("Tags of KDE") : @tr("Comment of KDE")
+        which == 0 ? @tr("Title") : which == 1 ? @tr("Description") : which == 2 ? @tr("Comment") : which == 3 ? @tr("Tags") : which == 4 ? @tr("Place") : which == 9 ? @tr("Author") : which == 10 ? @tr("Copyright") : which == 12 ? @tr("fired") : which == 13 ? @tr("did not fire") : which == 14 ? @tr("Tags of KDE") : @tr("Comment of KDE")
+    }
+    // The groups of the details in the sidebar.
+    public pure function file-group(which: int) -> string {
+        which == 0 ? @tr("Camera") : which == 1 ? @tr("Exposure") : which == 2 ? @tr("Description") : which == 3 ? @tr("Location (GPS)") : @tr("File")
+    }
+    public pure function fact-name(which: int) -> string {
+        which == 0 ? @tr("Name") : which == 1 ? @tr("Folder") : which == 2 ? @tr("File size") : which == 3 ? @tr("Changed") : which == 4 ? @tr("Format") : @tr("Size")
     }
     // The part of the sidebar about what the AI wrote.
     public pure function ai-word(which: int) -> string {
@@ -338,7 +345,7 @@ export global Tr {
     }
     // What can be written about a picture, see src/app/notes.rs.
     public pure function field-name(field: int) -> string {
-        field == 0 ? @tr("Title") : field == 1 ? @tr("Description") : field == 2 ? @tr("Tags") : field == 3 ? @tr("Taken") : field == 4 ? @tr("Place (GPS)") : field == 5 ? @tr("Author") : field == 6 ? @tr("Copyright") : field == 7 ? @tr("Stars") : @tr("Date of the file: the day the picture was taken")
+        field == 0 ? @tr("Title") : field == 1 ? @tr("Description") : field == 2 ? @tr("Tags") : field == 3 ? @tr("Taken") : field == 4 ? @tr("Location (GPS)") : field == 5 ? @tr("Author") : field == 6 ? @tr("Copyright") : field == 7 ? @tr("Stars") : @tr("Date of the file: the day the picture was taken")
     }
     public pure function noted(n: int) -> string {
         @tr("{n} picture: what is written about it was changed" | "{n} pictures: what is written about them was changed" % n)
@@ -392,7 +399,7 @@ export global Tr {
     }
     // Empty: the field keeps its English name.
     public pure function exif-name(key: string) -> string {
-        key == "taken" ? @tr("Taken") : key == "position" ? @tr("Place (GPS)") : key == "altitude" ? @tr("Altitude (m)") : key == "make" ? @tr("Maker of the camera") : key == "model" ? @tr("Camera") : key == "lens" ? @tr("Lens") : key == "exposure-time" ? @tr("Exposure time") : key == "aperture" ? @tr("Aperture") : key == "iso" ? "ISO" : key == "focal-length" ? @tr("Focal length") : key == "focal-length-35" ? @tr("Focal length (35 mm)") : key == "comment" ? @tr("Comment") : key == "software" ? @tr("Program") : key == "camera-owner" ? @tr("Owner of the camera") : key == "camera-number" ? @tr("Serial number of the camera") : key == "date-changed" ? @tr("Changed") : ""
+        key == "taken" ? @tr("Taken") : key == "position" ? @tr("Location (GPS)") : key == "altitude" ? @tr("Altitude (m)") : key == "make" ? @tr("Make") : key == "model" ? @tr("Camera model") : key == "lens" ? @tr("Lens") : key == "exposure-time" ? @tr("Exposure time") : key == "aperture" ? @tr("Aperture") : key == "iso" ? "ISO" : key == "focal-length" ? @tr("Focal length") : key == "focal-length-35" ? @tr("Focal length (35 mm)") : key == "comment" ? @tr("Comment") : key == "software" ? @tr("Program") : key == "camera-owner" ? @tr("Owner of the camera") : key == "camera-number" ? @tr("Serial number of the camera") : key == "date-changed" ? @tr("Changed") : key == "latitude" ? @tr("Latitude") : key == "longitude" ? @tr("Longitude") : key == "flash" ? @tr("Flash") : key == "turned" ? @tr("Turned") : key == "colours" ? @tr("Colour profile") : ""
     }
     public pure function clean-title(n: int) -> string {
         @tr("Take the extra data out of {n} picture" | "Take the extra data out of {n} pictures" % n)

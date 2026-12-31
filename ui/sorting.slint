@@ -22,12 +22,12 @@ export struct SortTarget {
 component KeySign inherits Rectangle {
     in property <string> text;
     width: max(20px, sign.preferred-width + 10px);
-    height: 20px;
+    height: 20px * Look.by;
     border-radius: 5px;
     background: Look.hover;
     sign := Label {
         text: root.text;
-        font-size: 11px;
+        font-size: Look.small - 1px;
         font-weight: 600;
         horizontal-alignment: center;
     }
@@ -39,7 +39,7 @@ component TargetButton inherits Rectangle {
     in property <string> count;
     in property <string> hint;
     callback clicked(bool);
-    height: 40px;
+    height: 40px * Look.by;
     border-radius: 9px;
     border-width: 1px;
     border-color: touch.has-hover ? Look.accent : Look.line;
@@ -67,7 +67,7 @@ component TargetButton inherits Rectangle {
         }
         Label {
             text: root.count;
-            font-size: 12px;
+            font-size: Look.small;
             color: Look.quiet;
         }
     }
@@ -118,7 +118,7 @@ export component Sorting inherits Rectangle {
         Math.mod(i, root.columns) * (root.button-width + 7px)
     }
     pure function button-y(i: int) -> length {
-        floor(i / root.columns) * 47px
+        floor(i / root.columns) * (40px * Look.by + 7px)
     }
     property <int> after: root.targets.length + (root.again.path != "" ? 1 : 0);
 
@@ -129,7 +129,7 @@ export component Sorting inherits Rectangle {
         height: root.height;
         spacing: 8px;
         HorizontalLayout {
-            height: 32px;
+            height: 32px * Look.by;
             spacing: 12px;
             Label {
                 text: root.place;
@@ -194,7 +194,7 @@ export component Sorting inherits Rectangle {
             if root.rejected && !root.empty: Rectangle {
                 y: 8px;
                 width: reject-label.preferred-width + 24px;
-                height: 28px;
+                height: 28px * Look.by;
                 border-radius: 7px;
                 background: #c8323c;
                 reject-label := Label {
@@ -263,7 +263,7 @@ export component Sorting inherits Rectangle {
             }
         }
         Rectangle {
-            height: ceil(root.count / root.columns) * 47px - 7px;
+            height: ceil(root.count / root.columns) * (40px * Look.by + 7px) - 7px;
             for target[i] in root.targets: TargetButton {
                 x: root.button-x(i);
                 y: root.button-y(i);

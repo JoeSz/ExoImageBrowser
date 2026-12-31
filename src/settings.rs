@@ -19,8 +19,16 @@ pub struct Settings {
     /// Icon of the program: 0 cards in a frame, 1 cards, 2 folder, 3 pile, 4 tree.
     pub icon: i32,
     /// An icon beside the clock; with it the program stays when its window is closed.
+    /// (Off as long as nobody wants it, joe 2026-12-31. Until 0.29 it was on for everybody and stood in the file as "tray": that is not read any more.)
+    #[serde(rename = "tray_icon")]
     pub tray: bool,
     pub tray_stays: bool,
+    /// How it looks there: "auto", "light", "dark" (one colour), "colour".
+    pub tray_look: String,
+    /// Started once more, the window that is there comes to the front. (With the icon it is always so: `is_alone`.)
+    pub one_instance: bool,
+    /// The size of the letters, in pixels; everything that has a text in it grows along.
+    pub letters: i32,
     /// "hu", "de", "en"; None: like the system.
     pub language: Option<String>,
     /// The list instead of the pictures.
@@ -46,6 +54,11 @@ pub struct Settings {
     pub drag_copies: bool,
     pub show_tree: bool,
     pub show_info: bool,
+    /// How wide the folder tree and the sidebar are; 0: as usual.
+    pub tree_width: f32,
+    pub info_width: f32,
+    /// Size of the file and of the picture stand on the pictures, too, not only the kind.
+    pub badges: bool,
     /// The same two while sorting: there the picture gets the room.
     pub sorting_tree: bool,
     pub sorting_info: bool,
@@ -156,8 +169,11 @@ impl Default for Settings {
             skin: String::new(),
             icons: String::new(),
             icon: 0,
-            tray: true,
+            tray: false,
             tray_stays: true,
+            tray_look: "auto".into(),
+            one_instance: false,
+            letters: exocommon::USUAL_LETTERS,
             language: None,
             list: false,
             pictures: 1,
@@ -173,6 +189,9 @@ impl Default for Settings {
             drag_copies: false,
             show_tree: true,
             show_info: true,
+            tree_width: 0.0,
+            info_width: 0.0,
+            badges: true,
             sorting_tree: false,
             sorting_info: false,
             panes: false,
@@ -284,6 +303,11 @@ impl Settings {
         self.recent.retain(|known| known != folder);
         self.recent.insert(0, folder.to_path_buf());
         self.recent.truncate(10);
+    }
+
+    /// Only one instance of the program runs.
+    pub fn is_alone(&self) -> bool {
+        self.one_instance || self.tray
     }
 
     pub fn load(folder: &Path) -> Settings {

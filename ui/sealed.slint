@@ -22,7 +22,7 @@ export component PasswordQuestion inherits Shade {
             event.text == Key.Tab || event.text == Key.Backtab ? reject : accept
         }
         Card {
-            width: min(460px, parent.width - 30px);
+            width: min(460px * Look.by, parent.width - 30px);
             height: box.preferred-height;
             box := VerticalLayout {
                 padding: 18px;
@@ -40,7 +40,7 @@ export component PasswordQuestion inherits Shade {
                         horizontal-stretch: 1;
                         min-width: 0px;
                         text: root.name;
-                        font-size: 15px;
+                        font-size: Look.large;
                         font-weight: 600;
                         overflow: elide;
                     }

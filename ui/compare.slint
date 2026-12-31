@@ -114,7 +114,7 @@ export component Compare inherits Rectangle {
             }
             HorizontalLayout {
                 // Four lines of text, or two buttons one above the other: also a narrow picture has room for both.
-                height: 84px;
+                height: 84px * Look.by;
                 padding-left: 12px;
                 padding-right: 9px;
                 spacing: 9px;
@@ -132,13 +132,13 @@ export component Compare inherits Rectangle {
                         if picture.note != "": Label {
                             text: picture.note;
                             color: Look.canvas-accent;
-                            font-size: 12px;
+                            font-size: Look.small;
                             overflow: elide;
                         }
                         if picture.turned > 0: Label {
                             text: @tr("shown turned by {}°", picture.turned);
                             color: Look.mark;
-                            font-size: 12px;
+                            font-size: Look.small;
                             overflow: elide;
                         }
                         Rectangle {
@@ -148,13 +148,13 @@ export component Compare inherits Rectangle {
                     Label {
                         text: picture.details;
                         color: Look.canvas-quiet;
-                        font-size: 12px;
+                        font-size: Look.small;
                         overflow: elide;
                     }
                     Label {
                         text: picture.folder;
                         color: Look.canvas-quiet;
-                        font-size: 11px;
+                        font-size: Look.small - 1px;
                         overflow: elide;
                     }
                 }
@@ -186,12 +186,12 @@ export component Compare inherits Rectangle {
         x: 12px;
         y: parent.height - 50px;
         width: parent.width - 24px;
-        height: 40px;
+        height: 40px * Look.by;
         spacing: 14px;
         Label {
             text: @tr("Wheel: zoom all · drag: move all · arrows: the next one · Del: this one into the bin · 0: whole pictures · Esc: back");
             color: Look.canvas-quiet;
-            font-size: 12px;
+            font-size: Look.small;
             horizontal-stretch: 1;
             overflow: elide;
         }

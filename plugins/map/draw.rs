@@ -1,8 +1,8 @@
 // Draws the part of the map that is seen.
 
 use tiny_skia::{
-    Color, FillRule, FilterQuality, LineCap, LineJoin, Paint, PathBuilder, Pixmap, PixmapPaint, Stroke,
-    Transform,
+    Color, FillRule, FilterQuality, LineCap, LineJoin, Paint, PathBuilder, Pattern, Pixmap, PixmapPaint,
+    Rect, SpreadMode, Stroke, Transform,
 };
 
 use super::world::{place, Line, BORDERS, LAKES, LAND, RIVERS, WORLD};
@@ -121,9 +121,40 @@ pub fn put(picture: &mut Pixmap, tile: &Pixmap, x: f64, y: f64, side: f64) {
     picture.draw_pixmap(0, 0, tile.as_ref(), &paint, to, None);
 }
 
+/// Puts a part of another square where the right one is still missing: `part` is x, y and side of it in that square (0 to 1), and it
+/// becomes `side` large at x, y.
+pub fn put_part(picture: &mut Pixmap, tile: &Pixmap, part: (f64, f64, f64), (x, y, side): (f64, f64, f64)) {
+    let scale = side / (part.2 * f64::from(tile.width()));
+    let whole = f64::from(tile.width()) * scale;
+    let (left, top) = (x - part.0 * whole, y - part.1 * whole);
+    let to = Transform::from_row(scale as f32, 0.0, 0.0, scale as f32, left as f32, top as f32);
+    let shader = Pattern::new(tile.as_ref(), SpreadMode::Pad, FilterQuality::Bilinear, 1.0, to);
+    let paint = Paint { shader, anti_alias: false, ..Paint::default() };
+    if let Some(place) = Rect::from_xywh(x as f32, y as f32, side as f32, side as f32) {
+        picture.fill_rect(place, &paint, Transform::identity(), None);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_part_of_the_square_above() {
+        // Four quarters in four colours: the lower right one fills the place, and nothing beside it.
+        let mut tile = Pixmap::new(256, 256).unwrap();
+        for (n, pixel) in tile.pixels_mut().iter_mut().enumerate() {
+            let (right, low) = (n % 256 >= 128, n / 256 >= 128);
+            *pixel = Color::from_rgba8(if right { 200 } else { 20 }, if low { 200 } else { 20 }, 0, 255)
+                .premultiply()
+                .to_color_u8();
+        }
+        let mut picture = Pixmap::new(300, 300).unwrap();
+        put_part(&mut picture, &tile, (0.5, 0.5, 0.5), (20.0, 30.0, 256.0));
+        let at = |x, y| picture.pixel(x, y).map(|p| (p.red(), p.green(), p.alpha())).unwrap();
+        assert_eq!((at(100, 100), at(270, 280)), ((200, 200, 255), (200, 200, 255)));
+        assert_eq!((at(10, 100), at(290, 100), at(100, 10)), ((0, 0, 0), (0, 0, 0), (0, 0, 0)));
+    }
 
     fn seen(lon: f64, lat: f64, zoom: f64) -> [u8; 3] {
         let view = View { lon, lat, zoom, width: 41, height: 31 };

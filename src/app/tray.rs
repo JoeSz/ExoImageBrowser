@@ -4,14 +4,18 @@
 use super::{front, App, ExoTrayIcon, ProgramIcon, Texts, Tr};
 use crate::handover;
 use crate::index::keeper::Phase;
+use crate::system_colours;
 use exocommon::tray::{self, Entry, Submenu};
 use exocommon::{words, Run, Tray};
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Image, TimerMode};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::time::Duration;
 
 /// Before the path, in the key of a favourite folder.
 const FOLDER: &str = "folder:";
+/// How often it is looked whether the system is light or dark. (The Mac has to start a small program for it.)
+const LOOK_AGAIN: Duration = Duration::from_secs(if cfg!(target_os = "macos") { 60 } else { 10 });
 
 impl App {
     /// Once, when the program starts.
@@ -24,16 +28,44 @@ impl App {
         });
         *self.tray.borrow_mut() = Some(icon);
         self.show_tray();
+        // The one with lines follows the system when that becomes light or dark.
+        let weak = Rc::downgrade(self);
+        self.timers.tray.start(TimerMode::Repeated, LOOK_AGAIN, move || {
+            if let Some(app) = weak.upgrade() {
+                app.follow_system();
+            }
+        });
     }
 
     fn spoken(&self) -> String {
         super::language(self.st.borrow().settings.language.as_deref())
     }
 
+    fn follow_system(&self) {
+        let follows = {
+            let settings = &self.st.borrow().settings;
+            settings.tray && settings.tray_look == tray::LOOKS[0]
+        };
+        if follows && self.tray_dark.get() != system_colours::dark() {
+            self.show_tray();
+        }
+    }
+
     /// As the settings say.
     pub(super) fn show_tray(&self) {
-        let on = self.st.borrow().settings.tray;
-        let picture = self.ui().global::<ProgramIcon>().get_picture();
+        let (on, look) = {
+            let settings = &self.st.borrow().settings;
+            (settings.tray, settings.tray_look.clone())
+        };
+        let coloured = || self.ui().global::<ProgramIcon>().get_picture();
+        let picture = match look.as_str() {
+            "colour" => coloured(),
+            look => {
+                self.tray_dark.set(system_colours::dark());
+                let svg = tray::dressed(look, self.tray_dark.get(), tray::BROWSER, "");
+                Image::load_from_svg_data(svg.as_bytes()).unwrap_or_else(|_| coloured())
+            }
+        };
         let failed = match self.tray.borrow_mut().as_mut() {
             Some(icon) => icon.show(on, picture).err(),
             None => return,

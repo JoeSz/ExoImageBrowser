@@ -164,6 +164,7 @@ impl App {
         }
         ui.set_clean_title(tr.invoke_clean_title(files.len() as i32));
         self.st.borrow_mut().tidy.clean = (files, false);
+        ui.set_clean_place(false);
         ui.set_clean_open(true);
     }
 
@@ -338,6 +339,7 @@ impl App {
         ui.set_confirm_title(tr.invoke_purge_question());
         ui.set_confirm_help(tr.invoke_purge_help());
         ui.set_confirm_yes(tr.invoke_erase());
+        ui.set_confirm_bad(true);
         ui.set_confirm_open(true);
     }
 

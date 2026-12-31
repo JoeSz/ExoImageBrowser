@@ -249,6 +249,7 @@ impl App {
         ui.set_confirm_title(tr.invoke_open_many(files.len() as i32, program.name.as_str().into()));
         ui.set_confirm_help("".into());
         ui.set_confirm_yes(tr.invoke_open_them());
+        ui.set_confirm_bad(false);
         *self.openers.asked.borrow_mut() = Some((program, files));
         ui.set_confirm_open(true);
     }

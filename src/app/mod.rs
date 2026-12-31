@@ -28,6 +28,7 @@ mod playing;
 mod preview;
 mod sealed;
 mod search;
+mod side;
 mod skins;
 mod sorting;
 #[cfg(not(target_os = "linux"))]
@@ -64,6 +65,7 @@ use work::{News, Tell, Wish, Worker};
 
 slint::include_modules!();
 exocommon::settings_window!(SettingsWindow);
+exocommon::common_look!(MainWindow);
 exocommon::tray_icon!();
 
 pub struct App {
@@ -102,6 +104,8 @@ pub struct App {
     skins: skins::State,
     playing: RefCell<playing::State>,
     tray: RefCell<Option<ExoTrayIcon>>,
+    /// The system was dark when that icon was drawn.
+    tray_dark: Cell<bool>,
     openers: openers::Openers,
     data: PathBuf,
     timers: Timers,
@@ -111,6 +115,7 @@ pub struct App {
 
 #[derive(Default)]
 struct Timers {
+    tray: Timer,
     long_press: Timer,
     spring: Timer,
     edge: Timer,
@@ -231,6 +236,7 @@ pub fn run(target: Target, search: Option<Search>) -> Result<(), slint::Platform
     if let Some(search) = search {
         app.search_wanted(&search);
     }
+    crate::handover::alone(app.st.borrow().settings.is_alone());
     if first {
         app.begin_tray();
     }
@@ -316,6 +322,8 @@ impl App {
         let right = settings.right_active;
         ui.set_right_active(right);
         ui.global::<Look>().set_choice(settings.colours);
+        ui.set_tree_size(settings.tree_width);
+        ui.set_info_size(settings.info_width);
         ui.global::<ProgramIcon>().set_choice(settings.icon);
         ui.window().set_size(slint::LogicalSize::new(settings.window.0, settings.window.1));
         // Slint asks before the press whether there is something to drag: this must never be empty.
@@ -413,6 +421,7 @@ impl App {
             skins: Default::default(),
             playing: Default::default(),
             tray: Default::default(),
+            tray_dark: Cell::default(),
             openers: Default::default(),
             data: data.to_path_buf(),
             timers: Timers::default(),
@@ -539,6 +548,7 @@ impl App {
         on!(ui.on_filter_clicked, |app, row, ctrl, shift| app.filter_clicked(row, ctrl, shift));
         on!(ui.on_filters_shown, |app, on| app.show_filters(on));
         on!(ui.on_folder_watch, |app, path| app.watch_state(Path::new(path.as_str())));
+        on!(ui.on_copy_text, |app, text| app.copy_text(&text));
         on!(ui.on_word_clicked, |app, query| app.word_clicked(&query));
         on!(ui.on_preview_step, |app, by| app.preview_step(by));
         let drops = ui.global::<Drops>();
@@ -592,6 +602,8 @@ impl App {
                 News::IndexCopied(to, result) => self.index_copied(&to, result),
                 News::Frame(round, frame) => self.frame_ready(round, frame),
                 News::About(path, about) => self.about_ready(&path, *about),
+                News::Histogram(path, columns) => self.histogram_ready(path, columns),
+                News::SideMap(path, map) => self.side_map_ready(path, map),
                 News::Jpegs { asked, files, bytes, done } => self.jpegs_found(asked, files, bytes, done),
                 News::Models(found, why) => self.models_found(found, why),
                 News::ToDescribe { asked, all, todo, texts } => self.to_describe(asked, all, todo, texts),
@@ -646,13 +658,16 @@ impl App {
         self.keep_place(|st| {
             let view = st.settings.view();
             let size = st.settings.sizes[view as usize];
+            let by = larger(st.settings.letters);
+            st.grid.larger = by;
             let label = match view {
                 _ if !st.settings.names => 0.0,
-                1 => CARD_TEXT,
+                1 => CARD_TEXT * by,
                 2 => 0.0,
-                _ => NAME,
+                _ => NAME * by,
             };
-            let (least, most) = limits(view);
+            let (least, most) = limits(view, by);
+            let size = size.clamp(least, most);
             ui.set_least_size(least);
             ui.set_most_size(most);
             ui.set_pictures(st.settings.pictures);
@@ -704,7 +719,7 @@ impl App {
             let marks = |path: &Path| (rejects.has(path), marks.has(path));
             let one = st.looking.alike.as_ref().is_some_and(|alike| alike.to.is_some());
             let tr = ui.global::<Tr>();
-            let note = |like: &crate::index::Like| compare::note(&tr, like, one);
+            let note = |like: &crate::index::Like| (compare::note(&tr, like, one), like.first && !one);
             st.grid.show(ui.get_top(), ui.get_view_height(), self.loader(), marks, note);
         }
         let selected = st.grid.pick.selected();
@@ -785,7 +800,7 @@ impl App {
         {
             let mut st = self.st.borrow_mut();
             let view = st.settings.view();
-            let (least, most) = limits(view);
+            let (least, most) = limits(view, larger(st.settings.letters));
             st.settings.sizes[view as usize] = size.round().clamp(least, most);
         }
         self.in_both(|app| app.shape());
@@ -829,6 +844,7 @@ impl App {
         ui.set_sort(st.settings.sort as i32);
         ui.set_reversed(st.settings.reversed);
         ui.set_whole(st.settings.whole);
+        ui.set_badges(st.settings.badges);
     }
 
     // ---------- settings, messages ----------
@@ -840,9 +856,18 @@ impl App {
             let (tree, info) = (ui.get_show_tree(), ui.get_show_info());
             let sorting = st.sorting;
             st.settings.set_panels(sorting, (tree, info));
+            (st.settings.tree_width, st.settings.info_width) = (ui.get_tree_size(), ui.get_info_size());
             st.settings.colours = ui.global::<Look>().get_choice();
         }
         self.save();
+    }
+
+    /// The folder tree and the sidebar are as wide as in the beginning.
+    pub(super) fn usual_widths(&self) {
+        let ui = self.ui();
+        ui.set_tree_size(0.0);
+        ui.set_info_size(0.0);
+        self.panels_changed();
     }
 
     fn save(&self) {
@@ -896,10 +921,16 @@ impl App {
     }
 }
 
+/// How much larger than usual the letters are; never less than 1, like `Look.by` in ui/theme.slint.
+fn larger(letters: i32) -> f32 {
+    (letters as f32 / exocommon::USUAL_LETTERS as f32).max(1.0)
+}
+
 /// The smallest and the largest small pictures of a view.
-fn limits(view: i32) -> (f32, f32) {
+/// (A line of the list is never lower than its letters.)
+fn limits(view: i32, by: f32) -> (f32, f32) {
     if view == 2 {
-        (20.0, 140.0)
+        ((20.0 * by).round(), 140.0)
     } else {
         (80.0, 360.0)
     }

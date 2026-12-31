@@ -1,7 +1,7 @@
 # Draws the map under the pictures. Built together with the program (see [workspace] in the Cargo.toml above).
 [package]
 name = "map"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Plugin of ExoImageBrowser: a map, simple and without the internet, or that of OpenStreetMap"

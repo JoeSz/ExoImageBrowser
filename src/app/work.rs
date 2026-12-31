@@ -98,6 +98,10 @@ pub enum News {
     Frame(u64, super::playing::Frame),
     /// What is written about a picture.
     About(PathBuf, Box<About>),
+    /// How bright that picture is.
+    Histogram(PathBuf, Vec<f32>),
+    /// The place of that picture on a small map; None: it cannot be loaded.
+    SideMap(PathBuf, Option<image::RgbaImage>),
     /// JPEG files for making them smaller: how large they are, and how many were done before.
     Jpegs {
         asked: u64,
@@ -375,7 +379,8 @@ pub struct Asked {
 pub fn about(tell: Tell) -> Sender<Asked> {
     let (ask, asked) = channel::<Asked>();
     thread::spawn(move || {
-        while let Ok(first) = asked.recv() {
+        let mut next = None;
+        while let Some(first) = next.take().or_else(|| asked.recv().ok()) {
             let Asked { path, describe, database } = asked.try_iter().last().unwrap_or(first);
             let sealed = crate::sealed::is_sealed(&path);
             if sealed && !crate::sealed::is_locked(&path) {
@@ -405,7 +410,15 @@ pub fn about(tell: Tell) -> Sender<Asked> {
                 !sealed && database && crate::describe::file_for(&path, describe.as_deref()).is_some();
             let own_database = crate::describe::file_for(&path, None).is_some();
             let about = About { details, written, seen, describable, has_database, own_database, mark };
-            tell.tell(News::About(path, Box::new(about)));
+            tell.tell(News::About(path.clone(), Box::new(about)));
+            // (That takes longer: not if somebody has gone on to another picture.)
+            next = asked.try_iter().last();
+            if next.is_none() && !crate::decode::is_video(&path) {
+                let picture =
+                    std::panic::catch_unwind(|| crate::decode::thumbnail(&path, 256)).ok().flatten();
+                let columns = picture.map(|picture| super::side::histogram(&picture)).unwrap_or_default();
+                tell.tell(News::Histogram(path, columns));
+            }
         }
     });
     ask

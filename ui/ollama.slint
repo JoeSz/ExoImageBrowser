@@ -1,6 +1,7 @@
 // Ollama with a model that sees pictures, set up with one question; how far that is; and another model for an Ollama that runs
 // (src/app/ollama.rs, the plugin "ollama-setup"). The same in the settings and in the window for describing.
 
+import { Look } from "theme.slint";
 import { Button, CheckBox, ComboBox, Field, ProgressIndicator } from "controls.slint";
 
 export global Ollama {
@@ -40,7 +41,7 @@ export global Ollama {
 }
 
 component Words inherits Text {
-    font-size: 12px;
+    font-size: Look.small;
     wrap: word-wrap;
     vertical-alignment: center;
 }
@@ -53,7 +54,7 @@ component FolderRow inherits HorizontalLayout {
     callback browse();
     spacing: 6px;
     Words {
-        width: 150px;
+        width: 150px * Look.by;
         text: root.label;
         color: root.ink;
     }
@@ -260,7 +261,7 @@ export component OllamaBox inherits VerticalLayout {
             color: root.ink;
         }
         Field {
-            width: 190px;
+            width: 190px * Look.by;
             horizontal-stretch: 0;
             text: root.all ? "" : "qwen3.5:9b";
             placeholder-text: "qwen3.5:9b";

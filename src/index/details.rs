@@ -28,22 +28,14 @@ pub struct InFile {
     pub description: String,
     pub comment: String,
     pub tags: Vec<String>,
-    /// "46.90760, 18.04650 · 112 m"
-    pub position: String,
-    pub lens: String,
-    /// "1/250 s · f/2.8 · ISO 200 · 35 mm"
-    pub exposure: String,
-    /// Whether it fired.
-    pub flash: Option<bool>,
-    /// The picture is shown turned by so many degrees.
-    pub turned: i32,
     pub artist: String,
     pub copyright: String,
-    pub software: String,
     /// "29.97 fps · H.264"
     pub video: String,
-    /// Latitude and longitude, for a map.
+    /// Latitude and longitude.
     pub place: Option<(f64, f64)>,
+    /// Metres above the sea; below it is negative.
+    pub height: Option<f64>,
 }
 
 impl InFile {
@@ -96,7 +88,6 @@ fn look(path: &Path) -> Details {
                 .collect::<Vec<_>>()
                 .join(" · "),
                 place: video.gps,
-                position: video.gps.map(|(lat, lon)| format!("{lat:.5}, {lon:.5}")).unwrap_or_default(),
                 ..InFile::of(&notes)
             },
             title: notes.title,
@@ -154,23 +145,6 @@ pub fn put_together(size: Option<(u32, u32)>, notes: Notes, exif: Option<&exif::
     // (0, 0 is what cameras write that do not know where they are.)
     details.gps =
         gps.filter(|(lat, lon)| lat.abs() <= 90.0 && lon.abs() <= 180.0 && (*lat, *lon) != (0.0, 0.0));
-    let number = |tag: Tag| exif.get_field(tag, In::PRIMARY)?.value.get_uint(0);
-    // As a person writes it: "1/250 s", "f/2.8", "35 mm".
-    let shown = |tag: Tag, before: &str| {
-        let field = exif.get_field(tag, In::PRIMARY)?;
-        let zero = match &field.value {
-            Value::Rational(parts) => parts.first().is_none_or(|part| part.num == 0 || part.denom == 0),
-            value => value.get_uint(0) == Some(0),
-        };
-        (!zero).then(|| format!("{before}{}", field.display_value().with_unit(exif)))
-    };
-    let exposure = [
-        shown(Tag::ExposureTime, ""),
-        shown(Tag::FNumber, ""),
-        shown(Tag::PhotographicSensitivity, "ISO "),
-        shown(Tag::FocalLength, ""),
-        shown(Tag::FocalLengthIn35mmFilm, "35 mm: "),
-    ];
     let height = exif.get_field(Tag::GPSAltitude, In::PRIMARY).and_then(|field| match &field.value {
         Value::Rational(parts) => {
             parts.first().map(exif::Rational::to_f64).filter(|height| height.is_finite())
@@ -182,22 +156,8 @@ pub fn put_together(size: Option<(u32, u32)>, notes: Notes, exif: Option<&exif::
         _ => false,
     });
     let file = &mut details.in_file;
-    if let Some((lat, lon)) = details.gps {
-        let height = height.map(|height| format!(" · {:.0} m", if below { -height } else { height }));
-        file.place = Some((lat, lon));
-        file.position = format!("{lat:.5}, {lon:.5}{}", height.unwrap_or_default());
-    }
-    file.lens = text(Tag::LensModel).unwrap_or_default();
-    file.exposure = exposure.into_iter().flatten().collect::<Vec<_>>().join(" · ");
-    // (Bit 5: the camera has none.)
-    file.flash = number(Tag::Flash).filter(|bits| bits & 0x20 == 0).map(|bits| bits & 1 == 1);
-    file.turned = match number(Tag::Orientation) {
-        Some(3 | 4) => 180,
-        Some(5 | 6) => 90,
-        Some(7 | 8) => 270,
-        _ => 0,
-    };
-    file.software = text(Tag::Software).unwrap_or_default();
+    file.place = details.gps;
+    file.height = height.filter(|_| details.gps.is_some()).map(|height| if below { -height } else { height });
     details
 }
 
@@ -234,7 +194,6 @@ mod tests {
         assert!(found.size.is_some() && found.taken.is_some_and(|t| is_date(&t)) && found.camera.is_some());
         let file = found.in_file;
         assert_eq!((file.title.as_str(), file.tags.len()), ("Kikötő", 2));
-        assert!(!file.exposure.contains("  ") && !file.exposure.ends_with(" · "), "{}", file.exposure);
         // Damaged, empty, no picture: nothing is known, nothing breaks.
         assert_eq!(read(&dir.file("b.jpg", b"\xff\xd8 no picture")), Details::default());
         assert_eq!(read(&dir.file("c.txt", b"text")), Details::default());

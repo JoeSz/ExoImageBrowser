@@ -32,7 +32,7 @@ component Line inherits HorizontalLayout {
     in property <bool> high;
     spacing: 11px;
     VerticalLayout {
-        width: 118px;
+        width: 118px * Look.by;
         padding-top: root.high ? 7px : 0px;
         alignment: root.high ? LayoutAlignment.start : LayoutAlignment.center;
         Label {
@@ -46,7 +46,7 @@ component Line inherits HorizontalLayout {
 
 component Hint inherits Label {
     color: Look.quiet;
-    font-size: 12px;
+    font-size: Look.small;
     wrap: word-wrap;
 }
 
@@ -93,7 +93,7 @@ export component Notes inherits Shade {
             reject
         }
         Card {
-            width: min(660px, parent.width - 30px);
+            width: min(660px * Look.by, parent.width - 30px);
             height: min(parent.height - 24px, head.preferred-height + fields.preferred-height + foot.preferred-height + 62px);
             VerticalLayout {
                 padding: 18px;
@@ -116,7 +116,7 @@ export component Notes inherits Shade {
                     }
                     Label {
                         text: root.title;
-                        font-size: 15px;
+                        font-size: Look.large;
                         font-weight: 600;
                         overflow: elide;
                         horizontal-stretch: 1;
@@ -148,7 +148,7 @@ export component Notes inherits Shade {
                             name: @tr("Description");
                             high: true;
                             TextEdit {
-                                height: 92px;
+                                height: 92px * Look.by;
                                 wrap: word-wrap;
                                 text <=> root.form.description;
                                 accessible-label: @tr("Description");
@@ -218,7 +218,7 @@ export component Notes inherits Shade {
                         if root.count > 1: Line {
                             name: @tr("Move the day it was taken");
                             Entry {
-                                width: 52px;
+                                width: 52px * Look.by;
                                 text <=> root.form.days;
                                 accepted => {
                                     root.enter();
@@ -228,7 +228,7 @@ export component Notes inherits Shade {
                                 text: @tr("days");
                             }
                             Entry {
-                                width: 52px;
+                                width: 52px * Look.by;
                                 text <=> root.form.hours;
                                 accepted => {
                                     root.enter();
@@ -238,7 +238,7 @@ export component Notes inherits Shade {
                                 text: @tr("hours");
                             }
                             Entry {
-                                width: 52px;
+                                width: 52px * Look.by;
                                 text <=> root.form.minutes;
                                 accepted => {
                                     root.enter();
@@ -250,7 +250,7 @@ export component Notes inherits Shade {
                             Rectangle { }
                         }
                         Line {
-                            name: @tr("Place (GPS)");
+                            name: @tr("Location (GPS)");
                             if root.count > 1: Check {
                                 text: @tr("Set");
                                 on <=> root.form.set-place;
@@ -307,7 +307,7 @@ export component Notes inherits Shade {
                     Label {
                         text: root.problem != "" ? root.problem : root.changes;
                         color: root.problem != "" ? #e0737b : Look.text;
-                        font-size: 12px;
+                        font-size: Look.small;
                         wrap: word-wrap;
                     }
                     if root.differs: HorizontalLayout {

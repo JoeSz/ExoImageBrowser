@@ -45,7 +45,7 @@ export component AboutProgram inherits Shade {
             accept
         }
         Card {
-            width: min(480px, parent.width - 30px);
+            width: min(480px * Look.by, parent.width - 30px);
             height: box.preferred-height;
             box := VerticalLayout {
                 padding: 20px;
@@ -66,7 +66,7 @@ export component AboutProgram inherits Shade {
                         spacing: 3px;
                         Label {
                             text: "ExoImageBrowser";
-                            font-size: 21px;
+                            font-size: Look.large + 5px;
                             font-weight: 700;
                         }
                         Label {
@@ -88,7 +88,7 @@ export component AboutProgram inherits Shade {
                 Label {
                     text: "© 2026 Joe Szalai  ·  GPL-3.0-or-later  ·  Rust + Slint";
                     color: Look.quiet;
-                    font-size: 12px;
+                    font-size: Look.small;
                 }
                 if root.news != "": Label {
                     text: root.news;

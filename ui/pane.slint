@@ -100,8 +100,8 @@ component AlikeBar inherits Rectangle {
     // "alike-exact", "alike-others", "alike-end", "compare"
     callback act(string);
     // Not everything fits into one line.
-    out property <bool> narrow: root.width < 660px;
-    height: root.narrow ? 76px : 42px;
+    out property <bool> narrow: root.width < 660px * Look.by;
+    height: (root.narrow ? 76px : 42px) * Look.by;
     border-radius: 9px;
     background: Look.panel;
     border-width: Look.edge-width;
@@ -111,7 +111,7 @@ component AlikeBar inherits Rectangle {
         x: 12px;
         y: 0;
         width: max((root.narrow ? buttons.x : controls.x) - 22px, 0px);
-        height: 42px;
+        height: 42px * Look.by;
         vertical-alignment: center;
         text: root.text;
         font-weight: 600;
@@ -119,9 +119,9 @@ component AlikeBar inherits Rectangle {
     }
     controls := HorizontalLayout {
         x: root.narrow ? 12px : buttons.x - self.width - 12px;
-        y: root.narrow ? 38px : 0px;
+        y: root.narrow ? 38px * Look.by : 0px;
         width: self.preferred-width;
-        height: root.narrow ? 34px : 42px;
+        height: (root.narrow ? 34px : 42px) * Look.by;
         spacing: 12px;
         if !root.exact: HorizontalLayout {
             spacing: 7px;
@@ -139,9 +139,9 @@ component AlikeBar inherits Rectangle {
                 }
             }
             Label {
-                width: 38px;
+                width: 38px * Look.by;
                 text: round(root.percent) + " %";
-                font-size: 12px;
+                font-size: Look.small;
                 color: Look.quiet;
             }
         }
@@ -171,7 +171,7 @@ component AlikeBar inherits Rectangle {
             exact-text := Label {
                 x: 24px;
                 text: @tr("Only the same files");
-                font-size: 12px;
+                font-size: Look.small;
             }
             exact-touch := TouchArea {
                 clicked => {
@@ -184,9 +184,9 @@ component AlikeBar inherits Rectangle {
         x: root.width - self.width - 6px;
         y: 0;
         width: self.preferred-width;
-        height: 42px;
+        height: 42px * Look.by;
         spacing: 9px;
-        if root.width > 800px: VerticalLayout {
+        if root.width > 800px * Look.by: VerticalLayout {
             alignment: center;
             Button {
                 text: @tr("Compare (F8)");
@@ -240,6 +240,7 @@ export component PaneView inherits Rectangle {
     in property <length> picture-size;
     in property <int> hover: -1;
     in property <bool> whole;
+    in property <bool> badges;
     in property <string> folder;
     in property <string> folder-name;
     in property <string> message;
@@ -296,7 +297,7 @@ export component PaneView inherits Rectangle {
         height: root.height;
         padding: root.framed ? 2px : 0px;
         if root.framed: Rectangle {
-            height: 34px;
+            height: 34px * Look.by;
             background: root.active ? Look.chosen : Look.panel;
             border-top-left-radius: Look.round - 2px;
             border-top-right-radius: Look.round - 2px;
@@ -359,6 +360,7 @@ export component PaneView inherits Rectangle {
             label: root.label;
             picture-size: root.picture-size;
             whole: root.whole;
+            badges: root.badges;
             hover: root.hover;
             folder: root.folder;
             folder-name: root.folder-name;
@@ -416,12 +418,12 @@ export component PaneView inherits Rectangle {
             }
         }
         if root.framed: Rectangle {
-            height: 24px;
+            height: 24px * Look.by;
             Label {
                 x: 10px;
                 width: parent.width - 20px;
                 text: root.summary;
-                font-size: 12px;
+                font-size: Look.small;
                 color: root.active ? Look.text : Look.quiet;
                 overflow: elide;
             }
@@ -454,14 +456,14 @@ component KeyButton inherits Rectangle {
         spacing: 7px;
         Label {
             text: root.key;
-            font-size: 12px;
+            font-size: Look.small;
             font-weight: 700;
             color: Look.accent-ink;
         }
         // (In a narrow window only the key; the status bar says the rest.)
         if root.width > 104px: Label {
             text: root.text;
-            font-size: 12px;
+            font-size: Look.small;
         }
     }
     touch := TouchArea {
@@ -477,7 +479,7 @@ component KeyButton inherits Rectangle {
 // What the keys do, at the bottom of the two panes.
 export component KeyBar inherits HorizontalLayout {
     callback act(string);
-    height: 28px;
+    height: 28px * Look.by;
     spacing: 5px;
     for button in [
         { key: "Tab", text: @tr("Other pane"), what: "other-pane" }, { key: "F2", text: @tr("Rename"), what: "rename" },

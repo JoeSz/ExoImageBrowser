@@ -34,9 +34,7 @@ Order of the pictures | A képek sorrendje | Reihenfolge der Bilder
 Stars and marks | Csillag és jelölés | Sterne und Markierungen
 Videos play under the mouse | A videók az egér alatt lejátszódnak | Videos laufen unter der Maus
 Without sound, when the mouse rests on them; moving pictures, too. Videos need ffmpeg for it. | Hang nélkül, ha az egér megáll rajtuk; a mozgó képek is. A videókhoz ffmpeg kell. | Ohne Ton, wenn die Maus darauf ruht; auch bewegte Bilder. Für Videos ist ffmpeg nötig.
-In the file | A képfájlban | In der Datei
 Nothing is written in the file. | A képfájlban nincs semmi. | In der Datei steht nichts.
-Exposure | Expozíció | Belichtung
 Flash | Vaku | Blitz
 Turned | Elforgatva | Gedreht
 fired | villant | ausgelöst
@@ -212,7 +210,6 @@ Take the extra data out… | Extra adatok törlése… | Zusatzdaten entfernen�
 Make the files smaller… | Tömörítés… | Dateien verkleinern…
 Make JPEG and HEIC files smaller | JPEG és HEIC képek tömörítése | JPEG- und HEIC-Dateien verkleinern
 Making smaller | Tömörítés | Verkleinern
-Made smaller | Tömörítve | Verkleinert
 Show only: | Csak ezek: | Nur zeigen:
 An empty field is taken out of the picture. New ones are written like photoshop:City, xmp:Label or IPTC:Headline. Title, tags, stars and author are in the other window (Ctrl+I). | Az üres mező kikerül a képből. Új mező így írható: photoshop:City, xmp:Label vagy IPTC:Headline. A cím, a címkék, a csillag és a szerző a másik ablakban van (Ctrl+I). | Ein leeres Feld wird aus dem Bild entfernt. Neue schreibt man so: photoshop:City, xmp:Label oder IPTC:Headline. Titel, Schlagwörter, Sterne und Autor sind im anderen Fenster (Strg+I).
 Everything | Mindent | Alles
@@ -239,12 +236,13 @@ Delete the originals in the bin for good… | Az eredetik végleges törlése a 
 The data of this file cannot be changed: {} | Ennek a fájlnak az adatai nem írhatók: {} | Die Daten dieser Datei können nicht geändert werden: {}
 {n} field changes || {n} fields change | {n} mező változik || {n} mező változik | {n} Feld ändert sich || {n} Felder ändern sich
 Altitude (m) | Magasság (m) | Höhe (m)
-Maker of the camera | A fényképező gyártója | Hersteller der Kamera
+Make | Gyártó | Hersteller
+Camera model | Típus | Modell
 Lens | Objektív | Objektiv
 Exposure time | Záridő | Belichtungszeit
 Aperture | Rekesz | Blende
-Focal length | Fókusztávolság | Brennweite
-Focal length (35 mm) | Fókusztávolság (35 mm) | Brennweite (35 mm)
+Focal length | Gyújtótávolság | Brennweite
+Focal length (35 mm) | Gyújtótávolság (35 mm) | Brennweite (35 mm)
 Comment | Megjegyzés | Kommentar
 Owner of the camera | A fényképező tulajdonosa | Besitzer der Kamera
 Serial number of the camera | A fényképező gyári száma | Seriennummer der Kamera
@@ -279,7 +277,7 @@ Move the day it was taken | Felvétel ideje eltolva | Aufnahmezeit verschieben
 days | nap | Tage
 hours | óra | Stunden
 minutes | perc | Minuten
-Place (GPS) | Hely (GPS) | Ort (GPS)
+Location (GPS) | Helyszín (GPS) | Ort (GPS)
 Day: 2024-07-15 14:03. Place: 46.9076, 18.0465 (copied from a map). | Idő: 2024-07-15 14:03. Hely: 46.9076, 18.0465 (térképről bemásolva). | Zeit: 2024-07-15 14:03. Ort: 46.9076, 18.0465 (aus einer Karte kopiert).
 For a camera with a wrong clock: +1 or -1 hours. Place: 46.9076, 18.0465; empty takes it away. | Rossz órájú fényképezőnél: +1 vagy -1 óra. Hely: 46.9076, 18.0465; üresen törli. | Bei falsch gestellter Kamera: +1 oder -1 Stunden. Ort: 46.9076, 18.0465; leer entfernt ihn.
 Author | Szerző | Autor
@@ -397,14 +395,13 @@ Season | Évszak | Jahreszeit
 Place | Hely | Ort
 Country | Ország | Land
 Text on it | Szöveg a képen | Text auf dem Bild
-Camera | Fényképező | Kamera
+Camera | Fényképezőgép | Kamera
 Description | Leírás | Beschreibung
 Series and similar ones | Sorozat és hasonlók | Serien und ähnliche
 People | Emberek | Personen
 Pictures and videos | Kép és videó | Bilder und Videos
 Stars | Csillag | Sterne
 Taken | Készült | Aufgenommen
-Picture | Kép | Bild
 no faults | nincs hiba | keine Fehler
 in a series | sorozatfotó | in einer Serie
 in a group of similar ones | hasonlók csoportjában | in einer Gruppe ähnlicher
@@ -448,6 +445,9 @@ Next folder: {} | Következő mappa: {} | Nächster Ordner: {}
 This was the last picture, no other folder with pictures follows | Ez volt az utolsó kép, és nincs több képes mappa utána | Das war das letzte Bild, es folgt kein Ordner mit Bildern mehr
 Show only this folder in the tree | Ez legyen a fa gyökere | Diesen Ordner als Anfang des Baums zeigen
 Show all folders | Minden mappa mutatása | Alle Ordner zeigen
+Only one instance | Csak egy példány | Nur eine Instanz
+Started once more, the window that is open comes to the front. | Ha még egyszer elindítod, a már nyitott ablak jön előre. | Bei einem weiteren Start kommt das offene Fenster nach vorn.
+With the icon beside the clock there is always only one. | Az óra melletti ikonnal mindig csak egy fut. | Mit dem Symbol neben der Uhr läuft immer nur eine.
 RAW + JPEG of the same picture are one | Egy kép RAW és JPEG fájlja egy csempe | RAW + JPEG desselben Bildes als eines zeigen
 After the last picture the next folder comes (preview, quick sorting) | Az utolsó kép után a következő mappa jön (előnézet, gyors válogatás) | Nach dem letzten Bild kommt der nächste Ordner (Vorschau, schnelles Sortieren)
 {n} picture || {n} pictures | {n} kép || {n} kép | {n} Bild || {n} Bilder
@@ -512,6 +512,31 @@ By pattern… (+) | Minta szerint… (+) | Nach Muster… (+)
 Deselect by pattern… (-) | Levétel minta szerint… (-) | Nach Muster abwählen… (-)
 Show in the file manager | Megnyitás a fájlkezelőben | Im Dateimanager zeigen
 Names below the pictures | Nevek a képek alatt | Namen unter den Bildern
+File size and dimensions on the pictures | Fájlméret és felbontás a képeken | Dateigröße und Abmessungen auf den Bildern
+In small letters at the lower edge, beside the kind of the file | Kis betűkkel a kép alján, a fájl típusa mellett | Klein am unteren Rand, neben der Art der Datei
+Width of folder tree and sidebar | A mappafa és az oldalsáv szélessége | Breite von Ordnerbaum und Seitenleiste
+Drag their edge with the mouse; the width is remembered. A double click on the edge brings back the usual one. | A szélüket az egérrel húzhatod, a szélességet megjegyzi. Dupla kattintás a szélükön: vissza az eredetire. | Ziehen Sie den Rand mit der Maus; die Breite wird gemerkt. Ein Doppelklick auf den Rand stellt die übliche wieder her.
+Usual widths | Eredeti szélesség | Übliche Breiten
+Usual widths of the sidebars | Az oldalsávok eredeti szélessége | Übliche Breiten der Seitenleisten
+Drag: wider or narrower. Double click: the usual width | Húzás: szélesebb vagy keskenyebb. Dupla kattintás: eredeti szélesség | Ziehen: breiter oder schmaler. Doppelklick: übliche Breite
+More EXIF data | További EXIF-adatok | Weitere EXIF-Daten
+Fewer EXIF data | Kevesebb EXIF-adat | Weniger EXIF-Daten
+All data of the camera… | A fényképező összes adata… | Alle Daten der Kamera…
+Copy all | Összes másolása | Alles kopieren
+Properties | Tulajdonságok | Eigenschaften
+Details | Részletek | Details
+Exposure | Expozíció | Belichtung
+Latitude | Szélesség | Breitengrad
+Longitude | Hosszúság | Längengrad
+Load map | Térkép betöltése | Karte laden
+Loading map… | Térkép betöltése… | Karte wird geladen…
+No connection to the map server | Nincs kapcsolat a térképkiszolgálóval | Keine Verbindung zum Kartenserver
+From OpenStreetMap: its server sees which place you look at | Az OpenStreetMapről: a kiszolgálója látja, melyik helyet nézed | Von OpenStreetMap: Dessen Server sieht, welchen Ort Sie ansehen
+Remove the location… | Hely törlése… | Ort entfernen…
+Remove all data… | Minden adat törlése… | Alle Daten entfernen…
+Read again (Ctrl+R) | Frissítés (Ctrl+R) | Neu einlesen (Strg+R)
+Select all pictures (Ctrl+A); once more: none | Minden kép kijelölése (Ctrl+A); újra: egyik sem | Alle Bilder auswählen (Strg+A); noch einmal: keines
+Colour profile | Színprofil | Farbprofil
 Undo (Ctrl+Z) | Visszavonás (Ctrl+Z) | Rückgängig (Strg+Z)
 New folder inside… | Új mappa ebben… | Neuer Ordner darin…
 Read again | Újraolvasás | Neu einlesen

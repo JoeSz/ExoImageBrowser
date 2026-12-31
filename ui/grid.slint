@@ -28,8 +28,12 @@ export struct Tile {
     // Without its middle when it is too long for a card.
     short-name: string,
     pixels: string,
+    // Without the megapixels, for the picture itself: "1600 × 1067"
+    dims: string,
     size: string,
     kind: string,
+    // The best one of its group of pictures that are alike.
+    best: bool,
     date: string,
     video: bool,
     // Encrypted, also when a password has opened it.
@@ -113,12 +117,12 @@ component Picture inherits Rectangle {
         x: parent.width - self.width - 6px;
         y: root.top;
         width: mark.preferred-width + 12px;
-        height: 18px;
+        height: 18px * Look.by;
         border-radius: 5px;
         background: #c8323c;
         mark := Label {
             text: @tr("Reject");
-            font-size: 11px;
+            font-size: Look.small - 1px;
             font-weight: 600;
             color: white;
         }
@@ -158,7 +162,83 @@ component Picture inherits Rectangle {
     }
 }
 
+component Badge inherits Rectangle {
+    in property <string> text;
+    height: 16px * Look.by;
+    border-radius: 4px;
+    background: #000000a0;
+    Label {
+        text: root.text;
+        font-size: Look.small - 2px;
+        color: #e8e8e8;
+        horizontal-alignment: center;
+    }
+}
+
+// What stands on a picture, at its lower edge: kind, size of the file, dimensions. What has no room is left out, first the size.
+component Badges inherits Rectangle {
+    in property <Tile> tile;
+    // Only the kind.
+    in property <bool> few;
+    height: 16px * Look.by;
+    kind-size := Text {
+        visible: false;
+        font-size: Look.small - 2px;
+        text: tile.kind;
+    }
+    size-size := Text {
+        visible: false;
+        font-size: Look.small - 2px;
+        text: tile.size;
+    }
+    dims-size := Text {
+        visible: false;
+        font-size: Look.small - 2px;
+        text: tile.dims;
+    }
+    property <length> kind-width: kind-size.preferred-width + 8px;
+    property <length> size-width: size-size.preferred-width + 8px;
+    property <length> dims-width: dims-size.preferred-width + 8px;
+    property <bool> has-dims: !root.few && tile.dims != "" && root.kind-width + root.dims-width + 6px <= root.width;
+    property <bool> has-size: !root.few && tile.size != "" && root.kind-width + root.size-width + 6px + (root.has-dims ? root.dims-width + 6px : 0px) <= root.width;
+    // (Between the other two, or at the right if there is no room for the dimensions.)
+    property <length> size-x: root.has-dims ? (root.kind-width + root.width - root.dims-width - root.size-width) / 2 : root.width - root.size-width;
+    if root.kind-width <= root.width: Badge {
+        x: 0;
+        width: root.kind-width;
+        text: tile.kind;
+    }
+    if root.has-size: Badge {
+        x: root.size-x;
+        width: root.size-width;
+        text: tile.size;
+    }
+    if root.has-dims: Badge {
+        x: root.width - self.width;
+        width: root.dims-width;
+        text: tile.dims;
+    }
+}
+
+// The best one of several that are alike.
+component Best inherits Rectangle {
+    width: 22px;
+    height: 22px;
+    border-radius: 11px;
+    background: #000000a0;
+    Text {
+        text: "★";
+        color: #ffc107;
+        font-size: 14px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        width: 100%;
+        height: 100%;
+    }
+}
+
 component RowTile inherits Rectangle {
+    in property <bool> badges;
     in property <Tile> tile;
     in property <length> label;
     in property <bool> hover;
@@ -196,9 +276,19 @@ component RowTile inherits Rectangle {
         border-width: 2px;
         border-color: Look.text;
     }
-    if root.hover: Rectangle {
+    if root.badges && picture.height > 60px: Badges {
+        x: 5px;
+        y: picture.height - self.height - 5px;
+        width: parent.width - 10px;
+        tile: root.tile;
+    }
+    if tile.best && picture.height > 60px: Best {
+        x: tile.selected ? 33px : 6px;
+        y: 6px;
+    }
+    if root.hover && !root.badges: Rectangle {
         y: 0;
-        height: 23px;
+        height: 23px * Look.by;
         border-top-left-radius: Look.round;
         border-top-right-radius: Look.round;
         background: #000000a0;
@@ -210,13 +300,13 @@ component RowTile inherits Rectangle {
             Label {
                 text: tile.pixels;
                 color: white;
-                font-size: 11px;
+                font-size: Look.small - 1px;
             }
             Rectangle { }
             Label {
                 text: tile.size;
                 color: white;
-                font-size: 11px;
+                font-size: Look.small - 1px;
             }
         }
     }
@@ -239,7 +329,7 @@ component RowTile inherits Rectangle {
         width: parent.width - 6px;
         height: root.label;
         text: tile.note != "" ? tile.note + " · " + tile.name : tile.name;
-        font-size: 12px;
+        font-size: Look.small;
         color: tile.selected ? Look.accent-ink : Look.quiet;
         font-weight: tile.selected ? 600 : 400;
         overflow: elide;
@@ -248,6 +338,7 @@ component RowTile inherits Rectangle {
 
 // A card of the grid: a square picture, its name and its size below.
 component Card inherits Rectangle {
+    in property <bool> badges;
     in property <Tile> tile;
     in property <length> label;
     in property <bool> hover;
@@ -274,18 +365,16 @@ component Card inherits Rectangle {
         x: (parent.width - self.width) / 2;
         y: 5px + (root.side - self.height) / 2;
     }
-    Rectangle {
+    Badges {
         x: 9px;
-        y: root.side - 14px;
-        width: badge.preferred-width + 8px;
-        height: 16px;
-        border-radius: 4px;
-        background: #000000a0;
-        badge := Label {
-            text: tile.kind;
-            font-size: 10px;
-            color: #e8e8e8;
-        }
+        y: root.side + 2px - self.height;
+        width: root.side - 8px;
+        tile: root.tile;
+        few: !root.badges;
+    }
+    if tile.best: Best {
+        x: tile.selected ? 35px : 9px;
+        y: 9px;
     }
     if tile.selected: Rectangle {
         x: 10px;
@@ -304,20 +393,20 @@ component Card inherits Rectangle {
         x: 5px;
         y: root.side + 9px;
         width: parent.width - 10px;
-        height: 17px;
+        height: 17px * Look.by;
         text: tile.short-name;
-        font-size: 12px;
+        font-size: Look.small;
         horizontal-alignment: center;
         color: tile.selected ? Look.accent-ink : Look.text;
         overflow: elide;
     }
     if root.label > 0: Label {
         x: 5px;
-        y: root.side + 26px;
+        y: root.side + 9px + 17px * Look.by;
         width: parent.width - 10px;
-        height: 16px;
+        height: 16px * Look.by;
         text: tile.note != "" ? tile.note + " · " + tile.pixels : tile.pixels;
-        font-size: 11px;
+        font-size: Look.small - 1px;
         horizontal-alignment: center;
         color: tile.selected || tile.note != "" ? Look.accent-ink : Look.quiet;
         overflow: elide;
@@ -354,8 +443,8 @@ component ListTile inherits Rectangle {
         Label {
             text: (tile.note != "" ? tile.note + "   " : "") + tile.name + (tile.rejected ? "   (" + @tr("Reject") + ")" : "");
             horizontal-stretch: 1;
-            min-width: 60px;
-            preferred-width: 60px;
+            min-width: 60px * Look.by;
+            preferred-width: 60px * Look.by;
             overflow: elide;
             color: tile.selected ? Look.accent-ink : Look.text;
             font-weight: tile.selected ? 600 : 400;
@@ -369,29 +458,29 @@ component ListTile inherits Rectangle {
             }
         }
         if root.dates: Label {
-            width: 124px;
+            width: 124px * Look.by;
             text: tile.date;
             color: Look.quiet;
-            font-size: 12px;
+            font-size: Look.small;
         }
         if root.wide: Label {
-            width: 146px;
+            width: 146px * Look.by;
             text: tile.pixels;
             color: Look.quiet;
-            font-size: 12px;
+            font-size: Look.small;
         }
         if root.sizes: Label {
-            width: 72px;
+            width: 72px * Look.by;
             text: tile.size;
             color: Look.quiet;
-            font-size: 12px;
+            font-size: Look.small;
             horizontal-alignment: right;
         }
         if root.wide: Label {
-            width: 74px;
+            width: 74px * Look.by;
             text: tile.kind;
             color: Look.quiet;
-            font-size: 12px;
+            font-size: Look.small;
         }
     }
 }
@@ -412,7 +501,7 @@ component Column inherits Rectangle {
         width: 100%;
         height: 100%;
         text: root.text;
-        font-size: 12px;
+        font-size: Look.small;
         color: touch.has-hover ? Look.text : Look.quiet;
         horizontal-alignment: root.align;
         overflow: elide;
@@ -434,6 +523,7 @@ export component Grid inherits Rectangle {
     in property <length> picture-size;
     in property <int> hover: -1;
     in property <bool> whole;
+    in property <bool> badges;
     in property <string> folder;
     in property <string> folder-name;
     in property <string> message;
@@ -470,13 +560,14 @@ export component Grid inherits Rectangle {
     callback folder-menu(string, length, length);
     callback left();
 
-    property <int> columns: max(1, floor((root.view-width - 7px) / 187px));
+    property <int> columns: max(1, floor((root.view-width - 7px) / (187px * Look.by)));
     property <length> folder-width: (root.view-width - 7px) / root.columns - 7px;
-    property <length> above: root.folders.length == 0 ? 0px : ceil(root.folders.length / root.columns) * 47px + 4px;
-    property <bool> wide: root.width > 620px;
+    property <length> folder-step: 40px * Look.by + 7px;
+    property <length> above: root.folders.length == 0 ? 0px : ceil(root.folders.length / root.columns) * root.folder-step + 4px;
+    property <bool> wide: root.width > 620px * Look.by;
     // (Beside another pane there may be little room.)
-    property <bool> dates: root.width > 400px;
-    property <bool> sizes: root.width > 300px;
+    property <bool> dates: root.width > 400px * Look.by;
+    property <bool> sizes: root.width > 300px * Look.by;
 
     clip: true;
 
@@ -497,7 +588,7 @@ export component Grid inherits Rectangle {
         width: root.width;
         height: root.height;
         if root.view == 2: Rectangle {
-            height: 28px;
+            height: 28px * Look.by;
             HorizontalLayout {
                 padding-left: 17px;
                 padding-right: 24px;
@@ -514,7 +605,7 @@ export component Grid inherits Rectangle {
                     }
                 }
                 if root.dates: Column {
-                    width: 124px;
+                    width: 124px * Look.by;
                     text: @tr("Date");
                     mark: root.sort == 1 ? (root.reversed ? 2 : 1) : 0;
                     clicked => {
@@ -522,13 +613,13 @@ export component Grid inherits Rectangle {
                     }
                 }
                 if root.wide: Label {
-                    width: 146px;
+                    width: 146px * Look.by;
                     text: @tr("Pixels");
-                    font-size: 12px;
+                    font-size: Look.small;
                     color: Look.quiet;
                 }
                 if root.sizes: Column {
-                    width: 72px;
+                    width: 72px * Look.by;
                     text: @tr("Size");
                     align: right;
                     mark: root.sort == 2 ? (root.reversed ? 2 : 1) : 0;
@@ -537,7 +628,7 @@ export component Grid inherits Rectangle {
                     }
                 }
                 if root.wide: Column {
-                    width: 74px;
+                    width: 74px * Look.by;
                     text: @tr("Type");
                     mark: root.sort == 3 ? (root.reversed ? 2 : 1) : 0;
                     clicked => {
@@ -595,6 +686,7 @@ export component Grid inherits Rectangle {
                     height: tile.h;
                     visible: tile.index >= 0;
                     if root.view == 1: Card {
+                        badges: root.badges;
                         whole: root.whole;
                         tile: tile;
                         label: root.label;
@@ -603,6 +695,7 @@ export component Grid inherits Rectangle {
                         at-y: touch.at-y - tile.y;
                     }
                     if root.view == 0 || root.view == 3: RowTile {
+                        badges: root.badges;
                         tile: tile;
                         label: root.label;
                         hover: root.hover == tile.index;
@@ -658,9 +751,9 @@ export component Grid inherits Rectangle {
                 }
                 for folder[index] in root.folders: Rectangle {
                     x: 7px + Math.mod(index, root.columns) * (root.folder-width + 7px);
-                    y: 7px + floor(index / root.columns) * 47px;
+                    y: 7px + floor(index / root.columns) * root.folder-step;
                     width: root.folder-width;
-                    height: 40px;
+                    height: 40px * Look.by;
                     border-radius: Look.round;
                     background: drop.has-drag ? Look.accent : folder-touch.has-hover ? Look.hover : Look.panel;
                     border-width: Drops.own && !drop.has-drag ? 1px : Look.edge-width;
@@ -716,7 +809,7 @@ export component Grid inherits Rectangle {
     }
     if Drops.own && Drops.folder: Rectangle {
         width: min(parent.width - 24px, away.preferred-width + 36px);
-        height: 44px;
+        height: 44px * Look.by;
         border-radius: 10px;
         border-width: 1px;
         border-color: Look.mark;

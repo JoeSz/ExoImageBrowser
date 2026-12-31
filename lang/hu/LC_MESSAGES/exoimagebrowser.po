@@ -88,14 +88,8 @@ msgstr "A videók az egér alatt lejátszódnak"
 msgid "Without sound, when the mouse rests on them; moving pictures, too. Videos need ffmpeg for it."
 msgstr "Hang nélkül, ha az egér megáll rajtuk; a mozgó képek is. A videókhoz ffmpeg kell."
 
-msgid "In the file"
-msgstr "A képfájlban"
-
 msgid "Nothing is written in the file."
 msgstr "A képfájlban nincs semmi."
-
-msgid "Exposure"
-msgstr "Expozíció"
 
 msgid "Flash"
 msgstr "Vaku"
@@ -636,9 +630,6 @@ msgstr "JPEG és HEIC képek tömörítése"
 msgid "Making smaller"
 msgstr "Tömörítés"
 
-msgid "Made smaller"
-msgstr "Tömörítve"
-
 msgid "Show only:"
 msgstr "Csak ezek:"
 
@@ -721,8 +712,11 @@ msgstr[1] "{n} mező változik"
 msgid "Altitude (m)"
 msgstr "Magasság (m)"
 
-msgid "Maker of the camera"
-msgstr "A fényképező gyártója"
+msgid "Make"
+msgstr "Gyártó"
+
+msgid "Camera model"
+msgstr "Típus"
 
 msgid "Lens"
 msgstr "Objektív"
@@ -734,10 +728,10 @@ msgid "Aperture"
 msgstr "Rekesz"
 
 msgid "Focal length"
-msgstr "Fókusztávolság"
+msgstr "Gyújtótávolság"
 
 msgid "Focal length (35 mm)"
-msgstr "Fókusztávolság (35 mm)"
+msgstr "Gyújtótávolság (35 mm)"
 
 msgid "Comment"
 msgstr "Megjegyzés"
@@ -851,8 +845,8 @@ msgstr "óra"
 msgid "minutes"
 msgstr "perc"
 
-msgid "Place (GPS)"
-msgstr "Hely (GPS)"
+msgid "Location (GPS)"
+msgstr "Helyszín (GPS)"
 
 msgid "Day: 2024-07-15 14:03. Place: 46.9076, 18.0465 (copied from a map)."
 msgstr "Idő: 2024-07-15 14:03. Hely: 46.9076, 18.0465 (térképről bemásolva)."
@@ -1220,7 +1214,7 @@ msgid "Text on it"
 msgstr "Szöveg a képen"
 
 msgid "Camera"
-msgstr "Fényképező"
+msgstr "Fényképezőgép"
 
 msgid "Description"
 msgstr "Leírás"
@@ -1239,9 +1233,6 @@ msgstr "Csillag"
 
 msgid "Taken"
 msgstr "Készült"
-
-msgid "Picture"
-msgstr "Kép"
 
 msgid "no faults"
 msgstr "nincs hiba"
@@ -1368,6 +1359,15 @@ msgstr "Ez legyen a fa gyökere"
 
 msgid "Show all folders"
 msgstr "Minden mappa mutatása"
+
+msgid "Only one instance"
+msgstr "Csak egy példány"
+
+msgid "Started once more, the window that is open comes to the front."
+msgstr "Ha még egyszer elindítod, a már nyitott ablak jön előre."
+
+msgid "With the icon beside the clock there is always only one."
+msgstr "Az óra melletti ikonnal mindig csak egy fut."
 
 msgid "RAW + JPEG of the same picture are one"
 msgstr "Egy kép RAW és JPEG fájlja egy csempe"
@@ -1578,6 +1578,81 @@ msgstr "Megnyitás a fájlkezelőben"
 
 msgid "Names below the pictures"
 msgstr "Nevek a képek alatt"
+
+msgid "File size and dimensions on the pictures"
+msgstr "Fájlméret és felbontás a képeken"
+
+msgid "In small letters at the lower edge, beside the kind of the file"
+msgstr "Kis betűkkel a kép alján, a fájl típusa mellett"
+
+msgid "Width of folder tree and sidebar"
+msgstr "A mappafa és az oldalsáv szélessége"
+
+msgid "Drag their edge with the mouse; the width is remembered. A double click on the edge brings back the usual one."
+msgstr "A szélüket az egérrel húzhatod, a szélességet megjegyzi. Dupla kattintás a szélükön: vissza az eredetire."
+
+msgid "Usual widths"
+msgstr "Eredeti szélesség"
+
+msgid "Usual widths of the sidebars"
+msgstr "Az oldalsávok eredeti szélessége"
+
+msgid "Drag: wider or narrower. Double click: the usual width"
+msgstr "Húzás: szélesebb vagy keskenyebb. Dupla kattintás: eredeti szélesség"
+
+msgid "More EXIF data"
+msgstr "További EXIF-adatok"
+
+msgid "Fewer EXIF data"
+msgstr "Kevesebb EXIF-adat"
+
+msgid "All data of the camera…"
+msgstr "A fényképező összes adata…"
+
+msgid "Copy all"
+msgstr "Összes másolása"
+
+msgid "Properties"
+msgstr "Tulajdonságok"
+
+msgid "Details"
+msgstr "Részletek"
+
+msgid "Exposure"
+msgstr "Expozíció"
+
+msgid "Latitude"
+msgstr "Szélesség"
+
+msgid "Longitude"
+msgstr "Hosszúság"
+
+msgid "Load map"
+msgstr "Térkép betöltése"
+
+msgid "Loading map…"
+msgstr "Térkép betöltése…"
+
+msgid "No connection to the map server"
+msgstr "Nincs kapcsolat a térképkiszolgálóval"
+
+msgid "From OpenStreetMap: its server sees which place you look at"
+msgstr "Az OpenStreetMapről: a kiszolgálója látja, melyik helyet nézed"
+
+msgid "Remove the location…"
+msgstr "Hely törlése…"
+
+msgid "Remove all data…"
+msgstr "Minden adat törlése…"
+
+msgid "Read again (Ctrl+R)"
+msgstr "Frissítés (Ctrl+R)"
+
+msgid "Select all pictures (Ctrl+A); once more: none"
+msgstr "Minden kép kijelölése (Ctrl+A); újra: egyik sem"
+
+msgid "Colour profile"
+msgstr "Színprofil"
 
 msgid "Undo (Ctrl+Z)"
 msgstr "Visszavonás (Ctrl+Z)"

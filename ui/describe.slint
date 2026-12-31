@@ -62,7 +62,7 @@ export struct DescribeState {
 }
 
 component Small inherits Label {
-    font-size: 12px;
+    font-size: Look.small;
     color: Look.quiet;
     wrap: word-wrap;
 }
@@ -92,14 +92,14 @@ export component Describe inherits Shade {
             accept
         }
         Card {
-            width: min(620px, parent.width - 30px);
+            width: min(620px * Look.by, parent.width - 30px);
             height: box.preferred-height;
             box := VerticalLayout {
                 padding: 18px;
                 spacing: 12px;
                 Label {
                     text: @tr("Descriptions by AI");
-                    font-size: 15px;
+                    font-size: Look.large;
                     font-weight: 600;
                 }
                 if !root.state.running && !root.state.ended: VerticalLayout {
@@ -168,7 +168,7 @@ export component Describe inherits Shade {
                             horizontal-stretch: 0;
                         }
                         ComboBox {
-                            min-width: 120px;
+                            min-width: 120px * Look.by;
                             horizontal-stretch: 0;
                             model: [@tr("None"), "Magyar", "Deutsch"];
                             current-index <=> root.form.language;
@@ -285,7 +285,7 @@ export component Describe inherits Shade {
                             }
                             Label {
                                 text: root.state.text;
-                                font-size: 12px;
+                                font-size: Look.small;
                                 wrap: word-wrap;
                             }
                         }

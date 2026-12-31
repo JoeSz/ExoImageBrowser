@@ -19,7 +19,7 @@ component Line inherits Rectangle {
     in property <FilterRow> entry;
     // With Ctrl: without these; with Shift: a tag together with the ones that are chosen.
     callback clicked(ctrl: bool, shift: bool);
-    height: entry.kind == 0 ? 32px : 27px;
+    height: (entry.kind == 0 ? 32px : 27px) * Look.by;
     accessible-role: button;
     accessible-label: entry.name;
     accessible-action-default => {
@@ -38,7 +38,7 @@ component Line inherits Rectangle {
         spacing: 7px;
         Label {
             text: (entry.state == 2 ? "− " : "") + entry.name;
-            font-size: entry.kind == 0 ? 12px : 13px;
+            font-size: entry.kind == 0 ? Look.small : Look.size;
             font-weight: entry.kind == 0 || entry.state > 0 ? 600 : 400;
             color: entry.kind == 0 ? Look.quiet : entry.state == 1 || entry.kind == 2 ? Look.accent-ink : Look.text;
             overflow: elide;
@@ -47,7 +47,7 @@ component Line inherits Rectangle {
         }
         if entry.kind == 1 && entry.count >= 0: Label {
             text: entry.count;
-            font-size: 12px;
+            font-size: Look.small;
             color: Look.quiet;
         }
     }

@@ -2,11 +2,12 @@
 // program says who it is, only what is seen is loaded, and what was loaded stays on the disk as long as the server says, at least a week if it
 // says nothing. Nothing about the pictures goes there: the server sees which part of the map is looked at.
 
+use std::collections::HashSet;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use tiny_skia::Pixmap;
 
@@ -18,12 +19,16 @@ const WHO: &str =
 const WEEK: u64 = 7 * 24 * 3600;
 /// The nearest that the server has.
 const NEAREST: f64 = 19.0;
-/// So many are loaded at the same time.
-const AT_ONCE: usize = 2;
+/// So many are loaded at the same time, as a browser does it. (The rules name no number any more: read again on 2026-12-31.)
+const AT_ONCE: usize = 6;
+/// Some new squares are shown after this time, whatever is still missing.
+const SHOWN: Duration = Duration::from_millis(150);
+/// Nothing has come: the program hears of it all the same.
+const PATIENCE: Duration = Duration::from_secs(3);
 /// No square is larger.
 const LARGEST: u64 = 2 << 20;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Tile {
     pub zoom: u32,
     pub x: u32,
@@ -60,6 +65,7 @@ fn lasts(control: Option<&str>) -> u64 {
     age.unwrap_or(WEEK)
 }
 
+#[derive(Debug, PartialEq, Eq)]
 pub struct Store {
     /// "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
     address: String,
@@ -139,27 +145,110 @@ impl Store {
         }
         std::fs::write(file.with_extension("txt"), about).map_err(|error| error.to_string())
     }
+}
 
-    /// Loads these; the first error ends it. (The server is not asked again and again when it says no.)
-    pub fn load_all(&self, tiles: Vec<Tile>, stop: &AtomicBool) -> Result<(), String> {
+/// Loads squares while the map is being looked at: on threads that stay, over connections that stay open. A map that was moved wants other
+/// ones; what is on its way then still comes.
+pub struct Loader {
+    now: Mutex<Now>,
+    changed: Condvar,
+    agent: ureq::Agent,
+}
+
+#[derive(Default)]
+struct Now {
+    store: Option<Arc<Store>>,
+    /// The last one comes first.
+    left: Vec<Tile>,
+    busy: HashSet<Tile>,
+    /// They have come while the program runs: nobody asks for them again, however short the server says that they are good.
+    came: HashSet<Tile>,
+    trouble: Option<String>,
+}
+
+impl Loader {
+    pub fn new() -> Arc<Loader> {
         let config = ureq::Agent::config_builder().http_status_as_error(false).user_agent(WHO);
-        let agent: ureq::Agent = config.timeout_global(Some(Duration::from_secs(20))).build().into();
-        let (left, went) = (Mutex::new(tiles), Mutex::new(Ok(())));
-        std::thread::scope(|scope| {
-            for _ in 0..AT_ONCE {
-                scope.spawn(|| loop {
-                    let next = left.lock().ok().and_then(|mut left| left.pop());
-                    let Some(tile) = next.filter(|_| !stop.load(Ordering::Relaxed)) else { return };
-                    if let Err(why) = self.load(&agent, tile) {
-                        if let (Ok(mut went), Ok(mut left)) = (went.lock(), left.lock()) {
-                            *went = Err(why);
-                            left.clear();
-                        }
-                    }
-                });
+        let config =
+            config.max_idle_connections_per_host(AT_ONCE).timeout_global(Some(Duration::from_secs(20)));
+        let loader =
+            Arc::new(Loader { now: Mutex::default(), changed: Condvar::new(), agent: config.build().into() });
+        for _ in 0..AT_ONCE {
+            let loader = Arc::clone(&loader);
+            std::thread::spawn(move || loader.work());
+        }
+        loader
+    }
+
+    fn now(&self) -> MutexGuard<'_, Now> {
+        self.now.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn work(&self) {
+        let mut now = self.now();
+        loop {
+            let Some((tile, store)) = now.left.pop().zip(now.store.clone()) else {
+                now = self.changed.wait(now).unwrap_or_else(PoisonError::into_inner);
+                continue;
+            };
+            if !now.busy.insert(tile) {
+                continue;
             }
-        });
-        went.into_inner().unwrap_or(Ok(()))
+            drop(now);
+            let went = store.load(&self.agent, tile);
+            now = self.now();
+            now.busy.remove(&tile);
+            match went {
+                Ok(()) => drop(now.came.insert(tile)),
+                // (The server is not asked again and again when it says no.)
+                Err(why) => {
+                    now.trouble = Some(why);
+                    now.left.clear();
+                }
+            }
+            self.changed.notify_all();
+        }
+    }
+
+    /// The square from the disk, and whether it is still to be loaded.
+    pub fn known(&self, store: &Store, tile: Tile) -> (Option<Pixmap>, bool) {
+        let (picture, old) = store.known(tile);
+        let old = old && !(picture.is_some() && self.now().came.contains(&tile));
+        (picture, old)
+    }
+
+    /// Loads these and no others, the last one first. Comes back as soon as there is something new to show. Err: why it does not work.
+    pub fn load(&self, store: &Arc<Store>, tiles: Vec<Tile>, stop: &AtomicBool) -> Result<(), String> {
+        let start = Instant::now();
+        let mut now = self.now();
+        if now.store.as_ref() != Some(store) {
+            now.store = Some(Arc::clone(store));
+            now.came.clear();
+        }
+        now.trouble = None;
+        // (Somebody may have emptied the folder.)
+        for tile in &tiles {
+            now.came.remove(tile);
+        }
+        now.left = tiles.iter().filter(|tile| !now.busy.contains(tile)).copied().collect();
+        self.changed.notify_all();
+        loop {
+            let some = tiles.iter().any(|tile| now.came.contains(tile));
+            let all = tiles.iter().all(|tile| now.came.contains(tile));
+            let stopped = stop.load(Ordering::Relaxed);
+            if stopped {
+                now.left.clear();
+            }
+            if let Some(why) = now.trouble.take() {
+                return Err(why);
+            }
+            if stopped || all || start.elapsed() > PATIENCE || (some && start.elapsed() > SHOWN) {
+                return Ok(());
+            }
+            // (Not longer: nobody rings when it is stopped.)
+            let wait = self.changed.wait_timeout(now, Duration::from_millis(30));
+            now = wait.unwrap_or_else(PoisonError::into_inner).0;
+        }
     }
 }
 
@@ -219,14 +308,18 @@ mod tests {
         });
         let folder = std::env::temp_dir().join(format!("exo-map-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
-        let store = Store::new(&address, &folder).unwrap();
+        let store = Arc::new(Store::new(&address, &folder).unwrap());
         let (tile, go) = (Tile { zoom: 3, x: 1, y: 2 }, AtomicBool::new(false));
         assert!(store.known(tile).0.is_none());
-        store.load_all(vec![tile], &go).unwrap();
+        let loader = Loader::new();
+        loader.load(&store, vec![tile], &go).unwrap();
         let (picture, old) = store.known(tile);
         assert!(picture.is_some() && old);
-        // The second time the server only says that nothing has changed.
-        store.load_all(vec![tile], &go).unwrap();
+        // It is not asked for again while the program runs. The next time the server only says that nothing has changed.
+        assert!(!loader.known(&store, tile).1);
+        let loader = Loader::new();
+        assert!(loader.known(&store, tile).1);
+        loader.load(&store, vec![tile], &go).unwrap();
         assert!(store.known(tile).0.is_some());
         {
             let asked = asked.lock().unwrap();
@@ -235,10 +328,20 @@ mod tests {
             );
             assert!(asked[0].contains("user-agent: exoimagebrowser/") && !asked[0].contains("referer"));
         }
-        assert_eq!(store.load_all(vec![Tile { y: 9, ..tile }], &go), Err("HTTP 404".into()));
-        // Stopped: nobody is asked.
-        store.load_all(vec![tile], &AtomicBool::new(true)).unwrap();
+        let missing = Tile { y: 9, ..tile };
+        assert_eq!(loader.load(&store, vec![missing], &go), Err("HTTP 404".into()));
         assert_eq!(asked.lock().unwrap().len(), 3);
+        // Stopped: it does not wait for them.
+        let many: Vec<Tile> = (10..40).map(|y| Tile { y, zoom: 6, x: 1 }).collect();
+        loader.load(&store, many.clone(), &AtomicBool::new(true)).unwrap();
+        // Some are shown before all are there; in the end none is missing.
+        for _ in 0..200 {
+            loader.load(&store, many.clone(), &go).unwrap();
+            if many.iter().all(|tile| !loader.known(&store, *tile).1) {
+                break;
+            }
+        }
+        assert!(many.iter().all(|tile| loader.known(&store, *tile).0.is_some()));
         let _ = std::fs::remove_dir_all(&folder);
     }
 }

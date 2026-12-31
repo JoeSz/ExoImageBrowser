@@ -16,13 +16,13 @@ export struct FieldRow {
 }
 
 component Small inherits Label {
-    font-size: 12px;
+    font-size: Look.small;
     color: Look.quiet;
     wrap: word-wrap;
 }
 
 component Head inherits Label {
-    font-size: 15px;
+    font-size: Look.large;
     font-weight: 600;
     overflow: elide;
 }
@@ -46,8 +46,8 @@ export component Fields inherits Shade {
             accept
         }
         Card {
-            width: min(680px, parent.width - 30px);
-            height: min(640px, parent.height - 24px);
+            width: min(680px * Look.by, parent.width - 30px);
+            height: min(640px * Look.by, parent.height - 24px);
             VerticalLayout {
                 padding: 18px;
                 spacing: 11px;
@@ -76,7 +76,7 @@ export component Fields inherits Shade {
                         width: 100%;
                         height: 100%;
                         for row in root.rows: HorizontalLayout {
-                            height: 38px;
+                            height: 38px * Look.by;
                             padding-left: 10px;
                             padding-right: 14px;
                             padding-top: 3px;
@@ -85,12 +85,12 @@ export component Fields inherits Shade {
                             Label {
                                 width: 40%;
                                 text: row.name;
-                                font-size: 12px;
+                                font-size: Look.small;
                                 overflow: elide;
                             }
                             if row.fixed: Label {
                                 text: row.text;
-                                font-size: 12px;
+                                font-size: Look.small;
                                 color: Look.quiet;
                                 overflow: elide;
                                 horizontal-stretch: 1;
@@ -132,7 +132,7 @@ export component Fields inherits Shade {
                     spacing: 8px;
                     Label {
                         text: root.state;
-                        font-size: 12px;
+                        font-size: Look.small;
                         horizontal-stretch: 1;
                         overflow: elide;
                     }
@@ -160,7 +160,7 @@ export component Fields inherits Shade {
 
 export component CleanUp inherits Shade {
     in property <string> title;
-    property <bool> only-place;
+    in-out property <bool> only-place;
     // Only the place; into copies.
     callback done(bool, bool);
     callback cancelled();
@@ -172,7 +172,7 @@ export component CleanUp inherits Shade {
             accept
         }
         Card {
-            width: min(600px, parent.width - 30px);
+            width: min(600px * Look.by, parent.width - 30px);
             height: box.preferred-height;
             box := VerticalLayout {
                 padding: 18px;
@@ -264,7 +264,7 @@ export component Shrink inherits Shade {
             accept
         }
         Card {
-            width: min(620px, parent.width - 30px);
+            width: min(620px * Look.by, parent.width - 30px);
             height: box.preferred-height;
             box := VerticalLayout {
                 padding: 18px;
@@ -338,7 +338,7 @@ export component Shrink inherits Shade {
                     VerticalLayout {
                         alignment: center;
                         Slide {
-                            width: 220px;
+                            width: 220px * Look.by;
                             hint: @tr("Quality");
                             least: 50;
                             most: 99;
@@ -349,7 +349,7 @@ export component Shrink inherits Shade {
                         }
                     }
                     Label {
-                        width: 30px;
+                        width: 30px * Look.by;
                         text: round(root.form.quality);
                     }
                 }
@@ -419,14 +419,14 @@ export component Report inherits Shade {
             accept
         }
         Card {
-            width: min(680px, parent.width - 30px);
-            height: min(parent.height - 24px, root.rows.length == 0 ? 120px : 230px + min(root.rows.length, 12) * 24px);
+            width: min(680px * Look.by, parent.width - 30px);
+            height: min(parent.height - 24px, root.rows.length == 0 ? 120px * Look.by : (230px + min(root.rows.length, 12) * 24px) * Look.by);
             VerticalLayout {
                 padding: 18px;
                 spacing: 11px;
                 Label {
                     text: root.title;
-                    font-size: 15px;
+                    font-size: Look.large;
                     font-weight: 600;
                     wrap: word-wrap;
                 }

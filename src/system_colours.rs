@@ -49,6 +49,31 @@ pub fn colours() -> [Colors; 2] {
     usual
 }
 
+/// Whether the system is dark where the icons beside the clock stand.
+#[cfg(target_os = "linux")]
+pub fn dark() -> bool {
+    // (Nothing chosen there: the usual look of KDE is light. The panel of the others is dark.)
+    let kde = std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|name| name.to_uppercase().contains("KDE"));
+    !kde || globals().and_then(|text| of_kde(&text)).is_some_and(|(dark, _)| dark)
+}
+
+/// (The taskbar has a setting of its own there.)
+#[cfg(windows)]
+pub fn dark() -> bool {
+    use windows_sys::core::w;
+    let light = number(
+        w!("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"),
+        w!("SystemUsesLightTheme"),
+    );
+    light != Some(1)
+}
+
+#[cfg(target_os = "macos")]
+pub fn dark() -> bool {
+    let asked = std::process::Command::new("defaults").args(["read", "-g", "AppleInterfaceStyle"]).output();
+    asked.is_ok_and(|answer| answer.stdout.starts_with(b"Dark"))
+}
+
 #[cfg(target_os = "linux")]
 fn globals() -> Option<String> {
     let own = std::env::var_os("XDG_CONFIG_HOME")
@@ -104,23 +129,30 @@ fn colour(text: &str) -> Option<Rgb> {
 #[cfg(windows)]
 fn accent() -> Option<Rgb> {
     use windows_sys::core::w;
+    let value = number(w!("Software\\Microsoft\\Windows\\DWM"), w!("AccentColor"))?;
+    // (Red is the last byte there.)
+    let [red, green, blue, _] = value.to_le_bytes();
+    Some(Rgb([red, green, blue]))
+}
+
+/// A number of the user's own part of the registry.
+#[cfg(windows)]
+fn number(folder: windows_sys::core::PCWSTR, name: windows_sys::core::PCWSTR) -> Option<u32> {
     use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
     let (mut value, mut size) = (0u32, 4u32);
     // SAFETY: the place for the answer is as large as it says, and only a number of that size is asked for.
     let failed = unsafe {
         RegGetValueW(
             HKEY_CURRENT_USER,
-            w!("Software\\Microsoft\\Windows\\DWM"),
-            w!("AccentColor"),
+            folder,
+            name,
             RRF_RT_REG_DWORD,
             std::ptr::null_mut(),
             (&raw mut value).cast(),
             &mut size,
         )
     };
-    // (Red is the last byte there.)
-    let [red, green, blue, _] = value.to_le_bytes();
-    (failed == 0).then_some(Rgb([red, green, blue]))
+    (failed == 0).then_some(value)
 }
 
 #[cfg(test)]

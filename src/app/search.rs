@@ -2,6 +2,7 @@
 // tells the keeper of the index. A search takes the place of the folder in the pane; the folder stays where it looks.
 
 use super::alike::Alike;
+use super::side;
 use super::work::{self, News, Tell};
 use super::{language, text_of, App, FilterRow, Tr};
 use crate::dirs::{self, Entry};
@@ -796,7 +797,11 @@ impl App {
         };
         self.st.borrow_mut().about.clone_from(&path);
         // (What belongs to another picture must not stay there.)
-        self.ui().set_about(Default::default());
+        let ui = self.ui();
+        ui.set_about(Default::default());
+        ui.set_histogram(Default::default());
+        ui.set_side_map_state(0);
+        ui.set_side_map(Default::default());
         if let Some(path) = path {
             let _ = self.about.send(work::Asked { path, describe, database });
         }
@@ -806,7 +811,14 @@ impl App {
         if self.st.borrow().about.as_deref() != Some(path) {
             return;
         }
-        let in_file = self.in_file_rows(&about.details.in_file, &about.written);
+        let rows = self.details_rows(&about.details.in_file, &about.written);
+        let (camera, lens, exposure) = side::camera(&about.written);
+        let (gps, position) = side::gps(&about.details.in_file);
+        let author = [about.details.in_file.artist.as_str(), about.details.in_file.copyright.as_str()];
+        let author = author.into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" · ");
+        let plain =
+            |(name, value): (String, String)| super::FileRow { name: name.into(), value: value.into() };
+        let more = about.written.more.into_iter().map(plain).collect();
         let has_ai = about.seen.is_some();
         let can_ask =
             [crate::plugins::LOCAL_AI, crate::plugins::CLOUD_AI].into_iter().any(crate::plugins::is_on);
@@ -830,14 +842,18 @@ impl App {
             let percent = 100 - (mark.new * 100).checked_div(mark.old).unwrap_or(100).min(100);
             ui.global::<Tr>().invoke_smaller(percent as i32, mark.quality.map_or(0, i32::from))
         });
-        let place = details.gps.map(|(lat, lon)| format!("{lat:.5}, {lon:.5}")).unwrap_or_default();
         self.ui().set_about(super::About {
             title: unless(&described.title, details.title).into(),
             description: unless(&described.description, details.description).into(),
             tags: super::model(tags),
             taken: details.taken.unwrap_or(described.taken).replacen(':', "-", 2).into(),
-            camera: details.camera.unwrap_or_default().into(),
-            place: if described.place.is_empty() { place } else { String::new() }.into(),
+            // (Of a video, or only known from the index.)
+            camera: if camera.is_empty() { details.camera.unwrap_or_default() } else { camera }.into(),
+            lens: lens.into(),
+            exposure: super::model(exposure.into_iter().map(Into::into).collect()),
+            author: author.into(),
+            gps: gps.into(),
+            position: position.into(),
             ai_state: match (has_ai, about.describable && (about.has_database || can_ask)) {
                 (true, _) => 1,
                 (false, true) => 2,
@@ -858,7 +874,8 @@ impl App {
             smaller: smaller.unwrap_or_default(),
             length: details.seconds.map(crate::video::length_text).unwrap_or_default().into(),
             is_read: true,
-            in_file: super::model(in_file),
+            details: super::model(rows),
+            more: super::model(more),
         });
     }
 
@@ -923,65 +940,17 @@ impl App {
         lines
     }
 
-    /// What really stands in the file, line by line: only what there is.
-    fn in_file_rows(
-        &self,
-        file: &crate::index::details::InFile,
-        more: &crate::fields::Written,
-    ) -> Vec<super::FileRow> {
-        let ui = self.ui();
-        let tr = ui.global::<Tr>();
-        let mut rows: Vec<super::FileRow> = Vec::new();
-        let mut add = |name: String, value: &str| {
-            if !value.trim().is_empty() {
-                let value = value.trim().into();
-                rows.push(super::FileRow { name: name.into(), value, place: Default::default() });
-            }
-        };
-        let word = |which: i32| tr.invoke_file_word(which).to_string();
-        for (which, text, others) in
-            [(0, &file.title, &more.titles), (1, &file.description, &more.descriptions)]
-        {
-            add(word(which), text);
-            for (language, other) in others.iter().filter(|(_, other)| other != text) {
-                add(format!("{} ({language})", word(which)), other);
-            }
-        }
-        add(word(2), &file.comment);
-        let mut tags: Vec<&str> =
-            file.tags.iter().map(|tag| tag.strip_prefix("AI/").unwrap_or(tag)).collect();
-        tags.dedup();
-        add(word(3), &tags.join(", "));
-        add(word(14), &more.kde_tags);
-        add(word(15), &more.kde_comment);
-        add("Video".into(), &file.video);
-        let place = [more.place.as_str(), file.position.as_str()];
-        add(word(4), &place.into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join("\n"));
-        add(word(5), &file.lens);
-        add(word(6), &file.exposure);
-        let flash = file.flash.map(|fired| word(if fired { 12 } else { 13 }));
-        add(word(7), &flash.unwrap_or_default());
-        add(word(8), &if file.turned == 0 { String::new() } else { format!("{}°", file.turned) });
-        add(word(9), &file.artist);
-        add(word(10), &file.copyright);
-        add(word(11), &file.software);
-        // (With it the line gets its ways to a map.)
-        if let Some((lat, lon)) = file.place {
-            if let Some(row) = rows.iter_mut().find(|row| row.name == word(4).as_str()) {
-                row.place = format!("{lat:.6},{lon:.6}").into();
-            }
-        }
-        rows
-    }
-
-    /// Shows a place on a map in the browser of the user: 0 OpenStreetMap, 1 Google Maps. (Only a click does that: the page gets to know the place.)
+    /// Shows a place on a map in the browser of the user: 0 OpenStreetMap, 1 Google Maps, 2 Google Earth, 3 Bing, 4 Apple. (Only a click does that: the page gets to know the place.)
     pub(super) fn place_on_map(&self, place: &str, which: i32) {
         let parts: Option<Vec<f64>> = place.split(',').map(|part| part.parse().ok()).collect();
         let Some([lat, lon]) = parts.as_deref() else { return };
-        let address = if which == 0 {
-            format!("https://www.openstreetmap.org/?mlat={lat:.6}&mlon={lon:.6}#map=16/{lat:.6}/{lon:.6}")
-        } else {
-            format!("https://www.google.com/maps?q={lat:.6},{lon:.6}")
+        let (la, lo) = (format!("{lat:.6}"), format!("{lon:.6}"));
+        let address = match which {
+            0 => format!("https://www.openstreetmap.org/?mlat={la}&mlon={lo}#map=16/{la}/{lo}"),
+            2 => format!("https://earth.google.com/web/search/{la},{lo}"),
+            3 => format!("https://www.bing.com/maps?cp={la}~{lo}&lvl=16&sp=point.{la}_{lo}"),
+            4 => format!("https://maps.apple.com/?ll={la},{lo}&q={la},{lo}&z=16"),
+            _ => format!("https://www.google.com/maps/search/?api=1&query={la},{lo}"),
         };
         self.started(crate::start::open(Path::new(&address)), "");
     }

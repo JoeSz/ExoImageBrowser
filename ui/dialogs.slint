@@ -39,14 +39,14 @@ export component Prompt inherits Shade {
             accept
         }
         Card {
-            width: min(440px, parent.width - 30px);
+            width: min(440px * Look.by, parent.width - 30px);
             height: box.preferred-height;
             box := VerticalLayout {
                 padding: 18px;
                 spacing: 11px;
                 Label {
                     text: root.title;
-                    font-size: 15px;
+                    font-size: Look.large;
                     font-weight: 600;
                 }
                 if root.help != "": Label {
@@ -108,7 +108,7 @@ component SideView inherits VerticalLayout {
     in property <Side> side;
     spacing: 4px;
     Rectangle {
-        height: 180px;
+        height: 180px * Look.by;
         background: Look.view;
         border-radius: 8px;
         clip: true;
@@ -126,12 +126,12 @@ component SideView inherits VerticalLayout {
     Label {
         text: side.date + "   " + side.size;
         color: Look.quiet;
-        font-size: 12px;
+        font-size: Look.small;
     }
     Label {
         text: side.folder;
         color: Look.quiet;
-        font-size: 12px;
+        font-size: Look.small;
         overflow: elide;
     }
 }
@@ -153,14 +153,14 @@ export component Conflict inherits Shade {
             accept
         }
         Card {
-            width: min(620px, parent.width - 30px);
+            width: min(620px * Look.by, parent.width - 30px);
             height: box.preferred-height;
             box := VerticalLayout {
                 padding: 18px;
                 spacing: 12px;
                 Label {
                     text: @tr("There is another file with this name: {}", root.name);
-                    font-size: 15px;
+                    font-size: Look.large;
                     font-weight: 600;
                     wrap: word-wrap;
                 }
@@ -170,13 +170,13 @@ export component Conflict inherits Shade {
                         title: @tr("The one that comes");
                         side: root.coming;
                         horizontal-stretch: 1;
-                        preferred-width: 100px;
+                        preferred-width: 100px * Look.by;
                     }
                     SideView {
                         title: @tr("The one that is there");
                         side: root.there;
                         horizontal-stretch: 1;
-                        preferred-width: 100px;
+                        preferred-width: 100px * Look.by;
                     }
                 }
                 Label {
@@ -185,7 +185,7 @@ export component Conflict inherits Shade {
                     wrap: word-wrap;
                 }
                 Rectangle {
-                    height: 24px;
+                    height: 24px * Look.by;
                     accessible-role: checkbox;
                     accessible-label: @tr("Do this for all that follow");
                     accessible-checked: root.for-all;
@@ -263,6 +263,8 @@ export component Confirm inherits Shade {
     in property <string> title;
     in property <string> help;
     in property <string> yes;
+    // Something goes for good.
+    in property <bool> bad;
     callback answered(bool);
     FocusScope {
         key-pressed(event) => {
@@ -272,14 +274,14 @@ export component Confirm inherits Shade {
             accept
         }
         Card {
-            width: min(460px, parent.width - 30px);
+            width: min(460px * Look.by, parent.width - 30px);
             height: box.preferred-height;
             box := VerticalLayout {
                 padding: 18px;
                 spacing: 11px;
                 Label {
                     text: root.title;
-                    font-size: 15px;
+                    font-size: Look.large;
                     font-weight: 600;
                     wrap: word-wrap;
                 }
@@ -294,6 +296,7 @@ export component Confirm inherits Shade {
                     alignment: end;
                     Button {
                         text: root.yes;
+                        bad: root.bad;
                         clicked => {
                             root.answered(true);
                         }
@@ -353,14 +356,14 @@ export component Targets inherits Shade {
             accept
         }
         Card {
-            width: min(560px, parent.width - 30px);
-            height: min(parent.height - 40px, 126px + clamp(root.rows.length, 1, 9) * 44px);
+            width: min(560px * Look.by, parent.width - 30px);
+            height: min(parent.height - 40px, (126px + clamp(root.rows.length, 1, 9) * 44px) * Look.by);
             VerticalLayout {
                 padding: 18px;
                 spacing: 11px;
                 Label {
                     text: root.title;
-                    font-size: 15px;
+                    font-size: Look.large;
                     font-weight: 600;
                 }
                 Rectangle {
@@ -375,7 +378,7 @@ export component Targets inherits Shade {
                         width: 100%;
                         height: 100%;
                         for row[index] in root.rows: Rectangle {
-                            height: 44px;
+                            height: 44px * Look.by;
                             border-radius: 8px;
                             background: index == root.current ? Look.chosen : touch.has-hover ? Look.hover : transparent;
                             HorizontalLayout {
@@ -409,7 +412,7 @@ export component Targets inherits Shade {
                                     }
                                     Label {
                                         text: row.path;
-                                        font-size: 11px;
+                                        font-size: Look.small - 1px;
                                         color: Look.quiet;
                                         overflow: elide;
                                     }
@@ -471,14 +474,14 @@ export component Journal inherits Shade {
             accept
         }
         Card {
-            width: min(600px, parent.width - 30px);
-            height: min(parent.height - 40px, 130px + clamp(root.rows.length, 2, 12) * 30px);
+            width: min(600px * Look.by, parent.width - 30px);
+            height: min(parent.height - 40px, (130px + clamp(root.rows.length, 2, 12) * 30px) * Look.by);
             VerticalLayout {
                 padding: 18px;
                 spacing: 11px;
                 Label {
                     text: @tr("Journal");
-                    font-size: 15px;
+                    font-size: Look.large;
                     font-weight: 600;
                 }
                 Rectangle {
@@ -491,13 +494,13 @@ export component Journal inherits Shade {
                         width: 100%;
                         height: 100%;
                         for row[index] in root.rows: HorizontalLayout {
-                            height: 30px;
+                            height: 30px * Look.by;
                             padding-right: 12px;
                             spacing: 14px;
                             Label {
                                 text: row.date;
                                 color: Look.quiet;
-                                font-size: 12px;
+                                font-size: Look.small;
                             }
                             Label {
                                 text: row.what;

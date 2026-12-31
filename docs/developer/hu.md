@@ -28,7 +28,7 @@ flowchart LR
 
 | Mappa | Mi van benne |
 |---|---|
-| `ui/` | az ablakok; a `main.slint` a fő, a `theme.slint`-ben a színek és az ikonok, a `tr.slint`-ben a Rustból használt szövegek vannak |
+| `ui/` | az ablakok; a `main.slint` a fő, a `theme.slint`-ben a színek és az ikonok, a `tr.slint`-ben a Rustból használt szövegek vannak. A betűméret `Look.size`, `.small` vagy `.large`, sosem egy szám, és aminek szövege van, annak a magassága `Look.by`-jal szorozva áll ott, mert a méret állítható. A menük és a rövid üzenetek az exocommonból jönnek |
 | `src/app/` | mi történik, ha rákattintasz valamire: ablakonként vagy panelenként egy fájl |
 | `src/index/` | az index: a képek gyűjtése a háttérben, a keresőmező nyelve (`query.rs`), a hasonló képek (`alike.rs`) |
 | `src/ops/` | másolás, áthelyezés, átnevezés, a Kuka, és a napló, amely mindezt visszavonja |
@@ -112,7 +112,7 @@ Egy gomb németül vagy magyarul könnyen kétszer olyan hosszú, mint angolul, 
 
 A skin egy mappa vagy egy zip fájl színekkel, és ha akarod, ikonokkal. A formátuma ugyanaz az ExoImageViewerben, az ExoImageBrowserben és az ExoMotionben, egy skin mindegyikben működik: **[Skin készítése](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.md)**.
 
-A program 30 ikonjának a neve az `ICONS` listában van, a `src/app/skins.rs`-ben, mellette (`ALSO`) az, ahogyan a Linux ikonkészletei hívják őket. A program saját ikonjai az `ui/icons/color` mappában vannak.
+A program 33 ikonjának a neve az `ICONS` listában van, a `src/app/skins.rs`-ben, mellette (`ALSO`) az, ahogyan a Linux ikonkészletei hívják őket. A program saját ikonjai az `ui/icons/color` mappában vannak.
 
 ![A skinek oldala](../guide/pictures/appearance-hu.webp)
 

@@ -19,7 +19,7 @@ export component Button inherits Rectangle {
     in property <bool> enabled: true;
     callback clicked();
     min-width: max(32px, label.preferred-width + 24px);
-    min-height: 32px;
+    min-height: 32px * Look.by;
     horizontal-stretch: 0;
     vertical-stretch: 0;
     border-radius: 4px;
@@ -148,7 +148,7 @@ export component ComboBox inherits Rectangle {
     // The row in the open list that Return takes.
     property <int> at;
     min-width: max(160px, layout.min-width);
-    min-height: 32px;
+    min-height: 32px * Look.by;
     horizontal-stretch: 1;
     vertical-stretch: 0;
     border-radius: 4px;
@@ -231,7 +231,7 @@ export component ComboBox inherits Rectangle {
         x: 0;
         y: root.height + 2px;
         width: root.width;
-        height: root.model.length * 34px + 8px;
+        height: root.model.length * 34px * Look.by + 8px;
         close-policy: close-on-click-outside;
         forward-focus: keys;
         Rectangle {
@@ -256,7 +256,7 @@ export component ComboBox inherits Rectangle {
                 x: 4px;
                 y: 4px + index * 34px;
                 width: parent.width - 8px;
-                height: 34px;
+                height: 34px * Look.by;
                 border-radius: 4px;
                 background: index == root.current-index ? Plain.selection-background
                     : row.has-hover || index == root.at ? Plain.popup-hover : transparent;

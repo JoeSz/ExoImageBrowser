@@ -6,7 +6,8 @@ use super::{language, skins, text_of, App, ExoSettings, Look, ProgramIcon, Setti
 use crate::integrate::{self, State};
 use crate::plugins::{self, CLOUD_AI, MAP};
 use crate::settings::{Settings, OPEN_STREET_MAP};
-use exocommon::{words, Event, Heard, Looks, Run, Settings as Listed, Value};
+use exocommon::tray::LOOKS;
+use exocommon::{words, Event, Heard, Looks, Run, Settings as Listed, Value, LETTERS};
 use slint::{ComponentHandle, SharedString};
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -68,6 +69,9 @@ pub(super) fn take(settings: &mut Settings, key: &str, value: &Value) -> bool {
         "language" => settings.language = LANGUAGES[at.min(3)].map(str::to_string),
         "tray" => settings.tray = on,
         "tray-stays" => settings.tray_stays = on,
+        "tray-look" => settings.tray_look = LOOKS[at.min(LOOKS.len() - 1)].to_string(),
+        "one_instance" => settings.one_instance = on,
+        "letters" => settings.letters = value.number().clamp(*LETTERS.start(), *LETTERS.end()),
         "icon" => settings.icon = at.min(4) as i32,
         "drag_copies" => settings.drag_copies = at == 1,
         "pictures" => settings.pictures = PICTURES[at.min(2)],
@@ -79,6 +83,7 @@ pub(super) fn take(settings: &mut Settings, key: &str, value: &Value) -> bool {
         "next_folder" => settings.next_folder = on,
         "show_tree" => settings.show_tree = on,
         "show_info" => settings.show_info = on,
+        "badges" => settings.badges = on,
         "viewer" => settings.viewer = text(),
         "editor" => settings.editor = text(),
         "ffmpeg" => settings.ffmpeg = text(),
@@ -227,7 +232,18 @@ impl App {
                 &[t.get_drag_moves(), t.get_drag_copies()],
                 usize::from(s.drag_copies),
             )
-            .tray(l, s.tray, Some(s.tray_stays))
+            .letters(l, s.letters)
+            .tray_usually(l, s.tray, Some(s.tray_stays), false)
+            .tray_look(l, &s.tray_look, s.tray)
+            // (With the icon there is always one; what was chosen stays for later.)
+            .switch(
+                "one_instance",
+                t.get_one_instance(),
+                if s.tray { t.get_one_instance_icon() } else { t.get_one_instance_what() },
+                s.is_alone(),
+            )
+            .usual(s.tray)
+            .enabled(!s.tray)
             .button("integration", t.get_integration(), means, &button)
             .shown(integrate::available())
             .text("place", t.get_place(), t.get_place_what(), "", &text_of(&self.data))
@@ -257,11 +273,13 @@ impl App {
             .switch("whole", t.get_whole(), "", s.whole)
             .enabled(s.pictures == PICTURES[0])
             .switch("names", t.get_names(), "", s.names)
+            .switch("badges", t.get_badges(), t.get_badges_what(), s.badges)
             .switch("join_raw", t.get_join_raw(), "", s.join_raw)
             .switch("hover_play", t.get_hover_play(), t.get_hover_play_what(), s.hover_play)
             .switch("next_folder", t.get_next_folder(), t.get_next_folder_what(), s.next_folder)
             .switch("show_tree", t.get_show_tree(), "", s.show_tree)
-            .switch("show_info", t.get_show_info(), "", s.show_info);
+            .switch("show_info", t.get_show_info(), "", s.show_info)
+            .button("widths", t.get_widths(), t.get_widths_what(), &t.get_widths_reset());
 
         let mut page = all
             .common("favourites")
@@ -497,6 +515,7 @@ impl App {
                 ("index-state", _) => self.index_act("rebuild"),
                 ("cloud-key", _) => self.ask_for_key(Some(String::new())),
                 ("plugins-folder", _) => self.open_own_folder(&plugins::own_folder(&self.data)),
+                ("widths", _) => self.usual_widths(),
                 ("skins-folder", _) => self.open_own_folder(&self.data.join("skins")),
                 _ => {}
             },
@@ -583,7 +602,7 @@ impl App {
     }
 
     /// Everything that is different now counts from now on.
-    fn settings_changed(self: &Rc<App>, before: &Settings) {
+    pub(super) fn settings_changed(self: &Rc<App>, before: &Settings) {
         let now = self.st.borrow().settings.clone();
         if now == *before {
             // (What was typed may be written in another way: "gimp " is "gimp".)
@@ -631,6 +650,10 @@ impl App {
         if before.describe_show != now.describe_show {
             self.look_again();
         }
+        if now.letters != before.letters {
+            self.show_colours();
+        }
+        crate::handover::alone(now.is_alone());
         self.show_tray();
         self.show_settings();
     }

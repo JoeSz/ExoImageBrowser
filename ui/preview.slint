@@ -22,7 +22,7 @@ export component Preview inherits Rectangle {
         padding: 10px;
         spacing: 8px;
         HorizontalLayout {
-            height: 28px;
+            height: 28px * Look.by;
             spacing: 16px;
             Label {
                 text: root.name;
@@ -84,10 +84,10 @@ export component Preview inherits Rectangle {
             }
         }
         Label {
-            height: 20px;
+            height: 20px * Look.by;
             text: @tr("Arrows, wheel: next · Insert: select and next · Q: mark · Del: bin · F11: full screen · Esc: back");
             color: Look.canvas-quiet;
-            font-size: 12px;
+            font-size: Look.small;
             overflow: elide;
         }
     }
