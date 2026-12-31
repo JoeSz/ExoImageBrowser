@@ -131,7 +131,16 @@ impl Journal {
             fs::create_dir_all(folder)?;
         }
         let part = self.file.with_extension("part");
-        fs::write(&part, serde_json::to_vec(&self.entries)?)?;
+        // (What was written in an encrypted picture is nobody's business: that can only be taken back until the program ends.)
+        let is_secret =
+            |step: &Back| matches!(step, Back::Edit { path, .. } if crate::sealed::is_sealed(path));
+        let mut kept = self.entries.clone();
+        kept.retain(|entry| entry.steps.is_empty() || !entry.steps.iter().all(is_secret));
+        for entry in kept.iter_mut().filter(|entry| entry.steps.iter().any(is_secret)) {
+            entry.steps.retain(|step| !is_secret(step));
+            entry.count = entry.steps.len();
+        }
+        fs::write(&part, serde_json::to_vec(&kept)?)?;
         fs::rename(part, &self.file)
     }
 

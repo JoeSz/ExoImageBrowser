@@ -223,8 +223,20 @@ msgstr "Das Bild lässt sich nicht öffnen: {}"
 msgid "The passwords are forgotten."
 msgstr "Die Passwörter sind vergessen."
 
-msgid "Encrypted pictures cannot be changed here."
-msgstr "Verschlüsselte Bilder lassen sich hier nicht ändern."
+msgid "Other programs cannot read encrypted pictures. ExoImageViewer shows and changes them."
+msgstr "Andere Programme können verschlüsselte Bilder nicht lesen. ExoImageViewer zeigt und ändert sie."
+
+msgid "Encrypted, and no password has opened it."
+msgstr "Verschlüsselt, und noch kein Passwort hat es geöffnet."
+
+msgid "Encrypted: this can only be written into the picture itself, not into the database."
+msgstr "Verschlüsselt: Das lässt sich nur in das Bild selbst schreiben, nicht in die Datenbank."
+
+msgid "Encrypted: this plugin needs the file itself and cannot read it."
+msgstr "Verschlüsselt: Diese Erweiterung braucht die Datei selbst und kann sie nicht lesen."
+
+msgid "Encrypted pictures are among them: what the model says about these is written only into the pictures themselves, which are encrypted again."
+msgstr "Darunter sind verschlüsselte Bilder: Was das Modell über diese sagt, wird nur in die Bilder selbst geschrieben, und diese werden wieder verschlüsselt."
 
 msgid "Everything at once: Ollama and a model that understands pictures are loaded, set up and started."
 msgstr "Alles auf einmal: Ollama und ein Modell, das Bilder versteht, werden geladen, eingerichtet und gestartet."

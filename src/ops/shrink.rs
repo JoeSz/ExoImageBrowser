@@ -8,12 +8,15 @@ use super::journal::{Back, Entry, What};
 use super::plan::is_jpeg;
 use super::run::{keep_extras, Outcome, Progress, Reason, Skipped};
 use crate::blocks::{self, inside, part, parts};
+use crate::held::Held;
+use crate::sealed;
 use exoimage_core::image_io::meta_edit::{jpeg_end, XMP_HEAD};
 use std::fs::{self, File, Metadata};
 use std::io::Write;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::Arc;
 use turbojpeg::{Decompressor, Image, PixelFormat, ScalingFactor, Subsamp, Transform};
 use zenjpeg::encoder::{ChromaSubsampling, EncoderConfig, PixelLayout};
 
@@ -128,12 +131,24 @@ pub fn mark_of(path: &Path) -> Option<Mark> {
     if !can(path) {
         return None;
     }
+    if sealed::is_sealed(path) {
+        return sealed::known(path)?.mark;
+    }
     if !is_jpeg(path) {
-        return mark_in(&blocks::read(path)?.xmp?);
+        return mark_in(&blocks::read(&Held::disk(path))?.xmp?);
     }
     let mut start = Vec::new();
     File::open(path).ok()?.take(1 << 20).read_to_end(&mut start).ok()?;
     mark_in(&xmp(&start, &parts(&start)?)?)
+}
+
+/// Of a file that is in the memory. `name`: for its ending.
+pub fn mark_in_file(name: &Path, data: &Arc<Vec<u8>>) -> Option<Mark> {
+    match can(name) {
+        true if is_jpeg(name) => mark_in(&xmp(data, &parts(data)?)?),
+        true => mark_in(&blocks::read(&Held::memory(name, data.clone()))?.xmp?),
+        false => None,
+    }
 }
 
 /// The XMP text with one more line in its history. None: there is no place for it.
@@ -480,6 +495,8 @@ fn heic(data: &[u8], rule: &Rule) -> Result<Vec<u8>, Not> {
 
 /// JPEG and HEIC, by the ending of the name.
 pub fn can(path: &Path) -> bool {
+    let inside = sealed::name_inside(path);
+    let path = inside.as_deref().unwrap_or(path);
     is_jpeg(path)
         || path.extension().is_some_and(|e| ["heic", "heif"].iter().any(|h| e.eq_ignore_ascii_case(h)))
 }
@@ -542,7 +559,8 @@ pub fn shrunk(data: &[u8], rule: &Rule) -> Result<Vec<u8>, Not> {
 
 // ---------- in the place of the original ----------
 
-/// The new contents of a file; the old one goes into the bin. `extras`: tags and stars of KDE beside the file stay.
+/// The new contents of a file; the old one goes into the bin. `extras`: tags and stars of KDE beside the file stay. An encrypted one is
+/// encrypted again.
 pub fn replace(
     path: &Path,
     data: &[u8],
@@ -551,6 +569,9 @@ pub fn replace(
     bin: &dyn Bin,
 ) -> Result<Back, String> {
     let text = |error: std::io::Error| error.to_string();
+    let sealed = sealed::for_disk(path, data)?;
+    let plain = data;
+    let data = sealed.as_ref().map_or(data, |sealed| sealed.data.as_slice());
     let mut name = std::ffi::OsString::from(".");
     name.push(path.file_name().unwrap_or_default());
     name.push(".exoimagebrowser-part");
@@ -580,8 +601,10 @@ pub fn replace(
         }
         Ok(Back::Replaced { path: path.to_path_buf(), size: data.len() as u64, original: token })
     })();
-    if written.is_err() {
-        let _ = fs::remove_file(&part);
+    match (&written, sealed) {
+        (Err(_), _) => drop(fs::remove_file(&part)),
+        (Ok(_), Some(sealed)) => sealed::written(path, sealed, Arc::new(plain.to_vec())),
+        (Ok(_), None) => {}
     }
     written
 }
@@ -606,7 +629,7 @@ fn one(path: &Path, rule: &Rule) -> Result<(Vec<u8>, Metadata), Not> {
     if meta.is_symlink() || is_linked(&meta) {
         return Err(Left::Link.into());
     }
-    let data = fs::read(path).map_err(text)?;
+    let data = sealed::read(path).map_err(Not::Failed)?;
     let new = std::panic::catch_unwind(|| shrunk(&data, rule));
     Ok((new.unwrap_or_else(|_| Err(failed("the file is damaged")))?, meta))
 }

@@ -129,7 +129,7 @@ A bővítmény egy külön program egy mappában, egy `plugin.toml` fájllal. A 
 | `local-ai` | `ollama`: elindítja az Ollamát, és addig tartja, amíg a feladatot vissza nem vonják | amikor modell kell |
 | `cloud-ai` | `key`, `has-key`: egy szolgáltatás kulcsa a rendszer jelszótárában | a bővítmények oldala |
 | `ollama-setup` | `set-up`, `load`, `remove`: az Ollama és a modelljei | a kérdés a leírás ablakában és a beállításokban |
-| `encrypted-pictures` | `open`: közös memóriába fejt vissza egy fájlt | kis képek, előnézet, összehasonlítás |
+| `encrypted-pictures` | `open`: közös memóriába fejt vissza egy fájlt; `seal`: ugyanazzal a jelszóval titkosítja, ami ott van | mindenhol, ahol egy képet olvas vagy ír a program (`src/sealed.rs`) |
 | `layered-pictures` | `picture`: egy Photoshop-, Krita-, OpenRaster- vagy GIMP-fájl kész képe, közös memóriában | kis képek, előnézet, összehasonlítás, index |
 | `calendar` | `days`: melyik napon vagy hónapban hány kép készült, és melyik a legjobb | a naptár |
 | `map` | `draw`: bármelyik hely térképe, bármekkora méretben, képként | a térkép |

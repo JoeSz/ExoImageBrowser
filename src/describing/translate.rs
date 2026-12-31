@@ -45,6 +45,8 @@ pub fn name_of(code: &str) -> &'static str {
 
 pub struct Words {
     file: PathBuf,
+    /// False: new ones are only kept in the memory (tags of encrypted pictures).
+    pub keeps: bool,
     /// All tags: the fixed ones, those of the file (they count for more), names and numbers.
     tags: HashMap<String, String>,
     /// Those of the file, in small letters, for the texts.
@@ -62,7 +64,7 @@ impl Words {
             );
             std::fs::write(&file, head)?;
         }
-        let mut words = Words { tags: fixed(to), texts: HashMap::new(), file };
+        let mut words = Words { tags: fixed(to), texts: HashMap::new(), file, keeps: true };
         for line in std::fs::read_to_string(&words.file)?.lines().filter(|line| !line.starts_with('#')) {
             if let Some((word, new)) =
                 line.split_once('\t').filter(|(word, new)| !word.is_empty() && !new.is_empty())
@@ -320,6 +322,9 @@ impl Translator<'_> {
                 }
                 lines.push_str(&format!("{tag}\t{new}\n"));
                 words.learn(tag, &new);
+            }
+            if !words.keeps {
+                continue;
             }
             use std::io::Write;
             let file = std::fs::File::options().append(true).open(&words.file);

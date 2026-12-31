@@ -774,7 +774,7 @@ impl App {
         if left_out > 0 {
             parts.push(tr.invoke_skipped(left_out));
         }
-        if let Some((failed, why)) = failures(&outcome.skipped) {
+        if let Some((failed, why)) = self.failures(&outcome.skipped) {
             parts.push(tr.invoke_failed(failed, why.into()));
         }
         if outcome.stopped {
@@ -808,7 +808,7 @@ impl App {
         ui.set_can_undo(self.journal.lock().expect("journal").last().is_some());
         let tr = ui.global::<Tr>();
         let Some(outcome) = outcome else { return self.toast(tr.invoke_nothing_to_undo(), false) };
-        let text = match failures(&outcome.left) {
+        let text = match self.failures(&outcome.left) {
             Some((n, why)) => tr.invoke_undone_but(n, why.into()),
             None => tr.invoke_undone(),
         };
@@ -1082,6 +1082,21 @@ impl App {
     }
 }
 
+impl App {
+    /// How many failed, and why the first one did.
+    fn failures(&self, skipped: &[Skipped]) -> Option<(i32, String)> {
+        let failed: Vec<(&Skipped, &String)> = skipped
+            .iter()
+            .filter_map(|s| match &s.reason {
+                Reason::Failed(why) => Some((s, why)),
+                _ => None,
+            })
+            .collect();
+        let (first, why) = failed.first()?;
+        Some((failed.len() as i32, format!("{}: {}", name_of(&first.path), self.plugin_words(why))))
+    }
+}
+
 /// The name a picture got, from the way back.
 fn new_name(entry: &Entry) -> SharedString {
     let now = entry.steps.iter().find_map(|step| match step {
@@ -1089,17 +1104,4 @@ fn new_name(entry: &Entry) -> SharedString {
         _ => None,
     });
     now.unwrap_or_default().into()
-}
-
-/// How many failed, and why the first one did.
-fn failures(skipped: &[Skipped]) -> Option<(i32, String)> {
-    let failed: Vec<(&Skipped, &String)> = skipped
-        .iter()
-        .filter_map(|s| match &s.reason {
-            Reason::Failed(why) => Some((s, why)),
-            _ => None,
-        })
-        .collect();
-    let (first, why) = failed.first()?;
-    Some((failed.len() as i32, format!("{}: {why}", name_of(&first.path))))
 }

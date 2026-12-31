@@ -6,12 +6,13 @@ use super::journal::{Back, Entry, What};
 use super::plan::companions;
 use super::run::{Outcome, Progress, Reason, Skipped};
 use super::shrink::replace;
-use crate::blocks;
+use crate::{blocks, sealed};
 use exoimage_core::image_io::{edit_metadata, MetaEdit};
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 pub use exoimage_core::image_io::Clean;
 
@@ -48,28 +49,21 @@ pub fn clean(
 fn one(path: &Path, what: Clean, into: Option<&Path>, bin: &dyn Bin) -> Result<Vec<Back>, String> {
     let text = |error: std::io::Error| error.to_string();
     let before = fs::metadata(path).map_err(text)?;
-    let data = fs::read(path).map_err(text)?;
+    let data = sealed::read(path)?;
     let edit = MetaEdit { clean: what, ..MetaEdit::default() };
     let cleaned =
         |data: &[u8]| edit_metadata(data, &edit).map(|edited| edited.data).map_err(|error| error.to_string());
     let new = std::panic::catch_unwind(|| match what {
         Clean::All if blocks::is_heif(&data) => blocks::bare(&data),
-        _ if blocks::is_heif(&data) => blocks::changed(&data, |file| {
-            let new = cleaned(&fs::read(file).map_err(text)?)?;
-            fs::write(file, new).map_err(text)
-        }),
+        _ if blocks::is_heif(&data) => {
+            blocks::changed(&data, |file| file.write(&cleaned(&file.read().map_err(text)?)?))
+        }
         _ => cleaned(&data),
     });
     let new = new.map_err(|_| "the file is damaged".to_string())??;
     if let Some(folder) = into {
-        let copy = free(folder, path);
-        let mut file = File::create_new(&copy).map_err(text)?;
         // (With the date of now: the old one would tell something, too.)
-        if let Err(error) = file.write_all(&new).and_then(|()| file.sync_all()) {
-            let _ = fs::remove_file(&copy);
-            return Err(error.to_string());
-        }
-        return Ok(vec![Back::Copy { path: copy, size: new.len() as u64, from: None }]);
+        return Ok(vec![new_file(&free(folder, path), new, path)?]);
     }
     let all = what == Clean::All;
     let mut steps = Vec::new();
@@ -88,10 +82,28 @@ fn one(path: &Path, what: Clean, into: Option<&Path>, bin: &dyn Bin) -> Result<V
     Ok(steps)
 }
 
+/// A new file, and the way back. It is encrypted like the picture it was made of, if that one is.
+pub(super) fn new_file(place: &Path, data: Vec<u8>, of: &Path) -> Result<Back, String> {
+    let sealed = sealed::for_disk(of, &data)?;
+    let out = sealed.as_ref().map_or(&data, |sealed| &sealed.data);
+    let size = out.len() as u64;
+    let mut file = File::create_new(place).map_err(|error| error.to_string())?;
+    if let Err(error) = file.write_all(out).and_then(|()| file.sync_all()) {
+        let _ = fs::remove_file(place);
+        return Err(error.to_string());
+    }
+    drop(file);
+    if let Some(sealed) = sealed {
+        sealed::written(place, sealed, Arc::new(data));
+    }
+    Ok(Back::Copy { path: place.to_path_buf(), size, from: None })
+}
+
 /// "a.jpg", or "a (2).jpg" when that is taken.
 pub(super) fn free(folder: &Path, path: &Path) -> PathBuf {
-    let stem = path.file_stem().unwrap_or_default().to_string_lossy();
-    let ending = path.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
+    let stem = sealed::stem(path);
+    let ending = Some(sealed::ending(path)).filter(|ending| !ending.is_empty());
+    let ending = ending.map(|ending| format!(".{ending}")).unwrap_or_default();
     let names =
         std::iter::once(format!("{stem}{ending}")).chain((2..).map(|n| format!("{stem} ({n}){ending}")));
     let mut places = names.map(|name| folder.join(name));

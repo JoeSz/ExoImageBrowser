@@ -1,6 +1,8 @@
 // The index: one SQLite file (index.db) with what is known about every picture in the watched folders. It is only for
 // searching and can be made anew at any time; what counts is in the files themselves. The database of photo-describe is
 // only read through the same connection; describe.rs writes into it.
+// Of encrypted pictures only the names are in the file. What a password has opened is laid over it in the memory (`take_opened`), so that
+// these pictures are found like all others until the program ends.
 //
 // Table `images`: `path`, `dir` (its folder), `root` (the watched folder), `size`, `modified` (nanoseconds since 1970),
 // `width`, `height`, `taken` ("2024:07:15 14:03:22"), `camera`, `lat`, `lon`, `title`, `description`, `tags` (parted by
@@ -18,6 +20,7 @@ pub mod words;
 
 use crate::decode;
 use crate::dirs::{self, Entry};
+use crate::sealed;
 use alike::{Candidate, Print};
 use details::Details;
 use query::{Field, Term};
@@ -26,6 +29,8 @@ use rusqlite::types::Value;
 use rusqlite::{
     params, params_from_iter, Connection, ErrorCode, OptionalExtension, Transaction, TransactionBehavior,
 };
+use serde::{Deserialize, Serialize};
+use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf, MAIN_SEPARATOR};
 use std::sync::Mutex;
@@ -44,7 +49,27 @@ pub struct Index {
     described: HashSet<String>,
     /// Its table for searching texts is there.
     fts: bool,
+    /// The encrypted pictures that are open: which state of them is laid over the file (`sealed::version`), and whether some are in it.
+    opened: Cell<(u64, bool)>,
 }
+
+/// What a model has said about encrypted pictures, under the names of photo-describe.
+const SAID: [&str; 14] = [
+    "path",
+    "title",
+    "description",
+    "tags",
+    "tags2",
+    "cats",
+    "issues",
+    "kind",
+    "quality",
+    "place",
+    "region",
+    "country",
+    "ocr_text",
+    "people",
+];
 
 /// What is looked for, and where.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -162,7 +187,7 @@ impl Index {
             Self::prepare(file)
         })?;
         drop(alone);
-        let mut index = Index { db, described: HashSet::new(), fts: false };
+        let mut index = Index { db, described: HashSet::new(), fts: false, opened: Cell::new((0, false)) };
         if let Some(describe) = describe.filter(|path| path.is_file()) {
             if let Err(error) = index.attach(describe) {
                 eprintln!("exoimagebrowser: {} cannot be read: {error}", describe.display());
@@ -176,6 +201,8 @@ impl Index {
     fn prepare(file: &Path) -> rusqlite::Result<Connection> {
         let db = Connection::open(file)?;
         db.busy_timeout(Duration::from_secs(10))?;
+        // (What lies over it must never come to the disk.)
+        db.execute_batch("PRAGMA temp_store = MEMORY;")?;
         let flags = FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC;
         db.create_scalar_function("fold", 1, flags, |call| Ok(fold(call.get_raw(0).as_str().unwrap_or(""))))?;
         db.create_scalar_function("similar", 2, flags, |call| {
@@ -452,23 +479,137 @@ impl Index {
         self.db.execute("VACUUM INTO ?1", [to.to_string_lossy()]).map(|_| ())
     }
 
+    /// The encrypted pictures of the index.
+    pub fn sealed(&self) -> rusqlite::Result<Vec<PathBuf>> {
+        let mut rows =
+            self.db.prepare("SELECT path FROM images WHERE lower(path) LIKE '%.age' ORDER BY path")?;
+        let rows = rows.query_map([], |row| row.get::<_, String>(0))?;
+        rows.map(|path| path.map(PathBuf::from)).collect()
+    }
+
+    /// Lays what is known about the open encrypted pictures over the file, only for this connection and only in the memory.
+    fn take_opened(&self) -> rusqlite::Result<()> {
+        let version = sealed::version();
+        if self.opened.get().0 != version {
+            self.lay_over()?;
+        }
+        // (A picture may have come into the index since then.)
+        let some = version > 0
+            && self.db.query_row(
+                "SELECT EXISTS (SELECT 1 FROM temp.opened o JOIN images i ON i.path = o.path)",
+                [],
+                |row| row.get(0),
+            )?;
+        self.opened.set((version, some));
+        Ok(())
+    }
+
+    fn lay_over(&self) -> rusqlite::Result<()> {
+        let said = SAID.join(", ");
+        self.db.execute_batch(&format!(
+            "CREATE TEMP TABLE IF NOT EXISTS opened (path TEXT PRIMARY KEY, width INTEGER, height INTEGER, taken TEXT, camera TEXT,
+                 lat REAL, lon REAL, title TEXT, description TEXT, tags TEXT, rating INTEGER, words TEXT, print BLOB);
+             CREATE TEMP TABLE IF NOT EXISTS opened_said ({said}, PRIMARY KEY (path));
+             DELETE FROM temp.opened; DELETE FROM temp.opened_said;"
+        ))?;
+        let all = sealed::all_known();
+        for (path, known) in &all {
+            let Some(path) = text(path) else { continue };
+            let (details, seen) = (&known.details, crate::seen::of_sealed(known));
+            let mut words =
+                [&details.title, &details.description, &details.tags.join(" ")].map(String::as_str).join(" ");
+            if let Some(seen) = &seen {
+                let texts = [&seen.description2, &seen.text, &seen.place, &seen.tags2.join(" ")];
+                words = format!("{words} {}", texts.map(String::as_str).join(" "));
+            }
+            self.db
+                .prepare_cached(
+                    "INSERT INTO temp.opened VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+                )?
+                .execute(params![
+                    path,
+                    details.size.map(|size| size.0),
+                    details.size.map(|size| size.1),
+                    details.taken,
+                    details.camera,
+                    details.gps.map(|at| at.0),
+                    details.gps.map(|at| at.1),
+                    details.title,
+                    details.description,
+                    details.tags.join(";"),
+                    details.rating,
+                    format!(" {}", fold(&words)),
+                    known.print.map(Print::to_bytes),
+                ])?;
+            let Some(seen) = seen else { continue };
+            let place = |i: usize| seen.places.get(i).cloned().unwrap_or_default();
+            self.db
+                .prepare_cached(&format!(
+                    "INSERT INTO temp.opened_said VALUES ({})",
+                    vec!["?"; SAID.len()].join(", ")
+                ))?
+                .execute(params![
+                    path,
+                    seen.title,
+                    seen.description,
+                    seen.tags.join(";"),
+                    seen.tags2.join(";"),
+                    seen.categories.join(";"),
+                    seen.issues.join(";"),
+                    seen.kind,
+                    seen.quality,
+                    place(0),
+                    place(1),
+                    place(2),
+                    seen.text,
+                    seen.people.trim_end_matches('+').parse::<i64>().ok(),
+                ])?;
+        }
+        Ok(())
+    }
+
     // ---------- searching ----------
 
     /// A column of photo-describe, or NULL where there is none.
     fn pd(&self, column: &str) -> String {
-        if self.described.contains(column) {
-            format!("p.{column}")
-        } else {
-            "NULL".into()
+        let over = self.opened.get().1 && SAID.contains(&column);
+        match (over, self.described.contains(column)) {
+            (true, true) => format!("coalesce(s.{column}, p.{column})"),
+            (true, false) => format!("s.{column}"),
+            (false, true) => format!("p.{column}"),
+            (false, false) => "NULL".into(),
         }
     }
 
-    fn from(&self) -> &'static str {
-        if self.described.is_empty() {
-            "FROM images i"
-        } else {
-            "FROM images i LEFT JOIN pd.photos p ON p.path = i.path"
+    fn from(&self) -> String {
+        let mut from = String::from("FROM images i");
+        if self.opened.get().1 {
+            let columns = [
+                "width",
+                "height",
+                "taken",
+                "camera",
+                "lat",
+                "lon",
+                "title",
+                "description",
+                "tags",
+                "rating",
+                "print",
+            ];
+            let columns =
+                columns.map(|column| format!("coalesce(o.{column}, i.{column}) AS {column}")).join(", ");
+            from = format!(
+                "FROM (SELECT i.id, i.path, i.dir, i.root, i.size, i.modified, i.done, i.sum, i.seconds,
+                     i.words || coalesce(o.words, '') AS words, {columns}
+                 FROM images i LEFT JOIN temp.opened o ON o.path = i.path) i
+                 LEFT JOIN temp.opened_said s ON s.path = i.path"
+            );
         }
+        if !self.described.is_empty() {
+            from += " LEFT JOIN pd.photos p ON p.path = i.path";
+        }
+        from
     }
 
     fn taken(&self) -> String {
@@ -698,6 +839,7 @@ impl Index {
     }
 
     fn find_so(&self, search: &Search, similar: bool) -> rusqlite::Result<Found> {
+        self.take_opened()?;
         let (condition, values) =
             self.conditions(search.folder.as_deref(), &query::parse(&search.text), similar);
         let sql = format!(
@@ -723,6 +865,7 @@ impl Index {
 
     /// What is known about a picture in words: the description of photo-describe, or what is in the file.
     pub fn description(&self, path: &Path) -> rusqlite::Result<Option<String>> {
+        self.take_opened()?;
         let sql = format!(
             "SELECT coalesce(nullif({}, ''), nullif(i.description, ''), nullif(i.title, '')) {} WHERE i.path = ?1",
             self.pd("description"),
@@ -739,6 +882,7 @@ impl Index {
 
     /// The found pictures that have others like them, group after group; or those like one of them.
     pub fn find_alike(&self, search: &Search, wish: &Likeness) -> rusqlite::Result<Found> {
+        self.take_opened()?;
         let (condition, values) =
             self.conditions(search.folder.as_deref(), &query::parse(&search.text), false);
         let columns = ["quality", "issues", "burst_id"].map(|c| self.pd(c)).join(", ");
@@ -871,6 +1015,7 @@ impl Index {
     /// How many of the found pictures have what. The values of a field that is in the search are counted without that
     /// field: so one can see what else there is to add.
     pub fn counts(&self, search: &Search) -> rusqlite::Result<Vec<Count>> {
+        self.take_opened()?;
         let terms = query::parse(&search.text);
         let folder = search.folder.as_deref();
         let mut counts = self.count(folder, &terms)?;
@@ -933,7 +1078,7 @@ impl Index {
                 .filter(|t| !t.is_empty())
                 .collect();
             tags.iter().for_each(|tag| add(Field::Tag, tag));
-            if self.described.is_empty() {
+            if self.described.is_empty() && !self.opened.get().1 {
                 continue;
             }
             let described = text(13).is_some();
@@ -971,8 +1116,9 @@ fn entry(row: &rusqlite::Row, first: usize) -> rusqlite::Result<Entry> {
     Ok(Entry { path, size: row.get::<_, i64>(first + 1)? as u64, modified, raw: None })
 }
 
-/// What photo-describe knows about one picture.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+/// What photo-describe knows about one picture. (Written as JSON into encrypted ones: src/describing/inside.rs.)
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Described {
     pub title: String,
     pub description: String,
@@ -1002,7 +1148,8 @@ pub struct Described {
 }
 
 /// One of several pictures that belong together.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Member {
     pub group: i64,
     /// 0 = not known.
@@ -1015,6 +1162,10 @@ pub fn described(picture: &Path, usual: Option<&Path>) -> Option<Described> {
     let file = crate::describe::file_for(picture, usual)?;
     let db = Connection::open_with_flags(&file, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
     let _ = db.busy_timeout(Duration::from_secs(1));
+    described_in(&db, picture)
+}
+
+pub fn described_in(db: &Connection, picture: &Path) -> Option<Described> {
     let mut question = db.prepare("SELECT * FROM photos WHERE path = ?1").ok()?;
     let columns: Vec<String> = question.column_names().map(|name| name.to_string()).collect();
     let mut rows = question.query([text(picture)?]).ok()?;
@@ -1030,7 +1181,8 @@ pub fn described(picture: &Path, usual: Option<&Path>) -> Option<Described> {
     };
     let member = |name: &str| {
         let part = |end: &str| number(&format!("{name}_{end}")).unwrap_or(0);
-        let group = number(&format!("{name}_id"))?;
+        // (0: it belongs to none.)
+        let group = number(&format!("{name}_id")).filter(|group| *group > 0)?;
         Some(Member { group, number: part("seq"), best: part("best") != 0 })
     };
     let places: Vec<String> =
@@ -1319,6 +1471,10 @@ mod tests {
         assert_eq!((about.place.as_str(), about.tags.len()), ("Siófok, Magyarország", 2));
         assert_eq!((about.quality.as_str(), about.categories.join("+")), ("good", "beach+day".into()));
         assert_eq!(about.burst.map(|burst| burst.group), Some(12));
+        // (0 is no series.)
+        db.execute("UPDATE photos SET burst_id = 0", []).unwrap();
+        let about = described(&dir.path("Képek/Nyaralás/IMG_2.jpg"), Some(&describe)).unwrap();
+        assert_eq!(about.burst, None);
         assert_eq!(described(&dir.path("Képek/Rajzok2/x.png"), Some(&describe)), None);
         // It is only read.
         assert!(index.db.execute("DELETE FROM pd.photos", []).is_err());

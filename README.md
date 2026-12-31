@@ -42,7 +42,7 @@ The headings lead to the detailed description in the [user guide](docs/guide/en.
 | **[Title, tags, day, place](docs/guide/en.md#title-tags-day-place)** | Written into the file, for one picture or many at once; every field of EXIF, IPTC and XMP; names from a pattern, folders by date |
 | **[Smaller files, no extra data](docs/guide/en.md#smaller-files-and-no-extra-data)** | JPEG without loss, JPEG and HEIC with a chosen quality; the place or everything taken out, also into clean copies |
 | **[Descriptions by AI](docs/guide/en.md#descriptions-by-ai)** | Title, description, tags and readable text for whole folders, translated into Hungarian or German; with Ollama, LM Studio or Lemonade |
-| **[Encrypted pictures](docs/guide/en.md#encrypted-pictures)** | `photo.jpg.age` behind a lock, decrypted only in the memory |
+| **[Encrypted pictures](docs/guide/en.md#encrypted-pictures)** | `photo.jpg.age` behind a lock; opened with its password it is a picture like all others, decrypted only in the memory |
 | **[Plugins](docs/guide/en.md#plugins)** | What not everybody needs can be switched off, one by one |
 | **[Appearance](docs/guide/en.md#appearance)** and **[settings](docs/guide/en.md#the-settings-page-by-page)** | Light, dark, skins; everything else page by page |
 | **[Command line](docs/guide/en.md#command-line)** | Searching without the window, for scripts and timers |

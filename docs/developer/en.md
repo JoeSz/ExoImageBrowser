@@ -129,7 +129,7 @@ A plugin is a program of its own in a folder with a `plugin.toml`. The program s
 | `local-ai` | `ollama`: starts Ollama and holds it until the order is cancelled | whenever a model is needed |
 | `cloud-ai` | `key`, `has-key`: the key of a service, in the password store of the system | the page of the plugins |
 | `ollama-setup` | `set-up`, `load`, `remove`: Ollama and its models | the question in the window for descriptions and in the settings |
-| `encrypted-pictures` | `open`: decrypts a file into shared memory | small pictures, preview, comparing |
+| `encrypted-pictures` | `open`: decrypts a file into shared memory; `seal`: encrypts what lies there with the same password | everywhere a picture is read or written (`src/sealed.rs`) |
 | `layered-pictures` | `picture`: the finished picture of a Photoshop, Krita, OpenRaster or GIMP file, in shared memory | small pictures, preview, comparing, index |
 | `calendar` | `days`: how many pictures each day or month has, and the best one | the calendar |
 | `map` | `draw`: a map of any place and size, as a picture | the map |

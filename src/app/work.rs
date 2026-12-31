@@ -353,7 +353,7 @@ pub struct About {
     pub written: crate::fields::Written,
     /// What the model saw; true: that is written in the picture, false: it is only in the database.
     pub seen: Option<(index::Described, bool)>,
-    /// A model could look at it: videos and encrypted pictures are never described.
+    /// A model could look at it: videos are never described, and encrypted pictures only when a password has opened them.
     pub describable: bool,
     /// There is a database for its descriptions, and it counts.
     pub has_database: bool,
@@ -377,19 +377,32 @@ pub fn about(tell: Tell) -> Sender<Asked> {
     thread::spawn(move || {
         while let Ok(first) = asked.recv() {
             let Asked { path, describe, database } = asked.try_iter().last().unwrap_or(first);
-            // (Of an encrypted one only the window gets to know what stands in it.)
             let sealed = crate::sealed::is_sealed(&path);
-            let mut details =
-                if sealed { crate::sealed::details(&path) } else { index::details::read(&path) };
+            if sealed && !crate::sealed::is_locked(&path) {
+                // (A damaged file may trip a decoder up.)
+                let _ = std::panic::catch_unwind(|| crate::sealed::learn(&path));
+            }
+            let inside = crate::sealed::known(&path);
+            let mut details = index::details::of(&path);
             // (A damaged file may trip a reader up.)
             let more = || std::panic::catch_unwind(|| crate::fields::written(&path)).unwrap_or_default();
-            let written = if sealed { Default::default() } else { more() };
+            let written = match &inside {
+                Some(known) => known.written.clone(),
+                None if sealed => Default::default(),
+                None => more(),
+            };
             crate::seen::only_in_file(&mut details.in_file, &written);
-            let known = if database { index::described(&path, describe.as_deref()) } else { None };
+            // (What a database says about the others stands in the picture itself.)
+            let known = match sealed {
+                true => crate::describing::inside::said(&written),
+                false if database => index::described(&path, describe.as_deref()),
+                false => None,
+            };
             let seen = crate::seen::seen(&details, &written, known);
             let mark = ops::shrink::mark_of(&path);
-            let describable = !sealed && !crate::decode::is_video(&path) && crate::decode::is_picture(&path);
-            let has_database = database && crate::describe::file_for(&path, describe.as_deref()).is_some();
+            let describable = crate::sealed::is_open(&path) && !crate::decode::is_video(&path);
+            let has_database =
+                !sealed && database && crate::describe::file_for(&path, describe.as_deref()).is_some();
             let own_database = crate::describe::file_for(&path, None).is_some();
             let about = About { details, written, seen, describable, has_database, own_database, mark };
             tell.tell(News::About(path, Box::new(about)));
@@ -409,8 +422,12 @@ pub fn name_facts(files: Vec<PathBuf>, describe: Option<PathBuf>, tell: Tell) {
     thread::spawn(move || {
         for some in files.chunks(40) {
             let facts = some.iter().map(|path| {
-                let details = index::details::read(path);
-                let described = index::described(path, describe.as_deref()).unwrap_or_default();
+                let details = index::details::of(path);
+                let described = match crate::sealed::known(path) {
+                    Some(known) => crate::seen::of_sealed(&known),
+                    None => index::described(path, describe.as_deref()),
+                };
+                let described = described.unwrap_or_default();
                 let day = |text: &str| crate::notes::parsed(&crate::notes::day(text)?);
                 let day = details.taken.as_deref().and_then(day).or_else(|| day(&described.taken));
                 let title = if details.title.is_empty() { described.title } else { details.title };
@@ -447,7 +464,9 @@ pub fn find_jpegs(from: From, exclude: Vec<String>, asked: u64, tell: Tell) {
                 }
             }
         }
-        files.retain(|file| ops::shrink::can(file));
+        // (Encrypted ones only if a password opens them.)
+        let opens = |file: &Path| !crate::sealed::is_sealed(file) || crate::sealed::learn(file);
+        files.retain(|file| ops::shrink::can(file) && opens(file));
         files.sort();
         let bytes = files.iter().filter_map(|file| std::fs::metadata(file).ok()).map(|meta| meta.len()).sum();
         let done = files.iter().filter(|file| ops::shrink::mark_of(file).is_some()).count();
@@ -460,7 +479,7 @@ pub fn trial(path: PathBuf, rule: ops::Rule, folder: PathBuf, tell: Tell) {
     thread::spawn(move || {
         let failed = |error: io::Error| ops::Reason::Failed(error.to_string());
         let made = (|| {
-            let data = std::fs::read(&path).map_err(failed)?;
+            let data = crate::sealed::read(&path).map_err(ops::Reason::Failed)?;
             let rule = ops::Rule { again: true, previews: true, heic: true, ..rule };
             let new = ops::shrink::shrunk(&data, &rule).map_err(|not| match not {
                 ops::shrink::Not::Left(left) => ops::Reason::Left(left),
@@ -470,7 +489,13 @@ pub fn trial(path: PathBuf, rule: ops::Rule, folder: PathBuf, tell: Tell) {
             let _ = std::fs::remove_dir_all(&folder);
             std::fs::create_dir_all(&folder).map_err(failed)?;
             let file = folder.join(dirs::name_of(&path));
-            std::fs::write(&file, new).map_err(failed)?;
+            match crate::sealed::for_disk(&path, &new).map_err(ops::Reason::Failed)? {
+                Some(sealed) => {
+                    std::fs::write(&file, &sealed.data).map_err(failed)?;
+                    crate::sealed::written(&file, sealed, Arc::new(new));
+                }
+                None => std::fs::write(&file, new).map_err(failed)?,
+            }
             Ok(file)
         })();
         tell.tell(News::Trial(path, made));
@@ -482,7 +507,7 @@ pub fn common_tags(files: Vec<PathBuf>, tell: Tell) {
     thread::spawn(move || {
         let mut counts: HashMap<String, usize> = HashMap::new();
         for path in files.iter().take(300) {
-            for tag in index::details::read(path).tags {
+            for tag in index::details::of(path).tags {
                 *counts.entry(tag.strip_prefix("AI/").unwrap_or(&tag).to_string()).or_default() += 1;
             }
         }

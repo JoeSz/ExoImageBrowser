@@ -122,6 +122,9 @@ impl App {
                 let selected = if folder.is_none() { st.grid.paths(&selected) } else { vec![] };
                 (folder.map_or_else(|| st.folder.clone(), Path::to_path_buf), selected)
             };
+            if !selected.is_empty() && self.asked_first(selected.clone()).is_empty() {
+                return;
+            }
             self.prepare_describe(folder, selected, false, false);
         }
         self.ui().set_describe_open(true);
@@ -172,7 +175,7 @@ impl App {
             let st = &mut *st;
             st.describing.at_once = at_once;
             st.describing.selected = selected;
-            st.describing.selected.retain(|path| crate::decode::is_picture(path));
+            st.describing.selected.retain(|path| crate::sealed::is_open(path));
             st.describing.folder = folder;
             st.describing.state = DescribeState { todo: -1, ..DescribeState::default() };
             ui.set_describe_selected(st.describing.selected.len() as i32);
@@ -310,6 +313,7 @@ impl App {
             }
             (now.state.total, now.state.todo, now.state.texts) =
                 (all as i32, todo.len() as i32, texts as i32);
+            now.state.sealed = todo.iter().any(|path| crate::sealed::is_sealed(path));
             now.todo = Some(todo);
         }
         self.describe_model_chosen();

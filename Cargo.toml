@@ -1,6 +1,6 @@
 [package]
 name = "exoimagebrowser"
-version = "0.28.0"
+version = "0.29.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/JoeSz/ExoImageBrowser"
@@ -115,6 +115,13 @@ slint = { version = "1.19", default-features = false, features = ["renderer-soft
 [build-dependencies]
 slint-build = "1.19"
 exocommon-build = { path = "../exocommon/build-help" }
+
+# Passwords are slow on purpose; without this the tests would wait for minutes.
+[profile.dev.package.scrypt]
+opt-level = 3
+
+[profile.dev.package.salsa20]
+opt-level = 3
 
 [profile.release]
 strip = true

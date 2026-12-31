@@ -114,6 +114,19 @@ impl App {
             self.set_sorting(false);
         }
         // The index may have learned something since the last time.
+        self.read_shots();
+        match view {
+            Some(View::Calendar) => self.show_calendar(),
+            Some(View::Map) => self.show_map(),
+            None => {}
+        }
+    }
+
+    /// If one of the pages is open.
+    pub(super) fn read_shots(&self) {
+        if self.views.borrow().open.is_none() {
+            return;
+        }
         let (index, describe) = {
             let settings = &self.st.borrow().settings;
             (index_file(settings, &self.data), describe_file(settings))
@@ -123,11 +136,6 @@ impl App {
             let shots = Index::open(&index, describe.as_deref()).and_then(|index| index.shots(None));
             tell.tell(News::Shots(shots.map_err(|error| error.to_string())));
         });
-        match view {
-            Some(View::Calendar) => self.show_calendar(),
-            Some(View::Map) => self.show_map(),
-            None => {}
-        }
     }
 
     pub(super) fn shots_read(self: &Rc<App>, shots: Result<Vec<Shot>, String>) {

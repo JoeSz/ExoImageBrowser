@@ -99,6 +99,12 @@ pub fn only_in_file(file: &mut InFile, written: &Written) {
     file.tags.retain(|tag| own.contains(&last(tag)) || !kde.contains(&last(tag)));
 }
 
+/// The same for an encrypted picture that a password has opened: what a database would say stands in a field of its own there.
+pub fn of_sealed(known: &crate::sealed::Known) -> Option<Described> {
+    let more = crate::describing::inside::said(&known.written);
+    seen(&known.details, &known.written, more).map(|(seen, _)| seen)
+}
+
 /// None: no model has said anything about it. True: it is written in the picture.
 pub fn seen(details: &Details, written: &Written, database: Option<Described>) -> Option<(Described, bool)> {
     let in_file = sorted(details.in_file.tags.iter().filter_map(|tag| tag.strip_prefix("AI/")));

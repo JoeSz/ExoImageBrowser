@@ -38,6 +38,8 @@ export struct DescribeState {
     // Only the translation is made in the internet: at this service.
     translated-at: string,
     problem: string,
+    // Encrypted pictures are among them.
+    sealed: bool,
     // A run: how far it is.
     running: bool,
     paused: bool,
@@ -217,6 +219,9 @@ export component Describe inherits Shade {
                     Check {
                         text: @tr("Write title, description and tags into the pictures, too (what you have written there stays)");
                         on <=> root.form.files;
+                    }
+                    if root.state.sealed: Small {
+                        text: @tr("Encrypted pictures are among them: what the model says about these is written only into the pictures themselves, which are encrypted again.");
                     }
                     if Places.state != 0: PlacesRow {
                         ink: Look.quiet;

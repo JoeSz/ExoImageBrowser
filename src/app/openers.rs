@@ -181,6 +181,15 @@ impl App {
 
     pub(super) fn edit(self: &Rc<App>) {
         let editor = self.st.borrow().settings.editor.clone().filter(|text| !text.trim().is_empty());
+        // Only our viewer can change an encrypted one and encrypt it again.
+        if let Some(file) = self.targets().into_iter().next().filter(|file| crate::sealed::is_sealed(file)) {
+            if crate::sealed::is_locked(&file) {
+                return self.ask_password(&file);
+            }
+            if let Some(viewer) = start::viewer(None).filter(|viewer| start::is_our_viewer(viewer)) {
+                return self.open_in(&programs::named(&viewer.to_string_lossy(), &[]), vec![file]);
+            }
+        }
         let some = !self.targets().is_empty();
         let files = self.plain_targets();
         match (editor, files.first()) {

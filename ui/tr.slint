@@ -183,7 +183,16 @@ export global Tr {
         @tr("The passwords are forgotten.")
     }
     public pure function encrypted-stays() -> string {
-        @tr("Encrypted pictures cannot be changed here.")
+        @tr("Other programs cannot read encrypted pictures. ExoImageViewer shows and changes them.")
+    }
+    public pure function encrypted-locked() -> string {
+        @tr("Encrypted, and no password has opened it.")
+    }
+    public pure function encrypted-inside() -> string {
+        @tr("Encrypted: this can only be written into the picture itself, not into the database.")
+    }
+    public pure function encrypted-file() -> string {
+        @tr("Encrypted: this plugin needs the file itself and cannot read it.")
     }
     public pure function encrypted-off() -> string {
         @tr("Encrypted pictures are opened by a plugin that is switched off: Settings → Plugins.")

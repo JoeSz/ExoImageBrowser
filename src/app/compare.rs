@@ -5,7 +5,7 @@ use super::{model, App, ComparePicture, Tr};
 use crate::{sealed, texts};
 use slint::{ComponentHandle, Image};
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::rc::Rc;
 
 const MOST: usize = 4;
@@ -26,10 +26,6 @@ impl State {
     pub(super) fn has_sealed(&self) -> bool {
         self.paths.iter().any(|path| sealed::is_sealed(path))
     }
-}
-
-fn can_be_seen(path: &Path) -> bool {
-    crate::decode::is_picture(path) || (sealed::is_sealed(path) && !sealed::is_locked(path))
 }
 
 /// "best", "chosen by you", "same file", "97 %", "97 %, turned"; `one`: they are measured with the picture that was asked for.
@@ -75,7 +71,7 @@ impl App {
             };
             st.grid.paths(&places)
         };
-        let paths: Vec<PathBuf> = paths.into_iter().filter(|path| can_be_seen(path)).take(MOST).collect();
+        let paths: Vec<PathBuf> = paths.into_iter().filter(|path| sealed::is_open(path)).take(MOST).collect();
         if paths.len() < 2 {
             return self.toast(self.ui().global::<Tr>().invoke_two_for_comparing(), false);
         }

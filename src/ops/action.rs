@@ -1,16 +1,15 @@
 // What an extension of somebody else does with pictures. A picture that comes back becomes a new file beside the old one, which stays as it
 // is; a text goes to the user.
 
-use super::clean::free;
+use super::clean::{free, new_file};
 use super::journal::{Back, Entry, What};
 use super::run::{Outcome, Progress, Reason, Skipped};
 use crate::plugins::{self, in_language, Answer, Input, Output, Plugin};
+use crate::sealed;
 use exoimage_core::image_io::{
     encode_with_metadata, format_for_path, load_image, read_metadata, PngLevel, SaveOptions,
 };
 use image::{DynamicImage, ImageFormat};
-use std::fs::{self, File};
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::Arc;
@@ -70,8 +69,14 @@ pub fn act(
 }
 
 fn one(path: &Path, action: &Action, stop: &Arc<AtomicBool>) -> Result<Answer, String> {
+    let is_sealed = sealed::is_sealed(path);
     let picture = if action.only_path {
+        if is_sealed {
+            return Err(sealed::ONLY_NAME.into());
+        }
         None
+    } else if is_sealed {
+        Some(sealed::load(path).ok_or(sealed::LOCKED)?.seen())
     } else {
         // (A damaged file may trip a decoder up. The colours are the usual ones, sRGB.)
         let loaded =
@@ -109,7 +114,10 @@ fn plain(label: &str) -> String {
 }
 
 /// "IMG_1 - Negative.jpg". In the format of the old one if it can be written and holds all of it, otherwise as PNG.
+/// That of an encrypted one is encrypted, too.
 fn save(path: &Path, picture: &DynamicImage, label: &str) -> Result<Back, String> {
+    let (old, inside) = (path, sealed::name_inside(path));
+    let path = inside.as_deref().unwrap_or(path);
     let clear = picture.color().has_alpha() && picture.to_rgba8().pixels().any(|pixel| pixel.0[3] < 255);
     let format = format_for_path(path).filter(|format| match format {
         ImageFormat::Jpeg => !clear,
@@ -123,6 +131,7 @@ fn save(path: &Path, picture: &DynamicImage, label: &str) -> Result<Back, String
         label if label.is_empty() => format!("{stem}.{ending}"),
         label => format!("{stem} - {label}.{ending}"),
     };
+    let name = if inside.is_some() { format!("{name}.age") } else { name };
     let options = SaveOptions {
         format: format.unwrap_or(ImageFormat::Png),
         jpeg_quality: 92,
@@ -132,25 +141,20 @@ fn save(path: &Path, picture: &DynamicImage, label: &str) -> Result<Back, String
         background: [255; 3],
     };
     // (When, where, title and tags stay with it; the colours are sRGB now.)
-    let mut about = read_metadata(path);
+    let mut about = sealed::held(old).ok_or(sealed::LOCKED)?.at(read_metadata);
     about.icc = None;
     let flat = if clear { None } else { Some(DynamicImage::ImageRgb8(picture.to_rgb8())) };
     let data = encode_with_metadata(flat.as_ref().unwrap_or(picture), &about, &options, &AtomicU8::new(0));
     let data = data.map_err(|error| error.to_string())?;
     let folder = path.parent().unwrap_or(Path::new("."));
-    let place = free(folder, Path::new(&name));
-    let mut file = File::create_new(&place).map_err(|error| error.to_string())?;
-    if let Err(error) = file.write_all(&data).and_then(|()| file.sync_all()) {
-        let _ = fs::remove_file(&place);
-        return Err(error.to_string());
-    }
-    Ok(Back::Copy { path: place, size: data.len() as u64, from: None })
+    new_file(&free(folder, Path::new(&name)), data, old)
 }
 
 #[cfg(test)]
 pub mod tests {
     use super::*;
     use crate::ops::testing::Temp;
+    use std::fs;
 
     #[test]
     fn a_new_file_beside_the_old_one() {

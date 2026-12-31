@@ -21,6 +21,7 @@ pub struct Shot {
 impl Index {
     /// All of this folder and below it; None: all that there are.
     pub fn shots(&self, folder: Option<&Path>) -> rusqlite::Result<Vec<Shot>> {
+        self.take_opened()?;
         let (condition, values) = self.conditions(folder, &[], false);
         let sql = format!(
             "SELECT i.path, i.size, i.modified, {}, i.rating, i.width, i.height, i.lat, i.lon, {} {} WHERE {condition} ORDER BY i.path",

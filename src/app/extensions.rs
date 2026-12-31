@@ -47,6 +47,9 @@ impl App {
             Some(ENCRYPTED) => tr.invoke_encrypted_off(),
             Some(_) => tr.invoke_ai_off(),
             None if why == NO_KEY => tr.invoke_no_key(),
+            None if why == crate::sealed::LOCKED => tr.invoke_encrypted_locked(),
+            None if why == crate::sealed::ONLY_INSIDE => tr.invoke_encrypted_inside(),
+            None if why == crate::sealed::ONLY_NAME => tr.invoke_encrypted_file(),
             None => why.into(),
         }
     }

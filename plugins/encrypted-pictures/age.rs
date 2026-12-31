@@ -1,8 +1,9 @@
-// Files that are encrypted with a password in the format of age (age-encryption.org/v1), as ExoImageViewer writes them. Only reading.
+// Files that are encrypted with a password in the format of age (age-encryption.org/v1), as ExoImageViewer writes them, too.
 
 use base64::prelude::{Engine, BASE64_STANDARD, BASE64_STANDARD_NO_PAD};
 use ring::aead::{Aad, LessSafeKey, Nonce, UnboundKey, CHACHA20_POLY1305};
 use ring::hkdf::{KeyType, Salt, HKDF_SHA256};
+use ring::rand::{SecureRandom, SystemRandom};
 use ring::{digest, hmac};
 use std::io::Read;
 use std::path::Path;
@@ -13,6 +14,8 @@ pub const CHUNK: usize = 64 * 1024;
 const TAG: usize = 16;
 /// More is not tried: a file could stop the computer with it. (Usual are 18: about a second and 256 MB of memory.)
 const MOST_SLOWNESS: u8 = 22;
+/// What is written is never less slow than this.
+const LEAST_SLOWNESS: u8 = 18;
 /// No picture file is larger.
 const LONGEST: u64 = 1 << 30;
 const LONGEST_KEY_FILE: u64 = 16 << 20;
@@ -92,7 +95,7 @@ pub fn key_of(words: &[u8], salt: &[u8], slowness: u8) -> Result<LessSafeKey, St
 /// What stands before the picture.
 pub struct Head<'a> {
     salt: Vec<u8>,
-    slowness: u8,
+    pub slowness: u8,
     /// The key of the file, encrypted with the password.
     body: Vec<u8>,
     signed: &'a [u8],
@@ -154,4 +157,39 @@ impl Head<'_> {
         }
         (count > 0).then_some(out)
     }
+}
+
+/// The encrypted file, and its key. It is read again before it counts: the file from before is gone after this.
+pub fn seal(plain: &[u8], words: &[u8], slowness: u8) -> Result<(Vec<u8>, FileKey), String> {
+    let random = || -> Result<[u8; 16], String> {
+        let mut bytes = [0; 16];
+        SystemRandom::new().fill(&mut bytes).map_err(|_| "no random numbers")?;
+        Ok(bytes)
+    };
+    let slowness = slowness.clamp(LEAST_SLOWNESS, MOST_SLOWNESS);
+    let (key, salt, start): (FileKey, _, _) = (random()?, random()?, random()?);
+    let mut body = key.to_vec();
+    key_of(words, &salt, slowness)?
+        .seal_in_place_append_tag(nonce(0, false), Aad::empty(), &mut body)
+        .map_err(|_| "too long")?;
+    let base64 = |bytes: &[u8]| BASE64_STANDARD_NO_PAD.encode(bytes);
+    let head = format!("{INTRO}\n-> scrypt {} {slowness}\n{}\n---", base64(&salt), base64(&body));
+    let sign = hmac::Key::new(hmac::HMAC_SHA256, &derived(&key, &[], b"header"));
+    let sum = hmac::sign(&sign, head.as_bytes());
+    let mut out = [head.as_bytes(), b" ", base64(sum.as_ref()).as_bytes(), b"\n", &start].concat();
+    let payload = cipher(&derived(&key, &start, b"payload"));
+    let count = plain.len().div_ceil(CHUNK).max(1);
+    for n in 0..count {
+        let mut chunk = plain[n * CHUNK..plain.len().min((n + 1) * CHUNK)].to_vec();
+        payload
+            .seal_in_place_append_tag(nonce(n as u64, n + 1 == count), Aad::empty(), &mut chunk)
+            .map_err(|_| "too long")?;
+        out.extend(chunk);
+    }
+    let again = Head::read(&out)?;
+    let found = again.open(words)?.and_then(|found| again.plain(&found));
+    if found.as_deref() != Some(plain) {
+        return Err("reading it again gave something else".into());
+    }
+    Ok((out, key))
 }

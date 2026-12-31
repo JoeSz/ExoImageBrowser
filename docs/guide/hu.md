@@ -214,8 +214,12 @@ A jelszóval titkosított képek (például `nyaralás.jpg.age`, az **age** form
 
 - **Megnyitás:** dupla kattintás vagy **Enter**, aztán a jelszó, és ha van, a kulcsfájl. Ha a jelszó jó, a rendes kis kép jelenik meg, a jobb felső sarkában kis zöld lakattal. A többi titkosított képen is magától kipróbálja.
 - Ezután a nagy előnézetben (**F3**) és az összehasonlításban (**F8**) is látszik. Újabb dupla kattintásra az ExoImageViewer nyitja meg, és a jelszót is megkapja.
-- **Biztonság:** a jelszó és a visszafejtett kép csak a memóriában van, a program bezárásáig. A menü **A titkosított képek jelszavának elfelejtése** pontja előbb is törli. Sem a kis képük, sem az adataik nem kerülnek a gyorsítótárba, az indexbe vagy az adatbázisba; keresni csak a nevükre lehet.
-- Áthelyezni, másolni, átnevezni és törölni úgy lehet, mint a többit. Leírást, csillagot vagy címkét nem lehet beléjük írni, és az AI-leírás kihagyja őket.
+- **Minden más úgy megy, mint a többi képnél:** módosítható a cím, a leírás, a címkék, a csillagok, az idő és a hely, leírathatók egy modellel, kisebbíthetők, kivehetők belőlük az extra adatok, és megtalálja őket a keresés, a naptár, a térkép és a hasonló képek keresése is. A különbség csak az, hogyan vannak a lemezen: minden módosítás után újra titkosítja a képet, ugyanazzal a jelszóval. Ez képenként nagyjából két másodperc.
+- **Biztonság:** a jelszó és minden, amit visszafejtett, csak a memóriában van, a program bezárásáig. A menü **A titkosított képek jelszavának elfelejtése** pontja előbb is törli. Sem a kis képük, sem a bennük lévő adatok nem kerülnek a gyorsítótárba, az indexbe vagy az adatbázisba. Ezért a következő indítás után csak a nevükre lehet keresni, amíg meg nem adsz egy jelszót: utána a program a háttérben magától megnyitja a többit is, amelyikhez jó.
+- Áthelyezhetők, másolhatók, átnevezhetők és törölhetők, mint a többi.
+- **Amit a modell ír**, az csak magában a képben van, az adatbázisban nem: a cím, a leírás, a címkék, a képen lévő szöveg és a második nyelv, mind titkosítva. Amit te írtál bele, az megmarad akkor is, ha a modell újra megnézi.
+- **Visszavonás** (**Ctrl+Z**): a módosított adatokat csak a program bezárásáig hozza vissza, mert a lemezen lévő listába ezekről semmi nem kerül.
+- **Más programok** nem tudják olvasni őket; az **F4** az ExoImageViewerben nyitja meg, az módosítani is tudja, és újra titkosítja.
 - Egy kép megnyitása kb. 1 másodperc, mert a jelszó szándékosan lassú; egyszerre egyet nyit meg, a láthatókkal kezdve.
 
 ## Bővítmények
@@ -231,7 +235,7 @@ A **Beállítások → Bővítmények** oldalon látod, melyik bővítmény van 
 - **Naptár** és **Térkép:** a két ilyen nevű nézet.
 - **Titkosított képek:** a jelszóval titkosított képek megnyitása. Ha kikapcsolod, a jelszavak azonnal törlődnek, és a képek helyén lakat marad.
 
-A bővítmények a program melletti `plugins` mappában vannak: ha a programot átmásolod máshová, ezt is vidd magaddal. **Mások bővítményei** az oldalon kiírt mappába tehetők. Ki vannak kapcsolva, amíg be nem kapcsolod őket; utána a kép menüjében, a **Bővítmények** alatt ott van, mit tudnak, több kijelölt képre is (ott az utolsó pont erre az oldalra visz). Ha az eredmény kép, új fájl lesz belőle az eredeti mellett, az eredetihez soha nem nyúl (a **Ctrl+Z** az új fájlt elveszi); ha szöveg, egy ablakban jelenik meg, ahonnan kimásolható. A bővítmény ugyanolyan program, mint bármelyik másik: csak olyat kapcsolj be, amelyiknek a készítőjében megbízol. Titkosított képet nem kapnak. [Hogyan működnek](../developer/hu.md#bővítmények).
+A bővítmények a program melletti `plugins` mappában vannak: ha a programot átmásolod máshová, ezt is vidd magaddal. **Mások bővítményei** az oldalon kiírt mappába tehetők. Ki vannak kapcsolva, amíg be nem kapcsolod őket; utána a kép menüjében, a **Bővítmények** alatt ott van, mit tudnak, több kijelölt képre is (ott az utolsó pont erre az oldalra visz). Ha az eredmény kép, új fájl lesz belőle az eredeti mellett, az eredetihez soha nem nyúl (a **Ctrl+Z** az új fájlt elveszi); ha szöveg, egy ablakban jelenik meg, ahonnan kimásolható. A bővítmény ugyanolyan program, mint bármelyik másik: csak olyat kapcsolj be, amelyiknek a készítőjében megbízol. A megnyitott titkosított képet a memóriában kapják meg, és az eredmény is titkosítva lesz; amelyik bővítménynek maga a fájl kell, az nem tudja elolvasni. [Hogyan működnek](../developer/hu.md#bővítmények).
 
 ## Megjelenés
 

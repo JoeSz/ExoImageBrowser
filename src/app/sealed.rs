@@ -3,6 +3,7 @@
 use super::work::{self, For, News};
 use super::{App, Tr};
 use crate::dirs::name_of;
+use crate::index::keeper::Order;
 use crate::plugins::{self, ENCRYPTED};
 use crate::sealed::{self, Refused};
 use slint::ComponentHandle;
@@ -106,6 +107,9 @@ impl App {
             self.show_sorting();
         }
         self.preview_follows();
+        // They can be searched for, too (or not any more), and stand in the calendar and on the map.
+        let _ = self.orders.send(Order::Passwords);
+        self.read_shots();
         // The sidebar, too.
         let about = self.st.borrow_mut().about.take();
         self.ask_about(about);
@@ -117,7 +121,24 @@ impl App {
         file.is_some_and(|file| sealed::is_locked(&file.path))
     }
 
-    /// For what writes into pictures: the selected ones, without those that are encrypted. If there are only such, it is said.
+    /// For what looks into the pictures or writes into them: the selected ones. If one of them is still locked, nothing happens (none) but
+    /// the question for its password.
+    pub(super) fn open_targets(&self) -> Vec<PathBuf> {
+        self.asked_first(self.targets())
+    }
+
+    /// The same for these.
+    pub(super) fn asked_first(&self, files: Vec<PathBuf>) -> Vec<PathBuf> {
+        match files.iter().find(|file| sealed::is_locked(file)) {
+            Some(locked) => {
+                self.ask_password(locked);
+                vec![]
+            }
+            None => files,
+        }
+    }
+
+    /// For other programs, which cannot read encrypted pictures: the selected ones without those. If there are only such, it is said.
     pub(super) fn plain_targets(&self) -> Vec<PathBuf> {
         let mut files = self.targets();
         let some = !files.is_empty();

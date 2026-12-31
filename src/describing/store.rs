@@ -85,6 +85,13 @@ impl Store {
         Ok(Store { db, columns })
     }
 
+    /// For encrypted pictures: nothing of it ever touches the disk.
+    pub fn in_memory() -> rusqlite::Result<Store> {
+        let store = Store::open(Path::new(":memory:"))?;
+        store.db.execute_batch("PRAGMA temp_store = MEMORY;")?;
+        Ok(store)
+    }
+
     /// Only to look into it: nothing is made or changed.
     pub fn open_to_read(file: &Path) -> rusqlite::Result<Store> {
         let db = Connection::open_with_flags(file, OpenFlags::SQLITE_OPEN_READ_ONLY)?;

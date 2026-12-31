@@ -60,6 +60,15 @@ impl InFile {
     }
 }
 
+/// Also of an encrypted picture that a password has opened. (Not for anything that is written to the disk: that is what `read` is for.)
+pub fn of(path: &Path) -> Details {
+    if crate::sealed::is_sealed(path) {
+        return crate::sealed::details(path);
+    }
+    read(path)
+}
+
+/// Nothing of an encrypted picture: this goes into the index.
 pub fn read(path: &Path) -> Details {
     // A damaged file may trip a reader up.
     std::panic::catch_unwind(|| look(path)).unwrap_or_default()

@@ -7,6 +7,7 @@ pub mod digikam;
 pub mod geo;
 pub mod geo_load;
 pub mod goals;
+pub mod inside;
 pub mod labels;
 pub mod matrix;
 pub mod run;

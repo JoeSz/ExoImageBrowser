@@ -23,7 +23,7 @@ impl App {
 
     pub(super) fn foreign_act(&self, index: i32) {
         let action = usize::try_from(index).ok().and_then(|index| self.foreign().into_iter().nth(index));
-        let files = self.plain_targets();
+        let files = self.open_targets();
         if let Some(action) = action.filter(|_| !files.is_empty()) {
             let _ = self.worker.jobs.send(Job::Action { files, action });
         }

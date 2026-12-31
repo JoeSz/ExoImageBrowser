@@ -3,6 +3,7 @@
 // script before (sync_kde and sync_files).
 
 use crate::notes::Values;
+use crate::{fields, sealed};
 use rusqlite::{params, Connection};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, UNIX_EPOCH};
@@ -90,14 +91,34 @@ pub fn waiting(
     } else {
         "coalesce(kde_synced, '') <> coalesce(described, '')"
     };
+    let is_new = |row: &Row| {
+        let Some(rights) = files.filter(|_| rights) else { return true };
+        let texts =
+            row.file_tags != row.tags || row.file_title != row.title || row.file_desc != row.description;
+        texts
+            || (row.is_photo
+                && (ours_before(&row.file_meta, COPYRIGHT[0]) != rights.copyright_of(&row.taken)
+                    || ours_before(&row.file_meta, CREATOR[0]) != rights.creator))
+    };
+    let mut found = rows(db, other, [])?;
+    found.retain(|row| wanted(Path::new(&row.path)) && is_new(row));
+    Ok(found)
+}
+
+/// All about one picture, whatever was written into it.
+pub fn of_one(db: &Connection, path: &Path) -> rusqlite::Result<Option<Row>> {
+    Ok(rows(db, "path = ?1", [path.to_str()])?.pop())
+}
+
+fn rows(db: &Connection, which: &str, values: impl rusqlite::Params) -> rusqlite::Result<Vec<Row>> {
     let mut rows = db.prepare(&format!(
         "SELECT path, coalesce(described, ''), mtime, coalesce(title, ''), coalesce(description, ''), coalesce(description2, ''), t,
              coalesce(kde_tags, ''), coalesce(kde_comment, ''), coalesce(file_tags, ''), coalesce(file_title, ''),
              coalesce(file_desc, ''), coalesce(camera, '') <> '' AND coalesce(kind, '') <> 'screenshot', coalesce(taken, ''),
              coalesce(file_meta, '')
-         FROM (SELECT *, trim(coalesce(tags, '') || ';' || coalesce(tags2, ''), ';') AS t FROM photos) WHERE {other} ORDER BY path"
+         FROM (SELECT *, trim(coalesce(tags, '') || ';' || coalesce(tags2, ''), ';') AS t FROM photos) WHERE {which} ORDER BY path"
     ))?;
-    let rows = rows.query_map([], |row| {
+    let rows = rows.query_map(values, |row| {
         let (first, second): (String, String) = (row.get(4)?, row.get(5)?);
         let both =
             [first.as_str(), second.as_str()].into_iter().filter(|text| !text.is_empty()).collect::<Vec<_>>();
@@ -119,16 +140,7 @@ pub fn waiting(
             file_meta: row.get(14)?,
         })
     })?;
-    let is_new = |row: &Row| {
-        let Some(rights) = files.filter(|_| rights) else { return true };
-        let texts =
-            row.file_tags != row.tags || row.file_title != row.title || row.file_desc != row.description;
-        texts
-            || (row.is_photo
-                && (ours_before(&row.file_meta, COPYRIGHT[0]) != rights.copyright_of(&row.taken)
-                    || ours_before(&row.file_meta, CREATOR[0]) != rights.creator))
-    };
-    rows.filter(|row| row.as_ref().map_or(true, |row| wanted(Path::new(&row.path)) && is_new(row))).collect()
+    rows.collect()
 }
 
 /// Ours from before go, all others stay, the new ones come. Also returns which of them are ours now.
@@ -232,8 +244,8 @@ impl Beside {
 }
 
 /// Into the picture itself: title and description where there is none, the tags below "AI/". The picture stays as it is, its
-/// date grows by one second, so that programs for backups see it (as in the script).
-pub fn to_file(db: &Connection, row: &Row, rights: &Rights) -> rusqlite::Result<Gone> {
+/// date grows by one second, so that programs for backups see it (as in the script). `said`: for the field of an encrypted one (inside.rs).
+pub fn to_file(db: &Connection, row: &Row, rights: &Rights, said: Option<String>) -> rusqlite::Result<Gone> {
     let path = PathBuf::from(&row.path);
     let time = |path: &Path| std::fs::metadata(path).and_then(|meta| meta.modified()).ok();
     let seconds =
@@ -281,6 +293,7 @@ pub fn to_file(db: &Connection, row: &Row, rights: &Rights) -> rusqlite::Result<
         tags: Some(tags),
         copyright: copyright.clone(),
         artist: artist.clone(),
+        fields: said.map(|said| [(fields::said_key(), said)].into()),
         ..Values::default()
     };
     let new = wanted.other_than(&there);
@@ -297,7 +310,12 @@ pub fn to_file(db: &Connection, row: &Row, rights: &Rights) -> rusqlite::Result<
             return Ok(Gone::Failed("the texts did not arrive in the file".into()));
         }
         let later = before + Duration::from_secs(1);
-        let _ = std::fs::File::options().write(true).open(&path).and_then(|file| file.set_modified(later));
+        if sealed::is_sealed(&path) {
+            let _ = sealed::set_time(&path, later);
+        } else {
+            let _ =
+                std::fs::File::options().write(true).open(&path).and_then(|file| file.set_modified(later));
+        }
     }
     db.execute(
         "UPDATE photos SET mtime = ?2, file_tags = ?3, file_title = ?4, file_desc = ?5, file_meta = ?6 WHERE path = ?1",
@@ -367,7 +385,7 @@ mod tests {
         let db = described(&dir, &file);
         let old = std::fs::metadata(&file).unwrap().modified().unwrap();
         let rows = waiting(&db, Some(&Rights::default()), |_| true).unwrap();
-        assert_eq!(to_file(&db, &rows[0], &Rights::default()).unwrap(), Gone::Written);
+        assert_eq!(to_file(&db, &rows[0], &Rights::default(), None).unwrap(), Gone::Written);
         let now = Values::of_file(&file);
         assert_eq!((now.title.as_deref(), now.description.as_deref()), (Some("Mine"), Some("Egy hiúz.")));
         let mut tags = now.tags.unwrap();
@@ -381,7 +399,7 @@ mod tests {
         // Other tags: the old ones of ours go.
         db.execute("UPDATE photos SET tags = 'macska', tags2 = '', description = 'Egy macska.'", []).unwrap();
         let rows = waiting(&db, Some(&Rights::default()), |_| true).unwrap();
-        assert_eq!(to_file(&db, &rows[0], &Rights::default()).unwrap(), Gone::Written);
+        assert_eq!(to_file(&db, &rows[0], &Rights::default(), None).unwrap(), Gone::Written);
         let now = Values::of_file(&file);
         let mut tags = now.tags.unwrap();
         tags.sort();
@@ -398,7 +416,7 @@ mod tests {
             .unwrap();
         db.execute("UPDATE photos SET tags = 'kutya'", []).unwrap();
         let rows = waiting(&db, Some(&Rights::default()), |_| true).unwrap();
-        assert!(matches!(to_file(&db, &rows[0], &Rights::default()).unwrap(), Gone::Failed(_)));
+        assert!(matches!(to_file(&db, &rows[0], &Rights::default(), None).unwrap(), Gone::Failed(_)));
     }
 
     #[test]
@@ -412,7 +430,7 @@ mod tests {
         let rights = Rights { copyright: "Copyright (c) {year} Joe".into(), creator: "Joe".into() };
         let write = |rights: &Rights| {
             let rows = waiting(&db, Some(rights), |_| true).unwrap();
-            rows.iter().for_each(|row| assert_eq!(to_file(&db, row, rights).unwrap(), Gone::Written));
+            rows.iter().for_each(|row| assert_eq!(to_file(&db, row, rights, None).unwrap(), Gone::Written));
             let now = Values::of_file(&file);
             (rows.len(), now.copyright.unwrap_or_default(), now.artist.unwrap_or_default())
         };

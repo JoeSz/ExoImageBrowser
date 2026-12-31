@@ -1,10 +1,11 @@
 // What people write about a picture (title, description, tags, stars, day, place, author) as one set of values: read from
 // the file, compared, and written into it. The reading and writing itself is the shared code of ExoImageViewer.
 
-use crate::{blocks, fields};
+use crate::held::Held;
+use crate::{blocks, fields, sealed};
 use chrono::{Local, NaiveDateTime, TimeZone};
 use exoimage_core::image_io::{
-    clean_tag, moved, place, read_details, read_notes, shown_tag, write_atomic, write_notes, NotesEdit, Place,
+    clean_tag, moved, place, read_details, read_notes, shown_tag, write_notes, NotesEdit, Place,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -49,16 +50,20 @@ fn other<T: Clone + PartialEq>(wanted: &Option<T>, now: &Option<T>) -> Option<T>
 }
 
 impl Values {
+    /// (Of an encrypted one nothing as long as no password has opened it.)
     pub fn of_file(path: &Path) -> Values {
+        let Some(file) = sealed::held(path) else { return Values::default() };
         // A damaged file may trip a reader up.
-        std::panic::catch_unwind(|| look(path)).unwrap_or_default()
+        let look = std::panic::AssertUnwindSafe(|| look(&file));
+        let modified = std::fs::metadata(path).and_then(|meta| meta.modified()).ok().map(seconds);
+        std::panic::catch_unwind(look).map(|values| Values { modified, ..values }).unwrap_or_default()
     }
 
     /// With those of the other fields that `wanted` changes.
     pub fn of_file_for(path: &Path, wanted: &Values) -> Values {
         let mut values = Values::of_file(path);
         if let Some(fields) = &wanted.fields {
-            let known = fields::read(path).unwrap_or_default();
+            let known = sealed::held(path).and_then(|file| fields::read(&file)).unwrap_or_default();
             let text = |key: &String| {
                 known.iter().find(|f| f.key == *key).map(|f| f.text.clone()).unwrap_or_default()
             };
@@ -106,19 +111,34 @@ impl Values {
         }
     }
 
-    /// Writes them into the file (and beside it for KDE); the pixels stay, and the date of the file does, too.
+    /// Writes them into the file (and beside it for KDE); the pixels stay, and the date of the file does, too. An encrypted one is encrypted
+    /// again with its password.
     pub fn write(&self, path: &Path) -> Result<(), String> {
-        if !blocks::is_heif_file(path) {
-            return self.write_plain(path);
+        let wanted = self
+            .modified
+            .and_then(|at| u64::try_from(at).ok())
+            .map(|at| UNIX_EPOCH + Duration::from_secs(at));
+        // (The date is that of this file, not of the one that is only for the time being.)
+        let inside = Values { modified: None, ..self.clone() };
+        let blocks_only = |file: &Held| -> Result<(), String> {
+            let data = file.read().map_err(|error| error.to_string())?;
+            file.write(&blocks::changed(&data, |file| inside.write_plain(file))?)
+        };
+        if sealed::is_sealed(path) {
+            return sealed::edit(path, wanted, |file| match () {
+                () if inside.is_empty() => Ok(()),
+                () if blocks::is_heif_file(file) => blocks_only(file),
+                () => inside.write_plain(file),
+            });
+        }
+        let file = Held::disk(path);
+        if !blocks::is_heif_file(&file) {
+            return self.write_plain(&file);
         }
         let text = |error: std::io::Error| error.to_string();
         let before = std::fs::metadata(path).and_then(|meta| meta.modified()).map_err(text)?;
-        // (The date is that of this file, not of the one that is only for the time being.)
-        let inside = Values { modified: None, ..self.clone() };
         if !inside.is_empty() {
-            let data = std::fs::read(path).map_err(text)?;
-            let new = blocks::changed(&data, |file| inside.write_plain(file))?;
-            write_atomic(path, &new).map_err(|error| error.to_string())?;
+            blocks_only(&file)?;
         }
         let beside = NotesEdit {
             description: self.description.clone(),
@@ -130,18 +150,15 @@ impl Values {
             // For KDE; on a disk that has no place for it, it is in the file all the same.
             let _ = write_notes(path, &beside);
         }
-        let wanted = self
-            .modified
-            .and_then(|at| u64::try_from(at).ok())
-            .map(|at| UNIX_EPOCH + Duration::from_secs(at));
         let time = wanted.unwrap_or(before);
         File::options().write(true).open(path).and_then(|file| file.set_modified(time)).map_err(text)
     }
 
-    fn write_plain(&self, path: &Path) -> Result<(), String> {
+    fn write_plain(&self, file: &Held) -> Result<(), String> {
         let mut wanted = self.clone();
         let mut left_out = false;
-        if place(path) != Place::File {
+        let place = file.at(place);
+        if place != Place::File {
             // KDE keeps only these beside a file that cannot be written.
             let beside = Values {
                 description: self.description.clone(),
@@ -150,7 +167,7 @@ impl Values {
                 modified: self.modified,
                 ..Values::default()
             };
-            if place(path) == Place::Nowhere {
+            if place == Place::Nowhere {
                 return Err("nothing can be written into this kind of file".into());
             }
             left_out = beside != *self;
@@ -167,16 +184,18 @@ impl Values {
         let mut fields = wanted.fields.clone().unwrap_or_default();
         fields.extend(wanted.taken.clone().map(|text| ("taken".to_string(), text)));
         fields.extend(wanted.place.clone().map(|text| ("position".to_string(), text)));
-        let before = std::fs::metadata(path).and_then(|meta| meta.modified()).ok();
+        let time = |path| std::fs::metadata(path).and_then(|meta| meta.modified()).ok();
+        let before = file.on_disk().and_then(time);
         // (First the part that may not be understood: then nothing has happened.)
         if !fields.is_empty() {
-            fields::write(path, &fields)?;
+            fields::write(file, &fields)?;
         }
         if !notes.is_empty() {
-            write_notes(path, &notes).map_err(|error| error.to_string())?;
+            file.at(|path| write_notes(path, &notes)).map_err(|error| error.to_string())?;
         }
         let time = wanted.modified.and_then(|at| u64::try_from(at).ok());
-        if let Some(time) = time.map(|at| UNIX_EPOCH + Duration::from_secs(at)).or(before) {
+        let time = time.map(|at| UNIX_EPOCH + Duration::from_secs(at)).or(before);
+        if let Some((path, time)) = file.on_disk().zip(time) {
             let set = File::options().write(true).open(path).and_then(|file| file.set_modified(time));
             if wanted.modified.is_some() {
                 set.map_err(|error| error.to_string())?;
@@ -191,12 +210,12 @@ impl Values {
     }
 }
 
-fn look(path: &Path) -> Values {
-    let notes = read_notes(path);
-    let details = if blocks::is_heif_file(path) {
-        blocks::look(path, read_details).flatten()
+fn look(file: &Held) -> Values {
+    let notes = file.at(read_notes);
+    let details = if blocks::is_heif_file(file) {
+        blocks::look(file, |file| file.at(read_details)).flatten()
     } else {
-        read_details(path)
+        file.at(read_details)
     };
     let details = details.unwrap_or_default();
     let field = |key: &str| {
@@ -211,7 +230,7 @@ fn look(path: &Path) -> Values {
         artist: Some(notes.artist),
         copyright: Some(notes.copyright),
         rating: Some(notes.rating),
-        modified: std::fs::metadata(path).and_then(|meta| meta.modified()).ok().map(seconds),
+        modified: None,
         fields: None,
     }
 }

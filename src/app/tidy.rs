@@ -7,7 +7,7 @@ use crate::fields::{self, Field};
 use crate::index::words::fold;
 use crate::notes::{self, Values};
 use crate::ops::{Change, Clean, Edit, How, Left, Outcome, Reason, Rule};
-use crate::{decode, texts};
+use crate::{sealed, texts};
 use slint::ComponentHandle;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -43,7 +43,11 @@ impl App {
             st.grid.pick.focus().and_then(|i| st.grid.files.get(i)).map(|file| file.path.clone())
         };
         let Some(path) = path else { return self.toast(tr.invoke_nothing_chosen(), false) };
-        let fields = std::panic::catch_unwind(|| fields::read(&path)).ok().flatten();
+        if sealed::is_locked(&path) {
+            return self.ask_password(&path);
+        }
+        let read = || sealed::held(&path).and_then(|file| fields::read(&file));
+        let fields = std::panic::catch_unwind(read).ok().flatten();
         let Some(fields) = fields else {
             return self.toast(tr.invoke_no_fields(name_of(&path).into()), false);
         };
@@ -147,8 +151,12 @@ impl App {
     // ---------- extra data ----------
 
     pub(super) fn open_clean(&self) {
-        let files: Vec<PathBuf> =
-            self.targets().into_iter().filter(|file| decode::is_picture(file)).collect();
+        let some = !self.targets().is_empty();
+        let files = self.open_targets();
+        if some && files.is_empty() {
+            return;
+        }
+        let files: Vec<PathBuf> = files.into_iter().filter(|file| sealed::is_open(file)).collect();
         let ui = self.ui();
         let tr = ui.global::<Tr>();
         if files.is_empty() {
@@ -192,6 +200,9 @@ impl App {
                 vec![]
             }
         };
+        if !selected.is_empty() && self.asked_first(selected.clone()).is_empty() {
+            return;
+        }
         let folder = folder.map_or_else(|| self.st.borrow().folder.clone(), Path::to_path_buf);
         ui.set_shrink_selected(selected.len() as i32);
         ui.set_shrink_folder(name_of(&folder).into());
@@ -301,7 +312,7 @@ impl App {
     pub(super) fn reason_text(&self, reason: &Reason) -> SharedString {
         match reason {
             Reason::Left(left) => self.ui().global::<Tr>().invoke_left_out(*left as i32),
-            Reason::Failed(text) => text.as_str().into(),
+            Reason::Failed(text) => self.plugin_words(text),
             Reason::Same | Reason::Itself | Reason::Chosen => "".into(),
         }
     }

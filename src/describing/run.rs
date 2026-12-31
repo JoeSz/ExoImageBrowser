@@ -2,10 +2,10 @@
 // is left out, so it can be stopped at any time and goes on where it was. A picture that cannot be described stops nobody.
 
 use super::translate::{Text, Translator, Words};
-use super::{answer, ask, geo::Geo, goals, labels, series, store::Described, store::Store};
+use super::{answer, ask, geo::Geo, goals, inside, labels, series, store::Described, store::Store};
 use crate::ai::ollama;
 use crate::ai::server::{Kind, Model, Question, Server};
-use crate::{decode, describe, index::details};
+use crate::{decode, describe, index::details, sealed};
 use exoimage_core::setup::{ollama::ADDRESS, running::answers};
 use image::codecs::jpeg::JpegEncoder;
 use image::{imageops, GrayImage, RgbaImage};
@@ -153,7 +153,7 @@ fn mtime(path: &Path) -> Option<i64> {
 }
 
 /// All pictures below, and those of them that are still to be described. `again`: all of them.
-/// Not through links, hidden folders and the small pictures of a NAS.
+/// Not through links, hidden folders and the small pictures of a NAS. Encrypted ones only if a password opens them.
 pub fn look(scope: &Scope, database: &Path, again: bool, stop: &Switch) -> (usize, Vec<PathBuf>) {
     let mut all = Vec::new();
     let mut todo: Vec<PathBuf> = scope.places.clone();
@@ -179,6 +179,7 @@ pub fn look(scope: &Scope, database: &Path, again: bool, stop: &Switch) -> (usiz
             }
         }
     }
+    all.retain(|path| !stop.stopped() && (!sealed::is_sealed(path) || sealed::learn(path)));
     all.sort();
     let known = if again || !database.is_file() {
         None
@@ -186,13 +187,22 @@ pub fn look(scope: &Scope, database: &Path, again: bool, stop: &Switch) -> (usiz
         Store::open_to_read(database).and_then(|store| store.done()).ok()
     };
     let known = known.unwrap_or_default();
-    let left =
-        all.iter().filter(|path| known.get(*path).copied() != mtime(path) || !known.contains_key(*path));
+    let is_done = |path: &Path| {
+        // (What is said about an encrypted one stands only in itself.)
+        if sealed::is_sealed(path) {
+            return !again
+                && sealed::known(path).is_some_and(|known| crate::seen::of_sealed(&known).is_some());
+        }
+        known.contains_key(path) && known.get(path).copied() == mtime(path)
+    };
+    let left = all.iter().filter(|path| !is_done(path));
     (all.len(), left.cloned().collect())
 }
 
 /// Pictures a camera or a phone makes; no RAW (as in the script: there is a JPEG beside most of them), no drawings.
 fn is_wanted(path: &Path) -> bool {
+    let inside = sealed::name_inside(path);
+    let path = inside.as_deref().unwrap_or(path);
     let ending = path.extension().map(|ending| ending.to_string_lossy().to_lowercase()).unwrap_or_default();
     ["jpg", "jpeg", "png", "webp", "heic", "heif", "avif", "tif", "tiff"].contains(&ending.as_str())
 }
@@ -210,6 +220,8 @@ struct Shared<'a> {
 
 struct State {
     store: Store,
+    /// What is said about encrypted pictures, until it stands in them.
+    sealed: Store,
     progress: Progress,
     /// The time each of the last pictures took from one to the next.
     pace: VecDeque<f64>,
@@ -220,8 +232,9 @@ struct State {
 /// Runs until all are done or it is stopped; `tell` hears of every picture.
 pub fn run(job: &Job, server: &Server, switch: &Switch, tell: &(dyn Fn(Progress) + Sync)) {
     let progress = Progress { all: job.todo.len(), ..Progress::default() };
-    let store = match Store::open(&job.database) {
-        Ok(store) => store,
+    let stores = Store::open(&job.database).and_then(|store| Ok((store, Store::in_memory()?)));
+    let (store, sealed) = match stores {
+        Ok(stores) => stores,
         Err(error) => return tell(Progress { ended: true, error: error.to_string(), ..progress }),
     };
     let shared = Shared {
@@ -232,6 +245,7 @@ pub fn run(job: &Job, server: &Server, switch: &Switch, tell: &(dyn Fn(Progress)
         left: Mutex::new(job.todo.iter().cloned().collect()),
         state: Mutex::new(State {
             store,
+            sealed,
             progress,
             pace: VecDeque::new(),
             last: Instant::now(),
@@ -263,7 +277,8 @@ impl Shared<'_> {
         let Some(_alone) = self.alone() else { return };
         let mut state = self.state.lock().expect("describing");
         if let Some(geo) = Geo::open(&self.job.places) {
-            if let Err(error) = state.store.name_places(&geo, |path| self.job.scope.holds(path)) {
+            let named = state.store.name_places(&geo, |path| self.job.scope.holds(path));
+            if let Err(error) = named.and_then(|_| state.sealed.name_places(&geo, |_| true)) {
                 eprintln!("exoimagebrowser: places: {error}");
             }
         }
@@ -272,7 +287,31 @@ impl Shared<'_> {
         }
     }
 
+    /// The places and the translation, into the encrypted pictures.
+    fn seal(&self) {
+        let all = self.state.lock().expect("describing").sealed.done().unwrap_or_default();
+        for path in all.keys() {
+            if !self.may_go_on() {
+                return;
+            }
+            let mut state = self.state.lock().expect("describing");
+            if let Err(why) = inside::write(&mut state.sealed, path, &self.rights()) {
+                eprintln!("exoimagebrowser: {}: {why}", path.display());
+            }
+        }
+    }
+
+    /// Whose name goes into the pictures; only if anything is to be written into pictures.
+    fn rights(&self) -> goals::Rights {
+        if self.job.files {
+            self.job.rights.clone()
+        } else {
+            goals::Rights::default()
+        }
+    }
+
     fn goals(&self) {
+        self.seal();
         for (wanted, files) in [(self.job.kde && cfg!(target_os = "linux"), false), (self.job.files, true)] {
             if !wanted || self.switch.stopped() {
                 continue;
@@ -299,7 +338,7 @@ impl Shared<'_> {
                 let Some(alone) = self.alone() else { return };
                 let mut state = self.state.lock().expect("describing");
                 let went = if files {
-                    goals::to_file(state.store.db(), row, &self.job.rights)
+                    goals::to_file(state.store.db(), row, &self.job.rights, None)
                 } else {
                     goals::to_kde(state.store.db(), row)
                 };
@@ -332,28 +371,37 @@ impl Shared<'_> {
         if self.switch.stopped() {
             return;
         }
-        let texts =
-            self.state.lock().expect("describing").store.to_translate(|path| self.job.scope.holds(path));
-        let texts = texts.unwrap_or_default();
-        if texts.is_empty() {
+        let (texts, sealed) = {
+            let state = self.state.lock().expect("describing");
+            let texts = state.store.to_translate(|path| self.job.scope.holds(path)).unwrap_or_default();
+            (texts, state.sealed.to_translate(|_| true).unwrap_or_default())
+        };
+        let all = texts.len() + sealed.len();
+        if all == 0 {
             return;
         }
         self.say(|now| {
-            (now.phase, now.done, now.failed, now.all, now.left) =
-                (Phase::Translating, 0, 0, texts.len(), None);
+            (now.phase, now.done, now.failed, now.all, now.left) = (Phase::Translating, 0, 0, all, None);
         });
-        if let Err(why) = self.translated(wish, &texts) {
-            if !self.switch.stopped() {
-                eprintln!("exoimagebrowser: translating: {why}");
-                self.switch.stop();
-                self.say(|now| now.error = why);
+        for (texts, keeps) in [(texts, true), (sealed, false)] {
+            if texts.is_empty() || self.switch.stopped() {
+                continue;
+            }
+            if let Err(why) = self.translated(wish, &texts, keeps) {
+                if !self.switch.stopped() {
+                    eprintln!("exoimagebrowser: translating: {why}");
+                    self.switch.stop();
+                    self.say(|now| now.error = why);
+                }
             }
         }
     }
 
-    fn translated(&self, wish: &Translation, texts: &[Text]) -> Result<(), String> {
+    /// `keeps`: new words go into the file of the dictionary.
+    fn translated(&self, wish: &Translation, texts: &[Text], keeps: bool) -> Result<(), String> {
         let server = Server::new(wish.kind, &wish.url, self.server.farthest())?;
         let mut words = Words::open(&self.job.database, &wish.to).map_err(|error| error.to_string())?;
+        words.keeps = keeps;
         let translator =
             Translator { server: &server, model: &wish.model, to: &wish.to, switch: self.switch };
         let (start, mut paused, mut done, mut in_a_row) = (Instant::now(), Duration::ZERO, 0, 0);
@@ -380,8 +428,8 @@ impl Shared<'_> {
             let Some(alone) = self.alone() else { return Ok(()) };
             let mut state = self.state.lock().expect("describing");
             for (text, new) in part.iter().zip(&new) {
-                let kept =
-                    new.as_ref().is_some_and(|new| state.store.keep_translated(text, new, &wish.to).is_ok());
+                let store = if keeps { &mut state.store } else { &mut state.sealed };
+                let kept = new.as_ref().is_some_and(|new| store.keep_translated(text, new, &wish.to).is_ok());
                 if kept {
                     state.progress.done += 1;
                 } else {
@@ -463,7 +511,7 @@ impl Shared<'_> {
     /// Pictures that need no model: one that was described under another name, and one that has the texts in itself. None:
     /// it is none of these.
     fn known(&self, path: &Path) -> Option<Result<(), String>> {
-        if self.job.again {
+        if self.job.again || sealed::is_sealed(path) {
             return None;
         }
         let time = mtime(path)?;
@@ -542,7 +590,9 @@ impl Shared<'_> {
         };
         let mut one =
             put_together(path, time, &self.job.model.name, start.elapsed().as_secs_f64(), answer, &picture);
-        one.hash = content_hash(path).unwrap_or_default();
+        if !sealed::is_sealed(path) {
+            one.hash = content_hash(path).unwrap_or_default();
+        }
         Ok(one)
     }
 
@@ -566,12 +616,22 @@ impl Shared<'_> {
     }
 
     fn keep(&self, one: &Described) -> Result<(), String> {
-        let Some(alone) = self.alone() else {
-            return if self.switch.stopped() { Ok(()) } else { Err("the database cannot be written".into()) };
+        let mut state = if sealed::is_sealed(&one.path) {
+            let mut state = self.state.lock().expect("describing");
+            state.sealed.keep(one).map_err(|error| error.to_string())?;
+            // (At once: the run may be stopped before its end.)
+            inside::write(&mut state.sealed, &one.path, &self.rights())?;
+            state
+        } else {
+            let Some(alone) = self.alone() else {
+                let stopped = self.switch.stopped();
+                return if stopped { Ok(()) } else { Err("the database cannot be written".into()) };
+            };
+            let mut state = self.state.lock().expect("describing");
+            state.store.keep(one).map_err(|error| error.to_string())?;
+            drop(alone);
+            state
         };
-        let mut state = self.state.lock().expect("describing");
-        state.store.keep(one).map_err(|error| error.to_string())?;
-        drop(alone);
         state.in_a_row = 0;
         let pace = state.last.elapsed().as_secs_f64();
         state.last = Instant::now();
@@ -634,7 +694,7 @@ fn put_together(
     mut answer: answer::Answer,
     picture: &RgbaImage,
 ) -> Described {
-    let details = details::read(path);
+    let details = details::of(path);
     let name = crate::dirs::name_of(path);
     let (taken, taken_from) = match (details.taken, labels::day_in(&name)) {
         (Some(taken), _) => (taken, "exif"),
@@ -981,5 +1041,82 @@ mod tests {
         assert_eq!(dhash(&rising), "ffffffffffffffff");
         assert_eq!(dhash(&flat), "0000000000000000");
         let _: Value = ask::schema();
+    }
+    #[test]
+    fn an_encrypted_picture_keeps_it_all_inside() {
+        use crate::notes::Values;
+        use crate::sealed::tests::{encrypted, ALONE};
+        let _alone = ALONE.lock();
+        sealed::forget();
+        let dir = Temp::new();
+        let plain = picture(&dir, "a.png", 1);
+        let a = dir.file("in/a.png.age", &encrypted(&std::fs::read(&plain).unwrap(), b"one"));
+        std::fs::remove_file(plain).unwrap();
+        let answer = |text: &str| {
+            json!({ "title": "A lynx", "description": text, "tags": ["lynx"], "quality": "good", "categories": ["snow"],
+                "text": "WILDPARK", "location": "" })
+        };
+        let word = json!({ "items": [{ "source": "lynx", "translation": "hiúz" }] });
+        let (url, _) = serve(vec![
+            ("/api/chat", said(&answer("A lynx sits in the snow.").to_string())),
+            ("/api/chat", said(&word.to_string())),
+            ("/api/chat", said("Egy hiúz")),
+            ("/api/chat", said("Egy hiúz ül a hóban.")),
+            ("/api/chat", said(&answer("A lynx sleeps.").to_string())),
+            ("/api/chat", said(&word.to_string())),
+            ("/api/chat", said("Egy hiúz")),
+            ("/api/chat", said("Egy hiúz alszik.")),
+        ]);
+        let database = dir.path("d/photos.db");
+        std::fs::create_dir_all(dir.path("d")).unwrap();
+        let scope = Scope { places: vec![dir.path("in")], below: true };
+        let go = Switch::default();
+        assert_eq!(look(&scope, &database, false, &go), (0, vec![]), "locked");
+        assert_eq!(sealed::try_password(&a, "one", Path::new("")), Ok(()));
+        assert_eq!(look(&scope, &database, false, &go), (1, vec![a.clone()]));
+        let to =
+            || Translation { kind: Kind::Ollama, url: url.clone(), model: model("words"), to: "hu".into() };
+        let job = |again: bool| Job {
+            scope: scope.clone(),
+            translation: Some(to()),
+            places: vec![],
+            kde: true,
+            // (It goes into the picture all the same: there is no other place for it.)
+            files: false,
+            rights: goals::Rights::default(),
+            todo: vec![a.clone()],
+            database: database.clone(),
+            model: model("eyes"),
+            side: 64,
+            question: None,
+            system: None,
+            again,
+            ollama: None,
+        };
+        let news = told(&job(false), &url, &go);
+        let last = news.last().unwrap();
+        assert_eq!((last.failed, last.whole, last.error.as_str()), (0, true, ""), "{last:?}");
+        let seen = || crate::seen::of_sealed(&sealed::known(&a).unwrap()).unwrap();
+        let one = seen();
+        assert_eq!((one.title.as_str(), one.description.as_str()), ("Egy hiúz", "Egy hiúz ül a hóban."));
+        assert_eq!((one.text.as_str(), one.quality.as_str()), ("WILDPARK", "good"));
+        assert_eq!((one.language2.as_str(), one.description2.as_str()), ("en", "A lynx sits in the snow."));
+        assert_eq!(one.categories, ["snow"]);
+        // Nothing of it stands anywhere else.
+        assert!(Store::open_to_read(&database).unwrap().done().unwrap().is_empty());
+        for name in dir.all() {
+            let data = std::fs::read(dir.path(&name)).unwrap();
+            for word in ["hiúz", "lynx", "WILDPARK"] {
+                assert!(!data.windows(word.len()).any(|part| part == word.as_bytes()), "{word} in {name}");
+            }
+        }
+        // It is known now. Once more: the title of the user stays, the text of the model is replaced.
+        assert_eq!(look(&scope, &database, false, &go), (1, vec![]));
+        assert_eq!(look(&scope, &database, true, &go).1.len(), 1);
+        Values { title: Some("Mici".into()), ..Values::default() }.write(&a).unwrap();
+        told(&job(true), &url, &go);
+        let two = seen();
+        assert_eq!((two.title.as_str(), two.description.as_str()), ("Mici", "Egy hiúz alszik."));
+        sealed::forget();
     }
 }

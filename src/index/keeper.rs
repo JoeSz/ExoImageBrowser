@@ -7,7 +7,7 @@ use super::{details, is_left_out, Index};
 use crate::dirs::{self, Entry};
 use crate::ops::Back;
 use crate::thumbs::Cache;
-use crate::{decode, ops};
+use crate::{decode, ops, sealed};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -35,6 +35,8 @@ pub enum Order {
     Folder(PathBuf, Vec<Entry>),
     /// This was done with files; true: taken back.
     Done(Vec<Back>, bool),
+    /// A password was typed, or all were forgotten.
+    Passwords,
     Pause(bool),
     /// Everything anew.
     Rebuild,
@@ -88,6 +90,8 @@ struct Keeper<F: Fn(Status)> {
     look: bool,
     /// Something failed: once more a little later.
     again: bool,
+    /// What was known about the encrypted pictures when the window heard of it the last time.
+    opened: u64,
 }
 
 /// What an order means for the work that is going on.
@@ -121,6 +125,7 @@ pub fn start(
             paused: false,
             look: false,
             again: false,
+            opened: 0,
         };
         keeper.run();
     });
@@ -167,7 +172,7 @@ impl<F: Fn(Status)> Keeper<F> {
                 continue;
             }
             self.look = false;
-            let steps = [Self::go_through, Self::read, Self::print];
+            let steps = [Self::go_through, Self::read, Self::print, Self::open];
             let all =
                 steps.iter().try_fold(Go::On, |go, step| if go == Go::On { step(&mut self) } else { Ok(go) });
             match all {
@@ -227,6 +232,10 @@ impl<F: Fn(Status)> Keeper<F> {
                 let cleared = self.index.as_ref().map_or(Ok(()), Index::clear);
                 self.status.error = cleared.err().map(|error| error.to_string()).unwrap_or_default();
                 return Go::Anew;
+            }
+            Order::Passwords => {
+                self.look = true;
+                Ok(())
             }
             Order::Folder(folder, files) => self.folder(&folder, &files),
             Order::Done(steps, back) => self.follow(&steps, back),
@@ -440,9 +449,43 @@ impl<F: Fn(Status)> Keeper<F> {
         }
     }
 
+    /// Encrypted pictures that nobody has looked at yet: with the passwords of this moment, so that they are found, too. It stays in the
+    /// memory (`Index::take_opened`), nothing of it comes into the index.
+    fn open(&mut self) -> rusqlite::Result<Go> {
+        let all = self.index.as_ref().map_or(Ok(vec![]), Index::sealed)?;
+        if all.is_empty() {
+            return Ok(Go::On);
+        }
+        if sealed::has_passwords() {
+            for path in all {
+                match self.between() {
+                    Go::On => {}
+                    go => return Ok(go),
+                }
+                if path.is_file() {
+                    self.status.folder = path.parent().unwrap_or(&path).to_path_buf();
+                    // (A damaged one may trip a decoder up.)
+                    let _ = std::panic::catch_unwind(|| sealed::learn(&path));
+                }
+                self.opened_changed();
+                self.say(Phase::Reading, false);
+            }
+        }
+        self.opened_changed();
+        Ok(Go::On)
+    }
+
+    fn opened_changed(&mut self) {
+        let version = sealed::version();
+        if self.opened != version {
+            self.opened = version;
+            self.status.changes += 1;
+        }
+    }
+
     fn print_of(&self, file: &Entry) -> Option<Print> {
         // (One picture says too little about a whole video; and nothing about an encrypted one leaves the memory.)
-        if decode::is_video(&file.path) || crate::sealed::is_sealed(&file.path) {
+        if decode::is_video(&file.path) || sealed::is_sealed(&file.path) {
             return None;
         }
         let known = self.cache.as_ref().and_then(|cache| cache.read(file, PRINTED));

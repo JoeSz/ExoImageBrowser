@@ -540,12 +540,19 @@ fn an_encrypted_picture_is_seen_with_its_password() {
     // It opens the other one, too, and both have their lock still.
     b.until("both", |b| (tile(b, 1).state, tile(b, 2).state) == (1, 1));
     assert!(tile(&b, 2).sealed && tile(&b, 2).pixels.contains("40"));
-    // Nobody writes into them.
+    // Stars are written into it like into every other one.
+    let (first, second) = (b.dir.path("from/b.png.age"), b.dir.path("from/c.png.age"));
+    let stars = |path: &std::path::Path| sealed::details(path).rating;
     b.app.rate(5);
-    assert!(!b.ui.get_toast().is_empty());
+    b.until("stars", |_| stars(&first) == 5);
+    assert_eq!(stars(&second), 0);
+    assert!(std::fs::read(&first).unwrap().starts_with(b"age-encryption.org/v1\n"));
     b.app.act("forget-passwords");
     b.until("locked again", |b| (tile(b, 0).state, tile(b, 1).state, tile(b, 2).state) == (1, 4, 4));
     assert!(!b.ui.get_has_passwords());
+    // Now the password is asked for first.
+    b.app.rate(3);
+    assert!(b.ui.get_password_open() && b.ui.get_password_name() == "b.png.age");
 }
 
 #[test]

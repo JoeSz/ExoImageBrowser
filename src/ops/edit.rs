@@ -34,9 +34,11 @@ pub fn edit(edit: &Edit, usual: Option<&Path>, stop: &AtomicBool, mut news: impl
         }
         let mut fail =
             |text: String| out.skipped.push(Skipped { path: path.clone(), reason: Reason::Failed(text) });
-        // (Notes beside it or in a database could be read by everybody.)
-        if crate::sealed::is_sealed(path) {
-            fail("encrypted".into());
+        // (Notes beside it or in a database could be read by everybody: they only go into the picture, which is encrypted again.)
+        let sealed = crate::sealed::is_sealed(path);
+        if sealed && (!edit.into_file || crate::sealed::held(path).is_none()) {
+            let why = if edit.into_file { crate::sealed::LOCKED } else { crate::sealed::ONLY_INSIDE };
+            fail(why.into());
             continue;
         }
         let mut back = (Values::default(), None);
@@ -66,7 +68,7 @@ pub fn edit(edit: &Edit, usual: Option<&Path>, stop: &AtomicBool, mut news: impl
                 }
             }
         }
-        let file = describe::file_for(path, usual).filter(|_| edit.into_database);
+        let file = describe::file_for(path, usual).filter(|_| edit.into_database && !sealed);
         let row = file.and_then(|file| Some((describe::read(&file, path)?, file)));
         match row {
             Some((old, file)) => {

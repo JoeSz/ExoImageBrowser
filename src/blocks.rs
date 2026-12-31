@@ -1,13 +1,14 @@
 // The blocks of data inside an image file as they are: EXIF, XMP and IPTC of JPEG, PNG, WebP, TIFF, HEIC and AVIF.
 // The shared code of ExoImageViewer writes only into the first four. For HEIC and AVIF the blocks are put into a tiny JPEG
-// file, changed there by the same code, and put back; the picture itself is not touched.
+// file (only in the memory, see held.rs), changed there by the same code, and put back; the picture itself is not touched.
 
+use crate::held::Held;
 use exoimage_core::image_io::meta_edit::XMP_HEAD;
 use exoimage_core::image_io::{embed_metadata, read_metadata, Metadata};
 use heifer::{MetadataAction, MetadataPatch};
 use std::ops::Range;
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::path::Path;
+use std::sync::Arc;
 
 const EXIF_HEAD: &[u8] = b"Exif\0\0";
 const PHOTOSHOP_HEAD: &[u8] = b"Photoshop 3.0\0";
@@ -151,11 +152,8 @@ pub fn is_heif(data: &[u8]) -> bool {
     data.get(4..8) == Some(b"ftyp") && data.get(8..12).is_some_and(|brand| BRANDS.contains(&brand))
 }
 
-pub fn is_heif_file(path: &Path) -> bool {
-    use std::io::Read;
-    let mut head = Vec::new();
-    let read = std::fs::File::open(path).and_then(|file| file.take(16).read_to_end(&mut head));
-    read.is_ok() && is_heif(&head)
+pub fn is_heif_file(file: &Held) -> bool {
+    is_heif(&file.head())
 }
 
 fn of_heif(data: &[u8]) -> Result<Blocks, String> {
@@ -164,22 +162,20 @@ fn of_heif(data: &[u8]) -> Result<Blocks, String> {
 }
 
 /// Whether a file of this kind has a place for IPTC (PNG and WebP have none).
-pub fn holds_iptc(path: &Path) -> bool {
-    use std::io::Read;
-    let mut head = Vec::new();
-    let read = std::fs::File::open(path).and_then(|file| file.take(16).read_to_end(&mut head));
+pub fn holds_iptc(file: &Held) -> bool {
+    let head = file.head();
     let known = [&b"\xff\xd8\xff"[..], b"II*\0", b"MM\0*"].iter().any(|start| head.starts_with(start));
-    read.is_ok() && (known || is_heif(&head))
+    known || is_heif(&head)
 }
 
 /// XMP and IPTC as they are in the file, every letter of it. (EXIF is only given for JPEG, HEIC and AVIF.)
-pub fn read(path: &Path) -> Option<Blocks> {
-    let data = std::fs::read(path).ok()?;
+pub fn read(file: &Held) -> Option<Blocks> {
+    let data = file.read().ok()?;
     match data.get(..4)? {
         [0xFF, 0xD8, 0xFF, _] => of_jpeg(&data),
         _ if is_heif(&data) => of_heif(&data).ok(),
         head => {
-            let known = read_metadata(path);
+            let known = file.at(read_metadata);
             let raw = match head {
                 b"\x89PNG" => xmp_of_png(&data),
                 b"RIFF" => xmp_of_webp(&data),
@@ -228,42 +224,25 @@ fn carrier(blocks: &Blocks) -> Option<Vec<u8>> {
     Some(out)
 }
 
-/// A file that goes away again.
-struct Passing(PathBuf);
-
-impl Passing {
-    fn new(data: &[u8]) -> std::io::Result<Passing> {
-        static NUMBER: AtomicU32 = AtomicU32::new(0);
-        let number = NUMBER.fetch_add(1, Ordering::Relaxed);
-        let name = format!("exoimagebrowser-{}-{number}.jpg", std::process::id());
-        let path = std::env::temp_dir().join(name);
-        std::fs::write(&path, data)?;
-        Ok(Passing(path))
-    }
-}
-
-impl Drop for Passing {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.0);
-    }
+fn carried(blocks: &Blocks) -> Option<Held> {
+    Some(Held::memory(Path::new("carrier.jpg"), Arc::new(carrier(blocks)?)))
 }
 
 const TOO_LARGE: &str = "the data of this picture is too large for being changed";
 
 /// Looks at the blocks of a HEIC or AVIF file as if they were those of a JPEG file.
-pub fn look<T>(path: &Path, at: impl FnOnce(&Path) -> T) -> Option<T> {
-    let blocks = of_heif(&std::fs::read(path).ok()?).ok()?;
-    let file = Passing::new(&carrier(&blocks)?).ok()?;
-    Some(at(&file.0))
+pub fn look<T>(file: &Held, at: impl FnOnce(&Held) -> T) -> Option<T> {
+    let blocks = of_heif(&file.read().ok()?).ok()?;
+    Some(at(&carried(&blocks)?))
 }
 
 /// The HEIC or AVIF file with its blocks changed by `change`, which gets a JPEG file that has the same ones.
-pub fn changed(data: &[u8], change: impl FnOnce(&Path) -> Result<(), String>) -> Result<Vec<u8>, String> {
+pub fn changed(data: &[u8], change: impl FnOnce(&Held) -> Result<(), String>) -> Result<Vec<u8>, String> {
     let old = of_heif(data)?;
     let text = |error: std::io::Error| error.to_string();
-    let file = Passing::new(&carrier(&old).ok_or(TOO_LARGE)?).map_err(text)?;
-    change(&file.0)?;
-    let new = of_jpeg(&std::fs::read(&file.0).map_err(text)?).ok_or("the data of this picture is damaged")?;
+    let file = carried(&old).ok_or(TOO_LARGE)?;
+    change(&file)?;
+    let new = of_jpeg(&file.read().map_err(text)?).ok_or("the data of this picture is damaged")?;
     put(data, &old, &new)
 }
 
@@ -329,13 +308,14 @@ pub mod tests {
         let old = heic(96, 64);
         let pixels = |data: &[u8]| heifer::decode(data).unwrap().data;
         assert!(is_heif(&old) && !is_heif(b"\xff\xd8\xff\xe0 no heic"));
-        let new = changed(&old, |path| {
+        let new = changed(&old, |file| {
             let notes = exoimage_core::image_io::NotesEdit {
                 title: Some("Kikötő".into()),
                 tags: Some(vec!["hajó".into()]),
                 ..Default::default()
             };
-            exoimage_core::image_io::write_notes(path, &notes).map_err(|error| error.to_string())
+            file.at(|path| exoimage_core::image_io::write_notes(path, &notes))
+                .map_err(|error| error.to_string())
         })
         .unwrap();
         let dir = Temp::new();
@@ -343,7 +323,7 @@ pub mod tests {
         let notes = exoimage_core::image_io::read_notes(&path);
         assert_eq!((notes.title.as_str(), notes.tags), ("Kikötő", vec!["hajó".to_string()]));
         assert!(pixels(&new) == pixels(&old));
-        let blocks = read(&path).unwrap();
+        let blocks = read(&Held::disk(&path)).unwrap();
         assert!(blocks.exif.is_some() && blocks.xmp.unwrap().contains("Kikötő") && blocks.iptc.is_some());
         // Nothing at all.
         let none = bare(&new).unwrap();

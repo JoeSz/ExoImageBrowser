@@ -129,7 +129,7 @@ Eine Erweiterung ist ein eigenes Programm in einem Ordner mit einer `plugin.toml
 | `local-ai` | `ollama`: startet Ollama und hält es, bis der Auftrag zurückgenommen wird | immer wenn ein Modell gebraucht wird |
 | `cloud-ai` | `key`, `has-key`: der Schlüssel eines Dienstes im Passwortspeicher des Systems | die Seite der Erweiterungen |
 | `ollama-setup` | `set-up`, `load`, `remove`: Ollama und seine Modelle | die Frage im Fenster für Beschreibungen und in den Einstellungen |
-| `encrypted-pictures` | `open`: entschlüsselt eine Datei in gemeinsamen Speicher | kleine Bilder, Vorschau, Vergleich |
+| `encrypted-pictures` | `open`: entschlüsselt eine Datei in gemeinsamen Speicher; `seal`: verschlüsselt, was dort liegt, mit demselben Passwort | überall, wo ein Bild gelesen oder geschrieben wird (`src/sealed.rs`) |
 | `layered-pictures` | `picture`: das fertige Bild einer Datei von Photoshop, Krita, OpenRaster oder GIMP, in gemeinsamem Speicher | kleine Bilder, Vorschau, Vergleich, Index |
 | `calendar` | `days`: wie viele Bilder jeder Tag oder Monat hat, und das beste davon | der Kalender |
 | `map` | `draw`: die Karte eines beliebigen Ortes in beliebiger Größe, als Bild | die Karte |

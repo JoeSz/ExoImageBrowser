@@ -223,8 +223,20 @@ msgstr "A képet nem lehet megnyitni: {}"
 msgid "The passwords are forgotten."
 msgstr "A jelszavakat elfelejtettem."
 
-msgid "Encrypted pictures cannot be changed here."
-msgstr "A titkosított képeket itt nem lehet módosítani."
+msgid "Other programs cannot read encrypted pictures. ExoImageViewer shows and changes them."
+msgstr "Más programok nem tudják olvasni a titkosított képeket. Az ExoImageViewer megmutatja és módosítja őket."
+
+msgid "Encrypted, and no password has opened it."
+msgstr "Titkosított, és még egyik jelszó sem nyitotta meg."
+
+msgid "Encrypted: this can only be written into the picture itself, not into the database."
+msgstr "Titkosított: ez csak magába a képbe írható, az adatbázisba nem."
+
+msgid "Encrypted: this plugin needs the file itself and cannot read it."
+msgstr "Titkosított: ennek a bővítménynek maga a fájl kell, és nem tudja elolvasni."
+
+msgid "Encrypted pictures are among them: what the model says about these is written only into the pictures themselves, which are encrypted again."
+msgstr "Titkosított képek is vannak köztük: amit a modell ezekről ír, az csak magukba a képekbe kerül, és újra titkosítva."
 
 msgid "Everything at once: Ollama and a model that understands pictures are loaded, set up and started."
 msgstr "Mindent egyben: letöltöm, beállítom és elindítom az Ollamát egy képet értő modellel."

@@ -214,8 +214,12 @@ Pictures that are encrypted with a password (such as `holiday.jpg.age`, the form
 
 - **Opening:** a double click or **Enter**, then the password, and the key file if there is one. If the password fits, the usual small picture appears, with a small green lock in its upper right corner. It is tried with the other encrypted pictures, too.
 - After that it can be seen in the large preview (**F3**) and when comparing (**F8**). Another double click opens it in ExoImageViewer, which gets the password as well.
-- **Safety:** the password and the decrypted picture are only in the memory, until the program ends. **Forget the passwords of encrypted pictures** in the menu does that earlier. Neither their small pictures nor their data go into the store of small pictures, the index or the database; they can only be searched by name.
-- They can be moved, copied, renamed and deleted like the others. No description, stars or tags can be written into them, and the descriptions by AI leave them out.
+- **Everything else as with other pictures:** title, description, tags, stars, day and place can be changed, a model can describe them, they can be made smaller or lose their extra data, and they are found by the search, the calendar, the map and the search for similar pictures. The only difference is how they lie on the disk: after every change the picture is encrypted again with the same password. That takes about two seconds for each picture.
+- **Safety:** the password and everything that was decrypted are only in the memory, until the program ends. **Forget the passwords of encrypted pictures** in the menu does that earlier. Neither their small pictures nor what stands in them come into the store of small pictures, the index or the database. That is why they are found only by name after the next start, until you have typed a password: then the program opens the others that it fits to by itself, in the background.
+- They can be moved, copied, renamed and deleted like the others.
+- **What the model says** stands only in the picture itself, not in the database: title, description and tags, the text on the picture and the second language, all of it encrypted. What you have written yourself stays when the model looks at it once more.
+- **Undo** (**Ctrl+Z**) brings back changed notes only until the program ends, because the list on the disk says nothing about them.
+- **Other programs** cannot read them; **F4** opens them in ExoImageViewer, which changes them and encrypts them again.
 - Opening one takes about a second, because the password is slow on purpose; one is opened at a time, beginning with those that can be seen.
 
 ## Plugins
@@ -231,7 +235,7 @@ Pictures that are encrypted with a password (such as `holiday.jpg.age`, the form
 - **Calendar** and **Map:** the two views with these names.
 - **Encrypted pictures:** opens pictures that are encrypted with a password. If you switch it off, the passwords are forgotten at once, and a lock stands in place of the pictures.
 
-The plugins lie in the folder `plugins` beside the program: if you copy the program to another place, take it along. **Plugins of others** can be put into the folder that is named on the page. They are off until you switch them on; then what they can do stands in the menu of a picture, under **Plugins**, also for several selected ones (the last entry there leads to this page). A picture as the result becomes a new file beside the original, which is never changed (**Ctrl+Z** takes the new file away again); a text opens in a window from which it can be copied. A plugin is a program like any other: switch on only those from people you trust. Encrypted pictures are not given to them. [How they work](../developer/en.md#plugins).
+The plugins lie in the folder `plugins` beside the program: if you copy the program to another place, take it along. **Plugins of others** can be put into the folder that is named on the page. They are off until you switch them on; then what they can do stands in the menu of a picture, under **Plugins**, also for several selected ones (the last entry there leads to this page). A picture as the result becomes a new file beside the original, which is never changed (**Ctrl+Z** takes the new file away again); a text opens in a window from which it can be copied. A plugin is a program like any other: switch on only those from people you trust. An encrypted picture that you have opened is handed over in the memory, and the result is encrypted as well; a plugin that needs the file itself cannot read it. [How they work](../developer/en.md#plugins).
 
 ## Appearance
 

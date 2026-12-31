@@ -3,6 +3,7 @@
 // and have a window of their own.
 
 use crate::blocks;
+use crate::held::Held;
 use exoimage_core::image_io::{read_details, write_details};
 use roxmltree::{Document, Node};
 use std::collections::BTreeMap;
@@ -24,7 +25,7 @@ const RDF: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
 const XML: &str = "http://www.w3.org/XML/1998/namespace";
 
 /// The usual name spaces of XMP.
-const SPACES: [(&str, &str); 14] = [
+const SPACES: [(&str, &str); 15] = [
     ("dc", "http://purl.org/dc/elements/1.1/"),
     ("xmp", "http://ns.adobe.com/xap/1.0/"),
     ("xmpRights", "http://ns.adobe.com/xap/1.0/rights/"),
@@ -39,10 +40,15 @@ const SPACES: [(&str, &str); 14] = [
     ("lr", "http://ns.adobe.com/lightroom/1.0/"),
     ("digiKam", "http://www.digikam.org/ns/1.0/"),
     ("MicrosoftPhoto", "http://ns.microsoft.com/photo/1.0/"),
+    ("exoimage", OURS),
 ];
 
+/// Only in encrypted pictures: all that a model has said, which stands in the database for the others (see src/describing/inside.rs).
+const OURS: &str = "https://github.com/JoeSz/ExoImageBrowser/ns/1.0/";
+const SAID: &str = "Said";
+
 /// What the other window writes (name spaces as above).
-const ELSEWHERE: [(&str, &str); 11] = [
+const ELSEWHERE: [(&str, &str); 12] = [
     ("dc", "title"),
     ("dc", "description"),
     ("dc", "subject"),
@@ -54,6 +60,7 @@ const ELSEWHERE: [(&str, &str); 11] = [
     ("MicrosoftPhoto", "Rating"),
     ("MicrosoftPhoto", "LastKeywordXMP"),
     ("MicrosoftPhoto", "LastKeywordIPTC"),
+    ("exoimage", SAID),
 ];
 
 /// Those that people look for are offered even when they are empty.
@@ -378,6 +385,13 @@ pub struct Written {
     pub has_description: bool,
     /// The tags of the file itself, as they stand there.
     pub tags: Vec<String>,
+    /// See `said_key`.
+    pub said: String,
+}
+
+/// The field for what a model has said about an encrypted picture.
+pub fn said_key() -> String {
+    key_of("exoimage", SAID, OURS)
 }
 
 /// Tags and comment of KDE.
@@ -400,16 +414,20 @@ fn of_kde(path: &Path) -> (String, String) {
 }
 
 pub fn written(path: &Path) -> Written {
-    let (kde_tags, kde_comment) = of_kde(path);
+    written_in(&Held::disk(path))
+}
+
+pub fn written_in(file: &Held) -> Written {
+    let (kde_tags, kde_comment) = file.on_disk().map(of_kde).unwrap_or_default();
     let mut found = Written { kde_tags, kde_comment, ..Written::default() };
     // (A film is large, and has none of the rest.)
-    if !crate::decode::is_picture(path) {
+    if !crate::decode::is_picture(file.name()) {
         return found;
     }
-    let blocks = if blocks::is_heif_file(path) {
-        blocks::look(path, blocks::read).flatten()
+    let blocks = if blocks::is_heif_file(file) {
+        blocks::look(file, blocks::read).flatten()
     } else {
-        blocks::read(path)
+        blocks::read(file)
     };
     let blocks = blocks.unwrap_or_default();
     if let Some(doc) = blocks.xmp.as_deref().and_then(|xmp| Document::parse(xmp).ok()) {
@@ -438,7 +456,7 @@ pub fn written(path: &Path) -> Written {
     let xmp = blocks.xmp.as_deref().map(properties).unwrap_or_default();
     let iptc = blocks.iptc.as_deref().and_then(datasets).unwrap_or_default();
     let caption = iptc.iter().any(|(id, value)| *id == (2, 120) && !decoded(value).trim().is_empty());
-    let exif = exoimage_core::image_io::read_exif(path);
+    let exif = file.at(exoimage_core::image_io::read_exif);
     let exif = exif.as_ref().and_then(|exif| exif.get_field(exif::Tag::ImageDescription, exif::In::PRIMARY));
     let exif = exif.is_some_and(|field| match &field.value {
         exif::Value::Ascii(parts) => parts.iter().any(|part| part.iter().any(|b| !matches!(b, 0 | b' '))),
@@ -447,6 +465,8 @@ pub fn written(path: &Path) -> Written {
     found.has_description |= caption || exif;
     let keywords = iptc.iter().filter(|(id, _)| *id == (2, 25)).map(|(_, value)| decoded(value));
     found.tags.extend(keywords.filter(|tag| !tag.trim().is_empty()));
+    let said = xmp.iter().find(|one| one.name == SAID && one.space == OURS);
+    found.said = said.map(|one| one.text.clone()).unwrap_or_default();
     let mut places: Vec<String> = Vec::new();
     for (name, id) in [("City", (2, 90)), ("State", (2, 95)), ("Country", (2, 101))] {
         let ours = |one: &&Property| one.name == name && usual_prefix(&one.space) == Some("photoshop");
@@ -462,20 +482,20 @@ pub fn written(path: &Path) -> Written {
     found
 }
 
-pub fn read(path: &Path) -> Option<Vec<Field>> {
-    if blocks::is_heif_file(path) {
-        return blocks::look(path, read_plain)?;
+pub fn read(file: &Held) -> Option<Vec<Field>> {
+    if blocks::is_heif_file(file) {
+        return blocks::look(file, read_plain)?;
     }
-    read_plain(path)
+    read_plain(file)
 }
 
-fn read_plain(path: &Path) -> Option<Vec<Field>> {
-    let camera = read_details(path)?;
+fn read_plain(file: &Held) -> Option<Vec<Field>> {
+    let camera = file.at(read_details)?;
     let mut all: Vec<Field> = camera
         .into_iter()
         .map(|field| Field { key: field.key, name: field.name, text: field.text, fixed: false })
         .collect();
-    let blocks = blocks::read(path).unwrap_or_default();
+    let blocks = blocks::read(file).unwrap_or_default();
     let elsewhere = |space: &str, name: &str| {
         usual_prefix(space).is_some_and(|prefix| ELSEWHERE.contains(&(prefix, name)))
     };
@@ -535,7 +555,7 @@ pub fn new_field(typed: &str) -> Option<Field> {
 }
 
 /// Writes the changed fields; an empty text takes a field out. Not for HEIC and AVIF (see blocks.rs).
-pub fn write(path: &Path, changes: &BTreeMap<String, String>) -> Result<(), String> {
+pub fn write(file: &Held, changes: &BTreeMap<String, String>) -> Result<(), String> {
     let of = |start: &str| -> BTreeMap<&str, &str> {
         let mine = changes.iter().filter(|(key, _)| key.starts_with(start));
         mine.map(|(key, text)| (key.as_str(), text.as_str())).collect()
@@ -543,25 +563,25 @@ pub fn write(path: &Path, changes: &BTreeMap<String, String>) -> Result<(), Stri
     let (xmp, iptc) = (of("xmp:"), of("iptc:"));
     let camera = changes.iter().filter(|(key, _)| !key.starts_with("xmp:") && !key.starts_with("iptc:"));
     // (First, before anything is written.)
-    if iptc.values().any(|text| !text.trim().is_empty()) && !blocks::holds_iptc(path) {
+    if iptc.values().any(|text| !text.trim().is_empty()) && !blocks::holds_iptc(file) {
         return Err("this kind of file has no place for IPTC fields; the XMP ones say the same".into());
     }
     let camera: Vec<(String, String)> = camera.map(|(key, text)| (key.clone(), text.clone())).collect();
-    write_details(path, &camera).map_err(|error| error.to_string())?;
+    file.at(|path| write_details(path, &camera)).map_err(|error| error.to_string())?;
     if xmp.is_empty() && iptc.is_empty() {
         return Ok(());
     }
     let failed = "these fields cannot be written into this file";
-    let old = blocks::read(path).ok_or(failed)?;
+    let old = blocks::read(file).ok_or(failed)?;
     let new_xmp =
         if xmp.is_empty() { None } else { Some(changed_xmp(old.xmp.as_deref(), &xmp).ok_or(failed)?) };
     let new_iptc =
         if iptc.is_empty() { None } else { Some(changed_iptc(old.iptc.as_deref(), &iptc).ok_or(failed)?) };
-    let data = std::fs::read(path).map_err(|error| error.to_string())?;
-    let new = blocks::with(data, new_xmp.clone(), new_iptc.clone());
-    exoimage_core::image_io::write_atomic(path, &new).map_err(|error| error.to_string())?;
+    let data = file.read().map_err(|error| error.to_string())?;
+    let new = blocks::with(data.to_vec(), new_xmp.clone(), new_iptc.clone());
+    file.write(&new)?;
     // What does not fit is left out without a word: so it is looked at. (Not byte for byte: some files fill the end up.)
-    let now = blocks::read(path).ok_or(failed)?;
+    let now = blocks::read(file).ok_or(failed)?;
     let says = |xmp: &Option<String>| -> Vec<(String, String)> {
         properties(xmp.as_deref().unwrap_or("")).into_iter().map(|p| (p.space + &p.name, p.text)).collect()
     };
@@ -582,16 +602,16 @@ mod tests {
     use image::ImageFormat;
 
     fn text(path: &Path, name: &str) -> Option<String> {
-        read(path).unwrap().into_iter().find(|field| field.name == name).map(|field| field.text)
+        read(&Held::disk(path)).unwrap().into_iter().find(|field| field.name == name).map(|field| field.text)
     }
 
     fn change(path: &Path, fields: &[(&str, &str)]) -> Result<(), String> {
-        let all = read(path).unwrap();
+        let all = read(&Held::disk(path)).unwrap();
         let key = |name: &str| {
             let known = all.iter().find(|field| field.name == name).map(|field| field.key.clone());
             known.unwrap_or_else(|| new_field(name).unwrap().key)
         };
-        write(path, &fields.iter().map(|(name, text)| (key(name), text.to_string())).collect())
+        write(&Held::disk(path), &fields.iter().map(|(name, text)| (key(name), text.to_string())).collect())
     }
 
     #[test]
@@ -619,7 +639,7 @@ mod tests {
             assert_eq!(text(&path, "XMP photoshop: City").as_deref(), Some(""), "offered in {name}");
             change(&path, &[("XMP photoshop: City", "Siófok & Zamárdi"), ("dc:source", "own")]).unwrap();
             // PNG and WebP have no place for the old IPTC fields.
-            let old = blocks::holds_iptc(&path);
+            let old = blocks::holds_iptc(&Held::disk(&path));
             assert_eq!(old, matches!(format, ImageFormat::Jpeg | ImageFormat::Tiff));
             assert_eq!(change(&path, &[("IPTC:City", "Siófok")]).is_ok(), old, "{name}");
             assert_eq!(text(&path, "XMP photoshop: City").as_deref(), Some("Siófok & Zamárdi"), "{name}");

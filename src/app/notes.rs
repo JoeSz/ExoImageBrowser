@@ -78,7 +78,7 @@ impl App {
     /// The selected pictures, or the current one.
     pub(super) fn open_notes(self: &Rc<App>) {
         let some = !self.targets().is_empty();
-        let files = self.plain_targets();
+        let files = self.open_targets();
         if some && files.is_empty() {
             return;
         }
@@ -276,7 +276,7 @@ impl App {
     /// The stars of the sidebar and of the menu: at once, for all that are selected.
     pub(super) fn rate(&self, stars: u8) {
         let some = !self.targets().is_empty();
-        let files = self.plain_targets();
+        let files = self.open_targets();
         if some && files.is_empty() {
             return;
         }
