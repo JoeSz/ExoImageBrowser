@@ -80,7 +80,8 @@ impl Bench {
             }
             let index = || self.app.st.borrow().index.clone();
             assert!(
-                start.elapsed() < Duration::from_secs(10),
+                // (Passwords are slow on purpose, and the computers of GitHub are not fast.)
+                start.elapsed() < Duration::from_secs(60),
                 "never came: {what}; {:?} {:?}",
                 index(),
                 self.files()
