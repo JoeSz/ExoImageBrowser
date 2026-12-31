@@ -1,7 +1,7 @@
 // The map: where the pictures were taken. The map itself is a picture that the plugin "map" draws; the bubbles, the names of towns and the
 // buttons are drawn here (src/app/map.rs).
 
-import { Button, Check, Icon, IconButton, Icons, Label, Look } from "theme.slint";
+import { Button, Check, Icon, IconButton, Icons, Label, Look, Wheel } from "theme.slint";
 
 export struct MapBubble {
     // The middle, in the picture of the map.
@@ -106,7 +106,7 @@ export component MapView inherits Rectangle {
                     }
                 }
                 scroll-event(event) => {
-                    root.zoomed(event.delta-y > 0 ? 0.5 : -0.5, self.mouse-x, self.mouse-y);
+                    root.zoomed(0.5 * Wheel.turned(event.delta-y), self.mouse-x, self.mouse-y);
                     accept
                 }
                 double-clicked => {
@@ -220,7 +220,7 @@ export component MapView inherits Rectangle {
             }
         }
         Rectangle {
-            width: 210px * Look.by;
+            width: 226px * Look.by;
             background: Look.panel;
             border-radius: Look.round + 3px;
             VerticalLayout {

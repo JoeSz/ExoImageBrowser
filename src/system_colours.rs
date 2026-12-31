@@ -1,9 +1,12 @@
 // The colours of the system, for the look "System" in the list of skins.
-//   Linux    what is chosen in KDE (kdeglobals); without it Breeze, the usual look of KDE
+//   Linux    what is chosen in KDE (its own files, those of the chosen global theme, or the file of the colour scheme); without it Breeze, the usual
+//            look of KDE
 //   Windows  the usual colours of its programs, with the accent colour that is chosen in the settings
 //   macOS    the usual colours of its programs
 
 use exocommon::skin::{Colors, Rgb};
+#[cfg(any(target_os = "linux", test))]
+use std::path::{Path, PathBuf};
 
 fn made(all: [u32; 7]) -> Colors {
     let [window, text, field, button, accent, border, canvas] = all.map(|colour| Some(Rgb::from_u32(colour)));
@@ -36,7 +39,7 @@ pub fn colours() -> [Colors; 2] {
         None => usual,
     };
     #[cfg(target_os = "linux")]
-    let usual = match globals().and_then(|text| of_kde(&text)) {
+    let usual = match kde() {
         Some((dark, colours)) => {
             let mut usual = usual;
             // (The other half has the accent, too.)
@@ -49,54 +52,73 @@ pub fn colours() -> [Colors; 2] {
     usual
 }
 
-/// Whether the system is dark where the icons beside the clock stand.
-#[cfg(target_os = "linux")]
-pub fn dark() -> bool {
-    // (Nothing chosen there: the usual look of KDE is light. The panel of the others is dark.)
-    let kde = std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|name| name.to_uppercase().contains("KDE"));
-    !kde || globals().and_then(|text| of_kde(&text)).is_some_and(|(dark, _)| dark)
-}
-
-/// (The taskbar has a setting of its own there.)
-#[cfg(windows)]
-pub fn dark() -> bool {
-    use windows_sys::core::w;
-    let light = number(
-        w!("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"),
-        w!("SystemUsesLightTheme"),
-    );
-    light != Some(1)
-}
-
-#[cfg(target_os = "macos")]
-pub fn dark() -> bool {
+/// Whether the bar with the clock is dark, for a desktop that does not tell it (the others: `exocommon::tray::on_dark`).
+pub fn bar_is_dark() -> bool {
+    if !cfg!(target_os = "macos") {
+        return true;
+    }
     let asked = std::process::Command::new("defaults").args(["read", "-g", "AppleInterfaceStyle"]).output();
     asked.is_ok_and(|answer| answer.stdout.starts_with(b"Dark"))
 }
 
 #[cfg(target_os = "linux")]
-fn globals() -> Option<String> {
-    let own = std::env::var_os("XDG_CONFIG_HOME")
-        .map(std::path::PathBuf::from)
-        .filter(|folder| folder.is_absolute());
-    let folder = own.or_else(|| Some(std::env::home_dir()?.join(".config")))?;
-    std::fs::read_to_string(folder.join("kdeglobals")).ok()
+fn kde() -> Option<(bool, Colors)> {
+    colours_in(&config()?, &data())
+}
+
+/// Where KDE keeps what is chosen.
+#[cfg(target_os = "linux")]
+fn config() -> Option<PathBuf> {
+    let own = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).filter(|folder| folder.is_absolute());
+    own.or_else(|| Some(std::env::home_dir()?.join(".config")))
+}
+
+/// Where its themes and colour schemes lie, the user's own ones first.
+#[cfg(target_os = "linux")]
+fn data() -> Vec<PathBuf> {
+    let own = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).filter(|folder| folder.is_absolute());
+    let own = own.or_else(|| Some(std::env::home_dir()?.join(".local/share")));
+    let all = std::env::var("XDG_DATA_DIRS").unwrap_or_default();
+    let all = if all.is_empty() { "/usr/local/share:/usr/share".to_string() } else { all };
+    own.into_iter().chain(all.split(':').map(PathBuf::from)).collect()
+}
+
+/// A settings file of the user, and the same of the chosen global theme, which only counts for what is not in the first.
+#[cfg(any(target_os = "linux", test))]
+fn files_of(config: &Path, name: &str) -> [String; 2] {
+    [config.join(name), config.join("kdedefaults").join(name)]
+        .map(|file| std::fs::read_to_string(file).unwrap_or_default())
+}
+
+/// The colours of the programs.
+#[cfg(any(target_os = "linux", test))]
+fn colours_in(config: &Path, data: &[PathBuf]) -> Option<(bool, Colors)> {
+    // (Sometimes only the name of the scheme stands there.)
+    let named = |text: &str| {
+        let file = format!("color-schemes/{}.colors", entry(text, "General", "ColorScheme")?);
+        data.iter().find_map(|folder| of_kde(&std::fs::read_to_string(folder.join(&file)).ok()?))
+    };
+    files_of(config, "kdeglobals").iter().find_map(|text| of_kde(text).or_else(|| named(text)))
+}
+
+/// What stands behind a name in one part of such a file.
+#[cfg(any(target_os = "linux", test))]
+fn entry<'a>(text: &'a str, section: &str, name: &str) -> Option<&'a str> {
+    let mut inside = false;
+    text.lines().map(str::trim).find_map(|line| {
+        if line.starts_with('[') {
+            inside = line.strip_prefix('[').and_then(|line| line.strip_suffix(']')) == Some(section);
+            return None;
+        }
+        let (key, value) = line.split_once('=').filter(|_| inside)?;
+        (key.trim() == name && !value.trim().is_empty()).then(|| value.trim())
+    })
 }
 
 /// Whether they are dark, and the colours. None: nothing is chosen there.
 #[cfg(any(target_os = "linux", test))]
 fn of_kde(text: &str) -> Option<(bool, Colors)> {
-    let value = |section: &str, name: &str| {
-        let mut inside = false;
-        text.lines().map(str::trim).find_map(|line| {
-            if line.starts_with('[') {
-                inside = line.strip_prefix('[').and_then(|line| line.strip_suffix(']')) == Some(section);
-                return None;
-            }
-            let (key, value) = line.split_once('=').filter(|_| inside)?;
-            (key.trim() == name).then(|| colour(value))?
-        })
-    };
+    let value = |section: &str, name: &str| entry(text, section, name).and_then(colour);
     let window = value("Colors:Window", "BackgroundNormal")?;
     let ink = value("Colors:Window", "ForegroundNormal")?;
     // (Somebody's own colours: a text that nobody can read helps nobody.)
@@ -183,5 +205,29 @@ mod tests {
                 assert!(colours.text.unwrap().contrast(below.unwrap()) >= 7.0);
             }
         }
+    }
+
+    #[test]
+    fn light_or_dark_as_kde_has_it() {
+        let dir = crate::ops::testing::Temp::new();
+        let write = |name: &str, text: &str| {
+            let file = dir.path(name);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, text).unwrap();
+        };
+        let (config, data) = (dir.path("config"), [dir.path("own"), dir.path("share")]);
+        let colours = |back: &str, ink: &str| {
+            format!("[Colors:Window]\nBackgroundNormal={back}\nForegroundNormal={ink}\n")
+        };
+        let (light, night) = (colours("239,240,241", "35,38,41"), colours("32,35,38", "252,252,252"));
+        let seen = || colours_in(&config, &data).map(|(dark, _)| dark);
+        assert_eq!(seen(), None);
+        // Only the name of a scheme, as a global theme leaves it.
+        write("share/color-schemes/BreezeDark.colors", &night);
+        write("config/kdedefaults/kdeglobals", "[General]\nColorScheme=BreezeDark\n");
+        assert_eq!(seen(), Some(true));
+        // The user's own colours count more.
+        write("config/kdeglobals", &light);
+        assert_eq!(seen(), Some(false));
     }
 }

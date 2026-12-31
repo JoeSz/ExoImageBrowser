@@ -106,6 +106,7 @@ pub struct App {
     tray: RefCell<Option<ExoTrayIcon>>,
     /// The system was dark when that icon was drawn.
     tray_dark: Cell<bool>,
+    wheel: RefCell<crate::wheel::Wheel>,
     openers: openers::Openers,
     data: PathBuf,
     timers: Timers,
@@ -422,6 +423,7 @@ impl App {
             playing: Default::default(),
             tray: Default::default(),
             tray_dark: Cell::default(),
+            wheel: RefCell::default(),
             openers: Default::default(),
             data: data.to_path_buf(),
             timers: Timers::default(),
@@ -464,6 +466,8 @@ impl App {
             }};
         }
         on!(ui.on_news, |app| app.take_news());
+        let wheel = ui.global::<Wheel>();
+        on!(wheel.on_turned, |app, delta| app.wheel_turned(delta));
         on!(ui.on_open_folder, |app, path| app.open_folder(Path::new(path.as_str()), folders::Way::New));
         on!(ui.on_toggle_folder, |app, path| app.toggle_folder(Path::new(path.as_str())));
         on!(ui.on_go, |app, way| app.go(way));
@@ -909,6 +913,11 @@ impl App {
                 ui.set_toast("".into());
             }
         });
+    }
+
+    /// The whole notches that this event of the wheel brings.
+    fn wheel_turned(&self, delta: f32) -> i32 {
+        self.wheel.borrow_mut().add(delta, crate::wheel::notch(delta), Instant::now())
     }
 
     fn later(self: &Rc<App>, timer: &Timer, after: u64, what: impl Fn(&Rc<App>) + 'static) {

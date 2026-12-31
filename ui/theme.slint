@@ -92,6 +92,11 @@ export global Look {
     }
 }
 
+// The wheel of the mouse in whole notches, up is positive; 0: not a whole one yet (src/wheel.rs).
+export global Wheel {
+    callback turned(delta: length) -> int;
+}
+
 // The settings and their controls: the same colours as in the main window. (They have the names of Slint's Palette.)
 export global Plain {
     out property <brush> background: Look.back;

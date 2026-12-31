@@ -1,6 +1,6 @@
 // The pictures of a folder. Rust says where they lie (src/layout.rs) and gives only those that are on the screen.
 
-import { Button, Icon, Icons, Label, Look, Scroller } from "theme.slint";
+import { Button, Icon, Icons, Label, Look, Scroller, Wheel } from "theme.slint";
 import { DropPlace, Drops } from "drops.slint";
 import { Tr } from "tr.slint";
 
@@ -553,6 +553,11 @@ export component Grid inherits Rectangle {
     callback scrolled();
     callback resized();
     callback zoom(bool);
+    function zoom-by(steps: int) {
+        if (steps != 0) {
+            root.zoom(steps > 0);
+        }
+    }
     callback drag-started();
     callback drag-finished();
     callback sorted(int);
@@ -737,7 +742,7 @@ export component Grid inherits Rectangle {
                     }
                     scroll-event(event) => {
                         if (event.modifiers.control) {
-                            root.zoom(event.delta-y > 0);
+                            root.zoom-by(Wheel.turned(event.delta-y));
                         } else {
                             root.go-to(root.top - event.delta-y * 1.5);
                         }

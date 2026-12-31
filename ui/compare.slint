@@ -1,6 +1,6 @@
 // Two to four pictures side by side. The wheel zooms all of them at the same place, the mouse moves all of them.
 
-import { Look, Label, Button } from "theme.slint";
+import { Look, Label, Button, Wheel } from "theme.slint";
 
 export struct ComparePicture {
     picture: image,
@@ -107,7 +107,7 @@ export component Compare inherits Rectangle {
                         root.reset();
                     }
                     scroll-event(event) => {
-                        root.zoom-at(event.delta-y > 0 ? 1.25 : 0.8, (self.mouse-x - room.width / 2) / max(room.shown-width, 1px), (self.mouse-y - room.height / 2) / max(room.shown-height, 1px));
+                        root.zoom-at(Math.pow(1.25, Wheel.turned(event.delta-y)), (self.mouse-x - room.width / 2) / max(room.shown-width, 1px), (self.mouse-y - room.height / 2) / max(room.shown-height, 1px));
                         accept
                     }
                 }

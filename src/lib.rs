@@ -32,6 +32,7 @@ pub mod system_colours;
 pub mod texts;
 pub mod thumbs;
 pub mod video;
+pub mod wheel;
 
 /// Linux: called by the starter (src/starter.rs). The result is the exit code of the program.
 #[cfg(target_os = "linux")]

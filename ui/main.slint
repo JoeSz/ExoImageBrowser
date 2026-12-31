@@ -1,4 +1,4 @@
-import { Bar, Button, Entry, Icon, IconButton, Icons, Label, Look, ProgramIcon, Scroller, Slide, Stars, Symbol } from "theme.slint";
+import { Bar, Button, Entry, Icon, IconButton, Icons, Label, Look, ProgramIcon, Scroller, Slide, Stars, Symbol, Wheel } from "theme.slint";
 import { Drops, DropPlace } from "drops.slint";
 import { FolderTree, TreeRow } from "tree.slint";
 import { Tile, Folder, Playing } from "grid.slint";
@@ -28,7 +28,7 @@ import { Places } from "places.slint";
 import { Ollama } from "ollama.slint";
 import { PasswordQuestion } from "sealed.slint";
 import { AboutProgram } from "about.slint";
-export { Look, Icons, ProgramIcon, Drops, Tr, Places, Ollama, Exo, ExoMenu, Texts, Playing, SettingsWindow, ExoTray }
+export { Look, Icons, ProgramIcon, Drops, Tr, Places, Ollama, Exo, ExoMenu, Texts, Playing, SettingsWindow, ExoTray, Wheel }
 
 component RailButton inherits Rectangle {
     in property <Symbol> icon;
@@ -110,7 +110,7 @@ component Segment inherits Rectangle {
     in property <bool> on;
     callback clicked();
     width: 34px * Look.by;
-    height: 26px * Look.by;
+    height: 28px * Look.by;
     border-radius: 7px;
     background: !root.on ? transparent : root.icon.coloured ? Look.chosen : Look.accent;
     accessible-role: button;
@@ -1420,7 +1420,7 @@ export component MainWindow inherits Window {
             height: root.height;
             // Top bar
             HorizontalLayout {
-                height: 48px * Look.by;
+                height: 32px * Look.by + 16px;
                 padding: 8px;
                 padding-left: 12px;
                 padding-right: 10px;

@@ -1,6 +1,6 @@
 // One picture, as large as the window (F3).
 
-import { Icon, Icons, Label, Look } from "theme.slint";
+import { Icon, Icons, Label, Look, Wheel } from "theme.slint";
 
 export component Preview inherits Rectangle {
     in property <string> name;
@@ -16,6 +16,11 @@ export component Preview inherits Rectangle {
     out property <length> room-width: room.width;
     out property <length> room-height: room.height;
     callback step(int);
+    function turned(by: int) {
+        if (by != 0) {
+            root.step(by);
+        }
+    }
     callback close();
     background: Look.canvas;
     VerticalLayout {
@@ -75,7 +80,7 @@ export component Preview inherits Rectangle {
             }
             TouchArea {
                 scroll-event(event) => {
-                    root.step(event.delta-y > 0 ? -1 : 1);
+                    root.turned(-Wheel.turned(event.delta-y));
                     accept
                 }
                 double-clicked => {

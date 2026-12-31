@@ -344,32 +344,20 @@ impl Settings {
     }
 }
 
-/// Where settings, journal and small pictures are: beside the program (or its AppImage) if it can write there, otherwise in
-/// the user's folder for such things.
+/// Where settings, journal and small pictures are, the same rule in all Exo programs (exocommon, src/place.rs): beside the program (or its AppImage); in the
+/// user's folder for such things if there are settings already and none beside it, or if nothing can be written there.
 pub fn data_folder() -> PathBuf {
-    if let Some(folder) = std::env::var_os("EXOIMAGEBROWSER_DATA") {
-        return PathBuf::from(folder);
-    }
-    let beside = crate::integrate::program_file().parent().map(|folder| folder.join("exoimagebrowser-data"));
-    beside.filter(|folder| can_write(folder)).unwrap_or_else(user_folder)
-}
-
-fn can_write(folder: &Path) -> bool {
-    let probe = folder.join("probe");
-    fs::create_dir_all(folder).is_ok() && fs::write(&probe, b"").is_ok() && fs::remove_file(&probe).is_ok()
+    let folder = match std::env::var_os("EXOIMAGEBROWSER_DATA") {
+        Some(folder) => PathBuf::from(folder),
+        None => exocommon::place::choose("exoimagebrowser-data", &user_folder(), FILE),
+    };
+    // (The index comes before anything is set.)
+    let _ = fs::create_dir_all(&folder);
+    folder
 }
 
 pub fn user_folder() -> PathBuf {
-    let home = std::env::home_dir().unwrap_or_default();
-    let set = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|path| path.is_absolute());
-    let base = if cfg!(windows) {
-        set("APPDATA").unwrap_or_else(|| home.join("AppData/Roaming"))
-    } else if cfg!(target_os = "macos") {
-        home.join("Library/Application Support")
-    } else {
-        set("XDG_CONFIG_HOME").unwrap_or_else(|| home.join(".config"))
-    };
-    base.join("exoimagebrowser")
+    exocommon::place::user_folder("exoimagebrowser")
 }
 
 #[cfg(test)]
