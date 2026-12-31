@@ -75,6 +75,7 @@ pub(super) fn take(settings: &mut Settings, key: &str, value: &Value) -> bool {
         "names" => settings.names = on,
         "join_raw" => settings.join_raw = on,
         "hover_play" => settings.hover_play = on,
+        "describe_show" => settings.describe_show = on,
         "next_folder" => settings.next_folder = on,
         "show_tree" => settings.show_tree = on,
         "show_info" => settings.show_info = on,
@@ -316,7 +317,8 @@ impl App {
             .full()
             .folder("describe_file", t.get_describe_file(), "", "photos.db", &text(&describe_file))
             .full()
-            .switch("describe_write", t.get_describe_write(), t.get_describe_write_what(), s.describe_write);
+            .switch("describe_write", t.get_describe_write(), t.get_describe_write_what(), s.describe_write)
+            .switch("describe_show", t.get_describe_show(), t.get_describe_show_what(), s.describe_show);
 
         all.page("alike", t.get_alike(), &icon("page-alike", ALIKE))
             .switch("keep_one", t.get_keep_one(), "", s.keep_one)
@@ -625,6 +627,9 @@ impl App {
         let index = |s: &Settings| (s.index, s.watched.clone(), s.exclude.clone(), s.describe_file.clone());
         if index(before) != index(&now) {
             self.plan_index();
+        }
+        if before.describe_show != now.describe_show {
+            self.look_again();
         }
         self.show_tray();
         self.show_settings();

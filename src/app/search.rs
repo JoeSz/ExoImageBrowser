@@ -148,11 +148,36 @@ fn pictures_folder() -> Option<PathBuf> {
 /// Where photo-describe keeps its database if nobody has moved it.
 fn usual_describe() -> Option<PathBuf> {
     let home = std::env::home_dir()?;
+    // As the script does it: its own settings come before the environment.
+    let config = std::env::var_os("XDG_CONFIG_HOME").map_or_else(|| home.join(".config"), PathBuf::from);
+    let config =
+        ["joe/photo_describe/photo_describe.conf", "photo_describe.conf"].map(|name| config.join(name));
+    let config = config.iter().find_map(|file| std::fs::read_to_string(file).ok()).unwrap_or_default();
+    let moved = moved_data(&config, &home).or_else(|| std::env::var_os("PHOTO_DATA_DIR").map(PathBuf::from));
+    if let Some(folder) = moved.filter(|folder| !folder.as_os_str().is_empty()) {
+        return Some(folder.join("photos.db"));
+    }
     let data = std::env::var_os("XDG_DATA_HOME").map_or_else(|| home.join(".local/share"), PathBuf::from);
     ["joe/photo_describe/photos.db", "photo_describe/photos.db"]
         .iter()
         .map(|p| data.join(p))
         .find(|p| p.is_file())
+}
+
+/// PHOTO_DATA_DIR of the settings of photo-describe (lines of Bash). None: not there, or made of other variables than HOME.
+fn moved_data(config: &str, home: &Path) -> Option<PathBuf> {
+    let line = config.lines().rev().find_map(|line| {
+        let line = line.trim_start();
+        line.strip_prefix("export ").unwrap_or(line).trim_start().strip_prefix("PHOTO_DATA_DIR=")
+    })?;
+    let value = match line.chars().next()? {
+        quote @ ('"' | '\'') => line[1..].split(quote).next()?,
+        _ => line.split_whitespace().next()?,
+    };
+    let home = home.to_str()?;
+    let value = value.replace("${HOME}", home).replace("$HOME", home);
+    let value = value.strip_prefix("~/").map(|rest| format!("{home}/{rest}")).unwrap_or(value);
+    (!value.is_empty() && !value.contains('$')).then(|| value.into())
 }
 
 /// As the system writes it, without links: photo-describe knows the pictures under these names.
@@ -165,6 +190,10 @@ pub fn real(folder: &Path) -> PathBuf {
 
 pub fn index_file(settings: &Settings, data: &Path) -> PathBuf {
     settings.index_file.clone().unwrap_or_else(|| data.join("index.db"))
+}
+
+fn fold_same(a: &str, b: &str) -> bool {
+    words::fold(a.trim()) == words::fold(b.trim())
 }
 
 pub fn describe_file(settings: &Settings) -> Option<PathBuf> {
@@ -761,12 +790,15 @@ impl App {
         if self.aside.get() || self.st.borrow().about == path {
             return;
         }
-        let describe = describe_file(&self.st.borrow().settings);
+        let (describe, database) = {
+            let settings = &self.st.borrow().settings;
+            (describe_file(settings), settings.describe_show)
+        };
         self.st.borrow_mut().about.clone_from(&path);
         // (What belongs to another picture must not stay there.)
         self.ui().set_about(Default::default());
         if let Some(path) = path {
-            let _ = self.about.send((path, describe));
+            let _ = self.about.send(work::Asked { path, describe, database });
         }
     }
 
@@ -775,16 +807,24 @@ impl App {
             return;
         }
         let in_file = self.in_file_rows(&about.details.in_file, &about.written);
-        let (details, described) = (about.details, about.described.unwrap_or_default());
-        let first = |a: String, b: String| if a.is_empty() { b } else { a };
-        // The tags of both, each once.
-        let mut tags: Vec<SharedString> = Vec::new();
-        for tag in details.tags.iter().chain(&described.tags) {
-            let tag = tag.strip_prefix("AI/").unwrap_or(tag);
-            if !tags.iter().any(|known| words::fold(known) == words::fold(tag)) {
-                tags.push(tag.into());
+        let has_ai = about.seen.is_some();
+        let can_ask =
+            [crate::plugins::LOCAL_AI, crate::plugins::CLOUD_AI].into_iter().any(crate::plugins::is_on);
+        let details = about.details;
+        let (described, in_picture) = about.seen.unwrap_or_default();
+        // What has a line in the part about the AI does not stand above it once more.
+        let unless = |ai: &str, own: String| if fold_same(ai, &own) { String::new() } else { own };
+        // (In the picture the tags of the model stand twice: with "AI/" before them, and alone.)
+        let is_own = |tag: &&String| !tag.starts_with("AI/") && !crate::seen::says(&described, tag);
+        let mut known = Vec::new();
+        let mut tags = Vec::new();
+        for tag in details.tags.iter().filter(is_own) {
+            if !known.contains(&words::fold(tag)) {
+                known.push(words::fold(tag));
+                tags.push(self.found_by(Field::Tag, tag));
             }
         }
+        let ai = if has_ai { self.ai_lines(&described) } else { Vec::new() };
         let ui = self.ui();
         let smaller = about.mark.map(|mark| {
             let percent = 100 - (mark.new * 100).checked_div(mark.old).unwrap_or(100).min(100);
@@ -792,19 +832,95 @@ impl App {
         });
         let place = details.gps.map(|(lat, lon)| format!("{lat:.5}, {lon:.5}")).unwrap_or_default();
         self.ui().set_about(super::About {
-            title: first(details.title, described.title).into(),
-            description: first(details.description, described.description).into(),
+            title: unless(&described.title, details.title).into(),
+            description: unless(&described.description, details.description).into(),
             tags: super::model(tags),
             taken: details.taken.unwrap_or(described.taken).replacen(':', "-", 2).into(),
             camera: details.camera.unwrap_or_default().into(),
-            place: first(described.place, place).into(),
-            text: described.text.into(),
+            place: if described.place.is_empty() { place } else { String::new() }.into(),
+            ai_state: match (has_ai, about.describable && (about.has_database || can_ask)) {
+                (true, _) => 1,
+                (false, true) => 2,
+                _ => 0,
+            },
+            ai_ask: about.describable && can_ask,
+            ai_title: described.title.into(),
+            ai_description: described.description.into(),
+            ai_language: described.language2.into(),
+            ai_description2: described.description2.into(),
+            ai: super::model(ai),
+            ai_from: match (has_ai && !in_picture, about.own_database) {
+                (false, _) => 0,
+                (true, false) => 1,
+                (true, true) => 2,
+            },
             stars: i32::from(details.rating),
             smaller: smaller.unwrap_or_default(),
             length: details.seconds.map(crate::video::length_text).unwrap_or_default().into(),
             is_read: true,
             in_file: super::model(in_file),
         });
+    }
+
+    /// A small word of the sidebar; a click on it looks for all pictures that have the same. `value` may be a code.
+    fn found_by(&self, field: Field, value: &str) -> super::AiWord {
+        let language = self.language();
+        super::AiWord {
+            text: words::name(value, query::codes_of(field), language).into(),
+            query: query::toggle("", field, value, Click::Add, language).into(),
+        }
+    }
+
+    /// What the model wrote besides title and description: only what there is, in the order of photo-browser.
+    fn ai_lines(&self, said: &crate::index::Described) -> Vec<super::AiLine> {
+        let ui = self.ui();
+        let tr = ui.global::<Tr>();
+        let field = |field: Field| tr.invoke_field(field as i32);
+        let all = |field: Field, values: &[String]| -> Vec<super::AiWord> {
+            values.iter().map(|value| self.found_by(field, value)).collect()
+        };
+        let only = |text: SharedString| super::AiWord { text, query: Default::default() };
+        let one = |field: Field, value: &str| (!value.is_empty()).then(|| self.found_by(field, value));
+        let mut lines = Vec::new();
+        let mut add = |name: SharedString, wide: bool, words: Vec<super::AiWord>| {
+            if !words.is_empty() {
+                lines.push(super::AiLine { name, wide, words: super::model(words), ..Default::default() });
+            }
+        };
+        add(field(Field::Tag), true, all(Field::Tag, &said.tags));
+        let second = format!("{} ({})", field(Field::Tag), said.language2);
+        add(second.into(), true, all(Field::Tag, &said.tags2));
+        add(field(Field::Category), true, all(Field::Category, &said.categories));
+        add(field(Field::Kind), false, one(Field::Kind, &said.kind).into_iter().collect());
+        add(field(Field::People), false, one(Field::People, &said.people).into_iter().collect());
+        let mut quality: Vec<_> = one(Field::Quality, &said.quality).into_iter().collect();
+        quality.extend(all(Field::Issue, &said.issues));
+        add(field(Field::Quality), false, quality);
+        let mut places = all(Field::Place, &said.places);
+        if said.place_guessed && !places.is_empty() {
+            places.push(only(tr.invoke_ai_word(3)));
+        }
+        add(field(Field::Place), false, places);
+        let warned = said.sensitive.iter().map(|code| words::name(code, words::SENSITIVE, self.language()));
+        add(tr.invoke_ai_word(4), false, warned.map(|name| only(name.into())).collect());
+        for (word, field, member) in [(0, Field::Burst, said.burst), (1, Field::Similar, said.similar)] {
+            let Some(member) = member else { continue };
+            let mut link = self.found_by(field, &member.group.to_string());
+            link.text = format!("#{}", member.group).into();
+            let mut words = vec![link];
+            if member.number > 0 {
+                words.push(only(tr.invoke_picture_number(member.number as i32)));
+            }
+            if member.best {
+                words.push(only(format!("★ {}", tr.invoke_ai_word(2)).into()));
+            }
+            add(tr.invoke_ai_word(word), false, words);
+        }
+        if !said.text.is_empty() {
+            let (name, text) = (field(Field::Text), said.text.as_str().into());
+            lines.push(super::AiLine { name, text, ..Default::default() });
+        }
+        lines
     }
 
     /// What really stands in the file, line by line: only what there is.
@@ -870,9 +986,28 @@ impl App {
         self.started(crate::start::open(Path::new(&address)), "");
     }
 
-    /// A tag of the sidebar: all pictures that have it.
-    pub(super) fn tag_clicked(self: &Rc<App>, tag: &str) {
+    /// A small word of the sidebar: all pictures that have it.
+    pub(super) fn word_clicked(self: &Rc<App>, query: &str) {
         self.st.borrow_mut().looking.everywhere = true;
-        self.search_for(&query::toggle("", Field::Tag, tag, Click::Add, self.language()));
+        self.search_for(query);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn where_photo_describe_keeps_its_data() {
+        let of = |config: &str| {
+            moved_data(config, Path::new("/home/me")).map(|folder| folder.to_string_lossy().into_owned())
+        };
+        assert_eq!(of("PHOTO_MODEL=x\n# PHOTO_DATA_DIR=/no\n"), None);
+        assert_eq!(
+            of("PHOTO_DATA_DIR=/a\nexport PHOTO_DATA_DIR=\"$HOME/my data\" # here").unwrap(),
+            "/home/me/my data"
+        );
+        assert_eq!(of("  PHOTO_DATA_DIR=~/pd").unwrap(), "/home/me/pd");
+        assert_eq!(of("PHOTO_DATA_DIR=\"$OTHER/pd\""), None);
     }
 }

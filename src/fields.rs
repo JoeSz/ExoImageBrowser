@@ -374,6 +374,10 @@ pub struct Written {
     /// What KDE keeps beside the file: Dolphin and Gwenview show it.
     pub kde_tags: String,
     pub kde_comment: String,
+    /// The file itself has a description. (Where notes are read, the comment of KDE steps in for a missing one.)
+    pub has_description: bool,
+    /// The tags of the file itself, as they stand there.
+    pub tags: Vec<String>,
 }
 
 /// Tags and comment of KDE.
@@ -410,6 +414,12 @@ pub fn written(path: &Path) -> Written {
     let blocks = blocks.unwrap_or_default();
     if let Some(doc) = blocks.xmp.as_deref().and_then(|xmp| Document::parse(xmp).ok()) {
         for element in descriptions(&doc).flat_map(|one| one.children().filter(Node::is_element)) {
+            let name = element.tag_name().name();
+            if matches!(name, "subject" | "TagsList" | "hierarchicalSubject") {
+                let items = element.descendants().filter(|item| item.has_tag_name((RDF, "li")));
+                found.tags.extend(items.map(words).filter(|tag| !tag.is_empty()));
+            }
+            found.has_description |= name == "description" && !words(element).is_empty();
             let list =
                 match (element.tag_name().namespace().and_then(usual_prefix), element.tag_name().name()) {
                     (Some("dc"), "title") => &mut found.titles,
@@ -427,6 +437,16 @@ pub fn written(path: &Path) -> Written {
     }
     let xmp = blocks.xmp.as_deref().map(properties).unwrap_or_default();
     let iptc = blocks.iptc.as_deref().and_then(datasets).unwrap_or_default();
+    let caption = iptc.iter().any(|(id, value)| *id == (2, 120) && !decoded(value).trim().is_empty());
+    let exif = exoimage_core::image_io::read_exif(path);
+    let exif = exif.as_ref().and_then(|exif| exif.get_field(exif::Tag::ImageDescription, exif::In::PRIMARY));
+    let exif = exif.is_some_and(|field| match &field.value {
+        exif::Value::Ascii(parts) => parts.iter().any(|part| part.iter().any(|b| !matches!(b, 0 | b' '))),
+        _ => false,
+    });
+    found.has_description |= caption || exif;
+    let keywords = iptc.iter().filter(|(id, _)| *id == (2, 25)).map(|(_, value)| decoded(value));
+    found.tags.extend(keywords.filter(|tag| !tag.trim().is_empty()));
     let mut places: Vec<String> = Vec::new();
     for (name, id) in [("City", (2, 90)), ("State", (2, 95)), ("Country", (2, 101))] {
         let ours = |one: &&Property| one.name == name && usual_prefix(&one.space) == Some("photoshop");
@@ -689,5 +709,6 @@ mod tests {
         let found = written(&path);
         assert_eq!(found.titles, [("hu".to_string(), "Egy kutya".to_string())]);
         assert_eq!((found.descriptions.len(), found.place.as_str()), (1, "Siófok, Hungary"));
+        assert!(found.has_description && found.tags.is_empty());
     }
 }

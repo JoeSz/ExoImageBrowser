@@ -58,6 +58,7 @@ impl App {
             "describe" => self.open_describe(None),
             "about" => self.open_about(),
             "forget-passwords" => self.forget_passwords(),
+            "describe-this" => self.describe_this(),
             "describe-pause" => self.describe_pause(),
             "describe-stop" => self.describe_stop(),
             "describe-go-on" => self.describe_go_on(),
@@ -796,7 +797,7 @@ impl App {
     }
 
     /// What is written about the current picture may be something else now.
-    fn look_again(&self) {
+    pub(super) fn look_again(&self) {
         let path = self.st.borrow_mut().about.take();
         self.ask_about(path);
     }

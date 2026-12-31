@@ -980,6 +980,34 @@ pub struct Described {
     pub place: String,
     pub text: String,
     pub taken: String,
+    /// Place, region, country: each of them alone.
+    pub places: Vec<String>,
+    /// The model has guessed the place.
+    pub place_guessed: bool,
+    /// "" = there is no second language.
+    pub language2: String,
+    pub description2: String,
+    pub tags2: Vec<String>,
+    // (Codes: index/words.rs has their names.)
+    pub categories: Vec<String>,
+    pub kind: String,
+    pub quality: String,
+    pub issues: Vec<String>,
+    /// What should not be shown to everybody.
+    pub sensitive: Vec<String>,
+    /// "2", "6+"
+    pub people: String,
+    pub burst: Option<Member>,
+    pub similar: Option<Member>,
+}
+
+/// One of several pictures that belong together.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Member {
+    pub group: i64,
+    /// 0 = not known.
+    pub number: i64,
+    pub best: bool,
 }
 
 /// From the database that counts for this picture (see describe.rs).
@@ -991,19 +1019,45 @@ pub fn described(picture: &Path, usual: Option<&Path>) -> Option<Described> {
     let columns: Vec<String> = question.column_names().map(|name| name.to_string()).collect();
     let mut rows = question.query([text(picture)?]).ok()?;
     let row = rows.next().ok()??;
+    // (Older databases do not have all of these columns.)
+    let column = |name: &str| columns.iter().position(|column| column == name);
     let get = |name: &str| {
-        let place = columns.iter().position(|column| column == name);
-        place.and_then(|i| row.get::<_, Option<String>>(i).ok().flatten()).unwrap_or_default()
+        column(name).and_then(|i| row.get::<_, Option<String>>(i).ok().flatten()).unwrap_or_default()
     };
-    let place: Vec<String> =
+    let number = |name: &str| column(name).and_then(|i| row.get::<_, Option<i64>>(i).ok().flatten());
+    let list = |name: &str| -> Vec<String> {
+        get(name).split(';').map(str::trim).filter(|part| !part.is_empty()).map(str::to_string).collect()
+    };
+    let member = |name: &str| {
+        let part = |end: &str| number(&format!("{name}_{end}")).unwrap_or(0);
+        let group = number(&format!("{name}_id"))?;
+        Some(Member { group, number: part("seq"), best: part("best") != 0 })
+    };
+    let places: Vec<String> =
         ["place", "region", "country"].map(get).into_iter().filter(|p| !p.is_empty()).collect();
+    let language2 = get("lang2");
+    // (Without its language a second text is one that was left over.)
+    let second = !language2.is_empty();
     Some(Described {
         title: get("title"),
         description: get("description"),
-        tags: get("tags").split(';').filter(|tag| !tag.is_empty()).map(str::to_string).collect(),
-        place: place.join(", "),
+        tags: list("tags"),
+        place: places.join(", "),
         text: get("ocr_text"),
         taken: get("taken"),
+        places,
+        place_guessed: get("place_src") == "model",
+        description2: if second { get("description2") } else { String::new() },
+        tags2: if second { list("tags2") } else { Vec::new() },
+        language2,
+        categories: list("cats"),
+        kind: get("kind"),
+        quality: get("quality"),
+        issues: list("issues"),
+        sensitive: list("sensitive"),
+        people: number("people").filter(|n| *n > 0).map(|n| n.to_string()).unwrap_or_default(),
+        burst: member("burst"),
+        similar: member("sim"),
     })
 }
 
@@ -1263,6 +1317,8 @@ mod tests {
         assert_eq!(together, ["futás", "kutya", "tengerpart"]);
         let about = described(&dir.path("Képek/Nyaralás/IMG_2.jpg"), Some(&describe)).unwrap();
         assert_eq!((about.place.as_str(), about.tags.len()), ("Siófok, Magyarország", 2));
+        assert_eq!((about.quality.as_str(), about.categories.join("+")), ("good", "beach+day".into()));
+        assert_eq!(about.burst.map(|burst| burst.group), Some(12));
         assert_eq!(described(&dir.path("Képek/Rajzok2/x.png"), Some(&describe)), None);
         // It is only read.
         assert!(index.db.execute("DELETE FROM pd.photos", []).is_err());

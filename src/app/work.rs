@@ -351,27 +351,48 @@ pub struct About {
     pub details: Details,
     /// More that is written in the file.
     pub written: crate::fields::Written,
-    /// From the database of photo-describe.
-    pub described: Option<index::Described>,
+    /// What the model saw; true: that is written in the picture, false: it is only in the database.
+    pub seen: Option<(index::Described, bool)>,
+    /// A model could look at it: videos and encrypted pictures are never described.
+    pub describable: bool,
+    /// There is a database for its descriptions, and it counts.
+    pub has_database: bool,
+    /// It lies beside the pictures: a folder may have one of its own.
+    pub own_database: bool,
     /// The file was made smaller.
     pub mark: Option<ops::Mark>,
 }
 
+/// A picture somebody wants to know something about.
+pub struct Asked {
+    pub path: PathBuf,
+    pub describe: Option<PathBuf>,
+    /// Whether the database counts at all.
+    pub database: bool,
+}
+
 /// Looks up what is written about a picture; only the last one that was asked for counts.
-pub fn about(tell: Tell) -> Sender<(PathBuf, Option<PathBuf>)> {
-    let (ask, asked) = channel::<(PathBuf, Option<PathBuf>)>();
+pub fn about(tell: Tell) -> Sender<Asked> {
+    let (ask, asked) = channel::<Asked>();
     thread::spawn(move || {
         while let Ok(first) = asked.recv() {
-            let (path, describe) = asked.try_iter().last().unwrap_or(first);
+            let Asked { path, describe, database } = asked.try_iter().last().unwrap_or(first);
             // (Of an encrypted one only the window gets to know what stands in it.)
             let sealed = crate::sealed::is_sealed(&path);
-            let details = if sealed { crate::sealed::details(&path) } else { index::details::read(&path) };
+            let mut details =
+                if sealed { crate::sealed::details(&path) } else { index::details::read(&path) };
             // (A damaged file may trip a reader up.)
             let more = || std::panic::catch_unwind(|| crate::fields::written(&path)).unwrap_or_default();
             let written = if sealed { Default::default() } else { more() };
-            let described = index::described(&path, describe.as_deref());
+            crate::seen::only_in_file(&mut details.in_file, &written);
+            let known = if database { index::described(&path, describe.as_deref()) } else { None };
+            let seen = crate::seen::seen(&details, &written, known);
             let mark = ops::shrink::mark_of(&path);
-            tell.tell(News::About(path, Box::new(About { details, written, described, mark })));
+            let describable = !sealed && !crate::decode::is_video(&path) && crate::decode::is_picture(&path);
+            let has_database = database && crate::describe::file_for(&path, describe.as_deref()).is_some();
+            let own_database = crate::describe::file_for(&path, None).is_some();
+            let about = About { details, written, seen, describable, has_database, own_database, mark };
+            tell.tell(News::About(path, Box::new(about)));
         }
     });
     ask

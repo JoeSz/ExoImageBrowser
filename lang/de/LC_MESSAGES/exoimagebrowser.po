@@ -4,6 +4,54 @@ msgstr ""
 "Language: de\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Description by AI"
+msgstr "KI-Beschreibung"
+
+msgid "Again with AI"
+msgstr "Nochmals mit KI"
+
+msgid "Describe with AI"
+msgstr "Mit KI beschreiben"
+
+msgid "The model is being started…"
+msgstr "Das Modell wird gestartet…"
+
+msgid "The model is at work…"
+msgstr "Das Modell arbeitet…"
+
+msgid "Not described yet."
+msgstr "Noch nicht beschrieben."
+
+msgid "Not written in the picture, only in the database."
+msgstr "Steht nicht im Bild, nur in der Datenbank."
+
+msgid "Not written in the picture, only in the database of its folder."
+msgstr "Steht nicht im Bild, nur in der Datenbank seines Ordners."
+
+msgid "The sidebar also shows what only the database knows"
+msgstr "Die Seitenleiste zeigt auch, was nur in der Datenbank steht"
+
+msgid "What is written in the picture always comes first. Off: only that is shown."
+msgstr "Was im Bild steht, kommt immer zuerst. Aus: Nur das wird gezeigt."
+
+msgid "Series"
+msgstr "Serie"
+
+msgid "Alike"
+msgstr "Ähnliche"
+
+msgid "the best one"
+msgstr "das beste"
+
+msgid "(estimated)"
+msgstr "(geschätzt)"
+
+msgid "Personal data"
+msgstr "Persönliche Daten"
+
+msgid "picture {}"
+msgstr "Bild {}"
+
 msgid "Tags of KDE"
 msgstr "Schlagwörter von KDE"
 

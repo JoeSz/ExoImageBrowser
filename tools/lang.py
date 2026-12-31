@@ -6,6 +6,22 @@ import sys
 BASE = pathlib.Path(__file__).resolve().parent.parent
 # English | Hungarian | German; plurals: the forms are separated by " || ".
 TEXTS = """
+Description by AI | AI-leírás | KI-Beschreibung
+Again with AI | Újra AI-val | Nochmals mit KI
+Describe with AI | Leírás AI-val | Mit KI beschreiben
+The model is being started… | A modell indul… | Das Modell wird gestartet…
+The model is at work… | A modell dolgozik… | Das Modell arbeitet…
+Not described yet. | Még nincs leírva. | Noch nicht beschrieben.
+Not written in the picture, only in the database. | A képben nincs benne, csak az adatbázisban. | Steht nicht im Bild, nur in der Datenbank.
+Not written in the picture, only in the database of its folder. | A képben nincs benne, csak a mappa saját adatbázisában. | Steht nicht im Bild, nur in der Datenbank seines Ordners.
+The sidebar also shows what only the database knows | Az oldalsáv azt is mutatja, ami csak az adatbázisban van | Die Seitenleiste zeigt auch, was nur in der Datenbank steht
+What is written in the picture always comes first. Off: only that is shown. | Mindig az az első, ami a képben van. Kikapcsolva csak az látszik. | Was im Bild steht, kommt immer zuerst. Aus: Nur das wird gezeigt.
+Series | Sorozat | Serie
+Alike | Hasonlók | Ähnliche
+the best one | a legjobb | das beste
+(estimated) | (becsült) | (geschätzt)
+Personal data | Személyes adat | Persönliche Daten
+picture {} | {}. kép | Bild {}
 Tags of KDE | KDE-címkék | Schlagwörter von KDE
 Comment of KDE | KDE-megjegyzés | Kommentar von KDE
 Shows the place in your browser | A hely megmutatása a böngésződben | Zeigt den Ort in Ihrem Browser

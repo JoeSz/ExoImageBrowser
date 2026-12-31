@@ -4,6 +4,54 @@ msgstr ""
 "Language: hu\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Description by AI"
+msgstr "AI-leírás"
+
+msgid "Again with AI"
+msgstr "Újra AI-val"
+
+msgid "Describe with AI"
+msgstr "Leírás AI-val"
+
+msgid "The model is being started…"
+msgstr "A modell indul…"
+
+msgid "The model is at work…"
+msgstr "A modell dolgozik…"
+
+msgid "Not described yet."
+msgstr "Még nincs leírva."
+
+msgid "Not written in the picture, only in the database."
+msgstr "A képben nincs benne, csak az adatbázisban."
+
+msgid "Not written in the picture, only in the database of its folder."
+msgstr "A képben nincs benne, csak a mappa saját adatbázisában."
+
+msgid "The sidebar also shows what only the database knows"
+msgstr "Az oldalsáv azt is mutatja, ami csak az adatbázisban van"
+
+msgid "What is written in the picture always comes first. Off: only that is shown."
+msgstr "Mindig az az első, ami a képben van. Kikapcsolva csak az látszik."
+
+msgid "Series"
+msgstr "Sorozat"
+
+msgid "Alike"
+msgstr "Hasonlók"
+
+msgid "the best one"
+msgstr "a legjobb"
+
+msgid "(estimated)"
+msgstr "(becsült)"
+
+msgid "Personal data"
+msgstr "Személyes adat"
+
+msgid "picture {}"
+msgstr "{}. kép"
+
 msgid "Tags of KDE"
 msgstr "KDE-címkék"
 

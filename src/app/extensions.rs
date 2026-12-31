@@ -145,6 +145,10 @@ impl App {
         if id == ENCRYPTED {
             self.sealed_changed();
         }
+        if id == LOCAL_AI || id == CLOUD_AI {
+            // The sidebar has a button for them.
+            self.look_again();
+        }
         if id == LAYERED {
             // They come into the folder, or leave it.
             for loader in &self.loaders {

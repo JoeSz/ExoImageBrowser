@@ -88,7 +88,7 @@ pub struct App {
     /// For the one that keeps the index, and for the one that searches in it.
     orders: Sender<crate::index::keeper::Order>,
     finder: Sender<search::Wish>,
-    about: Sender<(PathBuf, Option<PathBuf>)>,
+    about: Sender<work::Asked>,
     describe: work::Describe,
     filter_rows: Rc<VecModel<FilterRow>>,
     watchers: [RefCell<Option<notify::RecommendedWatcher>>; 2],
@@ -539,7 +539,7 @@ impl App {
         on!(ui.on_filter_clicked, |app, row, ctrl, shift| app.filter_clicked(row, ctrl, shift));
         on!(ui.on_filters_shown, |app, on| app.show_filters(on));
         on!(ui.on_folder_watch, |app, path| app.watch_state(Path::new(path.as_str())));
-        on!(ui.on_tag_clicked, |app, tag| app.tag_clicked(&tag));
+        on!(ui.on_word_clicked, |app, query| app.word_clicked(&query));
         on!(ui.on_preview_step, |app, by| app.preview_step(by));
         let drops = ui.global::<Drops>();
         on!(drops.on_dropped, |app, target, data, copy| app.dropped(&target, &data, copy));

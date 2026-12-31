@@ -74,6 +74,13 @@ pub const ISSUES: &[Named] = &[
     ("cut_off", ["levágott", "abgeschnitten", "cut off"]),
 ];
 
+/// What photo-describe warns of.
+pub const SENSITIVE: &[Named] = &[
+    ("id_document", ["személyi okmány", "Ausweis", "identity document"]),
+    ("bank_card", ["bankkártya", "Bankkarte", "bank card"]),
+    ("personal_document", ["személyes papír", "persönliches Dokument", "personal document"]),
+];
+
 pub const KINDS: &[Named] = &[
     ("photo", ["fotó", "Foto", "photo"]),
     ("screenshot", ["képernyőkép", "Bildschirmfoto", "screenshot"]),

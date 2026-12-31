@@ -23,6 +23,7 @@ pub mod pick;
 pub mod plugins;
 pub mod programs;
 pub mod sealed;
+pub mod seen;
 pub mod settings;
 pub mod start;
 pub mod system_colours;

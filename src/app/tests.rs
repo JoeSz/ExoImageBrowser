@@ -839,6 +839,43 @@ fn a_folder_is_described_by_a_model() {
     b.until("nothing left", |b| b.ui.get_describe_state().todo == 0);
 }
 
+/// One click in the sidebar: the model that was used before looks at this picture only.
+#[test]
+fn one_picture_is_described_from_the_sidebar() {
+    use crate::ai::server::tests::serve;
+    let b = bench(2);
+    let picture =
+        image::RgbImage::from_fn(200, 200, |x, y| image::Rgb([(x * 7) as u8, y as u8, (x * y) as u8]));
+    for n in 0..2 {
+        picture.save(b.dir.path(&format!("from/p{n}.png"))).unwrap();
+    }
+    let list = r#"{"models":[{"name":"eyes:1b","capabilities":["vision"]}]}"#;
+    let said = r#"{"message":{"content":"{\"title\":\"A dog\",\"description\":\"It runs.\",\"tags\":[\"dog\"]}"},"done":true}"#;
+    let (url, _) = serve(vec![("/api/tags", list.into()), ("/api/chat", said.into())]);
+    let left = Some((b.dir.path("some"), true));
+    {
+        let settings = &mut b.app.st.borrow_mut().settings;
+        settings.describe_server = url;
+        settings.describe_file = Some(b.dir.path("data/pd/photos.db"));
+        settings.describe_left.clone_from(&left);
+    }
+    b.click(b.tile(1), LEFT);
+    b.until("the button", |b| b.ui.get_about().ai_ask && b.ui.get_about().ai_state == 2);
+    // No model was used before: the user chooses one, for this picture.
+    b.app.act("describe-this");
+    b.until("the window", |b| b.ui.get_describe_open() && b.ui.get_describe_state().todo == 1);
+    assert_eq!((b.ui.get_describe_form().scope, b.ui.get_describe_state().running), (0, false));
+    b.ui.invoke_describe_closed();
+    b.app.st.borrow_mut().settings.describe_model = "eyes:1b".into();
+    b.app.act("describe-this");
+    b.until("described", |b| b.ui.get_about().ai_state == 1);
+    b.until("ended", |b| b.ui.get_describe_state().ended);
+    assert_eq!((b.ui.get_about().ai_title.as_str(), b.ui.get_describe_state().done), ("A dog", 1));
+    assert!(!b.ui.get_describe_open());
+    // What was left of a folder is still left.
+    assert_eq!(b.app.st.borrow().settings.describe_left, left);
+}
+
 #[test]
 fn two_models_are_compared_and_one_is_taken() {
     use crate::ai::server::tests::serve;
@@ -1672,6 +1709,58 @@ fn stars_by_one_click_for_all_that_are_selected() {
 }
 
 #[test]
+fn what_the_ai_wrote_stands_in_the_sidebar() {
+    let (b, db) = photos();
+    let more = rusqlite::Connection::open(&db).unwrap();
+    more.execute_batch(
+        "ALTER TABLE photos ADD COLUMN description2 TEXT; ALTER TABLE photos ADD COLUMN cats TEXT;
+         ALTER TABLE photos ADD COLUMN kind TEXT; ALTER TABLE photos ADD COLUMN people INTEGER;
+         ALTER TABLE photos ADD COLUMN quality TEXT; ALTER TABLE photos ADD COLUMN issues TEXT;
+         ALTER TABLE photos ADD COLUMN sensitive TEXT; ALTER TABLE photos ADD COLUMN ocr_text TEXT;
+         ALTER TABLE photos ADD COLUMN burst_seq INTEGER; ALTER TABLE photos ADD COLUMN burst_best INTEGER;
+         UPDATE photos SET lang2 = 'en', description2 = 'A dog runs', tags2 = 'dog;running', cats = 'beach;day',
+             kind = 'photo', people = 2, quality = 'poor', issues = 'tilted', sensitive = 'bank_card', place_src = 'model',
+             ocr_text = 'STRAND', burst_seq = 3, burst_best = 1;",
+    )
+    .unwrap();
+    b.click(b.tile(1), LEFT);
+    b.until("nothing about this one", |b| b.ui.get_about().ai_state == 2);
+    b.click(b.tile(0), LEFT);
+    b.until("read", |b| b.ui.get_about().ai_state == 1);
+    let about = b.ui.get_about();
+    assert_eq!((about.ai_title.as_str(), about.ai_description2.as_str()), ("Vizsla", "A dog runs"));
+    let line = |name: &str| {
+        let line = about.ai.iter().find(|line| line.name == name).unwrap_or_else(|| panic!("no {name}"));
+        line.words.iter().map(|word| word.text.to_string()).collect::<Vec<_>>().join(" ")
+    };
+    assert_eq!(line("Tags"), "kutya futás 2024 július nyár");
+    assert_eq!((line("Tags (en)"), line("Category")), ("dog running".into(), "beach day".into()));
+    assert_eq!((line("Kind"), line("People")), ("photo".into(), "2".into()));
+    assert_eq!((line("Quality"), line("Place")), ("poor tilted".into(), "Siófok (estimated)".into()));
+    assert_eq!(
+        (line("Personal data"), line("Series")),
+        ("bank card".into(), "#7 picture 3 ★ the best one".into())
+    );
+    assert!(about.ai.iter().any(|line| line.text == "STRAND"));
+    // Each of these words looks for the pictures that have the same.
+    let queries: Vec<_> = about
+        .ai
+        .iter()
+        .flat_map(|line| line.words.iter().map(|word| word.query).collect::<Vec<_>>())
+        .collect();
+    for query in ["tag:dog", "cat:beach", "quality:poor", "issue:tilted", "place:Siófok", "burst:7"] {
+        assert!(queries.iter().any(|known| known == query), "{query}: {queries:?}");
+    }
+    assert_eq!(about.ai_from, 1, "only the database has it");
+    // Without the database only what stands in the picture counts.
+    b.app.st.borrow_mut().settings.describe_show = false;
+    b.app.look_again();
+    b.until("nothing without it", |b| b.ui.get_about().is_read && b.ui.get_about().ai_state != 1);
+    b.ui.invoke_word_clicked("tag:dog".into());
+    assert_eq!(b.ui.get_search_text(), "tag:dog");
+}
+
+#[test]
 fn what_is_written_about_one_picture() {
     use crate::describe::tests::ask;
     let (b, db) = photos();
@@ -1697,7 +1786,7 @@ fn what_is_written_about_one_picture() {
     b.ui.invoke_notes_save(0);
     assert!(!b.ui.get_notes_open());
     b.until("in both", |b| b.values("from/a.jpg").title.as_deref() == Some("A vizsla"));
-    b.until("done", |b| b.ui.get_work() == 0 && b.ui.get_about().title == "A vizsla");
+    b.until("done", |b| b.ui.get_work() == 0 && b.ui.get_about().ai_title == "A vizsla");
     let has = |b: &Bench, text: &str| b.ui.get_about().in_file.iter().any(|row| row.value == text);
     b.until("it stands in the file, too", |b| has(b, "A vizsla"));
     assert_eq!(ask(&db, "SELECT title || taken FROM photos"), "A vizsla2024:07:16 08:00:00");

@@ -71,6 +71,8 @@ pub struct Settings {
     pub describe_file: Option<PathBuf>,
     /// What is typed about a picture goes into it, too, and it follows moved pictures.
     pub describe_write: bool,
+    /// The sidebar adds what only that database knows; what is written in the picture always comes first.
+    pub describe_show: bool,
     /// Descriptions by a language model. The address of an own server; "" = those that are usual on this computer.
     pub describe_server: String,
     /// Also a server in the own network.
@@ -187,6 +189,7 @@ impl Default for Settings {
             index_file: None,
             describe_file: None,
             describe_write: true,
+            describe_show: true,
             describe_server: String::new(),
             describe_network: false,
             describe_model: String::new(),

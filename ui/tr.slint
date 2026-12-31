@@ -33,6 +33,14 @@ export global Tr {
     public pure function file-word(which: int) -> string {
         which == 0 ? @tr("Title") : which == 1 ? @tr("Description") : which == 2 ? @tr("Comment") : which == 3 ? @tr("Tags") : which == 4 ? @tr("Place") : which == 5 ? @tr("Lens") : which == 6 ? @tr("Exposure") : which == 7 ? @tr("Flash") : which == 8 ? @tr("Turned") : which == 9 ? @tr("Author") : which == 10 ? @tr("Copyright") : which == 11 ? @tr("Program") : which == 12 ? @tr("fired") : which == 13 ? @tr("did not fire") : which == 14 ? @tr("Tags of KDE") : @tr("Comment of KDE")
     }
+    // The part of the sidebar about what the AI wrote.
+    public pure function ai-word(which: int) -> string {
+        which == 0 ? @tr("Series") : which == 1 ? @tr("Alike") : which == 2 ? @tr("the best one") : which == 3 ? @tr("(estimated)") : @tr("Personal data")
+    }
+    // Its place in a series.
+    public pure function picture-number(n: int) -> string {
+        @tr("picture {}", n)
+    }
     public pure function stopped() -> string {
         @tr("stopped")
     }

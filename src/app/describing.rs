@@ -48,6 +48,10 @@ pub struct Describing {
     translators: Vec<Offered>,
     /// A run.
     pub(super) running: Option<Switch>,
+    /// It starts as soon as the models are known: the button in the sidebar.
+    at_once: bool,
+    /// The run is about chosen pictures: what was left of a folder is still left after it.
+    few: bool,
     state: DescribeState,
 }
 
@@ -111,33 +115,80 @@ fn near(own: &str, farthest: Place) -> (Vec<Offered>, String) {
 impl App {
     /// `folder`: from the tree; None: the selected pictures, or the open folder.
     pub(super) fn open_describe(self: &Rc<App>, folder: Option<&Path>) {
-        let ui = self.ui();
-        if self.st.borrow().describing.running.is_some() {
-            return ui.set_describe_open(true);
+        if self.st.borrow().describing.running.is_none() {
+            let (folder, selected) = {
+                let st = self.st.borrow();
+                let selected: Vec<usize> = st.grid.pick.selected().iter().copied().collect();
+                let selected = if folder.is_none() { st.grid.paths(&selected) } else { vec![] };
+                (folder.map_or_else(|| st.folder.clone(), Path::to_path_buf), selected)
+            };
+            self.prepare_describe(folder, selected, false, false);
         }
+        self.ui().set_describe_open(true);
+    }
+
+    /// The button in the sidebar: only the picture that is shown there. With the model that was used the last time it starts at once;
+    /// the window opens if there is something to choose, or if the picture would go into the internet.
+    pub(super) fn describe_this(self: &Rc<App>) {
+        let (path, running) = {
+            let st = self.st.borrow();
+            (st.about.clone(), st.describing.running.is_some())
+        };
+        let Some(path) = path else { return };
+        if running {
+            return self.ui().set_describe_open(true);
+        }
+        let folder = path.parent().map(Path::to_path_buf).unwrap_or_default();
+        let again = self.ui().get_about().ai_state == 1;
+        self.prepare_describe(folder, vec![path], again, true);
+    }
+
+    /// When both are known, the models and what there is to do.
+    fn start_at_once(self: &Rc<App>) {
+        let known = {
+            let mut st = self.st.borrow_mut();
+            let now = &mut st.describing;
+            if !now.at_once || now.state.looking || now.todo.is_none() {
+                return;
+            }
+            now.at_once = false;
+            now.todo.as_ref().is_some_and(|todo| !todo.is_empty())
+        };
+        self.ui().set_describe_soon(false);
+        let before = self.st.borrow().settings.describe_model.clone();
+        let model = self.chosen_model().filter(|one| !one.internet && one.model.name == before);
+        if known && model.is_some() && self.chosen_translator().is_none_or(|one| !one.internet) {
+            self.describe_start();
+        } else {
+            self.ui().set_describe_open(true);
+        }
+    }
+
+    fn prepare_describe(self: &Rc<App>, folder: PathBuf, selected: Vec<PathBuf>, again: bool, at_once: bool) {
+        let ui = self.ui();
+        ui.set_describe_soon(at_once);
         {
             let mut st = self.st.borrow_mut();
             let st = &mut *st;
-            let selected: Vec<usize> = st.grid.pick.selected().iter().copied().collect();
-            st.describing.selected = if folder.is_none() { st.grid.paths(&selected) } else { vec![] };
+            st.describing.at_once = at_once;
+            st.describing.selected = selected;
             st.describing.selected.retain(|path| crate::decode::is_picture(path));
-            st.describing.folder = folder.map_or_else(|| st.folder.clone(), Path::to_path_buf);
+            st.describing.folder = folder;
             st.describing.state = DescribeState { todo: -1, ..DescribeState::default() };
             ui.set_describe_selected(st.describing.selected.len() as i32);
             ui.set_describe_folder(name_of(&st.describing.folder).into());
-            let scope = if st.describing.selected.len() > 1 { 0 } else { 2 };
+            let scope = if st.describing.selected.is_empty() { 2 } else { 0 };
             // The language of the program, if the user has not said something else.
             let own = super::language(st.settings.language.as_deref());
             let to = st.settings.describe_translate.clone().unwrap_or(own);
             let language = LANGUAGES.iter().position(|known| *known == to).unwrap_or(0) as i32;
             let files = st.settings.describe_files;
-            ui.set_describe_form(DescribeForm { scope, language, files, ..DescribeForm::default() });
+            ui.set_describe_form(DescribeForm { scope, language, files, again, ..DescribeForm::default() });
         }
         self.look_for_models();
         self.describe_scoped();
         self.show_places();
         self.open_ollama();
-        ui.set_describe_open(true);
     }
 
     fn show_describing(&self) {
@@ -168,7 +219,7 @@ impl App {
         });
     }
 
-    pub(super) fn models_found(&self, found: Vec<Offered>, why: String) {
+    pub(super) fn models_found(self: &Rc<App>, found: Vec<Offered>, why: String) {
         let ui = self.ui();
         let names = |all: &[Offered]| {
             model(all.iter().map(|one| format!("{}  ({})", one.model.name, one.server).into()).collect())
@@ -208,6 +259,7 @@ impl App {
         ui.set_describe_form(DescribeForm { model: usual, translator, ..form });
         self.show_describing();
         self.describe_model_chosen();
+        self.start_at_once();
     }
 
     fn describe_database(&self) -> PathBuf {
@@ -250,7 +302,7 @@ impl App {
         });
     }
 
-    pub(super) fn to_describe(&self, asked: u64, all: usize, todo: Vec<PathBuf>, texts: usize) {
+    pub(super) fn to_describe(self: &Rc<App>, asked: u64, all: usize, todo: Vec<PathBuf>, texts: usize) {
         {
             let now = &mut self.st.borrow_mut().describing;
             if now.asked != asked || now.running.is_some() {
@@ -261,6 +313,7 @@ impl App {
             now.todo = Some(todo);
         }
         self.describe_model_chosen();
+        self.start_at_once();
     }
 
     /// How long it will take with this model.
@@ -342,9 +395,12 @@ impl App {
                 st.settings.describe_translator_server = one.url.clone();
                 run::Translation { kind: one.kind, url: one.url, model: one.model, to: to.into() }
             });
-            // To go on after a restart; not for a few chosen ones, and not when all are done again.
-            let again = form.scope == 0 || form.again;
-            st.settings.describe_left = (!again).then(|| (st.describing.folder.clone(), form.scope == 2));
+            // To go on after a restart; not when all are done again. (A few chosen ones change nothing about what was left before.)
+            st.describing.few = form.scope == 0;
+            if !st.describing.few {
+                let folder = || (st.describing.folder.clone(), form.scope == 2);
+                st.settings.describe_left = (!form.again).then(folder);
+            }
             let text =
                 |file: &Option<PathBuf>| file.as_ref().and_then(|file| std::fs::read_to_string(file).ok());
             let job = Job {
@@ -445,7 +501,7 @@ impl App {
             };
             if progress.ended {
                 st.describing.running = None;
-                if progress.whole {
+                if progress.whole && !st.describing.few {
                     st.settings.describe_left = None;
                 }
             }
@@ -454,7 +510,7 @@ impl App {
         self.show_describing();
         if same.is_some() {
             // The sidebar shows this very picture.
-            self.ask_about(same);
+            self.look_again();
         }
         if progress.ended {
             self.for_digikam();
@@ -497,6 +553,8 @@ impl App {
     pub(super) fn close_describe(&self) {
         let now = &mut self.st.borrow_mut().describing;
         now.counting.stop();
+        now.at_once = false;
+        self.ui().set_describe_soon(false);
         self.ui().set_describe_open(false);
     }
 }

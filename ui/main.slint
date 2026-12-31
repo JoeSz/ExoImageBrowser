@@ -46,16 +46,40 @@ export struct FileRow {
     place: string,
 }
 
+// A small word in the sidebar. `query`: what a click on it looks for; "" = nothing to click.
+export struct AiWord {
+    text: string,
+    query: string,
+}
+
+// `wide`: many words, they stand below the name. Without words there is a text.
+export struct AiLine {
+    name: string,
+    wide: bool,
+    words: [AiWord],
+    text: string,
+}
+
 export struct About {
     title: string,
     description: string,
-    tags: [string],
+    tags: [AiWord],
     taken: string,
     camera: string,
     place: string,
-    // What can be read on the picture.
-    text: string,
     stars: int,
+    // What the model wrote (photo-describe). 0: there is no database for it, 1: it stands here, 2: not described yet.
+    ai-state: int,
+    ai-title: string,
+    ai-description: string,
+    // "en"
+    ai-language: string,
+    ai-description2: string,
+    ai: [AiLine],
+    // A model can be asked about it: a plugin for that is on.
+    ai-ask: bool,
+    // Where it stands. 0: in the picture, 1: only in the database, 2: only in a database beside the pictures.
+    ai-from: int,
     // Of a video: "1:23".
     length: string,
     // "without loss, 6 % smaller"
@@ -117,6 +141,48 @@ component RailButton inherits Rectangle {
 }
 
 // A part of the right side that can be folded.
+// Small words side by side, on as many lines as they need.
+component Words inherits FlexboxLayout {
+    in property <[AiWord]> words;
+    callback clicked(string);
+    spacing: 5px;
+    cross-axis-alignment: center;
+    for word in root.words: Rectangle {
+        property <bool> links: word.query != "";
+        property <bool> hovered;
+        height: 21px;
+        border-radius: 6px;
+        background: !self.links ? transparent : self.hovered ? Look.chosen : Look.hover;
+        HorizontalLayout {
+            padding-left: links ? 7px : 1px;
+            padding-right: self.padding-left;
+            Label {
+                text: word.text;
+                font-size: 12px;
+                color: links ? Look.accent-ink : Look.quiet;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+        if links: Rectangle {
+            accessible-role: button;
+            accessible-label: word.text;
+            accessible-action-default => {
+                root.clicked(word.query);
+            }
+            TouchArea {
+                mouse-cursor: MouseCursor.pointer;
+                changed has-hover => {
+                    hovered = self.has-hover;
+                }
+                clicked => {
+                    root.clicked(word.query);
+                }
+            }
+        }
+    }
+}
+
 component Section inherits VerticalLayout {
     in property <string> title;
     in-out property <bool> open: true;
@@ -529,7 +595,9 @@ export component MainWindow inherits Window {
     callback filters-shown(bool);
     callback filter-clicked(index: int, ctrl: bool, shift: bool);
     in property <About> about;
-    callback tag-clicked(string);
+    callback word-clicked(string);
+    // The button of the sidebar was pressed: the models are being looked for.
+    in property <bool> describe-soon;
     // 0 up to date, 1 looks for pictures, 2 looks into them, 3 paused, 4 waits for the copying, 5 makes the prints.
     in property <int> index-printed;
     in property <int> index-phase;
@@ -2238,21 +2306,11 @@ export component MainWindow inherits Window {
                                         font-size: 12px;
                                         wrap: word-wrap;
                                     }
-                                    for tag in root.about.tags: tag-line := Label {
-                                        text: "# " + tag;
-                                        font-size: 12px;
-                                        color: Look.accent-ink;
-                                        overflow: elide;
-                                        accessible-role: button;
-                                        accessible-action-default => {
-                                            root.tag-clicked(tag);
-                                        }
-                                        TouchArea {
-                                            mouse-cursor: MouseCursor.pointer;
-                                            clicked => {
-                                                keys.focus();
-                                                root.tag-clicked(tag);
-                                            }
+                                    if root.about.tags.length > 0: Words {
+                                        words: root.about.tags;
+                                        clicked(query) => {
+                                            keys.focus();
+                                            root.word-clicked(query);
                                         }
                                     }
                                     if root.about.length != "": Fact {
@@ -2275,9 +2333,99 @@ export component MainWindow inherits Window {
                                         name: @tr("Made smaller");
                                         value: root.about.smaller;
                                     }
-                                    if root.about.text != "": Fact {
-                                        name: @tr("Text on it");
-                                        value: root.about.text;
+                                }
+                            }
+                            if root.has-current && root.about.ai-state != 0: Section {
+                                title: @tr("Description by AI");
+                                if self.open: VerticalLayout {
+                                    padding-left: 8px;
+                                    padding-right: 8px;
+                                    spacing: 9px;
+                                    if root.about.ai-state == 2: Label {
+                                        text: @tr("Not described yet.");
+                                        font-size: 12px;
+                                        color: Look.quiet;
+                                        wrap: word-wrap;
+                                    }
+                                    if root.about.ai-title != "": Label {
+                                        text: root.about.ai-title;
+                                        font-weight: 600;
+                                        wrap: word-wrap;
+                                    }
+                                    if root.about.ai-description != "": Label {
+                                        text: root.about.ai-description;
+                                        font-size: 12px;
+                                        wrap: word-wrap;
+                                    }
+                                    if root.about.ai-description2 != "": Label {
+                                        text: "(" + root.about.ai-language + ") " + root.about.ai-description2;
+                                        font-size: 12px;
+                                        color: Look.quiet;
+                                        wrap: word-wrap;
+                                    }
+                                    for line in root.about.ai: VerticalLayout {
+                                        if line.wide: VerticalLayout {
+                                            spacing: 5px;
+                                            Label {
+                                                text: line.name;
+                                                font-size: 12px;
+                                                color: Look.quiet;
+                                            }
+                                            Words {
+                                                words: line.words;
+                                                clicked(query) => {
+                                                    keys.focus();
+                                                    root.word-clicked(query);
+                                                }
+                                            }
+                                        }
+                                        if !line.wide && line.text != "": Fact {
+                                            name: line.name;
+                                            value: line.text;
+                                        }
+                                        if !line.wide && line.text == "": HorizontalLayout {
+                                            spacing: 8px;
+                                            Label {
+                                                width: 86px;
+                                                min-height: 21px;
+                                                text: line.name;
+                                                font-size: 12px;
+                                                color: Look.quiet;
+                                                vertical-alignment: center;
+                                                wrap: word-wrap;
+                                            }
+                                            Words {
+                                                horizontal-stretch: 1;
+                                                words: line.words;
+                                                clicked(query) => {
+                                                    keys.focus();
+                                                    root.word-clicked(query);
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if root.about.ai-from != 0: Label {
+                                        text: root.about.ai-from == 1 ? @tr("Not written in the picture, only in the database.") : @tr("Not written in the picture, only in the database of its folder.");
+                                        font-size: 12px;
+                                        color: Look.quiet;
+                                        wrap: word-wrap;
+                                    }
+                                    if root.about.ai-ask && !root.describe-soon && !root.describe-state.running: HorizontalLayout {
+                                        alignment: start;
+                                        Button {
+                                            height: 28px;
+                                            text: root.about.ai-state == 1 ? @tr("Again with AI") : @tr("Describe with AI");
+                                            clicked => {
+                                                keys.focus();
+                                                root.act("describe-this");
+                                            }
+                                        }
+                                    }
+                                    if root.about.ai-ask && (root.describe-soon || root.describe-state.running): Label {
+                                        text: root.describe-soon ? @tr("The model is being started…") : @tr("The model is at work…");
+                                        font-size: 12px;
+                                        color: Look.accent-ink;
+                                        wrap: word-wrap;
                                     }
                                 }
                             }
