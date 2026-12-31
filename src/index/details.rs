@@ -40,6 +40,10 @@ pub struct InFile {
     pub artist: String,
     pub copyright: String,
     pub software: String,
+    /// "29.97 fps · H.264"
+    pub video: String,
+    /// Latitude and longitude, for a map.
+    pub place: Option<(f64, f64)>,
 }
 
 impl InFile {
@@ -63,7 +67,7 @@ pub fn read(path: &Path) -> Details {
 
 fn look(path: &Path) -> Details {
     if crate::decode::is_video(path) {
-        let video = crate::video::facts(path).unwrap_or_default();
+        let video = crate::video::all_facts(path).unwrap_or_default();
         // (Tags and stars of KDE lie beside the file.)
         let notes = read_notes(path);
         return Details {
@@ -72,7 +76,20 @@ fn look(path: &Path) -> Details {
             camera: video.camera,
             gps: video.gps,
             seconds: video.seconds,
-            in_file: InFile::of(&notes),
+            in_file: InFile {
+                video: [
+                    video.rate.map(|rate| format!("{} fps", (rate * 100.0).round() / 100.0)),
+                    Some(video.codec),
+                ]
+                .into_iter()
+                .flatten()
+                .filter(|text| !text.is_empty())
+                .collect::<Vec<_>>()
+                .join(" · "),
+                place: video.gps,
+                position: video.gps.map(|(lat, lon)| format!("{lat:.5}, {lon:.5}")).unwrap_or_default(),
+                ..InFile::of(&notes)
+            },
             title: notes.title,
             description: notes.description,
             tags: notes.tags,
@@ -158,6 +175,7 @@ pub fn put_together(size: Option<(u32, u32)>, notes: Notes, exif: Option<&exif::
     let file = &mut details.in_file;
     if let Some((lat, lon)) = details.gps {
         let height = height.map(|height| format!(" · {:.0} m", if below { -height } else { height }));
+        file.place = Some((lat, lon));
         file.position = format!("{lat:.5}, {lon:.5}{}", height.unwrap_or_default());
     }
     file.lens = text(Tag::LensModel).unwrap_or_default();

@@ -1,0 +1,17 @@
+api = 2
+type = "program"
+name = "Photoshop, Krita, GIMP"
+version = "1.0.0"
+file = "layered-pictures"
+keep_running = true
+
+# It reads the pictures of files that the program does not read itself.
+[pictures]
+types = ["psd", "psb", "kra", "ora", "xcf"]
+
+# (In no menu: only what stands in the settings.)
+[[action]]
+id = "picture"
+label = "Shows the files of Photoshop, Krita, OpenRaster and GIMP (psd, psb, kra, ora, xcf). Without it they are not in the folder"
+labels = { de = "Zeigt die Dateien von Photoshop, Krita, OpenRaster und GIMP (psd, psb, kra, ora, xcf). Ohne sie fehlen sie im Ordner", hu = "Megmutatja a Photoshop, a Krita, az OpenRaster és a GIMP fájljait (psd, psb, kra, ora, xcf). Nélküle nem látszanak a mappában" }
+output = "image"

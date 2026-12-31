@@ -6,6 +6,12 @@ import sys
 BASE = pathlib.Path(__file__).resolve().parent.parent
 # English | Hungarian | German; plurals: the forms are separated by " || ".
 TEXTS = """
+Tags of KDE | KDE-címkék | Schlagwörter von KDE
+Comment of KDE | KDE-megjegyzés | Kommentar von KDE
+Shows the place in your browser | A hely megmutatása a böngésződben | Zeigt den Ort in Ihrem Browser
+Encrypted, opened with a password | Titkosított, jelszóval megnyitva | Verschlüsselt, mit Passwort geöffnet
+Marked (Q) | Megjelölve (Q) | Markiert (Q)
+Selected | Kijelölve | Ausgewählt
 Alike and compare | Hasonlók és összehasonlítás | Ähnliche und Vergleich
 Folder and program | Mappa és program | Ordner und Programm
 Order of the pictures | A képek sorrendje | Reihenfolge der Bilder

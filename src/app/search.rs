@@ -818,7 +818,8 @@ impl App {
         let mut rows: Vec<super::FileRow> = Vec::new();
         let mut add = |name: String, value: &str| {
             if !value.trim().is_empty() {
-                rows.push(super::FileRow { name: name.into(), value: value.trim().into() });
+                let value = value.trim().into();
+                rows.push(super::FileRow { name: name.into(), value, place: Default::default() });
             }
         };
         let word = |which: i32| tr.invoke_file_word(which).to_string();
@@ -835,6 +836,9 @@ impl App {
             file.tags.iter().map(|tag| tag.strip_prefix("AI/").unwrap_or(tag)).collect();
         tags.dedup();
         add(word(3), &tags.join(", "));
+        add(word(14), &more.kde_tags);
+        add(word(15), &more.kde_comment);
+        add("Video".into(), &file.video);
         let place = [more.place.as_str(), file.position.as_str()];
         add(word(4), &place.into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join("\n"));
         add(word(5), &file.lens);
@@ -845,7 +849,25 @@ impl App {
         add(word(9), &file.artist);
         add(word(10), &file.copyright);
         add(word(11), &file.software);
+        // (With it the line gets its ways to a map.)
+        if let Some((lat, lon)) = file.place {
+            if let Some(row) = rows.iter_mut().find(|row| row.name == word(4).as_str()) {
+                row.place = format!("{lat:.6},{lon:.6}").into();
+            }
+        }
         rows
+    }
+
+    /// Shows a place on a map in the browser of the user: 0 OpenStreetMap, 1 Google Maps. (Only a click does that: the page gets to know the place.)
+    pub(super) fn place_on_map(&self, place: &str, which: i32) {
+        let parts: Option<Vec<f64>> = place.split(',').map(|part| part.parse().ok()).collect();
+        let Some([lat, lon]) = parts.as_deref() else { return };
+        let address = if which == 0 {
+            format!("https://www.openstreetmap.org/?mlat={lat:.6}&mlon={lon:.6}#map=16/{lat:.6}/{lon:.6}")
+        } else {
+            format!("https://www.google.com/maps?q={lat:.6},{lon:.6}")
+        };
+        self.started(crate::start::open(Path::new(&address)), "");
     }
 
     /// A tag of the sidebar: all pictures that have it.

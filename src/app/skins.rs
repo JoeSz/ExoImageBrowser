@@ -449,8 +449,7 @@ mod tests {
             }
             // All icons or none, and the licence with them.
             let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../exocommon/skins").join(&found.id);
-            // (That one is for programs with other buttons: here only a few of its icons are used.)
-            if folder.join("icons").is_dir() && found.id != "plain-icons" {
+            if folder.join("icons").is_dir() {
                 assert!(folder.join("LICENSE.txt").is_file(), "{}", found.id);
                 let all = icons(&skin, &ICONS, Rgb([200; 3]));
                 let missing = all.iter().zip(ICONS).find(|(icon, _)| icon.size().width == 0);

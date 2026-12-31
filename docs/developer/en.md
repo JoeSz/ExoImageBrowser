@@ -78,7 +78,7 @@ A program that was only built, not packed, does not find its plugins: they belon
 ## Testing
 
 ```bash
-cargo build -p local-ai -p cloud-ai -p ollama-setup -p encrypted-pictures   # the tests start them
+cargo build -p local-ai -p cloud-ai -p ollama-setup -p encrypted-pictures -p calendar -p map -p layered-pictures   # the tests start them
 QT_QPA_PLATFORM=offscreen cargo test --workspace                            # all tests
 cargo test --lib journal                                                    # only those with this word in their name
 cargo fmt
@@ -130,6 +130,7 @@ A plugin is a program of its own in a folder with a `plugin.toml`. The program s
 | `cloud-ai` | `key`, `has-key`: the key of a service, in the password store of the system | the page of the plugins |
 | `ollama-setup` | `set-up`, `load`, `remove`: Ollama and its models | the question in the window for descriptions and in the settings |
 | `encrypted-pictures` | `open`: decrypts a file into shared memory | small pictures, preview, comparing |
+| `layered-pictures` | `picture`: the finished picture of a Photoshop, Krita, OpenRaster or GIMP file, in shared memory | small pictures, preview, comparing, index |
 | `calendar` | `days`: how many pictures each day or month has, and the best one | the calendar |
 | `map` | `draw`: a map of any place and size, as a picture | the map |
 

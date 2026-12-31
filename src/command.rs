@@ -268,6 +268,8 @@ pub fn wrong(data: &Path, option: &str) -> String {
 /// Prints the paths to `out` and everything else to `notes`; `screen`: somebody reads it, no other program.
 pub fn search(data: &Path, wish: &Wish, screen: bool, out: &mut dyn Write, notes: &mut dyn Write) -> i32 {
     let settings = Settings::load(data);
+    // (Some files are read by a plugin.)
+    crate::plugins::use_these(data, crate::plugins::switched(&settings));
     let texts = Texts::of(&settings);
     match print_found(data, &settings, texts, wish, screen, out, notes) {
         Ok(code) => code,
@@ -345,6 +347,8 @@ fn print_found(
 /// Goes through the watched folders as the window does; `screen`: says all the time where it is.
 pub fn index_only(data: &Path, screen: bool, notes: &mut dyn Write) -> i32 {
     let settings = Settings::load(data);
+    // (Some files are read by a plugin.)
+    crate::plugins::use_these(data, crate::plugins::switched(&settings));
     let texts = Texts::of(&settings);
     let folders: Vec<PathBuf> = watched(&settings).iter().map(|folder| real(folder)).collect();
     if folders.is_empty() {

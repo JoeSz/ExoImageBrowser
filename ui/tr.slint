@@ -25,9 +25,13 @@ export global Tr {
     public pure function failed(n: int, why: string) -> string {
         @tr("{n} failed: {}" | "{n} failed: {}" % n, why)
     }
+    // The small signs on a picture: 0 encrypted, 1 encrypted and open, 2 marked, 3 selected.
+    public pure function sign(which: int) -> string {
+        which == 0 ? @tr("Encrypted. Enter asks for the password.") : which == 1 ? @tr("Encrypted, opened with a password") : which == 2 ? @tr("Marked (Q)") : @tr("Selected")
+    }
     // The lines about what stands in the file of a picture.
     public pure function file-word(which: int) -> string {
-        which == 0 ? @tr("Title") : which == 1 ? @tr("Description") : which == 2 ? @tr("Comment") : which == 3 ? @tr("Tags") : which == 4 ? @tr("Place") : which == 5 ? @tr("Lens") : which == 6 ? @tr("Exposure") : which == 7 ? @tr("Flash") : which == 8 ? @tr("Turned") : which == 9 ? @tr("Author") : which == 10 ? @tr("Copyright") : which == 11 ? @tr("Program") : which == 12 ? @tr("fired") : @tr("did not fire")
+        which == 0 ? @tr("Title") : which == 1 ? @tr("Description") : which == 2 ? @tr("Comment") : which == 3 ? @tr("Tags") : which == 4 ? @tr("Place") : which == 5 ? @tr("Lens") : which == 6 ? @tr("Exposure") : which == 7 ? @tr("Flash") : which == 8 ? @tr("Turned") : which == 9 ? @tr("Author") : which == 10 ? @tr("Copyright") : which == 11 ? @tr("Program") : which == 12 ? @tr("fired") : which == 13 ? @tr("did not fire") : which == 14 ? @tr("Tags of KDE") : @tr("Comment of KDE")
     }
     public pure function stopped() -> string {
         @tr("stopped")

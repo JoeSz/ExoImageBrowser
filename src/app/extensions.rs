@@ -4,7 +4,8 @@ use super::work::News;
 use super::{language, App, Tr};
 use crate::ai::server::{self, NO_KEY, OPENAI};
 use crate::plugins::{
-    self, in_language, Switched, CALENDAR, CLOUD_AI, ENCRYPTED, LOCAL_AI, MAP, OFF, OLDER, OLLAMA_SETUP,
+    self, in_language, switched, CALENDAR, CLOUD_AI, ENCRYPTED, LAYERED, LOCAL_AI, MAP, OFF, OLDER,
+    OLLAMA_SETUP,
 };
 use crate::settings::Settings;
 use slint::{ComponentHandle, SharedString};
@@ -20,10 +21,6 @@ pub struct PluginRow {
     pub on: bool,
     /// Why it cannot be used.
     pub problem: String,
-}
-
-pub(super) fn switched(settings: &Settings) -> Switched {
-    Switched { on: settings.plugins_on.clone(), off: settings.plugins_off.clone() }
 }
 
 /// The address of the service in the internet.
@@ -62,7 +59,7 @@ impl App {
         let mut rows: Vec<PluginRow> = Vec::new();
         let found = plugins::all(&self.data);
         // (Our own ones first, in this order; also if one is missing: a program that was taken along without its folder.)
-        let ours = [LOCAL_AI, CLOUD_AI, OLLAMA_SETUP, ENCRYPTED, CALENDAR, MAP];
+        let ours = [LOCAL_AI, CLOUD_AI, OLLAMA_SETUP, ENCRYPTED, LAYERED, CALENDAR, MAP];
         for id in ours {
             if !found.iter().any(|found| found.id == id) {
                 rows.push(PluginRow {
@@ -147,6 +144,14 @@ impl App {
         self.save();
         if id == ENCRYPTED {
             self.sealed_changed();
+        }
+        if id == LAYERED {
+            // They come into the folder, or leave it.
+            for loader in &self.loaders {
+                loader.again(crate::layers::is_layered);
+            }
+            self.in_both(|app| app.read_again());
+            self.plan_index();
         }
         if !on {
             self.ollama_plugin_off(id);

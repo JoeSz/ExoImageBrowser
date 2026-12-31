@@ -42,6 +42,8 @@ export struct Facts {
 export struct FileRow {
     name: string,
     value: string,
+    // "46.907600,18.046500": it can be shown on a map in the browser.
+    place: string,
 }
 
 export struct About {
@@ -69,11 +71,12 @@ component Fact inherits HorizontalLayout {
     in property <TextWrap> wrap: word-wrap;
     spacing: 8px;
     Label {
-        width: 72px;
+        width: 86px;
         text: root.name;
         font-size: 12px;
         color: Look.quiet;
         vertical-alignment: top;
+        wrap: word-wrap;
     }
     Label {
         text: root.value;
@@ -695,6 +698,8 @@ export component MainWindow inherits Window {
     // What the switched-on plugins of others can do with a picture, and what they have said.
     in property <[string]> foreign-actions;
     callback foreign-act(int);
+    // A place from the sidebar, on a map in the browser: 0 OpenStreetMap, 1 Google Maps.
+    callback place-on-map(string, int);
     in-out property <bool> said-open;
     in property <string> said-title;
     in property <string> said-text;
@@ -2288,9 +2293,34 @@ export component MainWindow inherits Window {
                                         color: Look.quiet;
                                         wrap: word-wrap;
                                     }
-                                    for row in root.about.in-file: Fact {
-                                        name: row.name;
-                                        value: row.value;
+                                    for row in root.about.in-file: VerticalLayout {
+                                        spacing: 3px;
+                                        Fact {
+                                            name: row.name;
+                                            value: row.value;
+                                        }
+                                        if row.place != "": HorizontalLayout {
+                                            spacing: 12px;
+                                            alignment: end;
+                                            for map[which] in ["OpenStreetMap", "Google Maps"]: Label {
+                                                text: map;
+                                                font-size: 12px;
+                                                color: Look.accent-ink;
+                                                accessible-role: button;
+                                                accessible-action-default => {
+                                                    root.place-on-map(row.place, which);
+                                                }
+                                                TouchArea {
+                                                    mouse-cursor: MouseCursor.pointer;
+                                                    clicked => {
+                                                        root.place-on-map(row.place, which);
+                                                    }
+                                                    changed has-hover => {
+                                                        Look.point(self.has-hover, @tr("Shows the place in your browser"), @tr("Shows the place in your browser"), self.absolute-position, self.width, self.height);
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }

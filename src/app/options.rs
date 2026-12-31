@@ -385,6 +385,7 @@ impl App {
                         CLOUD_AI => "cloud",
                         plugins::OLLAMA_SETUP => "engines",
                         plugins::ENCRYPTED => "lock",
+                        plugins::LAYERED => "layers",
                         plugins::CALENDAR => "timed",
                         MAP => MAP_ICON,
                         _ => "plugins",

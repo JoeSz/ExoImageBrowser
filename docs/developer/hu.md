@@ -78,7 +78,7 @@ A csak lefordított, össze nem csomagolt program nem találja meg a bővítmén
 ## Tesztelés
 
 ```bash
-cargo build -p local-ai -p cloud-ai -p ollama-setup -p encrypted-pictures   # a tesztek elindítják őket
+cargo build -p local-ai -p cloud-ai -p ollama-setup -p encrypted-pictures -p calendar -p map -p layered-pictures   # a tesztek elindítják őket
 QT_QPA_PLATFORM=offscreen cargo test --workspace                            # minden teszt
 cargo test --lib journal                                                    # csak amelyik nevében ez a szó van
 cargo fmt
@@ -130,6 +130,7 @@ A bővítmény egy külön program egy mappában, egy `plugin.toml` fájllal. A 
 | `cloud-ai` | `key`, `has-key`: egy szolgáltatás kulcsa a rendszer jelszótárában | a bővítmények oldala |
 | `ollama-setup` | `set-up`, `load`, `remove`: az Ollama és a modelljei | a kérdés a leírás ablakában és a beállításokban |
 | `encrypted-pictures` | `open`: közös memóriába fejt vissza egy fájlt | kis képek, előnézet, összehasonlítás |
+| `layered-pictures` | `picture`: egy Photoshop-, Krita-, OpenRaster- vagy GIMP-fájl kész képe, közös memóriában | kis képek, előnézet, összehasonlítás, index |
 | `calendar` | `days`: melyik napon vagy hónapban hány kép készült, és melyik a legjobb | a naptár |
 | `map` | `draw`: bármelyik hely térképe, bármekkora méretben, képként | a térkép |
 

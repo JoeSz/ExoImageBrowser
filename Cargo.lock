@@ -1752,7 +1752,7 @@ dependencies = [
 
 [[package]]
 name = "exocommon"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "flate2",
  "serde",
@@ -1762,7 +1762,7 @@ dependencies = [
 
 [[package]]
 name = "exocommon-build"
-version = "0.5.0"
+version = "0.5.1"
 
 [[package]]
 name = "exoimage-core"
@@ -1806,7 +1806,7 @@ dependencies = [
 
 [[package]]
 name = "exoimagebrowser"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "ab_glyph",
  "arboard",
@@ -3924,6 +3924,19 @@ version = "0.1.0"
 dependencies = [
  "flate2",
  "image",
+]
+
+[[package]]
+name = "layered-pictures"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "image",
+ "layered",
+ "libc",
+ "serde",
+ "serde_json",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]

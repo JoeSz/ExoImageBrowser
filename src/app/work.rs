@@ -368,8 +368,7 @@ pub fn about(tell: Tell) -> Sender<(PathBuf, Option<PathBuf>)> {
             let details = if sealed { crate::sealed::details(&path) } else { index::details::read(&path) };
             // (A damaged file may trip a reader up.)
             let more = || std::panic::catch_unwind(|| crate::fields::written(&path)).unwrap_or_default();
-            let written =
-                if sealed || !crate::decode::is_picture(&path) { Default::default() } else { more() };
+            let written = if sealed { Default::default() } else { more() };
             let described = index::described(&path, describe.as_deref());
             let mark = ops::shrink::mark_of(&path);
             tell.tell(News::About(path, Box::new(About { details, written, described, mark })));

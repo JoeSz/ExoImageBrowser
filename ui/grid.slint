@@ -2,6 +2,7 @@
 
 import { Button, Icon, Icons, Label, Look, Scroller } from "theme.slint";
 import { DropPlace, Drops } from "drops.slint";
+import { Tr } from "tr.slint";
 
 export struct Tile {
     // Place in the folder; -1: this one is not used now.
@@ -52,6 +53,24 @@ component Picture inherits Rectangle {
     // The mouse is on it: it may be playing just now (src/app/playing.rs).
     in property <bool> hover;
     property <bool> plays: root.hover && Playing.index == root.tile.index;
+    // Where the mouse is on it. (The area for the mouse lies above all tiles.)
+    in property <length> at-x: -1px;
+    in property <length> at-y: -1px;
+    // Whether it is on this part of the picture.
+    pure function on(x: length, y: length, width: length, height: length) -> bool {
+        root.hover && root.at-x >= x && root.at-x < x + width && root.at-y >= y && root.at-y < y + height
+    }
+    property <string> sign: tile.sealed && root.on(root.sign-x, 0px, root.width - root.sign-x, root.sign-y) ? Tr.sign(tile.state == 4 ? 0 : 1)
+        : tile.state == 4 && root.on(0px, 0px, root.width, root.height) ? Tr.sign(0)
+        : tile.marked && root.height > 60px && root.on(root.width - 28px, root.top + (tile.rejected ? 22px : 0px), 22px, 22px) ? Tr.sign(2) : "";
+    property <length> sign-size: max(9px, min(max(root.width, root.height) * 0.18, min(root.width, root.height)));
+    property <length> sign-x: root.width - self.sign-size;
+    property <length> sign-y: tile.state == 4 ? 0px : self.sign-size;
+    property <string> told;
+    changed sign => {
+        Look.point(root.sign != "", root.sign, root.told, { x: root.absolute-position.x + root.sign-x, y: root.absolute-position.y }, root.sign-size, root.sign-size);
+        root.told = root.sign;
+    }
     in property <length> round;
     background: Look.hover;
     border-radius: root.round;
@@ -143,9 +162,13 @@ component RowTile inherits Rectangle {
     in property <Tile> tile;
     in property <length> label;
     in property <bool> hover;
+    in property <length> at-x: -1px;
+    in property <length> at-y: -1px;
     picture := Picture {
         tile: root.tile;
         hover: root.hover;
+        at-x: root.at-x - self.x;
+        at-y: root.at-y - self.y;
         round: Look.round;
         y: 0;
         height: parent.height - root.label;
@@ -228,6 +251,8 @@ component Card inherits Rectangle {
     in property <Tile> tile;
     in property <length> label;
     in property <bool> hover;
+    in property <length> at-x: -1px;
+    in property <length> at-y: -1px;
     // The whole picture instead of a square cut out of it.
     in property <bool> whole;
     border-radius: 7px;
@@ -241,6 +266,8 @@ component Card inherits Rectangle {
     Picture {
         tile: root.tile;
         hover: root.hover;
+        at-x: root.at-x - self.x;
+        at-y: root.at-y - self.y;
         round: 5px;
         width: root.picture-width;
         height: root.picture-width / root.ratio;
@@ -304,6 +331,8 @@ component ListTile inherits Rectangle {
     in property <bool> dates;
     in property <bool> sizes;
     in property <bool> hover;
+    in property <length> at-x: -1px;
+    in property <length> at-y: -1px;
     border-radius: 5px;
     background: tile.selected ? Look.chosen : root.hover ? Look.hover : Math.mod(tile.index, 2) == 1 ? Look.hover.transparentize(0.55) : transparent;
     border-width: tile.current ? 1px : 0px;
@@ -317,6 +346,8 @@ component ListTile inherits Rectangle {
         Picture {
             tile: root.tile;
             hover: root.hover;
+            at-x: root.at-x - self.x;
+            at-y: root.at-y - self.y;
             round: 4px;
             width: root.picture-width;
         }
@@ -568,11 +599,15 @@ export component Grid inherits Rectangle {
                         tile: tile;
                         label: root.label;
                         hover: root.hover == tile.index;
+                        at-x: touch.mouse-x - tile.x;
+                        at-y: touch.at-y - tile.y;
                     }
                     if root.view == 0 || root.view == 3: RowTile {
                         tile: tile;
                         label: root.label;
                         hover: root.hover == tile.index;
+                        at-x: touch.mouse-x - tile.x;
+                        at-y: touch.at-y - tile.y;
                     }
                     if root.view == 2: ListTile {
                         tile: tile;
@@ -581,6 +616,8 @@ export component Grid inherits Rectangle {
                         dates: root.dates;
                         sizes: root.sizes;
                         hover: root.hover == tile.index;
+                        at-x: touch.mouse-x - tile.x;
+                        at-y: touch.at-y - tile.y;
                     }
                 }
                 if root.box-width > 0px: Rectangle {

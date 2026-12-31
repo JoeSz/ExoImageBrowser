@@ -17,8 +17,10 @@ pub const OLLAMA_SETUP: &str = "ollama-setup";
 pub const ENCRYPTED: &str = "encrypted-pictures";
 pub const CALENDAR: &str = "calendar";
 pub const MAP: &str = "map";
+/// Photoshop, Krita, OpenRaster, GIMP (src/layers.rs).
+pub const LAYERED: &str = "layered-pictures";
 /// On until the user switches them off.
-const OWN: [&str; 5] = [LOCAL_AI, OLLAMA_SETUP, ENCRYPTED, CALENDAR, MAP];
+const OWN: [&str; 6] = [LOCAL_AI, OLLAMA_SETUP, ENCRYPTED, CALENDAR, MAP, LAYERED];
 
 /// The answer when a plugin is needed that is not there or switched off: with its name.
 pub const OFF: &str = "plugin off: ";
@@ -71,6 +73,11 @@ pub fn all(data: &Path) -> Vec<Found> {
     host(data).all()
 }
 
+/// As the settings have it.
+pub fn switched(settings: &crate::settings::Settings) -> Switched {
+    Switched { on: settings.plugins_on.clone(), off: settings.plugins_off.clone() }
+}
+
 /// What counts from now on: at the start, and when the user has switched something. What is off ends at once.
 pub fn use_these(data: &Path, switched: Switched) {
     {
@@ -78,6 +85,7 @@ pub fn use_these(data: &Path, switched: Switched) {
         *state = Some(State { data: data.to_path_buf(), switched, found: HashMap::new() });
     }
     end_kept(is_on);
+    crate::layers::use_plugin(find(LAYERED));
     if !is_on(ENCRYPTED) {
         crate::sealed::forget();
     }
@@ -197,13 +205,13 @@ pub mod tests {
     use std::sync::LazyLock;
 
     /// A folder with our plugins as cargo has just built them: "cargo build -p local-ai -p cloud-ai -p ollama-setup
-    /// -p encrypted-pictures -p calendar -p map" has to come before the tests.
+    /// -p encrypted-pictures -p calendar -p map -p layered-pictures" has to come before the tests.
     pub fn built() -> &'static Path {
         static FOLDER: LazyLock<PathBuf> = LazyLock::new(|| {
             let folder = std::env::temp_dir().join(format!("exoimagebrowser-plugins-{}", std::process::id()));
             let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins");
             let running = std::env::current_exe().unwrap();
-            for id in [LOCAL_AI, CLOUD_AI, OLLAMA_SETUP, ENCRYPTED, CALENDAR, MAP] {
+            for id in [LOCAL_AI, CLOUD_AI, OLLAMA_SETUP, ENCRYPTED, CALENDAR, MAP, LAYERED] {
                 let name = format!("{id}{}", std::env::consts::EXE_SUFFIX);
                 let program = running.ancestors().map(|above| above.join(&name)).find(|file| file.is_file());
                 let program = program.unwrap_or_else(|| panic!("not built yet: cargo build -p {id}"));
@@ -222,17 +230,28 @@ pub mod tests {
         let data = std::env::temp_dir().join("exoimagebrowser-no-data");
         let all = all(&data);
         let ids: Vec<_> = all.iter().map(|found| (found.id.as_str(), found.own)).collect();
-        let own = [(CALENDAR, true), (CLOUD_AI, false), (ENCRYPTED, true), (LOCAL_AI, true), (MAP, true)];
-        assert_eq!(ids, [&own[..], &[(OLLAMA_SETUP, true)]].concat());
+        let own = [
+            (CALENDAR, true),
+            (CLOUD_AI, false),
+            (ENCRYPTED, true),
+            (LAYERED, true),
+            (LOCAL_AI, true),
+            (MAP, true),
+            (OLLAMA_SETUP, true),
+        ];
+        assert_eq!(ids, own);
         assert!(all.iter().all(|found| found.plugin.is_ok()));
         // The one for the internet is off until the user wants it.
         let on =
             |switched: &Switched| -> Vec<bool> { all.iter().map(|found| found.is_on(switched)).collect() };
-        assert_eq!(on(&Switched::default()), [true, false, true, true, true, true]);
+        assert_eq!(on(&Switched::default()), [true, false, true, true, true, true, true]);
         let other = Switched { on: vec![CLOUD_AI.into()], off: vec![LOCAL_AI.into()] };
-        assert_eq!(on(&other), [true, true, true, false, true, true]);
+        assert_eq!(on(&other), [true, true, true, true, false, true, true]);
         for language in ["de", "hu"] {
-            for plugin in all.iter().filter_map(|found| found.plugin.as_ref().ok()) {
+            // (Three names of programs are the same everywhere.)
+            for plugin in
+                all.iter().filter(|found| found.id != LAYERED).filter_map(|found| found.plugin.as_ref().ok())
+            {
                 assert_ne!(in_language(&plugin.names, &plugin.name, language), plugin.name);
             }
         }

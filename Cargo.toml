@@ -1,6 +1,6 @@
 [package]
 name = "exoimagebrowser"
-version = "0.26.0"
+version = "0.27.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/JoeSz/ExoImageBrowser"
@@ -9,8 +9,8 @@ publish = false
 
 # The plugins are programs of their own; the shared code of the viewer is a project of its own, too.
 [workspace]
-members = ["plugins/local-ai", "plugins/cloud-ai", "plugins/ollama-setup", "plugins/encrypted-pictures", "plugins/calendar", "plugins/map"]
-default-members = [".", "plugins/local-ai", "plugins/cloud-ai", "plugins/ollama-setup", "plugins/encrypted-pictures", "plugins/calendar", "plugins/map"]
+members = ["plugins/local-ai", "plugins/cloud-ai", "plugins/ollama-setup", "plugins/encrypted-pictures", "plugins/calendar", "plugins/map", "plugins/layered-pictures"]
+default-members = [".", "plugins/local-ai", "plugins/cloud-ai", "plugins/ollama-setup", "plugins/encrypted-pictures", "plugins/calendar", "plugins/map", "plugins/layered-pictures"]
 exclude = ["../ExoImageViewer", "../exocommon"]
 
 [features]
@@ -32,7 +32,7 @@ path = "src/main.rs"
 slint = { version = "1.19", default-features = false, features = ["std", "accessibility", "compat-1-2", "system-tray"] }
 # What ExoImageViewer and this program share: image files, their data, file types, small pictures. Built into both.
 # (Its source lies beside this folder, see README.md.)
-exoimage-core = { path = "../ExoImageViewer/crates/exoimage-core", features = ["setup", "plugins"] }
+exoimage-core = { path = "../ExoImageViewer/crates/exoimage-core", features = ["setup", "plugins", "layers-by-plugin"] }
 # The settings window and the skins of all Exo programs. (Beside this folder, too.)
 exocommon = { path = "../exocommon" }
 # Reads the camera's data (what the shared code gives is of this crate).

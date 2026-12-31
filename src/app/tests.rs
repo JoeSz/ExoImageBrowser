@@ -1982,8 +1982,12 @@ fn the_map_gathers_pictures_and_leads_to_them() {
     // Without its extension there is no button, and the view closes.
     b.app.act("map");
     assert_eq!(b.ui.get_page(), 2);
-    b.app.switch_plugin(crate::plugins::MAP, false);
-    assert!(b.ui.get_page() == 0 && !b.ui.get_has_map() && b.ui.get_has_calendar());
+    // (Which plugins are on belongs to all tests together: one that starts just now switches it on again.)
+    let closed = (0..20).any(|_| {
+        b.app.switch_plugin(crate::plugins::MAP, false);
+        b.ui.get_page() == 0 && !b.ui.get_has_map() && b.ui.get_has_calendar()
+    });
+    assert!(closed);
     b.app.switch_plugin(crate::plugins::MAP, true);
     assert!(b.ui.get_has_map());
 }

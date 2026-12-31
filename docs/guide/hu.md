@@ -22,7 +22,7 @@ Ha a rendszer menüjében is ott legyen: **Beállítások → Általános → In
 - **A bal szélen:** böngészés, **gyors válogatás**, **két panel**, **hasonló képek**, **naptár**, **térkép**; alul a **napló** és a beállítások.
 - **A mappafa** a meghajtóiddal, mellette a **Szűrők** fül. Jobb kattintás egy mappán: új mappa benne, átnevezés, kedvenc mappa, felvétel az indexbe, vagy ez legyen a fa gyökere. Az **F9** elrejti a fát.
 - **Középen** a képek. Egy RAW fájl és a JPEG párja egy csempe. A videóknak kis képük és hosszuk van.
-- **Az oldalsáv** (**Alt+Enter**): előnézet, csillag, cím, leírás, címkék, idő, fényképező, hely; alatta **A képfájlban**: ami tényleg benne van a képfájlban (cím és leírás minden nyelven, címkék, helyadat, objektív, expozíció, vaku, szerző, copyright, program), végül amit a fájlról tudni lehet. Egy címkére kattintva rákeres.
+- **Az oldalsáv** (**Alt+Enter**): előnézet, csillag, cím, leírás, címkék, idő, fényképező, hely; alatta **A képfájlban**: ami tényleg benne van a képfájlban (cím és leírás minden nyelven, címkék, helyadat, objektív, expozíció, vaku, a videó fajtája, amit a Dolphin a fájl mellé tett, szerző, copyright, program), végül amit a fájlról tudni lehet. Egy címkére kattintva rákeres. A helyet a böngésződben térképen is megnyithatod, de csak kattintásra.
 - **Az ikon az óra mellett:** ha bezárod az ablakot, a program ott marad, és az index tovább készül. Kattintásra, vagy ha még egyszer elindítod a programot, az ablak visszajön; a menüjében a kedvenc mappáid is ott vannak, a **Kilépés** pedig bezárja a programot (a **Ctrl+Q** is). A **Beállítások → Általános** oldalon kikapcsolható. Ha az asztalon nincs hely ilyen ikonnak, a program az ablakával együtt bezárul.
 - **Lent:** hány kép van kijelölve, melyik kép van az egér alatt, hol tart a háttérben futó munka, és mekkorák a kis képek.
 
@@ -226,6 +226,7 @@ A **Beállítások → Bővítmények** oldalon látod, melyik bővítmény van 
 - **AI ezen a gépen:** leírás és fordítás az Ollama, az LM Studio vagy a Lemonade modelljeivel. Az internetre nem tud kimenni. Ő indítja el az Ollamát, ha kell, és a program végén le is állítja; amit nem ő indított, ahhoz nem nyúl.
 - **AI az interneten:** ugyanez egy internetes szolgáltatással (OpenAI, vagy más, amelyik ugyanazt a nyelvet beszéli), a saját kulcsoddal. **Alapból ki van kapcsolva.** Ha bekapcsolod, saját oldala lesz ez alatt az oldal alatt, ott adod meg a szolgáltatást és a kulcsot; a kulcs a rendszer jelszótárába kerül. Internetes modellt csak akkor használ, ha a leírás ablakában te választod ki, és ott kiírja, hová mennek a képek. Ez pénzbe kerülhet.
 - **Ollama beállítása:** letölti, beállítja és eltávolítja az Ollamát, és letölti a modelleket. Csak egyszer kell: ha már kész, kikapcsolhatod, a leírás és a modellek összehasonlítása akkor is működik.
+- **Photoshop, Krita, GIMP:** ezeknek a programoknak és az OpenRasternek a fájljait mutatja meg (`psd`, `psb`, `kra`, `ora`, `xcf`). Ha kikapcsolod, nem látszanak a mappában.
 - **Naptár** és **Térkép:** a két ilyen nevű nézet.
 - **Titkosított képek:** a jelszóval titkosított képek megnyitása. Ha kikapcsolod, a jelszavak azonnal törlődnek, és a képek helyén lakat marad.
 

@@ -11,7 +11,7 @@ use std::io::{self, BufReader, Read, Seek, SeekFrom};
 use std::path::Path;
 
 pub fn is_picture(path: &Path) -> bool {
-    matches!(kind_of(path), Some(Kind::Image | Kind::Raw))
+    matches!(kind_of(path), Some(Kind::Image | Kind::Raw)) && !crate::layers::is_missing(path)
 }
 
 pub fn is_video(path: &Path) -> bool {

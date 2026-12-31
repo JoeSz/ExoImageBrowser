@@ -371,16 +371,43 @@ pub struct Written {
     pub titles: Vec<(String, String)>,
     pub descriptions: Vec<(String, String)>,
     pub place: String,
+    /// What KDE keeps beside the file: Dolphin and Gwenview show it.
+    pub kde_tags: String,
+    pub kde_comment: String,
+}
+
+/// Tags and comment of KDE.
+fn of_kde(path: &Path) -> (String, String) {
+    #[cfg(target_os = "linux")]
+    {
+        let text = |name: &str| {
+            let value = xattr::get(path, name).ok().flatten().unwrap_or_default();
+            String::from_utf8_lossy(&value).into_owned()
+        };
+        let tags = text("user.xdg.tags");
+        let tags: Vec<&str> = tags.split(',').map(str::trim).filter(|tag| !tag.is_empty()).collect();
+        (tags.join(", "), text("user.xdg.comment"))
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = path;
+        Default::default()
+    }
 }
 
 pub fn written(path: &Path) -> Written {
+    let (kde_tags, kde_comment) = of_kde(path);
+    let mut found = Written { kde_tags, kde_comment, ..Written::default() };
+    // (A film is large, and has none of the rest.)
+    if !crate::decode::is_picture(path) {
+        return found;
+    }
     let blocks = if blocks::is_heif_file(path) {
         blocks::look(path, blocks::read).flatten()
     } else {
         blocks::read(path)
     };
     let blocks = blocks.unwrap_or_default();
-    let mut found = Written::default();
     if let Some(doc) = blocks.xmp.as_deref().and_then(|xmp| Document::parse(xmp).ok()) {
         for element in descriptions(&doc).flat_map(|one| one.children().filter(Node::is_element)) {
             let list =

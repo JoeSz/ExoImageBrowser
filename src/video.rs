@@ -23,6 +23,10 @@ pub struct Facts {
     pub taken: Option<String>,
     pub camera: Option<String>,
     pub gps: Option<(f64, f64)>,
+    /// Pictures in a second.
+    pub rate: Option<f64>,
+    /// "H.264"
+    pub codec: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -76,29 +80,39 @@ pub fn tools() -> Tools {
 
 // ---------- what is known ----------
 
-type Known = HashMap<PathBuf, (SystemTime, Option<Facts>)>;
+/// When the file was changed, what is known of it, and whether that is all.
+type Known = HashMap<PathBuf, (SystemTime, Option<Facts>, bool)>;
 static KNOWN: LazyLock<Mutex<Known>> = LazyLock::new(Mutex::default);
 
 fn changed(path: &Path) -> Option<SystemTime> {
     std::fs::metadata(path).ok()?.modified().ok()
 }
 
-/// Asks once for every file, and again when it has changed.
+/// Asks once for every file, and again when it has changed. (What the index has told, length and size, is enough here.)
 pub fn facts(path: &Path) -> Option<Facts> {
+    look_up(path, false)
+}
+
+/// With day, camera, place and kind.
+pub fn all_facts(path: &Path) -> Option<Facts> {
+    look_up(path, true)
+}
+
+fn look_up(path: &Path, whole: bool) -> Option<Facts> {
     let modified = changed(path)?;
-    if let Some((_, facts)) = KNOWN.lock().expect("videos").get(path).filter(|(known, _)| *known == modified)
-    {
+    let fits = |known: &&(SystemTime, Option<Facts>, bool)| known.0 == modified && (known.2 || !whole);
+    if let Some((_, facts, _)) = KNOWN.lock().expect("videos").get(path).filter(fits) {
         return facts.clone();
     }
     let facts = ask(path, &tools());
-    KNOWN.lock().expect("videos").insert(path.to_path_buf(), (modified, facts.clone()));
+    KNOWN.lock().expect("videos").insert(path.to_path_buf(), (modified, facts.clone(), true));
     facts
 }
 
 /// The index knows how long this one is.
 pub fn remember(path: &Path, modified: SystemTime, seconds: f64, size: Option<(u32, u32)>) {
     let facts = Facts { seconds: Some(seconds), size, ..Facts::default() };
-    KNOWN.lock().expect("videos").entry(path.to_path_buf()).or_insert((modified, Some(facts)));
+    KNOWN.lock().expect("videos").entry(path.to_path_buf()).or_insert((modified, Some(facts), false));
 }
 
 /// "1:23", without asking anybody. None: not known (yet).
@@ -254,7 +268,24 @@ fn parsed(answer: &[u8]) -> Option<Facts> {
         taken,
         camera,
         gps: place.and_then(|text| place_of(&text)),
+        rate: stream["avg_frame_rate"].as_str().and_then(|text| {
+            let (pictures, seconds) = text.split_once('/')?;
+            let rate = pictures.parse::<f64>().ok()? / seconds.parse::<f64>().ok()?;
+            Some(rate).filter(|rate| rate.is_finite() && *rate > 0.0)
+        }),
+        codec: codec_name(stream["codec_name"].as_str().unwrap_or("")),
     })
+}
+
+/// As people know them.
+fn codec_name(name: &str) -> String {
+    match name {
+        "h264" => "H.264".into(),
+        "hevc" => "H.265 (HEVC)".into(),
+        "mpeg4" => "MPEG-4".into(),
+        "mpeg2video" => "MPEG-2".into(),
+        name => name.to_uppercase(),
+    }
 }
 
 /// "2024-07-15T12:03:22.000000Z" -> "2024:07:15 14:03:22". `world`: it is in the time of the world, not of the place.
@@ -574,13 +605,14 @@ mod tests {
 
     #[test]
     fn what_ffprobe_says() {
-        let phone = r#"{"streams":[{"width":1920,"height":1080,"duration":"12.5","side_data_list":[{"rotation":-90}]}],
+        let phone = r#"{"streams":[{"codec_name":"hevc","avg_frame_rate":"30000/1001","width":1920,"height":1080,"duration":"12.5","side_data_list":[{"rotation":-90}]}],
             "format":{"duration":"83.480000","tags":{"creation_time":"2024-07-15T12:03:22.000000Z",
             "com.apple.quicktime.creationdate":"2024-07-15T14:03:22+0200","com.apple.quicktime.make":"Apple",
             "com.apple.quicktime.model":"iPhone 15","com.apple.quicktime.location.ISO6709":"+46.9076+018.0465+105.2/"}}}"#;
         let facts = parsed(phone.as_bytes()).unwrap();
         assert_eq!((facts.seconds, facts.size), (Some(83.48), Some((1080, 1920))));
         assert_eq!(facts.taken.as_deref(), Some("2024:07:15 14:03:22"));
+        assert!(facts.codec == "H.265 (HEVC)" && facts.rate.is_some_and(|rate| (rate - 29.97).abs() < 0.01));
         assert_eq!((facts.camera.as_deref(), facts.gps), (Some("Apple iPhone 15"), Some((46.9076, 18.0465))));
         let plain = r#"{"streams":[{"width":640,"height":480,"tags":{"rotate":"180"}}],"format":{"duration":"N/A",
             "tags":{"creation_time":"1904-01-01T00:00:00.000000Z"}}}"#;
@@ -625,7 +657,7 @@ mod tests {
         let both = Tools { ffmpeg: Some(ffmpeg), ffprobe: Some(ffprobe), thumbnailer: Some(thumbnailer) };
         let facts = ask(&film, &both).unwrap();
         assert_eq!((facts.seconds, facts.size), (Some(100.0), Some((1600, 900))));
-        KNOWN.lock().unwrap().insert(film.clone(), (changed(&film).unwrap(), Some(facts)));
+        KNOWN.lock().unwrap().insert(film.clone(), (changed(&film).unwrap(), Some(facts), true));
         assert_eq!(length(&film).as_deref(), Some("1:40"));
         let colour = |tools: &Tools| picture_by(&film, 256, tools).map(|picture| picture.get_pixel(3, 3).0);
         assert_eq!(colour(&both), Some([200, 0, 0, 255]));

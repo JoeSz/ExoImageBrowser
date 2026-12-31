@@ -4,6 +4,24 @@ msgstr ""
 "Language: de\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Tags of KDE"
+msgstr "Schlagwörter von KDE"
+
+msgid "Comment of KDE"
+msgstr "Kommentar von KDE"
+
+msgid "Shows the place in your browser"
+msgstr "Zeigt den Ort in Ihrem Browser"
+
+msgid "Encrypted, opened with a password"
+msgstr "Verschlüsselt, mit Passwort geöffnet"
+
+msgid "Marked (Q)"
+msgstr "Markiert (Q)"
+
+msgid "Selected"
+msgstr "Ausgewählt"
+
 msgid "Alike and compare"
 msgstr "Ähnliche und Vergleich"
 

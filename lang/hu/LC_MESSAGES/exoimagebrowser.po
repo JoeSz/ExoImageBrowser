@@ -4,6 +4,24 @@ msgstr ""
 "Language: hu\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Tags of KDE"
+msgstr "KDE-címkék"
+
+msgid "Comment of KDE"
+msgstr "KDE-megjegyzés"
+
+msgid "Shows the place in your browser"
+msgstr "A hely megmutatása a böngésződben"
+
+msgid "Encrypted, opened with a password"
+msgstr "Titkosított, jelszóval megnyitva"
+
+msgid "Marked (Q)"
+msgstr "Megjelölve (Q)"
+
+msgid "Selected"
+msgstr "Kijelölve"
+
 msgid "Alike and compare"
 msgstr "Hasonlók és összehasonlítás"
 

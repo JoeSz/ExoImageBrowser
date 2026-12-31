@@ -283,7 +283,7 @@ impl App {
         wake: Arc<dyn Fn() + Send + Sync>,
     ) -> Rc<App> {
         let settings = Settings::load(data);
-        crate::plugins::use_these(data, extensions::switched(&settings));
+        crate::plugins::use_these(data, crate::plugins::switched(&settings));
         crate::video::use_tools(settings.ffmpeg.as_deref());
         let language = language(settings.language.as_deref());
         if language != "en" {
@@ -483,6 +483,7 @@ impl App {
         on!(ui.on_target_digit, |app, key| app.target_digit(&key));
         on!(ui.on_sort_clicked, |app, path, copy| app.sort_clicked(&path, copy));
         on!(ui.on_sort_go, |app, i| app.sort_go(i));
+        on!(ui.on_place_on_map, |app, place, which| app.place_on_map(&place, which));
         on!(ui.on_search_typed, |app, text| app.search_typed(&text));
         on!(ui.on_search_now, |app, text| app.search_for(&text));
         on!(ui.on_search_switch, |app, what| app.search_switch(&what));
