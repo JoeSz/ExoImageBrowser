@@ -50,7 +50,7 @@ use crate::settings::{self, Settings};
 use crate::start::Target;
 use crate::thumbs::{shared::SharedStore, store::OwnStore, Cache, Loader};
 use crate::{decode, dirs, texts};
-use grid::{image_of, view_of, Grid, CARD_TEXT, NAME};
+use grid::{image_of, view_of, Grid};
 pub use search::{describe_file, index_file, real, watched};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::cell::{Cell, RefCell};
@@ -664,12 +664,7 @@ impl App {
             let size = st.settings.sizes[view as usize];
             let by = larger(st.settings.letters);
             st.grid.larger = by;
-            let label = match view {
-                _ if !st.settings.names => 0.0,
-                1 => CARD_TEXT * by,
-                2 => 0.0,
-                _ => NAME * by,
-            };
+            (st.grid.names, st.grid.dims) = (st.settings.names, st.settings.dims);
             let (least, most) = limits(view, by);
             let size = size.clamp(least, most);
             ui.set_least_size(least);
@@ -677,10 +672,9 @@ impl App {
             ui.set_pictures(st.settings.pictures);
             ui.set_view(view);
             ui.set_picture_size(size);
-            ui.set_label(label);
             let width = ui.get_view_width().max(100.0);
             let old = st.grid.side();
-            let shape = Shape { view: view_of(view), width, size, gap: 0.0, label };
+            let shape = Shape { view: view_of(view), width, size, gap: 0.0, label: 0.0 };
             st.grid.set_shape(shape, ui.window().scale_factor());
             old != st.grid.side()
         });
@@ -724,6 +718,8 @@ impl App {
             let one = st.looking.alike.as_ref().is_some_and(|alike| alike.to.is_some());
             let tr = ui.global::<Tr>();
             let note = |like: &crate::index::Like| (compare::note(&tr, like, one), like.first && !one);
+            // (It is another one among pictures that are alike.)
+            ui.set_label(st.grid.shape.label);
             st.grid.show(ui.get_top(), ui.get_view_height(), self.loader(), marks, note);
         }
         let selected = st.grid.pick.selected();

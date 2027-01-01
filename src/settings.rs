@@ -59,6 +59,8 @@ pub struct Settings {
     pub info_width: f32,
     /// Size of the file and of the picture stand on the pictures, too, not only the kind.
     pub badges: bool,
+    /// Below the name of a card stand its pixels.
+    pub dims: bool,
     /// The same two while sorting: there the picture gets the room.
     pub sorting_tree: bool,
     pub sorting_info: bool,
@@ -192,6 +194,7 @@ impl Default for Settings {
             tree_width: 0.0,
             info_width: 0.0,
             badges: true,
+            dims: true,
             sorting_tree: false,
             sorting_info: false,
             panes: false,

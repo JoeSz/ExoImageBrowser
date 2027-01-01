@@ -1582,8 +1582,20 @@ msgstr "Nevek a képek alatt"
 msgid "File size and dimensions on the pictures"
 msgstr "Fájlméret és felbontás a képeken"
 
-msgid "In small letters at the lower edge, beside the kind of the file"
-msgstr "Kis betűkkel a kép alján, a fájl típusa mellett"
+msgid "In small letters in the corners, beside the kind of the file"
+msgstr "Kis betűkkel a sarkokban, a fájl típusa mellett"
+
+msgid "A picture"
+msgstr "Kép"
+
+msgid "A video"
+msgstr "Videó"
+
+msgid "Resolution below the name"
+msgstr "Felbontás a név alatt"
+
+msgid "In the grid. Among similar pictures “Best” and “98 %” stay there without it, too."
+msgstr "A rácsban. A hasonló képeknél a „Legjobb” és a „98 %” enélkül is ott marad."
 
 msgid "Width of folder tree and sidebar"
 msgstr "A mappafa és az oldalsáv szélessége"

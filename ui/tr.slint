@@ -25,9 +25,9 @@ export global Tr {
     public pure function failed(n: int, why: string) -> string {
         @tr("{n} failed: {}" | "{n} failed: {}" % n, why)
     }
-    // The small signs on a picture: 0 encrypted, 1 encrypted and open, 2 marked, 3 selected.
+    // The small signs on a picture: 0 encrypted, 1 encrypted and open, 2 marked, 3 selected, 4 the kind: a picture, 5 a video.
     public pure function sign(which: int) -> string {
-        which == 0 ? @tr("Encrypted. Enter asks for the password.") : which == 1 ? @tr("Encrypted, opened with a password") : which == 2 ? @tr("Marked (Q)") : @tr("Selected")
+        which == 0 ? @tr("Encrypted. Enter asks for the password.") : which == 1 ? @tr("Encrypted, opened with a password") : which == 2 ? @tr("Marked (Q)") : which == 4 ? @tr("A picture") : which == 5 ? @tr("A video") : @tr("Selected")
     }
     // The lines about what stands in the file of a picture.
     public pure function file-word(which: int) -> string {

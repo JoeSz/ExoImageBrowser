@@ -367,7 +367,7 @@ fn larger_letters_make_more_room() {
     };
     change("letters", Value::Number(21));
     assert_eq!((look.get_size(), look.get_by()), (21.0, 1.5));
-    assert!((height() - before - CARD_TEXT * 0.5).abs() < 0.1, "{before} {}", height());
+    assert!((height() - before - (26.0 + grid::LINE) * 0.5).abs() < 0.1, "{before} {}", height());
     // Smaller letters leave the room as it is; and there is an end.
     change("letters", Value::Number(3));
     assert_eq!((look.get_size(), look.get_by(), height()), (10.0, 1.0, before));
@@ -1567,6 +1567,15 @@ fn pictures_that_are_alike_come_in_groups() {
         assert!(tiles.iter().all(|tile| tile.best == (tile.note == "Best")), "{:?}", b.notes());
         assert!(tiles.iter().any(|tile| tile.best) && tiles.iter().all(|tile| !tile.size.is_empty()));
     }
+    // Below them their folder; the pixels can be left out, what the note says stays.
+    let first = |b: &Bench| b.ui.get_tiles().iter().find(|tile| tile.index == 1).unwrap();
+    let label = b.ui.get_label();
+    assert!(first(&b).folder.ends_with("from") && first(&b).place.ends_with("from"), "{}", first(&b).folder);
+    assert!(first(&b).below.contains(" % · ") && first(&b).below.contains(" × "), "{}", first(&b).below);
+    let old = b.app.st.borrow().settings.clone();
+    assert!(options::take(&mut b.app.st.borrow_mut().settings, "dims", &Value::On(false)));
+    b.app.settings_changed(&old);
+    assert_eq!((first(&b).below, b.ui.get_label()), (first(&b).note, label));
     let notes = b.notes();
     assert_eq!((notes[0].1.as_str(), notes[2].1.as_str()), ("Best", "Best"));
     assert!(notes[1].1.ends_with(" %") && b.ui.get_alike() == 1, "{notes:?}");
@@ -1589,6 +1598,8 @@ fn pictures_that_are_alike_come_in_groups() {
     assert_eq!(b.notes()[1].1, "Same file");
     b.app.act("alike");
     b.until("the folder", |b| b.names().is_empty() && b.ui.get_alike() == 0);
+    // (One line less for the folder, and now one for the pixels.)
+    assert!((label - b.ui.get_label() - 2.0 * grid::LINE).abs() < 0.1, "{label} {}", b.ui.get_label());
 }
 
 #[test]

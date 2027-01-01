@@ -28,10 +28,17 @@ export struct Tile {
     // Without its middle when it is too long for a card.
     short-name: string,
     pixels: string,
+    // The second line of a card: what the note says, and the pixels if they are wanted there.
+    below: string,
+    // Among pictures that are alike: where it lies, as much of the end as there is room for; and all of it.
+    place: string,
+    folder: string,
     // Without the megapixels, for the picture itself: "1600 × 1067"
     dims: string,
     size: string,
     kind: string,
+    // Of a video: "1:23"
+    length: string,
     // The best one of its group of pictures that are alike.
     best: bool,
     date: string,
@@ -67,7 +74,7 @@ component Picture inherits Rectangle {
     property <string> sign: tile.sealed && root.on(root.sign-x, 0px, root.width - root.sign-x, root.sign-y) ? Tr.sign(tile.state == 4 ? 0 : 1)
         : tile.state == 4 && root.on(0px, 0px, root.width, root.height) ? Tr.sign(0)
         : tile.marked && root.height > 60px && root.on(root.width - 28px, root.top + (tile.rejected ? 22px : 0px), 22px, 22px) ? Tr.sign(2) : "";
-    property <length> sign-size: max(9px, min(max(root.width, root.height) * 0.18, min(root.width, root.height)));
+    out property <length> sign-size: max(9px, min(max(root.width, root.height) * 0.18, min(root.width, root.height)));
     property <length> sign-x: root.width - self.sign-size;
     property <length> sign-y: tile.state == 4 ? 0px : self.sign-size;
     property <string> told;
@@ -75,6 +82,8 @@ component Picture inherits Rectangle {
         Look.point(root.sign != "", root.sign, root.told, { x: root.absolute-position.x + root.sign-x, y: root.absolute-position.y }, root.sign-size, root.sign-size);
         root.told = root.sign;
     }
+    // So high is what stands at its upper edge (Badges): the marks begin below it.
+    in property <length> badge-row;
     in property <length> round;
     background: Look.hover;
     border-radius: root.round;
@@ -92,7 +101,7 @@ component Picture inherits Rectangle {
         ink: Look.quiet;
     }
     // The lock of one that was opened stands in the corner, the other marks below it.
-    property <length> top: tile.sealed && tile.state != 4 ? max(root.width, root.height) * 0.18 + 4px : 6px;
+    property <length> top: max(root.badge-row, tile.sealed && tile.state != 4 ? max(root.width, root.height) * 0.18 + 4px : 6px);
     // (Green with a soft shadow, as in ExoImageViewer: src/sealed.rs there, `with_sign`.)
     if tile.sealed && tile.state != 4: Rectangle {
         property <length> size: max(9px, min(max(root.width, root.height) * 0.18, min(root.width, root.height)));
@@ -165,58 +174,13 @@ component Picture inherits Rectangle {
 component Badge inherits Rectangle {
     in property <string> text;
     height: 16px * Look.by;
-    border-radius: 4px;
-    background: #000000a0;
+    border-radius: 3px;
+    background: #00000096;
     Label {
         text: root.text;
         font-size: Look.small - 2px;
-        color: #e8e8e8;
+        color: #ffffffeb;
         horizontal-alignment: center;
-    }
-}
-
-// What stands on a picture, at its lower edge: kind, size of the file, dimensions. What has no room is left out, first the size.
-component Badges inherits Rectangle {
-    in property <Tile> tile;
-    // Only the kind.
-    in property <bool> few;
-    height: 16px * Look.by;
-    kind-size := Text {
-        visible: false;
-        font-size: Look.small - 2px;
-        text: tile.kind;
-    }
-    size-size := Text {
-        visible: false;
-        font-size: Look.small - 2px;
-        text: tile.size;
-    }
-    dims-size := Text {
-        visible: false;
-        font-size: Look.small - 2px;
-        text: tile.dims;
-    }
-    property <length> kind-width: kind-size.preferred-width + 8px;
-    property <length> size-width: size-size.preferred-width + 8px;
-    property <length> dims-width: dims-size.preferred-width + 8px;
-    property <bool> has-dims: !root.few && tile.dims != "" && root.kind-width + root.dims-width + 6px <= root.width;
-    property <bool> has-size: !root.few && tile.size != "" && root.kind-width + root.size-width + 6px + (root.has-dims ? root.dims-width + 6px : 0px) <= root.width;
-    // (Between the other two, or at the right if there is no room for the dimensions.)
-    property <length> size-x: root.has-dims ? (root.kind-width + root.width - root.dims-width - root.size-width) / 2 : root.width - root.size-width;
-    if root.kind-width <= root.width: Badge {
-        x: 0;
-        width: root.kind-width;
-        text: tile.kind;
-    }
-    if root.has-size: Badge {
-        x: root.size-x;
-        width: root.size-width;
-        text: tile.size;
-    }
-    if root.has-dims: Badge {
-        x: root.width - self.width;
-        width: root.dims-width;
-        text: tile.dims;
     }
 }
 
@@ -237,6 +201,147 @@ component Best inherits Rectangle {
     }
 }
 
+// What stands on a picture (this lies exactly over it): at the upper edge the size of the file and its kind with a small sign, at the lower edge the length of a video or the star
+// of the best one, and the dimensions. What has no room is left out: the dimensions at the lower edge; at the upper one the kind, the size never before it.
+component Badges inherits Rectangle {
+    in property <Tile> tile;
+    // Only the kind.
+    in property <bool> few;
+    // What the tick and the lock need at the two ends.
+    in property <length> left-room;
+    in property <length> right-room;
+    in property <bool> hover;
+    in property <length> at-x: -1px;
+    in property <length> at-y: -1px;
+    dims-size := Text {
+        visible: false;
+        font-size: Look.small - 2px;
+        text: tile.dims;
+    }
+    size-size := Text {
+        visible: false;
+        font-size: Look.small - 2px;
+        text: tile.size;
+    }
+    kind-size := Text {
+        visible: false;
+        font-size: Look.small - 2px;
+        text: tile.kind;
+    }
+    length-size := Text {
+        visible: false;
+        font-size: Look.small - 2px;
+        text: tile.length;
+    }
+    property <length> high: 16px * Look.by;
+    property <length> sign: 12px * Look.by;
+    property <length> size-width: size-size.preferred-width + 8px;
+    property <length> kind-width: kind-size.preferred-width + root.sign + 11px;
+    property <length> dims-width: dims-size.preferred-width + 8px;
+    property <length> length-width: length-size.preferred-width + 20px;
+    property <length> from: 4px + root.left-room;
+    property <length> to: root.width - 4px - root.right-room;
+    property <bool> has-size: !root.few && tile.size != "" && root.size-width <= root.to - root.from;
+    property <bool> has-kind: tile.kind != "" && (root.has-size ? root.size-width + 4px : 0px) + root.kind-width <= root.to - root.from;
+    // (A very low picture has room for one row only.)
+    property <bool> has-lower: root.height >= 2 * root.high + 12px;
+    property <length> lower-takes: tile.length != "" ? root.length-width + 4px : tile.best ? 26px : 0px;
+    // (The dimensions stand below the picture, too: on a low one they would only cover it.)
+    property <bool> has-dims: !root.few && tile.dims != "" && root.height >= 76px * Look.by && root.lower-takes + root.dims-width + 8px <= root.width;
+    // Every sign says what it is.
+    property <string> word: root.hover && root.has-kind && root.at-x >= root.to - root.kind-width && root.at-x < root.to && root.at-y >= 4px && root.at-y < 4px + root.high ? Tr.sign(tile.video ? 5 : 4) : "";
+    property <string> told;
+    changed word => {
+        Look.point(root.word != "", root.word, root.told, { x: root.absolute-position.x + root.to - root.kind-width, y: root.absolute-position.y + 4px }, root.kind-width, root.high);
+        root.told = root.word;
+    }
+    if root.has-size: Badge {
+        x: root.from;
+        y: 4px;
+        width: root.size-width;
+        text: tile.size;
+    }
+    if root.has-kind: Rectangle {
+        x: root.to - root.kind-width;
+        y: 4px;
+        width: root.kind-width;
+        height: root.high;
+        border-radius: 3px;
+        background: #00000096;
+        Icon {
+            x: 4px;
+            size: root.sign;
+            symbol: tile.video ? Icons.kind-video : Icons.kind-picture;
+            ink: #ffffffeb;
+        }
+        Label {
+            x: root.sign + 7px;
+            width: kind-size.preferred-width;
+            text: tile.kind;
+            font-size: Look.small - 2px;
+            color: #ffffffeb;
+        }
+    }
+    if root.has-dims: Badge {
+        x: root.width - root.dims-width - 4px;
+        y: root.height - root.high - 4px;
+        width: root.dims-width;
+        text: tile.dims;
+    }
+    if tile.length != "" && root.has-lower: Rectangle {
+        x: 4px;
+        y: root.height - root.high - 4px;
+        width: root.length-width;
+        height: root.high;
+        border-radius: 3px;
+        background: #00000096;
+        Path {
+            x: 5px;
+            width: 7px;
+            height: 8px;
+            viewbox-width: 10;
+            viewbox-height: 10;
+            commands: "M 0 0 L 10 5 L 0 10 Z";
+            fill: #ffffffeb;
+        }
+        Label {
+            x: 15px;
+            width: length-size.preferred-width;
+            text: tile.length;
+            font-size: Look.small - 2px;
+            color: #ffffffeb;
+        }
+    }
+    if tile.best && root.has-lower: Best {
+        x: 4px;
+        y: root.height - self.height - 4px;
+    }
+}
+
+// The folder of a picture, among those that are alike. All of it while the mouse is there.
+component Where inherits Rectangle {
+    in property <Tile> tile;
+    in property <bool> hover;
+    in property <length> at-y;
+    in property <TextHorizontalAlignment> align: left;
+    height: 16px * Look.by;
+    property <bool> here: root.hover && root.at-y >= 0px && root.at-y < root.height;
+    property <string> told;
+    changed here => {
+        Look.point(root.here, tile.folder, root.told, root.absolute-position, root.width, root.height);
+        root.told = tile.folder;
+    }
+    Label {
+        width: 100%;
+        height: 100%;
+        text: tile.place;
+        font-size: Look.small - 1px;
+        horizontal-alignment: root.align;
+        color: tile.selected ? Look.accent-ink : Look.quiet;
+        overflow: elide;
+    }
+}
+
 component RowTile inherits Rectangle {
     in property <bool> badges;
     in property <Tile> tile;
@@ -244,11 +349,13 @@ component RowTile inherits Rectangle {
     in property <bool> hover;
     in property <length> at-x: -1px;
     in property <length> at-y: -1px;
+    property <bool> shows: root.badges && picture.height > 40px;
     picture := Picture {
         tile: root.tile;
         hover: root.hover;
         at-x: root.at-x - self.x;
         at-y: root.at-y - self.y;
+        badge-row: root.shows ? 16px * Look.by + 8px : 0px;
         round: Look.round;
         y: 0;
         height: parent.height - root.label;
@@ -276,15 +383,21 @@ component RowTile inherits Rectangle {
         border-width: 2px;
         border-color: Look.text;
     }
-    if root.badges && picture.height > 60px: Badges {
-        x: 5px;
-        y: picture.height - self.height - 5px;
-        width: parent.width - 10px;
+    if root.shows: Badges {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: picture.height;
         tile: root.tile;
+        hover: root.hover;
+        at-x: root.at-x;
+        at-y: root.at-y;
+        left-room: tile.selected ? 27px : 0px;
+        right-room: tile.sealed && tile.state != 4 ? picture.sign-size : 0px;
     }
-    if tile.best && picture.height > 60px: Best {
-        x: tile.selected ? 33px : 6px;
-        y: 6px;
+    if tile.best && !root.shows && picture.height > 60px: Best {
+        x: 4px;
+        y: picture.height - self.height - 4px;
     }
     if root.hover && !root.badges: Rectangle {
         y: 0;
@@ -327,12 +440,20 @@ component RowTile inherits Rectangle {
         x: 3px;
         y: parent.height - root.label;
         width: parent.width - 6px;
-        height: root.label;
+        height: root.label - (tile.folder != "" ? 16px * Look.by : 0px);
         text: tile.note != "" ? tile.note + " · " + tile.name : tile.name;
         font-size: Look.small;
         color: tile.selected ? Look.accent-ink : Look.quiet;
         font-weight: tile.selected ? 600 : 400;
         overflow: elide;
+    }
+    if root.label > 0 && tile.folder != "": Where {
+        x: 3px;
+        y: parent.height - self.height - 3px;
+        width: parent.width - 6px;
+        tile: root.tile;
+        hover: root.hover;
+        at-y: root.at-y - self.y;
     }
 }
 
@@ -354,27 +475,33 @@ component Card inherits Rectangle {
     property <float> ratio: root.whole && tile.state == 1 && tile.picture.height > 0 ? tile.picture.width / tile.picture.height : 1;
     // (A tiny one is not blown up.)
     property <length> picture-width: min(root.side, root.side * root.ratio, root.whole ? tile.most * min(1, root.ratio) : root.side);
-    Picture {
+    picture := Picture {
         tile: root.tile;
         hover: root.hover;
         at-x: root.at-x - self.x;
         at-y: root.at-y - self.y;
+        badge-row: root.tiny ? 0px : 16px * Look.by + 8px;
         round: 5px;
         width: root.picture-width;
         height: root.picture-width / root.ratio;
         x: (parent.width - self.width) / 2;
         y: 5px + (root.side - self.height) / 2;
     }
+    // (On a tiny or very narrow one there is no room: then over the whole card.)
+    property <bool> tiny: picture.width < root.side * 0.5 || picture.height < root.side * 0.35;
     Badges {
-        x: 9px;
-        y: root.side + 2px - self.height;
-        width: root.side - 8px;
+        x: root.tiny ? 5px : picture.x;
+        y: root.tiny ? 5px : picture.y;
+        width: root.tiny ? root.side : picture.width;
+        height: root.tiny ? root.side : picture.height;
         tile: root.tile;
         few: !root.badges;
-    }
-    if tile.best: Best {
-        x: tile.selected ? 35px : 9px;
-        y: 9px;
+        hover: root.hover;
+        at-x: root.at-x - self.x;
+        at-y: root.at-y - self.y;
+        // (The tick stands in the corner of the card.)
+        left-room: tile.selected && self.y < 26px ? max(0px, 30px - self.x) : 0px;
+        right-room: tile.sealed && tile.state != 4 && !root.tiny ? picture.sign-size : 0px;
     }
     if tile.selected: Rectangle {
         x: 10px;
@@ -405,11 +532,20 @@ component Card inherits Rectangle {
         y: root.side + 9px + 17px * Look.by;
         width: parent.width - 10px;
         height: 16px * Look.by;
-        text: tile.note != "" ? tile.note + " · " + tile.pixels : tile.pixels;
+        text: tile.below;
         font-size: Look.small - 1px;
         horizontal-alignment: center;
         color: tile.selected || tile.note != "" ? Look.accent-ink : Look.quiet;
         overflow: elide;
+    }
+    if root.label > 0 && tile.folder != "": Where {
+        x: 5px;
+        y: root.side + 9px + 33px * Look.by;
+        width: parent.width - 10px;
+        align: center;
+        tile: root.tile;
+        hover: root.hover;
+        at-y: root.at-y - self.y;
     }
 }
 
@@ -449,6 +585,15 @@ component ListTile inherits Rectangle {
             color: tile.selected ? Look.accent-ink : Look.text;
             font-weight: tile.selected ? 600 : 400;
         }
+        if tile.folder != "": Label {
+            text: tile.place;
+            horizontal-stretch: 1;
+            min-width: 60px * Look.by;
+            preferred-width: 60px * Look.by;
+            overflow: elide;
+            color: Look.quiet;
+            font-size: Look.small;
+        }
         if tile.marked: VerticalLayout {
             alignment: center;
             Icon {
@@ -478,7 +623,7 @@ component ListTile inherits Rectangle {
         }
         if root.wide: Label {
             width: 74px * Look.by;
-            text: tile.kind;
+            text: tile.length != "" ? tile.kind + "  " + tile.length : tile.kind;
             color: Look.quiet;
             font-size: Look.small;
         }

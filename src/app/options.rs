@@ -84,6 +84,7 @@ pub(super) fn take(settings: &mut Settings, key: &str, value: &Value) -> bool {
         "show_tree" => settings.show_tree = on,
         "show_info" => settings.show_info = on,
         "badges" => settings.badges = on,
+        "dims" => settings.dims = on,
         "viewer" => settings.viewer = text(),
         "editor" => settings.editor = text(),
         "ffmpeg" => settings.ffmpeg = text(),
@@ -273,6 +274,8 @@ impl App {
             .switch("whole", t.get_whole(), "", s.whole)
             .enabled(s.pictures == PICTURES[0])
             .switch("names", t.get_names(), "", s.names)
+            .switch("dims", t.get_dims(), t.get_dims_what(), s.dims)
+            .enabled(s.names && s.pictures == PICTURES[0])
             .switch("badges", t.get_badges(), t.get_badges_what(), s.badges)
             .switch("join_raw", t.get_join_raw(), "", s.join_raw)
             .switch("hover_play", t.get_hover_play(), t.get_hover_play_what(), s.hover_play)

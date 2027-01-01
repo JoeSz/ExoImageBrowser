@@ -13,14 +13,15 @@ use crate::thumbs::{side_for, Loader, Thumb};
 use slint::{Image, Model, Rgba8Pixel, SharedPixelBuffer, VecModel};
 use std::collections::{BTreeSet, HashMap};
 use std::ops::Range;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf, MAIN_SEPARATOR};
 use std::rc::Rc;
 use std::time::SystemTime;
 
 const GAP: f32 = 7.0;
-/// Height of a name below a picture; on a card the pixels are there, too.
-pub const NAME: f32 = 22.0;
-pub const CARD_TEXT: f32 = 42.0;
+/// Height of a name below a picture; on a card there is more room around it. Every further line (pixels, folder) takes the same.
+const NAME: f32 = 22.0;
+const CARD_NAME: f32 = 26.0;
+pub const LINE: f32 = 16.0;
 /// Until the real one is known.
 const RATIO: f32 = 1.5;
 
@@ -37,6 +38,9 @@ pub struct Grid {
     scale: f32,
     /// How much larger than usual the letters are.
     pub larger: f32,
+    /// What is wanted below the pictures: their names, and on cards their pixels.
+    pub names: bool,
+    pub dims: bool,
     pub comma: bool,
     /// Which picture a tile of the window shows now.
     slots: Vec<usize>,
@@ -66,6 +70,23 @@ fn shortened(name: &str, most: usize) -> String {
     name.chars().take(half).chain(['…']).collect::<String>() + &end
 }
 
+/// The end of a folder, as much as there is room for: "…/Holidays/Siófok". The last one is always there.
+fn end_of(folder: &Path, most: usize) -> String {
+    let all = folder.to_string_lossy();
+    if all.chars().count() <= most {
+        return all.into_owned();
+    }
+    let mut end = String::new();
+    for name in folder.iter().rev().map(|name| name.to_string_lossy()) {
+        let longer = if end.is_empty() { name.to_string() } else { format!("{name}{MAIN_SEPARATOR}{end}") };
+        if !end.is_empty() && longer.chars().count() + 2 > most {
+            break;
+        }
+        end = longer;
+    }
+    format!("…{MAIN_SEPARATOR}{}", shortened(&end, most.saturating_sub(2)))
+}
+
 /// "JPG", or "JPG + NEF" when the two are one.
 pub fn kind(file: &Entry) -> String {
     let raw = file.raw.as_ref().map(|(raw, _)| format!(" + {}", texts::kind(raw)));
@@ -90,6 +111,8 @@ impl Grid {
             shape,
             scale: 1.0,
             larger: 1.0,
+            names: true,
+            dims: true,
             comma,
             slots: vec![],
             tiles: Rc::default(),
@@ -114,7 +137,22 @@ impl Grid {
         self.arrange();
     }
 
+    /// How much room the lines below a picture need now.
+    fn label(&self) -> f32 {
+        let alike = !self.alike.is_empty();
+        let lines = |some: &[bool]| some.iter().filter(|one| **one).count() as f32 * LINE;
+        self.larger
+            * match self.shape.view {
+                _ if !self.names => 0.0,
+                View::List => 0.0,
+                // (What the note of one that is like others says stays without the pixels, too.)
+                View::Grid => CARD_NAME + lines(&[self.dims || alike, alike]),
+                View::Rows | View::Columns => NAME + lines(&[alike]),
+            }
+    }
+
     fn arrange(&mut self) {
+        self.shape.label = self.label();
         let ratio = |p: &Pixels| p.map_or(RATIO, |(w, h)| w as f32 / h.max(1) as f32);
         let ratios: Vec<f32> = self.pixels.iter().map(ratio).collect();
         let group = |i: usize| self.alike.get(&self.files.get(i)?.path).map(|like| like.group);
@@ -343,7 +381,10 @@ impl Grid {
             let old = self.tiles.row_data(slot);
             let (rejected, marked) = marks(&self.files[i].path);
             let (note, best) = self.alike.get(&self.files[i].path).map(&note).unwrap_or_default();
-            let tile = Tile { rejected, marked, note, best, ..self.tile(i, side, loader) };
+            let mut tile = Tile { rejected, marked, note, best, ..self.tile(i, side, loader) };
+            let below = [tile.note.as_str(), if self.dims { tile.pixels.as_str() } else { "" }];
+            tile.below =
+                below.into_iter().filter(|text| !text.is_empty()).collect::<Vec<_>>().join(" · ").into();
             if old.as_ref() != Some(&tile) {
                 self.tiles.set_row_data(slot, tile);
             }
@@ -362,6 +403,10 @@ impl Grid {
         let place = self.arranged.tile(i).unwrap_or_default();
         let picture = self.pictures.get(&i).map(|(image, _)| image.clone());
         let video = decode::is_video(&file.path);
+        // How many letters of this width have room below it. (In a list beside the name, about so many.)
+        let wide = if self.shape.view == View::List { place.width * 0.3 } else { place.width - 10.0 };
+        let letters = |one: f32| (wide.max(0.0) / (one * self.larger.max(1.0))) as usize;
+        let folder = file.path.parent().filter(|_| self.alike.contains_key(&file.path));
         let state = match () {
             _ if picture.is_some() => 1,
             _ if video => 3,
@@ -376,7 +421,10 @@ impl Grid {
             w: place.width,
             h: place.height,
             picture: picture.unwrap_or_default(),
-            short_name: shortened(&file.name(), (place.width / (7.0 * self.larger.max(1.0))) as usize).into(),
+            short_name: shortened(&file.name(), letters(7.0)).into(),
+            below: Default::default(),
+            place: folder.map_or(String::new(), |folder| end_of(folder, letters(6.2))).into(),
+            folder: folder.map_or(Default::default(), |folder| folder.to_string_lossy().as_ref().into()),
             most: self.pixels.get(i).copied().flatten().map_or(f32::MAX, |(w, h)| w.max(h) as f32),
             state,
             rejected: false,
@@ -389,11 +437,8 @@ impl Grid {
             pixels: self.pixels_text(i).into(),
             dims: self.pixels[i].map_or(String::new(), |(w, h)| format!("{w} × {h}")).into(),
             size: texts::size(file.whole_size(), self.comma).into(),
-            // "MP4 1:23"
-            kind: match crate::video::length(&file.path).filter(|_| video) {
-                Some(length) => format!("{}  {length}", kind(file)).into(),
-                None => kind(file).into(),
-            },
+            kind: kind(file).into(),
+            length: crate::video::length(&file.path).filter(|_| video).unwrap_or_default().into(),
             video,
             sealed: sealed::is_sealed(&file.path),
             date: texts::date(file.modified).into(),
@@ -409,5 +454,14 @@ mod tests {
         assert_eq!(short("IMG_2100.jpg"), "IMG_2100.jpg");
         assert_eq!(short("Black-winged stilt.jpeg"), "Black-…t.jpeg");
         assert_eq!(short("Árvíztűrő tükörfúrógép.jpg"), "Árvízt…ép.jpg");
+    }
+
+    #[test]
+    fn of_a_long_folder_the_end_stays() {
+        let folder: std::path::PathBuf = ["home", "joe", "Képek", "2024", "Siófok"].iter().collect();
+        let end = |most| super::end_of(&folder, most).replace(std::path::MAIN_SEPARATOR, "/");
+        assert_eq!(end(40), "home/joe/Képek/2024/Siófok");
+        assert_eq!(end(20), "…/Képek/2024/Siófok");
+        assert_eq!((end(14).as_str(), end(8).as_str()), ("…/2024/Siófok", "…/Siófok"));
     }
 }

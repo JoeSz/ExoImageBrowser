@@ -513,7 +513,11 @@ Deselect by pattern… (-) | Levétel minta szerint… (-) | Nach Muster abwähl
 Show in the file manager | Megnyitás a fájlkezelőben | Im Dateimanager zeigen
 Names below the pictures | Nevek a képek alatt | Namen unter den Bildern
 File size and dimensions on the pictures | Fájlméret és felbontás a képeken | Dateigröße und Abmessungen auf den Bildern
-In small letters at the lower edge, beside the kind of the file | Kis betűkkel a kép alján, a fájl típusa mellett | Klein am unteren Rand, neben der Art der Datei
+In small letters in the corners, beside the kind of the file | Kis betűkkel a sarkokban, a fájl típusa mellett | Klein in den Ecken, neben der Art der Datei
+A picture | Kép | Ein Bild
+A video | Videó | Ein Video
+Resolution below the name | Felbontás a név alatt | Auflösung unter dem Namen
+In the grid. Among similar pictures “Best” and “98 %” stay there without it, too. | A rácsban. A hasonló képeknél a „Legjobb” és a „98 %” enélkül is ott marad. | Im Raster. Bei ähnlichen Bildern bleiben „Bestes“ und „98 %“ auch ohne sie stehen.
 Width of folder tree and sidebar | A mappafa és az oldalsáv szélessége | Breite von Ordnerbaum und Seitenleiste
 Drag their edge with the mouse; the width is remembered. A double click on the edge brings back the usual one. | A szélüket az egérrel húzhatod, a szélességet megjegyzi. Dupla kattintás a szélükön: vissza az eredetire. | Ziehen Sie den Rand mit der Maus; die Breite wird gemerkt. Ein Doppelklick auf den Rand stellt die übliche wieder her.
 Usual widths | Eredeti szélesség | Übliche Breiten
