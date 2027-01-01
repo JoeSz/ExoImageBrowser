@@ -423,6 +423,7 @@ impl App {
         ui.set_confirm_title(tr.invoke_erase_question(files.len() as i32));
         ui.set_confirm_help(tr.invoke_erase_help());
         ui.set_confirm_yes(tr.invoke_erase());
+        ui.set_confirm_no("".into());
         ui.set_confirm_bad(true);
         self.st.borrow_mut().erasing = files;
         ui.set_confirm_open(true);
@@ -430,6 +431,9 @@ impl App {
 
     pub(super) fn confirmed(&self, yes: bool) {
         self.ui().set_confirm_open(false);
+        if self.waits.replace(false) {
+            return self.away_answered(yes);
+        }
         if self.many_answered(yes) {
             return;
         }

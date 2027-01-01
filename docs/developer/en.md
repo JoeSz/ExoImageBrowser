@@ -38,6 +38,7 @@ flowchart LR
 | `src/` | everything else, one file for each subject: `dirs.rs` folders, `layout.rs` where the pictures lie, `pick.rs` the selection, `command.rs` the command line … The first lines of every file say what it is for. |
 | `src/starter.rs`, `src/entry.rs` | Linux: the small program that is clicked. It loads the real one (`exoimagebrowser.app`, a library) and says in a window what is wrong if that fails. `entry.rs` is where the program itself begins |
 | `plugins/` | the plugins that come with the program |
+| `src/keeps.rs` | the two places for settings and data: every file of ours is named there, and only there. The work itself (moving, choosing, the page **Storage**) is done by exocommon |
 | `lang/` | the translations. (The skins of all Exo programs lie in [exocommon](https://github.com/JoeSz/exocommon), in `skins/`.) |
 | `docs/` | the user guide and these pages |
 | `tools/` | the scripts that make the packages and the translations |

@@ -132,6 +132,19 @@ export global Tr {
     public pure function erase-question(n: int) -> string {
         @tr("Delete {n} file for good?" | "Delete {n} files for good?" % n)
     }
+    // The disk with the settings or the data is not there.
+    public pure function away() -> string {
+        @tr("A folder that you have chosen is missing")
+    }
+    public pure function away-help() -> string {
+        @tr("Perhaps its disk is not plugged in. If you go on, the usual folder is used this time; nothing of the other one is lost.")
+    }
+    public pure function away-go-on() -> string {
+        @tr("Go on without it")
+    }
+    public pure function away-end() -> string {
+        @tr("Quit")
+    }
     public pure function erase-help() -> string {
         @tr("It does not go into the bin and cannot be undone.")
     }

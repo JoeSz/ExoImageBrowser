@@ -22,12 +22,12 @@ pub struct Loading {
 impl App {
     /// The one that is used, if there is any.
     fn places_file(&self) -> Option<PathBuf> {
-        geo::usual(&self.data).into_iter().find(|file| file.is_file())
+        geo::usual(&self.own("geo")).into_iter().find(|file| file.is_file())
     }
 
     pub(super) fn show_places(&self) {
         let there = self.places_file();
-        let place = text_of(&there.clone().unwrap_or_else(|| geo_load::target(&self.data)));
+        let place = text_of(&there.clone().unwrap_or_else(|| geo_load::target(&self.own("geo"))));
         let (mut state, mut percent, mut problem) = (if there.is_some() { 0 } else { 1 }, 0, "".into());
         match &self.st.borrow().places.step {
             Some(Step::Loading(part)) => (state, percent) = (2, *part as i32),
@@ -76,7 +76,7 @@ impl App {
             st.places = Loading { stop: Some(stop.clone()), step: Some(Step::Loading(0)) };
             // (A setting may say that nothing is written into it. Then the file is none.)
             let known = super::search::describe_file(&st.settings);
-            let known = known.unwrap_or_else(|| self.data.join("descriptions").join("photos.db"));
+            let known = known.unwrap_or_else(|| self.own("descriptions").join("photos.db"));
             if st.settings.describe_write {
                 known
             } else {
@@ -84,7 +84,7 @@ impl App {
             }
         };
         self.show_places();
-        let (file, tell) = (geo_load::target(&self.data), self.tell.clone());
+        let (file, tell) = (geo_load::target(&self.own("geo")), self.tell.clone());
         std::thread::spawn(move || {
             geo_load::run(from, &file, &described, &stop, &|step| tell.tell(News::Places(step)));
         });

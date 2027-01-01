@@ -253,7 +253,7 @@ The plugins lie in the folder `plugins` beside the program: if you copy the prog
 
 | Page | What is there |
 |---|---|
-| **General** | the size of the letters (lines, buttons and menus grow along); an icon beside the clock (usually off), its look (one colour or coloured), and whether the program stays there when its window is closed; whether there is only one instance; whether dragged pictures are moved or copied; the entry in the start menu; where the settings lie |
+| **General** | the size of the letters (lines, buttons and menus grow along); an icon beside the clock (usually off), its look (one colour or coloured), and whether the program stays there when its window is closed; whether there is only one instance; whether dragged pictures are moved or copied; the entry in the start menu |
 | **View** | how the pictures lie (grid, columns, filled rows), whole pictures or filled tiles, names, file size and dimensions on the pictures, RAW and JPEG as one, whether videos play under the mouse, whether the next folder follows after the last picture, folder tree and sidebar, and their usual widths |
 | **Appearance** | light or dark, the language, the icon of the program, skins, colours of your own |
 | **Index** | the folders whose pictures are collected, names of folders to leave out, how far it is, making it anew, where the index and the database of descriptions lie |
@@ -262,6 +262,7 @@ The plugins lie in the folder `plugins` beside the program: if you copy the prog
 | **Favourite folders** | the ten folders for **Ctrl** and **Alt** with a number, and for quick sorting |
 | **Programs** | what opens a picture with a double click and what edits it (**F4**), typed in or chosen from the programs of your computer, and where `ffmpeg` is for videos |
 | **Plugins** | what is switched on. A plugin with settings has a page of its own below: **AI in the internet** (the service and your key), **Map** (OpenStreetMap, the address of the map) |
+| **Storage** | where the settings and the data of the program lie ([more](#where-are-the-settings)) |
 
 ## Command line
 
@@ -279,4 +280,20 @@ Every argument after `--search` is a condition, as in the search field. On a scr
 
 ## Where are the settings?
 
-Beside the program, in the folder `exoimagebrowser-data`, if it can write there; otherwise in your user folder. If you have settings only there already, it goes on using those. **Settings → General** shows the exact place. The index can be made anew at any time, what counts is in the pictures themselves.
+There are two folders, and **Settings → Storage** shows both and lets you choose another place for each of them:
+
+| | What is in it | Usual on Linux | Usual on Windows | Beside the program |
+|---|---|---|---|---|
+| **Settings** | what you have set, plugins and skins of your own; small, worth a backup | `~/.config/exo/browser` | `%APPDATA%\exo\browser` | `exo-data/browser/settings` |
+| **Data** | the index, the journal for undoing, marks, descriptions, the map, on Windows the small pictures, too; can be large | `~/.local/share/exo/browser` | `%LOCALAPPDATA%\exo\browser` | `exo-data/browser/data` |
+
+![The page Storage](pictures/storage-en.webp)
+
+- **If you have chosen nothing,** the settings of a new program lie beside it if it can write there, otherwise in your user folder; the data lie in your user folder.
+- **From version 0.33 or older** everything comes along at the first start. What was beside the program (`exoimagebrowser-data`) stays beside it, now in `exo-data/browser`. Small files are copied and compared, and the old ones stay until you delete them on this page; what is large and can be loaded again (small pictures, map, names of places) is moved.
+- **Another place:** choose it, say whether what is there shall come along, and press **Restart now**, or just go on: it is done at the next start. Nothing is ever written over.
+- **If the program is open a second time,** also in an older version, nothing is moved. It says so, and does it at the next start at which it is alone.
+- **If a folder that you have chosen is missing,** perhaps because its disk is not plugged in, the program asks before it begins anything elsewhere.
+- **Ollama and models** are left where they are if your computer has the common folder of AI programs (`~/.ai`).
+
+The index can be made anew at any time; what counts is in the pictures themselves.

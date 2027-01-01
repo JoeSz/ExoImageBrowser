@@ -17,7 +17,12 @@ fn main() {
         Ok("windows") => embed_windows_icon(),
         // In an AppImage the libraries lie beside the program (tools/make-appimage.sh). DT_RPATH, not DT_RUNPATH: it also counts
         // for the libraries that those libraries need.
-        Ok("linux") => println!("cargo:rustc-link-arg-cdylib=-Wl,--disable-new-dtags,-rpath,$ORIGIN"),
+        Ok("linux") => {
+            println!("cargo:rustc-link-arg-cdylib=-Wl,--disable-new-dtags,-rpath,$ORIGIN");
+            // What Qt loads itself (its parts for Wayland and X11) only asks the program that was started, not the library above. Those of Debian
+            // do not say themselves where their libraries are: without this they took the Qt of the system, and no window came.
+            println!("cargo:rustc-link-arg-bins=-Wl,--disable-new-dtags,-rpath,$ORIGIN/../lib/exoimagebrowser");
+        }
         _ => {}
     }
 }

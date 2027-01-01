@@ -124,11 +124,15 @@ pub fn viewer(chosen: Option<&str>) -> Option<PathBuf> {
     near.iter().find_map(|place| program_in(place, "exoimageviewer")).or_else(|| on_path.next())
 }
 
-/// Where the viewer keeps what belongs to it: beside its program, or in the folder of the user.
+/// Where the viewer keeps its data: beside its program, or in the folder of the user; first as all Exo programs do it now, then as it was before.
 pub fn viewer_folders(chosen: Option<&str>) -> Vec<PathBuf> {
     let beside = viewer(chosen).and_then(|file| file.parent().map(Path::to_path_buf));
-    let home = crate::settings::user_folder().with_file_name("exoimageviewer");
-    beside.into_iter().filter(|folder| folder.is_absolute()).chain([home]).collect()
+    let beside = beside.filter(|folder| folder.is_absolute());
+    let new = beside.iter().map(|folder| folder.join(exocommon::storage::BESIDE).join("viewer").join("data"));
+    let new = new.chain([crate::keeps::user_data("viewer")]);
+    new.chain(beside.clone())
+        .chain([crate::keeps::old_user_folder().with_file_name("exoimageviewer")])
+        .collect()
 }
 
 pub fn open_with<P: AsRef<Path>>(program: &Path, files: &[P]) -> io::Result<()> {

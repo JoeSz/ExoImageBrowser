@@ -289,7 +289,7 @@ impl App {
             return self.toast(ui.global::<Tr>().invoke_left_out(Left::NoJpeg as i32), false);
         };
         ui.set_shrink_working(true);
-        work::trial(path, self.shrink_rule(), self.data.join("trial"), self.tell.clone());
+        work::trial(path, self.shrink_rule(), self.trial_folder(), self.tell.clone());
     }
 
     pub(super) fn trial_ready(&self, original: PathBuf, made: Result<PathBuf, Reason>) {
@@ -339,6 +339,7 @@ impl App {
         ui.set_confirm_title(tr.invoke_purge_question());
         ui.set_confirm_help(tr.invoke_purge_help());
         ui.set_confirm_yes(tr.invoke_erase());
+        ui.set_confirm_no("".into());
         ui.set_confirm_bad(true);
         ui.set_confirm_open(true);
     }

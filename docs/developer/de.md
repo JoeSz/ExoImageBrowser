@@ -38,6 +38,7 @@ flowchart LR
 | `src/` | alles andere, eine Datei je Thema: `dirs.rs` Ordner, `layout.rs` wo die Bilder liegen, `pick.rs` die Auswahl, `command.rs` die Befehlszeile … Die ersten Zeilen jeder Datei sagen, wozu sie da ist. |
 | `src/starter.rs`, `src/entry.rs` | Linux: das kleine Programm, das angeklickt wird. Es lädt das eigentliche (`exoimagebrowser.app`, eine Bibliothek) und sagt in einem Fenster, was nicht stimmt, wenn das nicht geht. In `entry.rs` beginnt das Programm selbst |
 | `plugins/` | die Erweiterungen, die mit dem Programm kommen |
+| `src/keeps.rs` | die zwei Orte für Einstellungen und Daten: Jede eigene Datei steht dort, und nur dort. Die Arbeit selbst (umziehen, auswählen, die Seite **Speicherorte**) macht exocommon |
 | `lang/` | die Übersetzungen. (Die Skins aller Exo-Programme liegen in [exocommon](https://github.com/JoeSz/exocommon), in `skins/`.) |
 | `docs/` | die Anleitung und diese Seiten |
 | `tools/` | die Skripte für die Pakete und die Übersetzungen |

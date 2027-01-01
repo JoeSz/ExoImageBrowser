@@ -359,7 +359,7 @@ mod tests {
     #[test]
     fn it_goes_to_photo_describe_when_that_is_there() {
         let dir = Temp::new();
-        let own = dir.path("own");
+        let own = dir.path("own/geo");
         // (Whether this computer has the script is not known here.)
         let target = target(&own);
         assert!(target.ends_with("geo/geo.db") && geo::usual(&own).contains(&target));

@@ -101,11 +101,22 @@ pub fn listen(on_wanted: impl Fn(Wanted) + Send + 'static) -> bool {
     listen_in(&place(), open, on_wanted)
 }
 
+/// A window that runs answers, also one of an older version.
+pub fn is_there() -> bool {
+    hand_over_in(&place(), b"")
+}
+
+/// Nobody is called here any more: this program ends, and starts again. Only for the one that listens.
+pub fn end() {
+    imp::forget(&place());
+}
+
+/// (Not with the settings: it is there only while the program runs, and versions that know nothing of each other meet here.)
 fn place() -> PathBuf {
     let set = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|path| path.is_absolute());
     set("EXOIMAGEBROWSER_DATA")
         .or_else(|| set("XDG_RUNTIME_DIR").filter(|_| cfg!(unix)))
-        .unwrap_or_else(crate::settings::user_folder)
+        .unwrap_or_else(crate::keeps::old_user_folder)
 }
 
 fn hand_over_in(dir: &Path, message: &[u8]) -> bool {
@@ -187,6 +198,10 @@ mod imp {
         Some((UnixListener::bind(socket(dir)).ok()?, String::new()))
     }
 
+    pub fn forget(dir: &Path) {
+        let _ = std::fs::remove_file(socket(dir));
+    }
+
     pub fn path_of(bytes: &[u8]) -> Option<PathBuf> {
         Some(PathBuf::from(OsStr::from_bytes(bytes)))
     }
@@ -228,6 +243,10 @@ mod imp {
         std::fs::create_dir_all(dir).ok()?;
         std::fs::write(note(dir), format!("{} {word}", listener.local_addr().ok()?.port())).ok()?;
         Some((listener, word))
+    }
+
+    pub fn forget(dir: &Path) {
+        let _ = std::fs::remove_file(note(dir));
     }
 
     pub fn path_of(bytes: &[u8]) -> Option<PathBuf> {

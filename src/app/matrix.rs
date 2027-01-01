@@ -41,7 +41,7 @@ fn seconds(seconds: f64) -> slint::SharedString {
 
 impl App {
     fn matrix_folder(&self) -> PathBuf {
-        self.data.join("matrix")
+        self.own("matrix")
     }
 
     /// The last one that was made here.
@@ -231,7 +231,7 @@ impl App {
                 farthest(&st.settings),
                 system,
                 switch,
-                super::ollama::needed(&st.settings, &self.data),
+                super::ollama::needed(&st.settings, &self.own("ollama")),
             )
         };
         self.show_matrix();

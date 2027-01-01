@@ -183,10 +183,10 @@ fn card(sample: &Sample) -> String {
     )
 }
 
-/// All that can be worn, for the settings.
-pub fn looks(data: &Path) -> Looks {
-    let mut looks = Looks::new(&folders(data), vec![]);
-    looks.folder = Some(data.join("skins"));
+/// All that can be worn, for the settings. `own`: where the user puts his own skins.
+pub fn looks(own: &Path) -> Looks {
+    let mut looks = Looks::new(&folders(own), vec![]);
+    looks.folder = Some(own.to_path_buf());
     // (A few of ours, for the place where the icons are chosen.)
     looks.own_icons = [
         include_str!("../../ui/icons/color/folder.svg"),
@@ -207,9 +207,9 @@ pub fn plain(papirus: &str, system: &str) -> Vec<Plain> {
 }
 
 /// The user's own ones first, then those that came with the program (for the AppImage: beside its file and in it).
-fn folders(data: &Path) -> Vec<PathBuf> {
+fn folders(own: &Path) -> Vec<PathBuf> {
     let (program, running) = (crate::integrate::program_file(), crate::integrate::running_file());
-    let mut folders = vec![data.join("skins")];
+    let mut folders = vec![own.to_path_buf()];
     folders.extend(program.parent().map(|folder| folder.join("skins")));
     if running != program {
         folders.extend(running.parent().map(|folder| folder.join("skins")));
@@ -315,7 +315,7 @@ impl App {
     fn dress_named(&self, id: &str) -> Dress {
         match id {
             SYSTEM => Dress::System(system_colours::colours()),
-            id => skin::open(&folders(&self.data), id).map_or(Dress::Usual, Dress::Skin),
+            id => skin::open(&folders(&self.set("skins")), id).map_or(Dress::Usual, Dress::Skin),
         }
     }
 

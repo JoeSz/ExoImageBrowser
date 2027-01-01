@@ -129,7 +129,7 @@ impl App {
         }
         let (index, describe) = {
             let settings = &self.st.borrow().settings;
-            (index_file(settings, &self.data), describe_file(settings))
+            (index_file(settings, &self.keeps.borrow()), describe_file(settings))
         };
         let tell = self.tell.clone();
         std::thread::spawn(move || {

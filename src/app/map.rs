@@ -235,7 +235,7 @@ impl App {
             let views = &mut *self.views.borrow_mut();
             let map = &mut views.map;
             if map.geo.is_none() {
-                map.geo = Geo::open(&geo::usual(&self.data));
+                map.geo = Geo::open(&geo::usual(&self.own("geo")));
             }
             map.bubbles = gather(&views.shots, &map.place, map.size);
         }
@@ -289,7 +289,7 @@ impl App {
         let (address, store) = {
             let settings = &self.st.borrow().settings;
             let address = if settings.map_internet { settings.map_tiles.clone() } else { String::new() };
-            (address, self.data.join("map"))
+            (address, self.own("map"))
         };
         let (place, size, round, stop) = {
             let map = &mut self.views.borrow_mut().map;

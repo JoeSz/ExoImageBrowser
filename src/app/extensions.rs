@@ -60,7 +60,7 @@ impl App {
             (switched(settings), language(settings.language.as_deref()))
         };
         let mut rows: Vec<PluginRow> = Vec::new();
-        let found = plugins::all(&self.data);
+        let found = plugins::all(&self.set("plugins"));
         // (Our own ones first, in this order; also if one is missing: a program that was taken along without its folder.)
         let ours = [LOCAL_AI, CLOUD_AI, OLLAMA_SETUP, ENCRYPTED, LAYERED, CALENDAR, MAP];
         for id in ours {
@@ -143,7 +143,7 @@ impl App {
             }
             switched(settings)
         };
-        plugins::use_these(&self.data, now);
+        plugins::use_these(&self.set("plugins"), now);
         self.save();
         if id == ENCRYPTED {
             self.sealed_changed();

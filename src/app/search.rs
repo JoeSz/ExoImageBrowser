@@ -11,6 +11,7 @@ use crate::index::names::{self, Named};
 use crate::index::query::{self, Click, Field};
 use crate::index::words::{self, Language};
 use crate::index::{Count, Found, Index, Likeness, Search};
+use exocommon::storage::{Kind, Storage};
 use exocommon::Run;
 
 pub type Asked = Likeness;
@@ -189,8 +190,8 @@ pub fn real(folder: &Path) -> PathBuf {
     folder.canonicalize().unwrap_or_else(|_| folder.to_path_buf())
 }
 
-pub fn index_file(settings: &Settings, data: &Path) -> PathBuf {
-    settings.index_file.clone().unwrap_or_else(|| data.join("index.db"))
+pub fn index_file(settings: &Settings, keeps: &Storage) -> PathBuf {
+    settings.index_file.clone().unwrap_or_else(|| keeps.file(Kind::Data, "index.db"))
 }
 
 fn fold_same(a: &str, b: &str) -> bool {
@@ -208,8 +209,12 @@ pub fn watched(settings: &Settings) -> Vec<PathBuf> {
 impl App {
     /// The index as the settings want it.
     pub(super) fn plan_index(&self) {
+        // (The disk with the data is missing, and the user has not said yet whether to begin elsewhere.)
+        if self.waits.get() {
+            return;
+        }
         let st = self.st.borrow();
-        let file = index_file(&st.settings, &self.data);
+        let file = index_file(&st.settings, &self.keeps.borrow());
         let folders = if st.settings.index { watched(&st.settings) } else { vec![] };
         // (Switched off: what is there stays, it is only not looked after.)
         if st.settings.index {
@@ -666,7 +671,7 @@ impl App {
         // (First the data of all pictures, then what they look like.)
         let percent = ((status.done + status.printed) * 50).checked_div(status.all).unwrap_or(100);
         // (What was written last waits in a second file.)
-        let file = index_file(&st.settings, &self.data);
+        let file = index_file(&st.settings, &self.keeps.borrow());
         let sizes = [file.clone(), file.with_extension("db-wal")]
             .map(|f| std::fs::metadata(f).map_or(0, |m| m.len()));
         let size = sizes.iter().sum();
@@ -708,11 +713,11 @@ impl App {
                 let _ = self.orders.send(Order::Rebuild);
             }
             "open" => {
-                let file = index_file(&self.st.borrow().settings, &self.data);
+                let file = index_file(&self.st.borrow().settings, &self.keeps.borrow());
                 self.started(crate::start::open(&file), "");
             }
             "copy" => {
-                let start = self.data.clone();
+                let start = self.keeps.borrow().data().to_path_buf();
                 work::choose(work::For::IndexCopy, start, self.tell.clone());
             }
             _ => eprintln!("exoimagebrowser: unknown action {what}"),
@@ -762,7 +767,7 @@ impl App {
 
     /// The index goes to another folder.
     pub(super) fn move_index(self: &Rc<App>, folder: &Path) {
-        let old = index_file(&self.st.borrow().settings, &self.data);
+        let old = index_file(&self.st.borrow().settings, &self.keeps.borrow());
         let new = folder.join("index.db");
         if old == new {
             return;

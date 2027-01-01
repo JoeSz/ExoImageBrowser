@@ -263,6 +263,8 @@ export component Confirm inherits Shade {
     in property <string> title;
     in property <string> help;
     in property <string> yes;
+    // Empty: "Cancel".
+    in property <string> other;
     // Something goes for good.
     in property <bool> bad;
     callback answered(bool);
@@ -302,7 +304,7 @@ export component Confirm inherits Shade {
                         }
                     }
                     no := Button {
-                        text: @tr("Cancel");
+                        text: root.other == "" ? @tr("Cancel") : root.other;
                         main: true;
                         clicked => {
                             root.answered(false);

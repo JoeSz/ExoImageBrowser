@@ -94,9 +94,9 @@ pub struct Geo {
     sizes: bool,
 }
 
-/// Where the script keeps it; `own`: the folder of this program.
+/// Where the script keeps it; `own`: the folder of this program for it.
 pub fn usual(own: &Path) -> Vec<PathBuf> {
-    let mut files = vec![own.join("geo").join("geo.db")];
+    let mut files = vec![own.join("geo.db")];
     if let Some(home) = std::env::home_dir() {
         let data = std::env::var_os("XDG_DATA_HOME").map_or_else(|| home.join(".local/share"), PathBuf::from);
         files.extend(

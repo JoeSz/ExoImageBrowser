@@ -76,13 +76,13 @@ fn gigabytes(bytes: u64) -> i32 {
 }
 
 /// Where the viewer and this program put it if nothing else is said: beside the common folder of all AI programs ("~/.ai/models"), if
-/// there is one, else to their own data. The first one is where a new one goes.
-fn usual_folders(common: Option<&Path>, data: &Path, viewer: &[PathBuf]) -> Vec<PathBuf> {
+/// there is one, else to their own data (`own`). The first one is where a new one goes.
+fn usual_folders(common: Option<&Path>, own: &Path, viewer: &[PathBuf]) -> Vec<PathBuf> {
     let common = common
         .and_then(Path::parent)
         .filter(|parent| parent.file_name().is_some_and(|name| name == ".ai"))
         .map(|parent| parent.join("ollama"));
-    let own = Some(data.join("ollama"));
+    let own = Some(own.to_path_buf());
     common.into_iter().chain(own).chain(viewer.iter().map(|viewer| viewer.join("ollama"))).collect()
 }
 
@@ -93,23 +93,23 @@ fn common_folder() -> Option<PathBuf> {
 }
 
 /// Where it is, or where it would go; without what the user has said.
-fn usual_folder(settings: &Settings, data: &Path) -> PathBuf {
+fn usual_folder(settings: &Settings, own: &Path) -> PathBuf {
     let viewer = crate::start::viewer_folders(settings.viewer.as_deref());
-    let all = usual_folders(common_folder().as_deref(), data, &viewer);
+    let all = usual_folders(common_folder().as_deref(), own, &viewer);
     let there = all.iter().find(|folder| ollama::is_there(folder));
     there.or(all.first()).cloned().unwrap_or_default()
 }
 
 /// The folder of the program, and that of the models.
-fn folders(settings: &Settings, data: &Path) -> (PathBuf, PathBuf) {
-    let folder = settings.ollama_folder.clone().unwrap_or_else(|| usual_folder(settings, data));
+fn folders(settings: &Settings, own: &Path) -> (PathBuf, PathBuf) {
+    let folder = settings.ollama_folder.clone().unwrap_or_else(|| usual_folder(settings, own));
     let models = settings.ollama_models.clone().unwrap_or_else(|| ollama::usual_models(&folder));
     (folder, models)
 }
 
 /// The one that was set up, if it may start by itself. For `ollama::make_sure`, on another thread.
-pub(super) fn needed(settings: &Settings, data: &Path) -> Option<(PathBuf, PathBuf)> {
-    let all = folders(settings, data);
+pub(super) fn needed(settings: &Settings, own: &Path) -> Option<(PathBuf, PathBuf)> {
+    let all = folders(settings, own);
     let wanted = settings.ollama_by_itself && plugins::is_on(LOCAL_AI);
     (wanted && ollama::is_there(&all.0)).then_some(all)
 }
@@ -158,7 +158,7 @@ fn text(path: &Path) -> String {
 
 impl App {
     fn ollama_folders(&self) -> (PathBuf, PathBuf) {
-        folders(&self.st.borrow().settings, &self.data)
+        folders(&self.st.borrow().settings, &self.own("ollama"))
     }
 
     /// `texts`: also the folders. (Not while somebody is typing them.)
@@ -253,8 +253,8 @@ impl App {
         };
         {
             let settings = &mut self.st.borrow_mut().settings;
-            settings.ollama_folder = kept(folder, usual_folder(settings, &self.data));
-            let folder = folders(settings, &self.data).0;
+            settings.ollama_folder = kept(folder, usual_folder(settings, &self.own("ollama")));
+            let folder = folders(settings, &self.own("ollama")).0;
             settings.ollama_models = kept(models, ollama::usual_models(&folder));
         }
         let facts = self.ollama_facts();
@@ -471,13 +471,13 @@ mod tests {
 
     #[test]
     fn it_goes_where_the_viewer_finds_it() {
-        let (data, viewer) = (Path::new("/data/browser"), [PathBuf::from("/data/viewer")]);
-        let all = usual_folders(Some(Path::new("/home/a/.ai/models")), data, &viewer);
+        let (own, viewer) = (Path::new("/data/browser/ollama"), [PathBuf::from("/data/viewer")]);
+        let all = usual_folders(Some(Path::new("/home/a/.ai/models")), own, &viewer);
         let paths = ["/home/a/.ai/ollama", "/data/browser/ollama", "/data/viewer/ollama"];
         assert_eq!(all, paths.map(PathBuf::from));
         // Another common folder is only for models.
-        assert_eq!(usual_folders(Some(Path::new("/big/models")), data, &[]), [data.join("ollama")]);
-        assert_eq!(usual_folders(None, data, &[]), [data.join("ollama")]);
+        assert_eq!(usual_folders(Some(Path::new("/big/models")), own, &[]), [own]);
+        assert_eq!(usual_folders(None, own, &[]), [own]);
         assert_eq!((gigabytes(0), gigabytes(1), gigabytes(6_550_825_373)), (0, 1, 7));
     }
 }

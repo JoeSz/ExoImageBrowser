@@ -18,7 +18,7 @@ env:
   # The state of ExoImageViewer whose shared code (crates/exoimage-core) is built in.
   VIEWER: "229dae08c8d10822a8a76e45ecad55f159355866"
   # And the one of the settings window that all Exo programs share.
-  COMMON: "356408cad91eec934dbc6e03751e9811e8f496a6"
+  COMMON: "cacfe831c4af4308ef233271f965a5109172aa45"
 
 # The three projects lie beside each other, as Cargo.toml expects it.
 defaults:

@@ -27,18 +27,14 @@ pub const OFF: &str = "plugin off: ";
 
 #[derive(Default)]
 struct State {
-    data: PathBuf,
+    /// Where the user puts his own ones.
+    folder: PathBuf,
     switched: Switched,
     /// Those that were looked for already.
     found: HashMap<String, Option<Plugin>>,
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
-
-/// Beside the settings, where the user puts his own ones.
-pub fn own_folder(data: &Path) -> PathBuf {
-    data.join("plugins")
-}
 
 /// Beside the program (for the AppImage: beside the file and inside of it; in the app of macOS: with its other files).
 fn program_folders() -> Vec<PathBuf> {
@@ -59,18 +55,19 @@ fn program_folders() -> Vec<PathBuf> {
     }
 }
 
-fn host(data: &Path) -> Host {
+/// `folder`: where the user puts his own ones, beside the settings.
+fn host(folder: &Path) -> Host {
     let program = program_folders();
     // (Before the start of the window nobody has said where the settings are.)
-    let own = data.is_absolute().then(|| own_folder(data));
+    let own = folder.is_absolute().then(|| folder.to_path_buf());
     let folders = own.into_iter().chain(program.iter().cloned()).collect();
     // (Two pictures are described at the same time.)
     Host { folders, program, own: &OWN, elsewhere: None, kept: 2 }
 }
 
 /// Everything that is there, by name; also what cannot be used.
-pub fn all(data: &Path) -> Vec<Found> {
-    host(data).all()
+pub fn all(folder: &Path) -> Vec<Found> {
+    host(folder).all()
 }
 
 /// As the settings have it.
@@ -79,10 +76,10 @@ pub fn switched(settings: &crate::settings::Settings) -> Switched {
 }
 
 /// What counts from now on: at the start, and when the user has switched something. What is off ends at once.
-pub fn use_these(data: &Path, switched: Switched) {
+pub fn use_these(folder: &Path, switched: Switched) {
     {
         let mut state = STATE.lock().unwrap_or_else(PoisonError::into_inner);
-        *state = Some(State { data: data.to_path_buf(), switched, found: HashMap::new() });
+        *state = Some(State { folder: folder.to_path_buf(), switched, found: HashMap::new() });
     }
     end_kept(is_on);
     crate::layers::use_plugin(find(LAYERED));
@@ -96,7 +93,7 @@ pub fn find(id: &str) -> Option<Plugin> {
     let mut state = STATE.lock().unwrap_or_else(PoisonError::into_inner);
     let state = state.get_or_insert_with(State::default);
     let look = || {
-        let all = host(&state.data).switched_on(&state.switched);
+        let all = host(&state.folder).switched_on(&state.switched);
         all.into_iter().find(|plugin| plugin.id == id)
     };
     state.found.entry(id.to_string()).or_insert_with(look).clone()
@@ -124,7 +121,7 @@ pub fn end_all() {
 pub fn others() -> Vec<Plugin> {
     let mut state = STATE.lock().unwrap_or_else(PoisonError::into_inner);
     let state = state.get_or_insert_with(State::default);
-    let mut all = host(&state.data).switched_on(&state.switched);
+    let mut all = host(&state.folder).switched_on(&state.switched);
     all.retain(|plugin| plugin.id != CLOUD_AI && !OWN.contains(&plugin.id.as_str()));
     all.sort_by(|a, b| a.name.cmp(&b.name));
     all

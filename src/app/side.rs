@@ -204,7 +204,7 @@ impl App {
             ("width", MAP_SIZE.0.to_string()),
             ("height", MAP_SIZE.1.to_string()),
             ("tiles", self.st.borrow().settings.map_tiles.clone()),
-            ("store", self.data.join("map").to_string_lossy().into_owned()),
+            ("store", self.own("map").to_string_lossy().into_owned()),
             ("load", "yes".to_string()),
         ];
         let tell = self.tell.clone();

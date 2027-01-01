@@ -46,10 +46,11 @@ use crate::handover::Wanted;
 use crate::index::Search;
 use crate::layout::Shape;
 use crate::ops::{Answer, Bin, Journal, SystemBin};
-use crate::settings::{self, Settings};
+use crate::settings::Settings;
 use crate::start::Target;
 use crate::thumbs::{shared::SharedStore, store::OwnStore, Cache, Loader};
-use crate::{decode, dirs, texts};
+use crate::{decode, dirs, keeps, texts};
+use exocommon::storage::{Kind, Storage, Told};
 use grid::{image_of, view_of, Grid};
 pub use search::{describe_file, index_file, real, watched};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
@@ -108,7 +109,12 @@ pub struct App {
     tray_dark: Cell<bool>,
     wheel: RefCell<crate::wheel::Wheel>,
     openers: openers::Openers,
-    data: PathBuf,
+    /// Where the settings and the data are.
+    keeps: RefCell<Storage>,
+    /// The folder with the data is not there, and the user is asked what to do: nothing is begun in another one.
+    waits: Cell<bool>,
+    /// The program starts again when it has ended.
+    again: Cell<bool>,
     timers: Timers,
     /// (The settings are not written while the window is still being set up.)
     ready: Cell<bool>,
@@ -215,14 +221,15 @@ pub fn language(chosen: Option<&str>) -> String {
 
 /// `search`: the window begins with this one.
 pub fn run(target: Target, search: Option<Search>) -> Result<(), slint::PlatformError> {
-    let data = settings::data_folder();
+    // (Before anything is opened: what lay somewhere else is brought now.)
+    let keeps = keeps::open();
     let ui = MainWindow::new()?;
     let weak = ui.as_weak();
     let wake = Arc::new(move || {
         let _ = weak.upgrade_in_event_loop(|ui| ui.invoke_news());
     });
-    let cache = store(&data);
-    let app = App::new(&ui, &data, target, Arc::new(SystemBin), cache, wake);
+    let cache = store(&keeps);
+    let app = App::new(&ui, keeps, target, Arc::new(SystemBin), cache, wake);
     crate::integrate::follow_update(app.st.borrow().settings.icon);
     #[cfg(not(target_os = "linux"))]
     system_drag::install(&ui, &app);
@@ -262,16 +269,23 @@ pub fn run(target: Target, search: Option<Search>) -> Result<(), slint::Platform
     app.end_ollama();
     crate::plugins::end_all();
     went?;
+    if app.again.get() {
+        if first {
+            crate::handover::end();
+        }
+        if let Err(error) = keeps::start_again() {
+            eprintln!("exoimagebrowser: {error}");
+        }
+    }
     Ok(())
 }
 
 /// The small pictures: on Linux in the store all programs share, elsewhere in our own.
-pub fn store(data: &Path) -> Option<Arc<dyn Cache>> {
+pub fn store(keeps: &Storage) -> Option<Arc<dyn Cache>> {
     if cfg!(target_os = "linux") {
         return SharedStore::open().map(|store| Arc::new(store) as Arc<dyn Cache>);
     }
-    let _ = std::fs::create_dir_all(data);
-    match OwnStore::open(&data.join("thumbnails.db")) {
+    match OwnStore::open(&keeps.file(Kind::Data, "thumbnails.db")) {
         Ok(store) => Some(Arc::new(store)),
         Err(error) => {
             eprintln!("exoimagebrowser: the small pictures cannot be kept: {error}");
@@ -283,14 +297,18 @@ pub fn store(data: &Path) -> Option<Arc<dyn Cache>> {
 impl App {
     pub fn new(
         ui: &MainWindow,
-        data: &Path,
+        keeps: Storage,
         target: Target,
         bin: Arc<dyn Bin + Send + Sync>,
         cache: Option<Arc<dyn Cache>>,
         wake: Arc<dyn Fn() + Send + Sync>,
     ) -> Rc<App> {
-        let settings = Settings::load(data);
-        crate::plugins::use_these(data, crate::plugins::switched(&settings));
+        let settings = keeps::settings(&keeps);
+        let own = |name: &str| keeps.file(Kind::Data, name);
+        crate::plugins::use_these(
+            &keeps.file(Kind::Settings, "plugins"),
+            crate::plugins::switched(&settings),
+        );
         crate::video::use_tools(settings.ffmpeg.as_deref());
         let language = language(settings.language.as_deref());
         if language != "en" {
@@ -308,7 +326,7 @@ impl App {
         };
         let loaders = [loader(), loader()];
         let views = RefCell::new(views::Views::new(loader()));
-        let journal = Arc::new(Mutex::new(Journal::open(&data.join("undo.json"))));
+        let journal = Arc::new(Mutex::new(Journal::open(&own("undo.json"))));
 
         let last = settings.last_folder.clone().filter(|folder| folder.is_dir());
         let home = || std::env::home_dir().unwrap_or_else(|| PathBuf::from("/"));
@@ -389,9 +407,9 @@ impl App {
                 typed: (String::new(), None),
                 sorting: false,
                 on_their_way: Default::default(),
-                rejects: marks::Marks::open(&data.join("rejected.json")),
-                marks: marks::Marks::open(&data.join("marked.json")),
-                best: marks::Marks::open(&data.join("best.json")),
+                rejects: marks::Marks::open(&own("rejected.json")),
+                marks: marks::Marks::open(&own("marked.json")),
+                best: marks::Marks::open(&own("best.json")),
                 only_marked: false,
                 go_on: false,
                 reads: 0,
@@ -425,7 +443,9 @@ impl App {
             tray_dark: Cell::default(),
             wheel: RefCell::default(),
             openers: Default::default(),
-            data: data.to_path_buf(),
+            waits: Cell::new(keeps.told.iter().any(|told| matches!(told, Told::Away(..)))),
+            keeps: RefCell::new(keeps),
+            again: Cell::default(),
             timers: Timers::default(),
             ready: Cell::new(false),
         });
@@ -447,7 +467,64 @@ impl App {
         app.open_folder(&folder, folders::Way::Start);
         app.mode_changed();
         app.ready.set(true);
+        app.say_where();
         app
+    }
+
+    /// Something of our data, by its name.
+    fn own(&self, name: &str) -> PathBuf {
+        self.keeps.borrow().file(Kind::Data, name)
+    }
+
+    /// The same of what lies with the settings.
+    fn set(&self, name: &str) -> PathBuf {
+        self.keeps.borrow().file(Kind::Settings, name)
+    }
+
+    /// For a picture that is only tried out; it goes again.
+    fn trial_folder(&self) -> PathBuf {
+        self.keeps.borrow().data().join("trial")
+    }
+
+    /// What has happened to our files at this start; a folder that is missing is a question.
+    fn say_where(&self) {
+        let ui = self.ui();
+        let language = language(self.st.borrow().settings.language.as_deref());
+        let language = exocommon::words::language(&language);
+        let keeps = self.keeps.borrow();
+        let (away, other): (Vec<&Told>, Vec<&Told>) =
+            keeps.told.iter().partition(|told| matches!(told, Told::Away(..)));
+        let said = |told: Vec<&Told>| {
+            let lines = told.into_iter().map(|told| exocommon::storage::told(told, language));
+            lines.collect::<Vec<_>>().join("\n")
+        };
+        if !away.is_empty() {
+            let tr = ui.global::<Tr>();
+            ui.set_confirm_title(tr.invoke_away());
+            ui.set_confirm_help(format!("{}\n\n{}", said(away), tr.invoke_away_help()).into());
+            ui.set_confirm_yes(tr.invoke_away_go_on());
+            ui.set_confirm_no(tr.invoke_away_end());
+            ui.set_confirm_bad(false);
+            return ui.set_confirm_open(true);
+        }
+        if !other.is_empty() {
+            // (Before the old files are deleted, what the settings name has to be the new ones in the file, too.)
+            self.save();
+            self.toast_for(said(other), false, 15);
+        }
+    }
+
+    fn away_answered(&self, go_on: bool) {
+        if go_on {
+            return self.plan_index();
+        }
+        let _ = slint::quit_event_loop();
+    }
+
+    /// The places of the files are changed while nothing of them is open.
+    fn start_again(&self) {
+        self.again.set(true);
+        let _ = slint::quit_event_loop();
     }
 
     fn ui(&self) -> MainWindow {
@@ -884,7 +961,7 @@ impl App {
                 (st.settings.other_sort, st.settings.other_reversed) = st.other.order();
                 st.settings.right_active = self.right.get();
             }
-            if let Err(error) = self.st.borrow().settings.save(&self.data) {
+            if let Err(error) = self.st.borrow().settings.save(self.keeps.borrow().settings()) {
                 eprintln!("exoimagebrowser: the settings cannot be written: {error}");
             }
         }
@@ -902,11 +979,15 @@ impl App {
     }
 
     fn toast(&self, text: impl Into<SharedString>, undo: bool) {
+        self.toast_for(text, undo, 6);
+    }
+
+    fn toast_for(&self, text: impl Into<SharedString>, undo: bool, seconds: u64) {
         let ui = self.ui();
         ui.set_toast(text.into());
         ui.set_toast_undo(undo);
         let weak = self.ui.clone();
-        self.timers.toast.start(TimerMode::SingleShot, Duration::from_secs(6), move || {
+        self.timers.toast.start(TimerMode::SingleShot, Duration::from_secs(seconds), move || {
             if let Some(ui) = weak.upgrade() {
                 ui.set_toast("".into());
             }

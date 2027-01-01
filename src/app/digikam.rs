@@ -63,7 +63,7 @@ impl App {
             }
             // (Only the usual one: a folder with a database of its own is not the business of digiKam.)
             let photos = super::search::describe_file(&st.settings);
-            let photos = photos.unwrap_or_else(|| self.data.join("descriptions").join("photos.db"));
+            let photos = photos.unwrap_or_else(|| self.own("descriptions").join("photos.db"));
             st.digikam.working = true;
             photos
         };

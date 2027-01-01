@@ -253,7 +253,7 @@ Die Erweiterungen liegen im Ordner `plugins` neben dem Programm: Kopieren Sie da
 
 | Seite | Was dort steht |
 |---|---|
-| **Allgemein** | die Größe der Schrift (Zeilen, Knöpfe und Menüs wachsen mit); ein Symbol neben der Uhr (üblich: aus), sein Aussehen (einfarbig oder farbig), und ob das Programm dort bleibt, wenn sein Fenster geschlossen wird; ob nur eine Instanz läuft; ob gezogene Bilder verschoben oder kopiert werden; der Eintrag im Startmenü; wo die Einstellungen liegen |
+| **Allgemein** | die Größe der Schrift (Zeilen, Knöpfe und Menüs wachsen mit); ein Symbol neben der Uhr (üblich: aus), sein Aussehen (einfarbig oder farbig), und ob das Programm dort bleibt, wenn sein Fenster geschlossen wird; ob nur eine Instanz läuft; ob gezogene Bilder verschoben oder kopiert werden; der Eintrag im Startmenü |
 | **Ansicht** | die Anordnung der Bilder (Raster, Spalten, gefüllte Reihen), ganze Bilder oder gefüllte Kacheln, Namen, Dateigröße und Abmessungen auf den Bildern, RAW und JPEG als eines, ob Videos unter der Maus laufen, ob nach dem letzten Bild der nächste Ordner kommt, Ordnerbaum und Seitenleiste und ihre üblichen Breiten |
 | **Darstellung** | hell oder dunkel, die Sprache, das Symbol des Programms, Skins, eigene Farben |
 | **Index** | die Ordner, deren Bilder erfasst werden, Namen von Ordnern, die ausgelassen werden, wie weit er ist, neu aufbauen, wo der Index und die Datenbank der Beschreibungen liegen |
@@ -262,6 +262,7 @@ Die Erweiterungen liegen im Ordner `plugins` neben dem Programm: Kopieren Sie da
 | **Lieblingsordner** | die zehn Ordner für **Strg** und **Alt** mit einer Zahl und für das schnelle Sortieren |
 | **Programme** | womit ein Doppelklick ein Bild öffnet und womit es bearbeitet wird (**F4**), eingetippt oder aus den Programmen Ihres Rechners gewählt, und wo `ffmpeg` für Videos liegt |
 | **Erweiterungen** | was eingeschaltet ist. Eine Erweiterung mit Einstellungen hat darunter eine eigene Seite: **KI im Internet** (der Dienst und Ihr Schlüssel), **Karte** (OpenStreetMap, die Adresse der Karte) |
+| **Speicherorte** | wo die Einstellungen und die Daten des Programms liegen ([mehr](#wo-liegen-die-einstellungen)) |
 
 ## Kommandozeile
 
@@ -279,4 +280,20 @@ Jedes Wort nach `--search` ist eine Bedingung, wie im Suchfeld. Auf einem Bildsc
 
 ## Wo liegen die Einstellungen?
 
-Neben dem Programm im Ordner `exoimagebrowser-data`, wenn dort geschrieben werden kann, sonst in Ihrem Benutzerordner. Gibt es nur dort schon Einstellungen, werden diese weiter benutzt. Den genauen Ort zeigt **Einstellungen → Allgemein**. Der Index lässt sich jederzeit neu erstellen; was zählt, steht in den Bildern selbst.
+Es gibt zwei Ordner. **Einstellungen → Speicherorte** zeigt beide, und für jeden können Sie einen anderen Ort wählen:
+
+| | Was darin liegt | Üblich unter Linux | Üblich unter Windows | Neben dem Programm |
+|---|---|---|---|---|
+| **Einstellungen** | was Sie eingestellt haben, eigene Erweiterungen und Skins; klein, eine Sicherung wert | `~/.config/exo/browser` | `%APPDATA%\exo\browser` | `exo-data/browser/settings` |
+| **Daten** | der Index, das Protokoll zum Rückgängigmachen, Markierungen, Beschreibungen, die Karte, unter Windows auch die kleinen Bilder; kann groß werden | `~/.local/share/exo/browser` | `%LOCALAPPDATA%\exo\browser` | `exo-data/browser/data` |
+
+![Die Seite Speicherorte](pictures/storage-de.webp)
+
+- **Wenn Sie nichts gewählt haben,** liegen die Einstellungen eines neuen Programms neben ihm, wenn dort geschrieben werden kann, sonst in Ihrem Benutzerordner; die Daten liegen in Ihrem Benutzerordner.
+- **Aus Version 0.33 oder älter** kommt beim ersten Start alles mit. Was neben dem Programm lag (`exoimagebrowser-data`), bleibt neben ihm, jetzt in `exo-data/browser`. Kleine Dateien werden kopiert und verglichen, und die alten bleiben, bis Sie sie auf dieser Seite löschen; was groß ist und wieder geladen werden kann (kleine Bilder, Karte, Ortsnamen), wird verschoben.
+- **Ein anderer Ort:** Wählen Sie ihn, sagen Sie, ob das Vorhandene mitkommen soll, und drücken Sie **Jetzt neu starten**, oder arbeiten Sie weiter: Dann geschieht es beim nächsten Start. Überschrieben wird nie etwas.
+- **Ist das Programm noch einmal geöffnet,** auch in einer älteren Version, wird nichts verschoben. Das Programm sagt es und holt es beim nächsten Start nach, bei dem es allein läuft.
+- **Fehlt ein Ordner, den Sie gewählt haben,** etwa weil sein Laufwerk nicht angeschlossen ist, fragt das Programm, bevor es anderswo etwas beginnt.
+- **Ollama und Modelle** bleiben, wo sie sind, wenn Ihr Computer den gemeinsamen Ordner der KI-Programme hat (`~/.ai`).
+
+Der Index lässt sich jederzeit neu erstellen; was zählt, steht in den Bildern selbst.

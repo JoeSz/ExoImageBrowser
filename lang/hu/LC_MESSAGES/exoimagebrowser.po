@@ -109,8 +109,26 @@ msgstr "Válassz…"
 msgid "From the programs of this computer"
 msgstr "A gép programjai közül"
 
-msgid "Settings, journal and small pictures are in this folder."
-msgstr "Ebben a mappában vannak a beállítások, a napló és a kis képek."
+msgid "What is set here, plugins and skins of your own. Small: worth a backup."
+msgstr "Amit itt beállítasz, és a saját bővítményeid és skinjeid. Kicsi, érdemes róla mentést készíteni."
+
+msgid "The index, the journal for undoing, marks, descriptions, the map. Can be large."
+msgstr "Az index, a visszavonás naplója, a jelölések, a leírások és a térkép. Nagy is lehet."
+
+msgid "The index, the small pictures, the journal for undoing, marks, descriptions, the map. Can be large."
+msgstr "Az index, a kis képek, a visszavonás naplója, a jelölések, a leírások és a térkép. Nagy is lehet."
+
+msgid "A folder that you have chosen is missing"
+msgstr "Hiányzik egy mappa, amit te választottál"
+
+msgid "Perhaps its disk is not plugged in. If you go on, the usual folder is used this time; nothing of the other one is lost."
+msgstr "Lehet, hogy nincs bedugva a lemeze. Ha továbbmész, most a szokásos mappát használja; a másikból semmi nem vész el."
+
+msgid "Go on without it"
+msgstr "Tovább nélküle"
+
+msgid "Quit"
+msgstr "Kilépés"
 
 msgid "The service in the internet: OpenAI, or another one with its language."
 msgstr "Az internetes szolgáltatás: OpenAI, vagy más, amelyik ugyanazt a nyelvet beszéli."
@@ -1915,9 +1933,6 @@ msgstr "A mappájuk"
 
 msgid "What I type about pictures, and where they went"
 msgstr "Amit a képekről beírok, és hogy hová kerültek"
-
-msgid "Where the settings are"
-msgstr "Hol vannak a beállítások"
 
 msgid "With a double click or Enter. Empty: ExoImageViewer, or the large preview where it is missing."
 msgstr "Dupla kattintásra vagy Enterre. Üresen: ExoImageViewer, vagy ha az nincs meg, a nagy előnézet."

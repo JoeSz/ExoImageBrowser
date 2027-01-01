@@ -91,7 +91,7 @@ impl App {
         // Back to where the trial came from.
         let trial = std::mem::take(&mut self.st.borrow_mut().tidy.trial);
         if trial {
-            let _ = std::fs::remove_dir_all(self.data.join("trial"));
+            let _ = std::fs::remove_dir_all(self.trial_folder());
             ui.set_shrink_open(true);
         }
         ui.set_compared(model(vec![]));

@@ -253,7 +253,7 @@ A **Ctrl+,** nyitja meg. **Minden azonnal érvényes**: a kapcsoló, amikor rák
 
 | Oldal | Mi van ott |
 |---|---|
-| **Általános** | a betűk mérete (a sorok, gombok és menük is igazodnak hozzá); ikon az óra mellett (alapból nincs), a kinézete (egyszínű vagy színes), és ott maradjon-e a program, ha bezárod az ablakát; csak egy példány fusson-e; a húzott képek áthelyeződjenek vagy másolódjanak; bejegyzés a Start menüben; hol vannak a beállítások |
+| **Általános** | a betűk mérete (a sorok, gombok és menük is igazodnak hozzá); ikon az óra mellett (alapból nincs), a kinézete (egyszínű vagy színes), és ott maradjon-e a program, ha bezárod az ablakát; csak egy példány fusson-e; a húzott képek áthelyeződjenek vagy másolódjanak; bejegyzés a Start menüben |
 | **Nézet** | a képek elrendezése (rács, oszlopok, kitöltött sorok), egész kép vagy kitöltött csempe, nevek, fájlméret és felbontás a képeken, RAW és JPEG egyben, a videók lejátszása az egér alatt, az utolsó kép után jöjjön-e a következő mappa, mappafa és oldalsáv, és az eredeti szélességük |
 | **Megjelenés** | világos vagy sötét, a nyelv, a program ikonja, skinek, saját színek |
 | **Index** | melyik mappák képeit gyűjtse, milyen nevű mappák maradjanak ki, hol tart, újraépítés, hol van az index és a leírások adatbázisa |
@@ -262,6 +262,7 @@ A **Ctrl+,** nyitja meg. **Minden azonnal érvényes**: a kapcsoló, amikor rák
 | **Kedvenc mappák** | a tíz mappa a **Ctrl**, illetve az **Alt** és egy szám billentyűhöz, és a gyors válogatáshoz |
 | **Programok** | mivel nyíljon meg egy kép dupla kattintásra, mivel szerkeszd (**F4**), beírva vagy a gép programjaiból választva, és hol van az `ffmpeg` a videókhoz |
 | **Bővítmények** | mi van bekapcsolva. Amelyik bővítménynek van beállítása, annak saját oldala van alatta: **AI az interneten** (a szolgáltatás és a kulcsod), **Térkép** (OpenStreetMap, a térkép címe) |
+| **Tárolás** | hol vannak a program beállításai és adatai ([részletesen](#hol-vannak-a-beállítások)) |
 
 ## Parancssor
 
@@ -279,4 +280,20 @@ A `--search` után minden szó egy feltétel, mint a keresőmezőben. Képernyő
 
 ## Hol vannak a beállítások?
 
-A program mellett, az `exoimagebrowser-data` mappában, ha oda írhat; különben a felhasználói mappádban. Ha csak ott vannak már beállításaid, azokat használja tovább. A pontos hely a **Beállítások → Általános** oldalon látszik. Az index bármikor újraépíthető, ami számít, az magukban a képfájlokban van.
+Két mappa van. A **Beállítások → Tárolás** oldalon mindkettő látszik, és mindkettőnek választhatsz másik helyet:
+
+| | Mi van benne | Szokásos hely Linuxon | Szokásos hely Windowson | A program mellett |
+|---|---|---|---|---|
+| **Beállítások** | amit beállítottál, a saját bővítményeid és skinjeid; kicsi, érdemes róla mentést készíteni | `~/.config/exo/browser` | `%APPDATA%\exo\browser` | `exo-data/browser/settings` |
+| **Adatok** | az index, a visszavonás naplója, a jelölések, a leírások, a térkép, Windowson a kis képek is; nagy is lehet | `~/.local/share/exo/browser` | `%LOCALAPPDATA%\exo\browser` | `exo-data/browser/data` |
+
+![A Tárolás oldal](pictures/storage-hu.webp)
+
+- **Ha nem választottál semmit,** egy új program beállításai mellette vannak, ha oda írhat, különben a felhasználói mappádban; az adatok a felhasználói mappádban vannak.
+- **A 0.33-as vagy régebbi változatból** az első indításkor minden átjön. Ami a program mellett volt (`exoimagebrowser-data`), az mellette marad, csak az `exo-data/browser` mappában. A kisebb fájlokat lemásolja és összehasonlítja, a régiek pedig megmaradnak, amíg ezen az oldalon ki nem törlöd őket; ami nagy és újra letölthető (kis képek, térkép, helynevek), azt áthelyezi.
+- **Másik hely:** válaszd ki, mondd meg, átvigye-e a meglévőket, és nyomd meg az **Újraindítás most** gombot, vagy dolgozz tovább: a váltás a következő indításkor történik. Soha semmit nem ír felül.
+- **Ha a program még egyszer nyitva van,** akár egy régebbi változata, semmit nem helyez át. Ezt kiírja, és a következő olyan indításkor pótolja, amikor egyedül fut.
+- **Ha hiányzik egy mappa, amit te választottál,** például mert nincs bedugva a lemeze, a program megkérdez, mielőtt máshol bármit elkezdene.
+- **Az Ollama és a modellek** a helyükön maradnak, ha a gépeden megvan az AI-programok közös mappája (`~/.ai`).
+
+Az index bármikor újraépíthető; ami számít, az magukban a képfájlokban van.

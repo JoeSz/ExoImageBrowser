@@ -204,7 +204,7 @@ impl App {
             st.describing.models.clear();
             st.describing.translators.clear();
             st.describing.state.looking = true;
-            let needed = ollama::needed(&st.settings, &self.data);
+            let needed = ollama::needed(&st.settings, &self.own("ollama"));
             let service = service(&st.settings);
             (st.settings.describe_server.clone(), service, farthest(&st.settings), needed)
         };
@@ -268,7 +268,7 @@ impl App {
     fn describe_database(&self) -> PathBuf {
         let st = self.st.borrow();
         let usual = super::search::describe_file(&st.settings);
-        let usual = usual.unwrap_or_else(|| self.data.join("descriptions").join("photos.db"));
+        let usual = usual.unwrap_or_else(|| self.own("descriptions").join("photos.db"));
         // (A folder with a database of its own.)
         describe::file_for(&st.describing.folder.join("x"), None).unwrap_or(usual)
     }
@@ -417,8 +417,8 @@ impl App {
                 question: text(&st.settings.describe_question),
                 system: text(&st.settings.describe_system),
                 again: form.again,
-                ollama: ollama::needed(&st.settings, &self.data),
-                places: geo::usual(&self.data),
+                ollama: ollama::needed(&st.settings, &self.own("ollama")),
+                places: geo::usual(&self.own("geo")),
                 kde: st.settings.describe_kde,
                 files: form.files,
                 rights: Rights {

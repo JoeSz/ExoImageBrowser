@@ -574,6 +574,7 @@ export component MainWindow inherits Window {
     in property <string> confirm-title;
     in property <string> confirm-help;
     in property <string> confirm-yes;
+    in property <string> confirm-no;
     in property <bool> confirm-bad;
     callback confirmed(bool);
     in-out property <bool> targets-open;
@@ -2581,6 +2582,7 @@ export component MainWindow inherits Window {
         title: root.confirm-title;
         help: root.confirm-help;
         yes: root.confirm-yes;
+        other: root.confirm-no;
         bad: root.confirm-bad;
         answered(yes) => {
             root.confirmed(yes);

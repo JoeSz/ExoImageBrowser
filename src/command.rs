@@ -8,9 +8,11 @@ use crate::index::query::{self, Field};
 use crate::index::words::Language;
 use crate::index::{Index, Search};
 use crate::integrate;
+use crate::keeps;
 use crate::settings::Settings;
+use exocommon::storage::{Kind, Storage};
 use std::io::{self, Write};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::mpsc::channel;
 
 /// On a screen not more than so many, if nothing else is said (as photo-describe does).
@@ -256,22 +258,22 @@ Exit code: 0 found, 1 nothing found, 2 an error.",
     }
 }
 
-pub fn help(data: &Path) -> &'static str {
-    Texts::of(&Settings::load(data)).help()
+pub fn help(keeps: &Storage) -> &'static str {
+    Texts::of(&keeps::settings(keeps)).help()
 }
 
-pub fn wrong(data: &Path, option: &str) -> String {
-    let texts = Texts::of(&Settings::load(data));
+pub fn wrong(keeps: &Storage, option: &str) -> String {
+    let texts = Texts::of(&keeps::settings(keeps));
     format!("exoimagebrowser: {}\n\n{}", texts.wrong(option), texts.help())
 }
 
 /// Prints the paths to `out` and everything else to `notes`; `screen`: somebody reads it, no other program.
-pub fn search(data: &Path, wish: &Wish, screen: bool, out: &mut dyn Write, notes: &mut dyn Write) -> i32 {
-    let settings = Settings::load(data);
+pub fn search(keeps: &Storage, wish: &Wish, screen: bool, out: &mut dyn Write, notes: &mut dyn Write) -> i32 {
+    let settings = keeps::settings(keeps);
     // (Some files are read by a plugin.)
-    crate::plugins::use_these(data, crate::plugins::switched(&settings));
+    crate::plugins::use_these(&keeps.file(Kind::Settings, "plugins"), crate::plugins::switched(&settings));
     let texts = Texts::of(&settings);
-    match print_found(data, &settings, texts, wish, screen, out, notes) {
+    match print_found(keeps, &settings, texts, wish, screen, out, notes) {
         Ok(code) => code,
         Err(Failed::Reader) => FOUND,
         Err(Failed::Index(error)) => {
@@ -300,7 +302,7 @@ impl From<rusqlite::Error> for Failed {
 }
 
 fn print_found(
-    data: &Path,
+    keeps: &Storage,
     settings: &Settings,
     texts: Texts,
     wish: &Wish,
@@ -308,7 +310,7 @@ fn print_found(
     out: &mut dyn Write,
     notes: &mut dyn Write,
 ) -> Result<i32, Failed> {
-    let index = Index::open(&index_file(settings, data), describe_file(settings).as_deref())?;
+    let index = Index::open(&index_file(settings, keeps), describe_file(settings).as_deref())?;
     let (done, all) = index.progress()?;
     if all == 0 {
         writeln!(notes, "{}", texts.empty())?;
@@ -345,10 +347,10 @@ fn print_found(
 }
 
 /// Goes through the watched folders as the window does; `screen`: says all the time where it is.
-pub fn index_only(data: &Path, screen: bool, notes: &mut dyn Write) -> i32 {
-    let settings = Settings::load(data);
+pub fn index_only(keeps: &Storage, screen: bool, notes: &mut dyn Write) -> i32 {
+    let settings = keeps::settings(keeps);
     // (Some files are read by a plugin.)
-    crate::plugins::use_these(data, crate::plugins::switched(&settings));
+    crate::plugins::use_these(&keeps.file(Kind::Settings, "plugins"), crate::plugins::switched(&settings));
     let texts = Texts::of(&settings);
     let folders: Vec<PathBuf> = watched(&settings).iter().map(|folder| real(folder)).collect();
     if folders.is_empty() {
@@ -357,10 +359,10 @@ pub fn index_only(data: &Path, screen: bool, notes: &mut dyn Write) -> i32 {
     }
     crate::video::use_tools(settings.ffmpeg.as_deref());
     let (tell, told) = channel();
-    let orders = keeper::start(Default::default(), store(data), move |status| {
+    let orders = keeper::start(Default::default(), store(keeps), move |status| {
         let _ = tell.send(status);
     });
-    let file = index_file(&settings, data);
+    let file = index_file(&settings, keeps);
     let _ = orders.send(Order::Plan(Plan { file, folders, exclude: settings.exclude.clone() }));
     let mut last = Status::default();
     // (The first word comes before it has read the order: "nothing to do".)
@@ -396,8 +398,8 @@ pub fn install(settings: &Settings) -> io::Result<()> {
 }
 
 /// --integrate, --remove-integration
-pub fn integrate(data: &Path, on: bool, notes: &mut dyn Write) -> i32 {
-    let settings = Settings::load(data);
+pub fn integrate(keeps: &Storage, on: bool, notes: &mut dyn Write) -> i32 {
+    let settings = keeps::settings(keeps);
     let texts = Texts::of(&settings);
     if !integrate::available() {
         let _ = writeln!(notes, "{}", texts.no_menu());
@@ -474,12 +476,12 @@ mod tests {
         let said = |bytes: Vec<u8>| String::from_utf8(bytes).unwrap();
         let find = |args: &[&str], screen: bool| {
             let (mut out, mut notes) = (Vec::new(), Vec::new());
-            let code = search(&data, &wish_of(args).unwrap(), screen, &mut out, &mut notes);
+            let code = search(&keeps::in_one(&data), &wish_of(args).unwrap(), screen, &mut out, &mut notes);
             (code, said(out), said(notes))
         };
         let index = || {
             let mut notes = Vec::new();
-            (index_only(&data, false, &mut notes), said(notes))
+            (index_only(&keeps::in_one(&data), false, &mut notes), said(notes))
         };
         for name in ["b/dog 10.png", "b/dog 9.png", "a/dog.png", "a/sea.png"] {
             let path = dir.file(&format!("pictures/{name}"), b"");

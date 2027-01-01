@@ -109,8 +109,26 @@ msgstr "Auswählen…"
 msgid "From the programs of this computer"
 msgstr "Aus den Programmen dieses Computers"
 
-msgid "Settings, journal and small pictures are in this folder."
-msgstr "In diesem Ordner liegen Einstellungen, Protokoll und kleine Bilder."
+msgid "What is set here, plugins and skins of your own. Small: worth a backup."
+msgstr "Was hier eingestellt wird, eigene Erweiterungen und Skins. Klein: eine Sicherung wert."
+
+msgid "The index, the journal for undoing, marks, descriptions, the map. Can be large."
+msgstr "Der Index, das Protokoll zum Rückgängigmachen, Markierungen, Beschreibungen, die Karte. Kann groß werden."
+
+msgid "The index, the small pictures, the journal for undoing, marks, descriptions, the map. Can be large."
+msgstr "Der Index, die kleinen Bilder, das Protokoll zum Rückgängigmachen, Markierungen, Beschreibungen, die Karte. Kann groß werden."
+
+msgid "A folder that you have chosen is missing"
+msgstr "Ein Ordner, den Sie gewählt haben, fehlt"
+
+msgid "Perhaps its disk is not plugged in. If you go on, the usual folder is used this time; nothing of the other one is lost."
+msgstr "Vielleicht ist das Laufwerk nicht angeschlossen. Wenn Sie fortfahren, wird diesmal der übliche Ordner verwendet; aus dem anderen geht nichts verloren."
+
+msgid "Go on without it"
+msgstr "Ohne ihn fortfahren"
+
+msgid "Quit"
+msgstr "Beenden"
 
 msgid "The service in the internet: OpenAI, or another one with its language."
 msgstr "Der Dienst im Internet: OpenAI oder ein anderer mit dessen Sprache."
@@ -1915,9 +1933,6 @@ msgstr "Ihr Ordner"
 
 msgid "What I type about pictures, and where they went"
 msgstr "Was ich über Bilder eintrage, und wohin sie gekommen sind"
-
-msgid "Where the settings are"
-msgstr "Wo die Einstellungen liegen"
 
 msgid "With a double click or Enter. Empty: ExoImageViewer, or the large preview where it is missing."
 msgstr "Mit Doppelklick oder Enter. Leer: ExoImageViewer, oder die große Vorschau, wenn er fehlt."

@@ -45,7 +45,7 @@ fn window(dir: Temp) -> Bench {
     let ui = MainWindow::new().unwrap();
     let target = Target { folder: Some(dir.path("from")), picture: None };
     let bin = Arc::new(FolderBin(Temp::new()));
-    let app = App::new(&ui, &dir.path("data"), target, bin, None, Arc::new(|| {}));
+    let app = App::new(&ui, crate::keeps::in_one(&dir.path("data")), target, bin, None, Arc::new(|| {}));
     // (No test starts the one of this computer.)
     app.st.borrow_mut().settings.ollama_by_itself = false;
     app.drives_again(vec![dirs::Drive { path: dir.root().to_path_buf(), name: "disk".into() }]);
@@ -640,7 +640,7 @@ fn the_data_for_names_of_places_is_loaded_by_one_button() {
     let b = bench(1);
     let own = b.dir.path("data/geo/geo.db");
     // (Not on a computer that has the script: there it would go to the script.)
-    if crate::describing::geo_load::target(&b.dir.path("data")) != own {
+    if crate::describing::geo_load::target(&b.dir.path("data/geo")) != own {
         return;
     }
     let places = b.ui.global::<Places>();
@@ -816,6 +816,41 @@ fn a_skin_is_tried_and_kept() {
     assert_eq!((look.get_back(), chosen()), (usual, 0));
 }
 
+/// Another place for the data is only noted down, and the change is made when the program starts again.
+#[test]
+fn the_places_are_chosen_in_the_settings() {
+    let b = bench(1);
+    b.app.open_settings("storage");
+    let options = b.app.options().unwrap();
+    let there = |key: &str| options.exo.read(|all| all.line(key).is_some());
+    assert!(there("storage:settings") && there("storage:data") && !there("storage-take:data"));
+    let press = |key: &str| b.app.setting_event(&Event::Pressed { key: key.into(), button: 0 });
+    b.app.setting_event(&Event::Changed { key: "storage:data".into(), value: Value::At(0) });
+    assert!(there("storage-take:data") && !there("storage-wait:data"));
+    press("storage-take:data");
+    assert!(there("storage-wait:data") && !there("storage-take:data"));
+    assert!(b.dir.path("data/places.toml").is_file());
+    assert!(b.app.own("index.db") == b.dir.path("data/index.db") && !b.app.again.get());
+    press("storage-wait:data");
+    assert!(b.app.again.get());
+}
+
+/// The disk with the data is not there: nothing is begun elsewhere before the user has said so.
+#[test]
+fn a_missing_folder_is_a_question() {
+    let Bench { dir, ui, app } = bench(1);
+    drop((ui, app));
+    let ui = MainWindow::new().unwrap();
+    let mut keeps = crate::keeps::in_one(&dir.path("new"));
+    keeps.told.push(Told::Away(Kind::Data, dir.path("disk")));
+    let target = Target { folder: Some(dir.path("from")), picture: None };
+    let app = App::new(&ui, keeps, target, Arc::new(FolderBin(Temp::new())), None, Arc::new(|| {}));
+    assert!(ui.get_confirm_open() && app.waits.get());
+    assert!(ui.get_confirm_help().contains(&*dir.path("disk").to_string_lossy()));
+    app.confirmed(true);
+    assert!(!ui.get_confirm_open() && !app.waits.get());
+}
+
 /// Every line of the window goes into the settings, and stands there again.
 #[test]
 fn every_setting_has_its_line() {
@@ -823,8 +858,7 @@ fn every_setting_has_its_line() {
     b.app.open_settings("general");
     let options = b.app.options().unwrap();
     let exo = &options.exo;
-    let unknown =
-        ["scheme", "skin", "icons", "index_file", "viewer-list", "editor-list", "cloud-key", "place"];
+    let unknown = ["scheme", "skin", "icons", "index_file", "viewer-list", "editor-list", "cloud-key"];
     let lines = exo.read(|all| {
         let pages = ["general", "appearance", "view", "favourites", "programs", "index", "alike", "ai"];
         let mut all = all.clone();
@@ -1235,7 +1269,8 @@ fn both_panes_are_there_again_after_a_restart() {
     drop((ui, app));
     let ui = MainWindow::new().unwrap();
     let bin = Arc::new(FolderBin(Temp::new()));
-    let app = App::new(&ui, &dir.path("data"), Target::default(), bin, None, Arc::new(|| {}));
+    let app =
+        App::new(&ui, crate::keeps::in_one(&dir.path("data")), Target::default(), bin, None, Arc::new(|| {}));
     ui.window().set_size(PhysicalSize::new(1200, 800));
     ui.show().unwrap();
     let b = Bench { dir, ui, app };
@@ -2011,6 +2046,8 @@ fn without_extra_data() {
     b.until("cleaned", |b| ["a", "b", "c"].iter().all(|n| empty(b, n)) && b.ui.get_work() == 0);
     b.app.act("undo");
     b.until("undone", |b| ["a", "b", "c"].iter().all(|n| !empty(b, n)));
+    // (A file that is just being put back is not empty either: only when the window has heard of it, all of them are there.)
+    b.until("told", |b| !b.ui.get_can_undo() && b.ui.get_work() == 0 && b.names().len() == 3);
     // Copies: as if the folder was chosen in the dialog of the system.
     b.app.act("all");
     b.app.act("clean");
@@ -2200,7 +2237,7 @@ fn how_fast() {
         let ui = MainWindow::new().unwrap();
         let target = Target { folder: Some(folder.clone()), picture: None };
         let bin = Arc::new(FolderBin(Temp::new()));
-        let app = App::new(&ui, data.root(), target, bin, Some(cache), Arc::new(|| {}));
+        let app = App::new(&ui, crate::keeps::in_one(data.root()), target, bin, Some(cache), Arc::new(|| {}));
         ui.window().set_size(PhysicalSize::new(1500, 900));
         ui.show().unwrap();
         let b = Bench { dir: data, ui, app };

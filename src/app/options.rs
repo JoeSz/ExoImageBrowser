@@ -6,6 +6,7 @@ use super::{language, skins, text_of, App, ExoSettings, Look, ProgramIcon, Setti
 use crate::integrate::{self, State};
 use crate::plugins::{self, CLOUD_AI, MAP};
 use crate::settings::{Settings, OPEN_STREET_MAP};
+use exocommon::storage::{Pressed, StoragePage};
 use exocommon::tray::LOOKS;
 use exocommon::{words, Event, Heard, Looks, Run, Settings as Listed, Value, LETTERS};
 use slint::{ComponentHandle, SharedString};
@@ -42,6 +43,7 @@ pub struct Options {
     pub exo: ExoSettings,
     pub looks: RefCell<Looks>,
     pub facts: RefCell<Facts>,
+    storage: RefCell<StoragePage>,
 }
 
 /// What is looked for only when the window opens, or told later.
@@ -142,8 +144,9 @@ impl App {
         });
         self.connect_places_of(&window);
         self.connect_ollama_of(&window);
-        let looks = RefCell::new(skins::looks(&self.data));
-        let options = Rc::new(Options { window, exo, looks, facts: RefCell::default() });
+        let looks = RefCell::new(skins::looks(&self.set("skins")));
+        let options =
+            Rc::new(Options { window, exo, looks, facts: RefCell::default(), storage: RefCell::default() });
         *self.options.borrow_mut() = Some(options.clone());
         Ok(options)
     }
@@ -246,10 +249,7 @@ impl App {
             .usual(s.tray)
             .enabled(!s.tray)
             .button("integration", t.get_integration(), means, &button)
-            .shown(integrate::available())
-            .text("place", t.get_place(), t.get_place_what(), "", &text_of(&self.data))
-            .full()
-            .read_only();
+            .shown(integrate::available());
 
         let spoken = [t.get_system_language(), "English".into(), "Magyar".into(), "Deutsch".into()];
         let spoken = spoken.each_ref().map(|name| name.as_str());
@@ -311,7 +311,7 @@ impl App {
             .full()
             .note(t.get_videos());
 
-        let file = super::search::index_file(s, &self.data);
+        let file = super::search::index_file(s, &self.keeps.borrow());
         let describe_file = super::search::describe_file(s);
         let (said, percent, run) = self.index_words(&options.window.global::<Tr>());
         let pause = if run == Run::Paused { t.get_go_on() } else { t.get_pause() };
@@ -421,7 +421,7 @@ impl App {
                 .bad(bad)
                 .enabled(!bad || row.on);
         }
-        let folder = text_of(&plugins::own_folder(&self.data));
+        let folder = text_of(&self.set("plugins"));
         page.head(t.get_others())
             .button(
                 "plugins-folder",
@@ -464,6 +464,17 @@ impl App {
                 .text("map_tiles", t.get_map_tiles(), t.get_map_tiles_what(), OPEN_STREET_MAP, tiles)
                 .full();
         }
+
+        // (On Linux all programs share the small pictures.)
+        let data = if cfg!(target_os = "linux") { t.get_keeps_data() } else { t.get_keeps_data_small() };
+        let page = all.common("storage").icon(&icon("page-storage", "folder")).group();
+        let contents = [t.get_keeps_settings(), data];
+        options.storage.borrow().list(
+            page,
+            l,
+            &self.keeps.borrow(),
+            contents.each_ref().map(|text| text.as_str()),
+        );
     }
 
     /// What the index does just now: it changes often, and nothing else with it.
@@ -506,6 +517,9 @@ impl App {
             }
             return self.show_settings();
         }
+        if self.storage_event(&options, event) {
+            return;
+        }
         match event {
             Event::Changed { key, value } => self.set_one(&options, key, value),
             Event::Browse { key } => {
@@ -517,9 +531,9 @@ impl App {
                 ("index-state", 0) => self.index_act("pause"),
                 ("index-state", _) => self.index_act("rebuild"),
                 ("cloud-key", _) => self.ask_for_key(Some(String::new())),
-                ("plugins-folder", _) => self.open_own_folder(&plugins::own_folder(&self.data)),
+                ("plugins-folder", _) => self.open_own_folder(&self.set("plugins")),
                 ("widths", _) => self.usual_widths(),
-                ("skins-folder", _) => self.open_own_folder(&self.data.join("skins")),
+                ("skins-folder", _) => self.open_own_folder(&self.set("skins")),
                 _ => {}
             },
             Event::Menu { key, at } if key == "index-state" => {
@@ -527,6 +541,24 @@ impl App {
             }
             _ => {}
         }
+    }
+
+    /// The page with the two places. True: it was for this one.
+    fn storage_event(self: &Rc<App>, options: &Options, event: &Event) -> bool {
+        let done = {
+            let (mut page, mut keeps) = (options.storage.borrow_mut(), self.keeps.borrow_mut());
+            match event {
+                Event::Changed { key, value } if page.changed(key, value, &keeps) => Pressed::Done,
+                Event::Pressed { key, button } => page.pressed(key, *button, &mut keeps),
+                _ => Pressed::No,
+            }
+        };
+        match done {
+            Pressed::No => return false,
+            Pressed::Done => self.show_settings(),
+            Pressed::Restart => self.start_again(),
+        }
+        true
     }
 
     /// Shows a folder in which the user may put something; it is made if it is not there yet.

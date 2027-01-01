@@ -41,7 +41,13 @@ fired | villant | ausgelöst
 did not fire | nem villant | nicht ausgelöst
 Choose… | Válassz… | Auswählen…
 From the programs of this computer | A gép programjai közül | Aus den Programmen dieses Computers
-Settings, journal and small pictures are in this folder. | Ebben a mappában vannak a beállítások, a napló és a kis képek. | In diesem Ordner liegen Einstellungen, Protokoll und kleine Bilder.
+What is set here, plugins and skins of your own. Small: worth a backup. | Amit itt beállítasz, és a saját bővítményeid és skinjeid. Kicsi, érdemes róla mentést készíteni. | Was hier eingestellt wird, eigene Erweiterungen und Skins. Klein: eine Sicherung wert.
+The index, the journal for undoing, marks, descriptions, the map. Can be large. | Az index, a visszavonás naplója, a jelölések, a leírások és a térkép. Nagy is lehet. | Der Index, das Protokoll zum Rückgängigmachen, Markierungen, Beschreibungen, die Karte. Kann groß werden.
+The index, the small pictures, the journal for undoing, marks, descriptions, the map. Can be large. | Az index, a kis képek, a visszavonás naplója, a jelölések, a leírások és a térkép. Nagy is lehet. | Der Index, die kleinen Bilder, das Protokoll zum Rückgängigmachen, Markierungen, Beschreibungen, die Karte. Kann groß werden.
+A folder that you have chosen is missing | Hiányzik egy mappa, amit te választottál | Ein Ordner, den Sie gewählt haben, fehlt
+Perhaps its disk is not plugged in. If you go on, the usual folder is used this time; nothing of the other one is lost. | Lehet, hogy nincs bedugva a lemeze. Ha továbbmész, most a szokásos mappát használja; a másikból semmi nem vész el. | Vielleicht ist das Laufwerk nicht angeschlossen. Wenn Sie fortfahren, wird diesmal der übliche Ordner verwendet; aus dem anderen geht nichts verloren.
+Go on without it | Tovább nélküle | Ohne ihn fortfahren
+Quit | Kilépés | Beenden
 The service in the internet: OpenAI, or another one with its language. | Az internetes szolgáltatás: OpenAI, vagy más, amelyik ugyanazt a nyelvet beszéli. | Der Dienst im Internet: OpenAI oder ein anderer mit dessen Sprache.
 Your key | A kulcsod | Ihr Schlüssel
 Plugins | Bővítmények | Erweiterungen
@@ -621,7 +627,6 @@ The program runs from any folder without installing. This only adds it to the St
 The program runs from any folder without installing. This only adds it to the start menu and, for folders, to the programs that can open them. | A program bármelyik mappából fut, telepítés nélkül. Ez csak az indítómenübe teszi be, a mappáknál pedig azok közé a programok közé, amelyek megnyithatják őket. | Das Programm läuft ohne Installation aus jedem Ordner. Hier kommt es nur in das Startmenü und bei Ordnern zu den Programmen, die sie öffnen können.
 Their folder | A mappájuk | Ihr Ordner
 What I type about pictures, and where they went | Amit a képekről beírok, és hogy hová kerültek | Was ich über Bilder eintrage, und wohin sie gekommen sind
-Where the settings are | Hol vannak a beállítások | Wo die Einstellungen liegen
 With a double click or Enter. Empty: ExoImageViewer, or the large preview where it is missing. | Dupla kattintásra vagy Enterre. Üresen: ExoImageViewer, vagy ha az nincs meg, a nagy előnézet. | Mit Doppelklick oder Enter. Leer: ExoImageViewer, oder die große Vorschau, wenn er fehlt.
 With streets and houses, from the internet. The server sees which part of the map you look at, but nothing about your pictures. | Utcákkal és házakkal, az internetről. A kiszolgáló látja, a térkép melyik részét nézed, de a képeidről semmit. | Mit Straßen und Häusern, aus dem Internet. Der Server sieht, welchen Teil der Karte Sie ansehen, aber nichts über Ihre Bilder.
 Write into the database, too | Írás az adatbázisba is | Auch in die Datenbank schreiben

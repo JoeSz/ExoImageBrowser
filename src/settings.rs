@@ -347,22 +347,6 @@ impl Settings {
     }
 }
 
-/// Where settings, journal and small pictures are, the same rule in all Exo programs (exocommon, src/place.rs): beside the program (or its AppImage); in the
-/// user's folder for such things if there are settings already and none beside it, or if nothing can be written there.
-pub fn data_folder() -> PathBuf {
-    let folder = match std::env::var_os("EXOIMAGEBROWSER_DATA") {
-        Some(folder) => PathBuf::from(folder),
-        None => exocommon::place::choose("exoimagebrowser-data", &user_folder(), FILE),
-    };
-    // (The index comes before anything is set.)
-    let _ = fs::create_dir_all(&folder);
-    folder
-}
-
-pub fn user_folder() -> PathBuf {
-    exocommon::place::user_folder("exoimagebrowser")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
