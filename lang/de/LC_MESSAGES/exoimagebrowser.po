@@ -1588,6 +1588,9 @@ msgstr "Klein in den Ecken, neben der Art der Datei"
 msgid "A picture"
 msgstr "Ein Bild"
 
+msgid "Not again!"
+msgstr "Nicht schon wieder!"
+
 msgid "A video"
 msgstr "Ein Video"
 

@@ -400,6 +400,9 @@ export component MainWindow inherits Window {
     in property <bool> version-newer;
     in-out property <bool> version-checking;
     callback about-act(string);
+    in property <string> about-logo;
+    callback about-write();
+    callback about-wipe();
     // The password of an encrypted picture.
     in-out property <bool> password-open;
     in property <string> password-name;
@@ -2707,6 +2710,13 @@ export component MainWindow inherits Window {
         news: root.version-news;
         checking: root.version-checking;
         newer: root.version-newer;
+        logo: root.about-logo;
+        write => {
+            root.about-write();
+        }
+        wipe => {
+            root.about-wipe();
+        }
         act(what) => {
             root.about-act(what);
         }

@@ -21,7 +21,7 @@ If it shall be in the menu of the system, too: **Settings → General → Integr
 - **At the top:** back, forward, one folder up; the path (a click on a part goes there, the pencil or **Ctrl+L** lets you type it); the search field; the pictures of the folders inside, too; only the marked ones; the order; pictures or a list; light or dark; the menu.
 - **At the far left:** looking through, **quick sorting**, **two panes**, **pictures that are alike**, the **calendar**, the **map**; at the bottom the **journal** and the settings.
 - **The folder tree** with your drives, and beside it the tab **Filters**. A right click on a folder makes a new one inside, renames it, makes it a favourite one, takes it into the index, or shows only this folder in the tree. **F9** hides the tree.
-- **In the middle** the pictures. A RAW file and its JPEG are one tile. Videos have a small picture and their length.
+- **In the middle** the pictures. A RAW file and its JPEG are one tile. Videos have a small picture and their length; while the mouse rests on one you see it run through: three pictures in a second, in ten seconds at most, then from the beginning again (this needs ffmpeg).
 - **The sidebar** (**Alt+Enter**) is built like the properties of ExoImageViewer: the preview, the histogram, and a card each for the camera (with aperture, exposure time, ISO and focal length), the file, the description with stars and tags, **Description by AI**, and the place. **Details** has all of it line by line, in groups: file, camera, exposure, description (title and description in every language, what Dolphin keeps beside the file, author, copyright, program) and position; **More EXIF data** opens all other values, with the English names of the standard. A double click on a value copies it, **Copy all** everything. A click on one of the small words (tags, categories, quality, place, series …) searches for all pictures that have the same. The place can be opened in your browser on the map of five services, and **Load map** shows it on a small map: only a click does that. A click on the title of a card closes it.
 - **Width:** drag the edge of the folder tree or of the sidebar with the mouse; the width is remembered. A double click on the edge brings back the usual one, **Usual widths of the sidebars** in the menu (⋮) or under **Settings → View** both.
 - **In the corners of the pictures** stand the size of the file (upper left) and its kind (upper right), with a small sign for a picture or a video; the dimensions are at the lower right, the length of a video at the lower left. On a small picture what has no room is left out; the size of the file stays longest. **Settings → View** can leave only the kind on the pictures, and on its own take away the resolution below the name.
@@ -57,7 +57,7 @@ A double click opens a picture in ExoImageViewer if it is there, otherwise in th
 | **Ctrl+F4**, **Tab** | two panes; go to the other one |
 | **Ctrl+F5**, **Ctrl+F6** | pictures that are alike; pictures like this one |
 | **Ctrl+B** | among pictures that are alike: this is the best one of its group |
-| **F1** | about: version, GitHub page, user guide, whether there is a newer version |
+| **F1** | about: version, GitHub page, user guide, whether there is a newer version, and a penguin that tidies up |
 | **F8** | compare |
 | **F4** or **Ctrl+E** | edit in another program |
 | **Ctrl+F1**, **Ctrl+F2** | pictures, list |
@@ -69,6 +69,8 @@ A double click opens a picture in ExoImageViewer if it is there, otherwise in th
 | **Ctrl+,** | settings |
 | **Shift+F10** | menu |
 | **Ctrl+Q** | quit |
+
+![About: the penguin has tidied up](pictures/about-en.webp)
 
 The mouse: a click selects, **Ctrl** and **Shift** add as usual. **Drag with the right button** over pictures to select all that you touch; from an empty place the left button draws a frame. A short right click on a picture selects it or not, a long one opens the menu. A right click on an empty place opens the menu of the folder and the program (paste, new folder, settings); the button **⋯** at the top right has the same one. When the mouse rests on a **video** or a moving picture, it plays on its tile, without sound; when it rests on an icon, its name appears beside it. **Ctrl** + wheel changes the size of the pictures.
 

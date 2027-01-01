@@ -107,7 +107,8 @@ const ICONS: [&str; 33] = [
 ];
 
 /// What the icon sets of Linux call them, where that is another name; the first one that is there is taken.
-const ALSO: [(&str, &[&str]); 27] = [
+// (None for "similar-pictures": what comes closest there is the sign for copying, and it was taken for that.)
+const ALSO: [(&str, &[&str]); 26] = [
     ("folder-tree", &["view-list-tree", "view-sidetree"]),
     ("edit-find", &["system-search", "search"]),
     ("window-close", &["dialog-close", "gtk-close"]),
@@ -124,7 +125,6 @@ const ALSO: [(&str, &[&str]); 27] = [
     ("sidebar", &["sidebar-show-right", "view-right-pane"]),
     ("quick-sort", &["view-task", "mail-move", "document-send"]),
     ("view-panes", &["view-split-left-right", "view-dual"]),
-    ("similar-pictures", &["edit-copy", "edit-duplicate"]),
     ("journal", &["view-history", "document-open-recent"]),
     ("settings", &["settings-configure", "configure", "preferences-system"]),
     ("pencil", &["edit-rename"]),

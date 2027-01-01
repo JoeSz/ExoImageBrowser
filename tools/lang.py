@@ -515,6 +515,7 @@ Names below the pictures | Nevek a képek alatt | Namen unter den Bildern
 File size and dimensions on the pictures | Fájlméret és felbontás a képeken | Dateigröße und Abmessungen auf den Bildern
 In small letters in the corners, beside the kind of the file | Kis betűkkel a sarkokban, a fájl típusa mellett | Klein in den Ecken, neben der Art der Datei
 A picture | Kép | Ein Bild
+Not again! | Már megint?! | Nicht schon wieder!
 A video | Videó | Ein Video
 Resolution below the name | Felbontás a név alatt | Auflösung unter dem Namen
 In the grid. Among similar pictures “Best” and “98 %” stay there without it, too. | A rácsban. A hasonló képeknél a „Legjobb” és a „98 %” enélkül is ott marad. | Im Raster. Bei ähnlichen Bildern bleiben „Bestes“ und „98 %“ auch ohne sie stehen.

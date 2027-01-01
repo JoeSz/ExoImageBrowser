@@ -1588,6 +1588,9 @@ msgstr "Kis betűkkel a sarkokban, a fájl típusa mellett"
 msgid "A picture"
 msgstr "Kép"
 
+msgid "Not again!"
+msgstr "Már megint?!"
+
 msgid "A video"
 msgstr "Videó"
 

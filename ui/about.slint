@@ -2,6 +2,7 @@
 
 import { Look, Label, Button, ProgramIcon } from "theme.slint";
 import { Shade, Card } from "dialogs.slint";
+import { TidyingUp } from "about_scene.slint";
 
 component Link inherits Label {
     callback clicked();
@@ -34,6 +35,10 @@ export component AboutProgram inherits Shade {
     in property <string> news;
     in property <bool> checking;
     in property <bool> newer;
+    // As much of the line of the logo as is written.
+    in property <string> logo;
+    callback write();
+    callback wipe();
     // "page", "guide", "licence", "check", "releases", "issues"
     callback act(string);
     callback closed();
@@ -44,26 +49,40 @@ export component AboutProgram inherits Shade {
             }
             accept
         }
-        Card {
-            width: min(480px * Look.by, parent.width - 30px);
+        behind := TouchArea { }
+        card := Card {
+            width: min(540px * Look.by, parent.width - 30px);
             height: box.preferred-height;
             box := VerticalLayout {
-                padding: 20px;
-                spacing: 12px;
+                padding: 14px;
+                spacing: 10px;
+                scene := TidyingUp {
+                    // Smaller in a low window: the buttons have to stay in reach.
+                    height: clamp(root.height - 270px * Look.by, 96px, 226px);
+                    logo: root.logo;
+                    mouse-x: self.hovered ? self.own-mouse-x : behind.mouse-x - card.x - self.x;
+                    mouse-y: self.hovered ? self.own-mouse-y : behind.mouse-y - card.y - self.y;
+                    write => {
+                        root.write();
+                    }
+                    wipe => {
+                        root.wipe();
+                    }
+                }
                 HorizontalLayout {
-                    spacing: 16px;
+                    spacing: 12px;
                     VerticalLayout {
                         alignment: center;
                         Image {
-                            width: 72px;
-                            height: 72px;
+                            width: 44px;
+                            height: 44px;
                             source: ProgramIcon.picture;
                         }
                     }
                     VerticalLayout {
                         alignment: center;
                         horizontal-stretch: 1;
-                        spacing: 3px;
+                        spacing: 1px;
                         Label {
                             text: "ExoImageBrowser";
                             font-size: Look.large + 5px;

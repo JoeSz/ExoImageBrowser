@@ -21,7 +21,7 @@ Soll das Programm auch im Menü des Systems stehen: **Einstellungen → Allgemei
 - **Oben:** zurück, vorwärts, einen Ordner nach oben; der Pfad (ein Klick auf einen Teil führt dorthin, mit dem Stift oder **Strg+L** tippen Sie ihn ein); das Suchfeld; auch die Bilder der Unterordner; nur die markierten; die Sortierung; Bilder oder Liste; hell oder dunkel; das Menü.
 - **Ganz links:** ansehen, **schnell sortieren**, **zwei Fenster**, **ähnliche Bilder**, der **Kalender**, die **Karte**; unten das **Protokoll** und die Einstellungen.
 - **Der Ordnerbaum** mit Ihren Laufwerken, daneben die Karte **Filter**. Ein Rechtsklick auf einen Ordner legt darin einen neuen an, benennt ihn um, macht ihn zum Lieblingsordner, nimmt ihn in den Index auf oder zeigt nur diesen Ordner im Baum. **F9** blendet den Baum aus.
-- **In der Mitte** die Bilder. Eine RAW-Datei und ihr JPEG sind eine Kachel. Videos haben ein kleines Bild und ihre Länge.
+- **In der Mitte** die Bilder. Eine RAW-Datei und ihr JPEG sind eine Kachel. Videos haben ein kleines Bild und ihre Länge; ruht die Maus darauf, laufen sie im Zeitraffer durch: drei Bilder in der Sekunde, in höchstens zehn Sekunden, dann wieder von vorn (dafür ist ffmpeg nötig).
 - **Die Seitenleiste** (**Alt+Enter**) ist aufgebaut wie die Eigenschaften von ExoImageViewer: Vorschau, Histogramm und je eine Karte für die Kamera (mit Blende, Belichtungszeit, ISO und Brennweite), die Datei, die Beschreibung mit Sternen und Schlagwörtern, die **KI-Beschreibung** und den Ort. **Details** zeigt alles Zeile für Zeile, in Gruppen: Datei, Kamera, Belichtung, Beschreibung (Titel und Beschreibung in jeder Sprache, was Dolphin dazu abgelegt hat, Autor, Copyright, Programm) und Position; **Weitere EXIF-Daten** öffnet alle übrigen Werte mit den englischen Namen der Norm. Ein Doppelklick auf einen Wert kopiert ihn, **Alles kopieren** alle. Ein Klick auf eines der kleinen Wörter (Schlagwort, Kategorie, Qualität, Ort, Serie …) sucht alle Bilder, die dasselbe haben. Der Ort lässt sich im Browser auf der Karte von fünf Diensten öffnen, und **Karte laden** zeigt ihn auf einer kleinen Karte: beides nur mit einem Klick. Ein Klick auf den Titel einer Karte klappt sie zu.
 - **Breite:** Ziehen Sie den Rand des Ordnerbaums oder der Seitenleiste mit der Maus; die Breite wird gemerkt. Ein Doppelklick auf den Rand stellt die übliche wieder her, das Menü (⋮) oder **Einstellungen → Ansicht** beide zugleich.
 - **In den Ecken der Bilder** stehen links oben die Dateigröße und rechts oben die Art der Datei, mit einem kleinen Zeichen für Bild oder Video; rechts unten die Abmessungen, links unten die Länge eines Videos. Auf einem kleinen Bild fehlt, was keinen Platz hat; die Dateigröße bleibt am längsten. Unter **Einstellungen → Ansicht** lässt sich einstellen, dass auf den Bildern nur die Art bleibt, und gesondert, dass unter dem Namen keine Auflösung steht.
@@ -57,7 +57,7 @@ Ein Doppelklick öffnet das Bild im ExoImageViewer, wenn er da ist, sonst in der
 | **Strg+F4**, **Tab** | zwei Fenster nebeneinander; in das andere wechseln |
 | **Strg+F5**, **Strg+F6** | ähnliche Bilder; ähnliche wie dieses |
 | **Strg+B** | bei ähnlichen Bildern: das ist das beste der Gruppe |
-| **F1** | Über das Programm: Version, GitHub-Seite, Anleitung, ob es eine neuere Version gibt |
+| **F1** | Über das Programm: Version, GitHub-Seite, Anleitung, ob es eine neuere Version gibt, und ein Pinguin, der aufräumt |
 | **F8** | vergleichen |
 | **F4** oder **Strg+E** | in einem anderen Programm bearbeiten |
 | **Strg+F1**, **Strg+F2** | Bilder, Liste |
@@ -69,6 +69,8 @@ Ein Doppelklick öffnet das Bild im ExoImageViewer, wenn er da ist, sonst in der
 | **Strg+,** | Einstellungen |
 | **Umschalt+F10** | Menü |
 | **Strg+Q** | beenden |
+
+![Über das Programm: Der Pinguin hat aufgeräumt](pictures/about-de.webp)
 
 Die Maus: Ein Klick wählt aus, **Strg** und **Umschalt** erweitern wie gewohnt. Ziehen Sie mit der **rechten Taste** über Bilder, um alle berührten auszuwählen; von einer freien Stelle aus zieht die linke Taste einen Rahmen auf. Ein kurzer Rechtsklick auf ein Bild wählt es aus oder ab, ein langer öffnet das Menü. Ein Rechtsklick auf eine freie Stelle öffnet das Menü des Ordners und des Programms (einfügen, neuer Ordner, Einstellungen); dasselbe steht oben rechts unter **⋯**. Ruht die Maus auf einem **Video** oder einem bewegten Bild, läuft es auf seiner Kachel, ohne Ton; ruht sie auf einem Symbol, erscheint daneben, was es ist. **Strg** + Mausrad ändert die Größe der Bilder.
 

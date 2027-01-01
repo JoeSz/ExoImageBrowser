@@ -16,10 +16,13 @@ use std::time::Duration;
 
 /// The mouse has to rest so long (milliseconds).
 const REST: u64 = 700;
-/// Each picture of a video stays so long.
-const EACH: Duration = Duration::from_millis(500);
-/// Not more pictures than this, and not more memory for them.
-const MOST: usize = 24;
+/// Of a video come three pictures in a second. A long one is through in ten seconds, a shorter one takes as long as it is. (joe, 2027-01-01)
+const A_SECOND: f64 = 3.0;
+const THROUGH: f64 = 10.0;
+const EACH: Duration = Duration::from_millis((1000.0 / A_SECOND) as u64);
+/// So many are fetched at the same time: of a large video one alone takes as long as it is shown.
+const TOGETHER: usize = 2;
+/// Not more memory than this for a moving picture.
 const ROOM: usize = 60_000_000;
 
 /// One picture and how long it stays; None: that was all.
@@ -42,12 +45,12 @@ fn may_play(path: &Path) -> bool {
     decode::is_video(path) || ["gif", "webp", "png", "apng", "jxl"].contains(&ending.as_str())
 }
 
-/// Where in a video the pictures come from: every ten seconds, closer together in a short one, never more than `MOST`.
+/// Where in a video the pictures come from: as many as are shown until it is through, equally far from each other.
 fn moments(seconds: f64) -> Vec<f64> {
     if seconds <= 0.0 || !seconds.is_finite() {
         return vec![0.0];
     }
-    let count = ((seconds / 10.0).ceil() as usize).clamp(8, MOST);
+    let count = ((seconds.min(THROUGH) * A_SECOND).round() as usize).max(2);
     // (Not the very end: there is often nothing any more.)
     (0..count).map(|n| seconds * (n as f64 + 0.3) / count as f64).collect()
 }
@@ -56,13 +59,20 @@ fn moments(seconds: f64) -> Vec<f64> {
 fn make(path: &Path, side: u32, wanted: &dyn Fn() -> bool, tell: &dyn Fn(Frame)) {
     if decode::is_video(path) {
         let seconds = video::facts(path).and_then(|facts| facts.seconds).unwrap_or(0.0);
-        for second in moments(seconds) {
+        'all: for some in moments(seconds).chunks(TOGETHER) {
             if !wanted() {
                 return;
             }
-            // (Without a program for it there is none.)
-            let Some(picture) = video::picture_at(path, side, second) else { break };
-            tell(Some((picture, EACH)));
+            let made: Vec<Option<RgbaImage>> = std::thread::scope(|threads| {
+                let work = |second: f64| threads.spawn(move || video::picture_at(path, side, second));
+                let running: Vec<_> = some.iter().map(|second| work(*second)).collect();
+                running.into_iter().map(|one| one.join().ok().flatten()).collect()
+            });
+            for picture in made {
+                // (Without a program for it there is none.)
+                let Some(picture) = picture else { break 'all };
+                tell(Some((picture, EACH)));
+            }
         }
     } else if animation_info(path).is_some() {
         let mut room = ROOM;
@@ -187,9 +197,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_long_video_gets_no_more_pictures() {
+    fn a_long_video_is_through_in_ten_seconds() {
         let of = |seconds| moments(seconds);
-        assert_eq!((of(5.0).len(), of(120.0).len(), of(7200.0).len()), (8, 12, MOST));
+        assert_eq!((of(0.4).len(), of(5.0).len(), of(10.0).len(), of(7200.0).len()), (2, 15, 30, 30));
+        assert_eq!(EACH.as_millis(), 333);
         for seconds in [0.4, 5.0, 7200.0] {
             assert!(
                 of(seconds).windows(2).all(|two| two[0] < two[1])

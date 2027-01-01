@@ -542,6 +542,8 @@ impl App {
         on!(ui.on_purge, |app| app.ask_purge());
         on!(ui.on_password_done, |app| app.password_typed());
         on!(ui.on_about_act, |app, what| app.about_act(&what));
+        on!(ui.on_about_write, |app| app.write_logo());
+        on!(ui.on_about_wipe, |app| app.wipe_logo());
         on!(ui.on_password_browse, |app| app.password_browse());
         on!(ui.on_password_closed, |app| app.close_password());
         on!(ui.on_names_edited, |app| app.names_edited());

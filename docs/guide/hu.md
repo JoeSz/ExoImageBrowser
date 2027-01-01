@@ -21,7 +21,7 @@ Ha a rendszer menüjében is ott legyen: **Beállítások → Általános → In
 - **Fent:** vissza, előre, egy mappával feljebb; az útvonal (egy részére kattintva odaugrik, a ceruzával vagy a **Ctrl+L**-lel beírhatod); a keresőmező; az almappák képei is; csak a jelöltek; a rendezés; képek vagy lista; világos vagy sötét; a menü.
 - **A bal szélen:** böngészés, **gyors válogatás**, **két panel**, **hasonló képek**, **naptár**, **térkép**; alul a **napló** és a beállítások.
 - **A mappafa** a meghajtóiddal, mellette a **Szűrők** fül. Jobb kattintás egy mappán: új mappa benne, átnevezés, kedvenc mappa, felvétel az indexbe, vagy ez legyen a fa gyökere. Az **F9** elrejti a fát.
-- **Középen** a képek. Egy RAW fájl és a JPEG párja egy csempe. A videóknak kis képük és hosszuk van.
+- **Középen** a képek. Egy RAW fájl és a JPEG párja egy csempe. A videóknak kis képük és hosszuk van; ha az egér megáll rajtuk, gyorsított képsorként végigmennek: másodpercenként három képpel, legfeljebb tíz másodperc alatt, aztán elölről (ehhez ffmpeg kell).
 - **Az oldalsáv** (**Alt+Enter**) úgy épül fel, mint az ExoImageViewer tulajdonságai: előnézet, hisztogram, aztán egy-egy kártya a fényképezőnek (rekesz, záridő, ISO, gyújtótávolság), a fájlnak, a leírásnak a csillagokkal és a címkékkel, az **AI-leírásnak** és a helynek. A **Részletek** mindezt soronként mutatja, csoportokban: fájl, fényképező, expozíció, leírás (cím és leírás minden nyelven, amit a Dolphin a fájl mellé tett, szerző, copyright, program) és helyadat; a **További EXIF-adatok** az összes többi értéket is kinyitja, a szabvány angol neveivel. Dupla kattintás egy értéken: a vágólapra másolja, az **Összes másolása** mindent. Egy kis szóra (címke, kategória, minőség, hely, sorozat …) kattintva megkeresi az összes ilyen képet. A helyet öt szolgáltatás térképén nyithatod meg a böngésződben, a **Térkép betöltése** pedig egy kis térképen mutatja: mindkettő csak kattintásra. Egy kártya a címére kattintva becsukható.
 - **Szélesség:** a mappafa és az oldalsáv szélét az egérrel húzhatod, a szélességet megjegyzi. Dupla kattintás a szélen visszaállítja az eredetit, a menü (⋮) vagy a **Beállítások → Nézet** pedig egyszerre mindkettőt.
 - **A képek sarkaiban** balra fent a fájlméret, jobbra fent a típus áll, előtte kis jel mutatja, hogy kép vagy videó. Jobbra lent a felbontás, balra lent a videók hossza. Kis képen az marad ki, ami már nem fér el; a fájlméret marad ott a legtovább. A **Beállítások → Nézet** oldalon beállíthatod, hogy a képeken csak a típus maradjon, és külön azt is, hogy a név alatt ne legyen ott a felbontás.
@@ -57,7 +57,7 @@ Dupla kattintásra a kép az ExoImageViewerben nyílik meg, ha megvan, különbe
 | **Ctrl+F4**, **Tab** | két panel; váltás köztük |
 | **Ctrl+F5**, **Ctrl+F6** | hasonló képek; hasonlók ehhez |
 | **Ctrl+B** | a hasonló képek közt: ez a legjobb a csoportban |
-| **F1** | névjegy: verzió, GitHub oldal, útmutató, van-e újabb verzió |
+| **F1** | névjegy: verzió, GitHub oldal, útmutató, van-e újabb verzió, és egy pingvin, aki rendet rak |
 | **F8** | összehasonlítás |
 | **F4** vagy **Ctrl+E** | szerkesztés másik programban |
 | **Ctrl+F1**, **Ctrl+F2** | képek, lista |
@@ -69,6 +69,8 @@ Dupla kattintásra a kép az ExoImageViewerben nyílik meg, ha megvan, különbe
 | **Ctrl+,** | beállítások |
 | **Shift+F10** | menü |
 | **Ctrl+Q** | kilépés |
+
+![A névjegy: a pingvin rendet rakott](pictures/about-hu.webp)
 
 Az egér: kattintás kijelöl, **Ctrl** és **Shift** a szokásos módon bővít. A **jobb gombbal végighúzva** a képeken mindet kijelölöd, amit érintesz; üres helyről a bal gombbal keretet húzhatsz. Rövid jobb kattintás egy képen kijelöli vagy leveszi, hosszan nyomva menüt nyit. Üres helyen a jobb kattintás a mappa és a program menüje (beillesztés, új mappa, beállítások), ugyanez van a jobb felső **⋯** gomb alatt. Ha az egér egy **videón** vagy mozgó képen megáll, a csempén lejátszódik, hang nélkül; ha egy ikonon, megjelenik mellette, mi az. **Ctrl** + görgő a képek méretét állítja.
 

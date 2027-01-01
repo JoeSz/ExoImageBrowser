@@ -1,0 +1,320 @@
+// The picture on top of "About" (ui/about.slint). It is drawn here, not a file: photos lie about in a mess, fly to their places on the wall, and the logo is written into the large
+// one in the middle (src/app/about.rs). A penguin looks at the mouse. A click makes the mess again. (The penguin is that of ExoImageViewer, and sits in the cinema of ExoMotion.)
+
+import { Look } from "theme.slint";
+
+component Eye inherits Rectangle {
+    in property <float> look-x;
+    in property <float> look-y;
+    // 0 closed, 1 open
+    in property <float> open;
+    width: 17px;
+    height: 17px;
+    Rectangle {
+        y: (parent.height - self.height) / 2;
+        height: max(2px, parent.height * root.open);
+        border-radius: self.height / 2;
+        background: root.open > 0.3 ? white : #252d40;
+        clip: true;
+        Rectangle {
+            width: 8px;
+            height: 10px;
+            x: (parent.width - self.width) / 2 + root.look-x * 4px;
+            y: (parent.height - self.height) / 2 + root.look-y * 3px;
+            border-radius: 4px;
+            background: #20242c;
+            visible: root.open > 0.3;
+            Rectangle {
+                x: 2px;
+                y: 2px;
+                width: 3px;
+                height: 3px;
+                border-radius: 1.5px;
+                background: white;
+            }
+        }
+    }
+}
+
+component Shape inherits Path {
+    width: 84px;
+    height: 106px;
+    viewbox-width: 84;
+    viewbox-height: 106;
+}
+
+component Penguin inherits Rectangle {
+    // Where the mouse is, measured from the middle of the face.
+    in property <length> mouse-x;
+    in property <length> mouse-y;
+    // Its flippers go up: in horror, or for joy.
+    in property <bool> up;
+    in property <bool> claps;
+    property <duration> now: animation-tick();
+    property <float> look-x: clamp(root.mouse-x / 160px, -1, 1);
+    property <float> look-y: clamp(root.mouse-y / 110px, -1, 1);
+    property <float> open: !root.up && mod(root.now, 4300ms) < 140ms ? 0 : 1;
+    property <float> flap: root.up ? 15 : root.claps ? 8 + 7 * sin(root.now / 0.3s * 360deg) : 0;
+    animate flap { duration: 120ms; }
+    width: 84px;
+    height: 106px;
+
+    for side in [15px, 45px]: Rectangle {
+        x: side;
+        y: 95px;
+        width: 24px;
+        height: 10px;
+        border-radius: 5px;
+        background: #f59a2f;
+    }
+    for side in [-1, 1]: Shape {
+        MoveTo { x: 42 + side * 25; y: 42; }
+        CubicTo { control-1-x: 42 + side * (35 + root.flap); control-1-y: 50 - root.flap; control-2-x: 42 + side * (41 + root.flap); control-2-y: 64 - root.flap; x: 42 + side * (38 + root.flap); y: 80 - 2 * root.flap; }
+        CubicTo { control-1-x: 42 + side * 32; control-1-y: 77; control-2-x: 42 + side * 27; control-2-y: 66; x: 42 + side * 24; y: 58; }
+        Close { }
+        fill: #1a2130;
+    }
+    // Body, belly, face, beak, scarf.
+    Shape {
+        commands: "M 42 4 C 61 4 68 19 68 34 C 75 48 77 66 74 81 C 70 96 58 100 42 100 C 26 100 14 96 10 81 C 7 66 9 48 16 34 C 16 19 23 4 42 4 Z";
+        fill: #252d40;
+    }
+    Shape {
+        commands: "M 42 44 C 55 38 62 50 65 66 C 67 85 58 95 42 95 C 26 95 17 85 19 66 C 22 50 29 38 42 44 Z";
+        fill: #f7f9fc;
+    }
+    Shape {
+        commands: "M 42 20 C 47 10 63 13 63 27 C 63 40 50 44 42 44 C 34 44 21 40 21 27 C 21 13 37 10 42 20 Z";
+        fill: #f7f9fc;
+    }
+    Shape {
+        commands: "M 34 33 C 38 29 46 29 50 33 C 48 37 45 41 42 42 C 39 41 36 37 34 33 Z";
+        fill: #f59a2f;
+    }
+    Shape {
+        commands: "M 54 50 L 66 47 L 70 72 L 58 74 Z";
+        fill: #c22f4a;
+    }
+    Shape {
+        commands: "M 15 40 C 28 50 56 50 69 40 L 71 48 C 57 59 27 59 13 48 Z";
+        fill: #e0435f;
+    }
+    for side in [23px, 45px]: Eye {
+        x: side;
+        y: 17px;
+        look-x: root.look-x;
+        look-y: root.look-y;
+        open: root.open;
+    }
+}
+
+// A print with a white edge: sky, sun or moon, hills.
+component Print inherits Rectangle {
+    in property <color> sky;
+    in property <color> land;
+    in property <color> light;
+    // Another landscape for each.
+    in property <float> lie;
+    background: #f7f3ea;
+    border-radius: 2px;
+    drop-shadow-blur: 5px;
+    drop-shadow-offset-y: 2px;
+    drop-shadow-color: #00000070;
+    Rectangle {
+        x: 3px;
+        y: 3px;
+        width: parent.width - 6px;
+        height: parent.height - 11px;
+        background: root.sky;
+        clip: true;
+        Rectangle {
+            width: parent.height * 0.26;
+            height: self.width;
+            border-radius: self.width / 2;
+            x: parent.width * (0.12 + 0.6 * root.lie);
+            y: parent.height * (0.12 + 0.16 * mod(root.lie * 3, 1));
+            background: root.light;
+        }
+        hills := Path {
+            // (In its own pixels: otherwise it keeps its shape and does not reach the edges.)
+            property <float> w: self.width / 1px;
+            property <float> h: self.height / 1px;
+            width: 100%;
+            height: 100%;
+            viewbox-width: self.w;
+            viewbox-height: self.h;
+            MoveTo { x: 0; y: hills.h; }
+            LineTo { x: 0; y: hills.h * (0.62 + 0.2 * root.lie); }
+            LineTo { x: hills.w * (0.22 + 0.16 * root.lie); y: hills.h * (0.42 + 0.12 * mod(root.lie * 5, 1)); }
+            LineTo { x: hills.w * (0.48 + 0.1 * root.lie); y: hills.h * 0.74; }
+            LineTo { x: hills.w * (0.74 - 0.08 * root.lie); y: hills.h * (0.52 + 0.14 * mod(root.lie * 7, 1)); }
+            LineTo { x: hills.w; y: hills.h * (0.8 - 0.16 * root.lie); }
+            LineTo { x: hills.w; y: hills.h; }
+            Close { }
+            fill: root.land;
+        }
+    }
+}
+
+export component TidyingUp inherits Rectangle {
+    in property <string> logo;
+    // The mouse, in the coordinates of this picture.
+    in property <length> mouse-x;
+    in property <length> mouse-y;
+    // Everything flies to its place now: the logo may be written.
+    callback write();
+    // The mess: nothing is written yet.
+    callback wipe();
+    out property <length> own-mouse-x: touch.mouse-x;
+    out property <length> own-mouse-y: touch.mouse-y;
+    out property <bool> hovered: touch.has-hover;
+
+    property <duration> now: animation-tick();
+    property <bool> tidy;
+    // Every mess is another one.
+    property <int> mess: 1;
+    property <duration> clicked: -3600s;
+    property <duration> done: -3600s;
+    property <bool> shocked: root.now - root.clicked < 1500ms;
+    // Six in a row, the penguin beside them; the one in the middle takes the room of four.
+    property <length> step: (root.width - 118px) / 6;
+    property <length> line: min(60px, (root.height - 48px) / 3);
+    property <length> print-width: root.step - 6px;
+    property <length> print-height: root.line - 7px;
+    clip: true;
+    border-radius: 8px;
+    background: @linear-gradient(180deg, #2c3b62 0%, #222d4b 100%);
+
+    pure function chance(seed: float) -> float {
+        mod(seed * 0.6180339 + seed * seed * 0.1371 + root.mess * 0.3779, 1)
+    }
+
+    // The light of a lamp on the wall, and the floor.
+    Rectangle {
+        // (Much larger than what is seen of it: its edge must not show.)
+        x: -parent.width * 0.45;
+        y: -parent.height * 1.6;
+        width: parent.width * 1.7;
+        height: parent.height * 3.4;
+        background: @radial-gradient(circle, #ffe3a52e 0%, #ffe3a500 100%);
+    }
+    Rectangle {
+        y: parent.height - 34px;
+        height: 34px;
+        background: @linear-gradient(180deg, #7c573d 0%, #5b3d2a 100%);
+        Rectangle {
+            y: 0px;
+            height: 3px;
+            background: #96704f;
+        }
+    }
+    for place[i] in [
+        { c: 0, r: 0 }, { c: 1, r: 0 }, { c: 4, r: 0 }, { c: 5, r: 0 }, { c: 0, r: 1 }, { c: 1, r: 1 }, { c: 4, r: 1 },
+        { c: 5, r: 1 }, { c: 0, r: 2 }, { c: 1, r: 2 }, { c: 2, r: 2 }, { c: 3, r: 2 }, { c: 4, r: 2 }, { c: 5, r: 2 },
+    ]: Print {
+        property <int> look: mod(i, 7);
+        width: root.print-width;
+        height: root.print-height;
+        x: root.tidy ? 12px + place.c * root.step : root.chance(i + 1) * (root.width - root.print-width - 90px) + 6px;
+        y: root.tidy ? 10px + place.r * root.line : root.chance(i * 1.7 + 20) * (root.height - root.print-height - 12px) + 4px;
+        transform-rotation: root.tidy ? 0deg : (root.chance(i * 2.3 + 40) - 0.5) * 100deg;
+        animate x, y, transform-rotation { duration: 750ms; delay: root.tidy ? i * 65ms : 0ms; easing: ease-out-back; }
+        lie: mod(i * 0.382, 1);
+        sky: self.look == 0 ? #6fb4ec : self.look == 1 ? #ef8a5a : self.look == 2 ? #3fb5a6 : self.look == 3 ? #2d2a63 : self.look == 4 ? #9ad0f2 : self.look == 5 ? #f3b75a : #8a63c4;
+        land: self.look == 0 ? #3f9a4a : self.look == 1 ? #49346e : self.look == 2 ? #e8d19c : self.look == 3 ? #14163a : self.look == 4 ? #64b06a : self.look == 5 ? #8c5f45 : #3d2270;
+        light: self.look == 3 ? #e9ecf5 : self.look == 1 || self.look == 6 ? #ffe08a : #fff6bf;
+    }
+    // The large one comes last.
+    Rectangle {
+        width: 2 * root.step - 6px;
+        height: 2 * root.line - 7px;
+        x: root.tidy ? 12px + 2 * root.step : root.chance(77) * (root.width - self.width - 90px);
+        y: root.tidy ? 10px : root.height * 0.18 + root.chance(91) * 30px;
+        transform-rotation: root.tidy ? 0deg : (root.chance(55) - 0.5) * 60deg;
+        animate x, y, transform-rotation { duration: 800ms; delay: root.tidy ? 920ms : 0ms; easing: ease-out-back; }
+        background: #f7f3ea;
+        border-radius: 2px;
+        drop-shadow-blur: 8px;
+        drop-shadow-offset-y: 3px;
+        drop-shadow-color: #00000080;
+        Rectangle {
+            x: 5px;
+            y: 5px;
+            width: parent.width - 10px;
+            height: parent.height - 19px;
+            background: @linear-gradient(180deg, #13204a 0%, #3b3a7c 75%, #7a4a86 100%);
+            clip: true;
+            for star[i] in [{ x: 0.08, y: 0.2 }, { x: 0.16, y: 0.62 }, { x: 0.05, y: 0.84 }, { x: 0.9, y: 0.16 }, { x: 0.94, y: 0.56 }, { x: 0.84, y: 0.86 }]: Rectangle {
+                x: parent.width * star.x;
+                y: parent.height * star.y;
+                width: 2px;
+                height: 2px;
+                border-radius: 1px;
+                background: white;
+                opacity: 0.65 + 0.35 * sin(root.now / 1.9s * 360deg + i * 70deg);
+            }
+            Path {
+                height: min(parent.height * 0.8, parent.width * 0.8 / 1.227);
+                width: self.height * 1.227;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                viewbox-x: -332.5;
+                viewbox-y: -271;
+                viewbox-width: 665;
+                viewbox-height: 542;
+                commands: root.logo;
+                stroke: white;
+                stroke-width: 4px;
+                fill: transparent;
+                stroke-line-cap: round;
+                stroke-line-join: round;
+            }
+        }
+    }
+    penguin := Penguin {
+        x: parent.width - 98px;
+        // In a low window its feet are cut off, not its face.
+        y: max(parent.height - 9px - self.height, 12px) - (root.shocked ? 9px * abs(sin((root.now - root.clicked) / 420ms * 180deg)) : 0px);
+        transform-rotation: 2.5deg * sin(root.now / 1.9s * 360deg);
+        mouse-x: root.mouse-x - self.x - self.width / 2;
+        mouse-y: root.mouse-y - self.y - 26px;
+        up: root.shocked;
+        claps: root.tidy && root.now - root.done > 1700ms && root.now - root.done < 3600ms;
+    }
+    Rectangle {
+        x: min(penguin.x + 46px, root.width - 8px) - self.width;
+        y: max(4px, penguin.y - 32px);
+        width: word.preferred-width + 18px;
+        height: 24px * Look.by;
+        border-radius: self.height / 2;
+        background: white;
+        opacity: root.shocked ? 1 : 0;
+        animate opacity { duration: 180ms; }
+        word := Text {
+            text: @tr("Not again!");
+            color: #20242c;
+            font-size: Look.size;
+            font-weight: 700;
+        }
+    }
+    Timer {
+        interval: 1100ms;
+        running: !root.tidy;
+        triggered => {
+            root.tidy = true;
+            root.done = animation-tick();
+            root.write();
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            if (root.tidy) {
+                root.mess += 1;
+                root.clicked = animation-tick();
+                root.tidy = false;
+                root.wipe();
+            }
+        }
+    }
+}
