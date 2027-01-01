@@ -42,7 +42,7 @@ Die Überschriften führen zur ausführlichen Beschreibung in der [Anleitung](do
 | **[Titel, Schlagwörter, Zeit, Ort](docs/guide/de.md#titel-schlagwörter-zeit-ort)** | In die Datei geschrieben, für ein Bild oder viele auf einmal; jedes Feld von EXIF, IPTC und XMP; Namen nach einem Muster, Ordner nach Datum |
 | **[Kleinere Dateien, ohne Zusatzdaten](docs/guide/de.md#kleinere-dateien-ohne-zusatzdaten)** | JPEG verlustfrei, JPEG und HEIC mit gewählter Qualität; den Ort oder alles entfernen, auch in saubere Kopien |
 | **[KI-Beschreibungen](docs/guide/de.md#ki-beschreibungen)** | Titel, Beschreibung, Schlagwörter und lesbarer Text für ganze Ordner, ins Deutsche oder Ungarische übersetzt; mit Ollama, LM Studio oder Lemonade |
-| **[Verschlüsselte Bilder](docs/guide/de.md#verschlüsselte-bilder)** | `foto.jpg.age` hinter einem Schloss, nur im Arbeitsspeicher entschlüsselt |
+| **[Verschlüsselte Bilder](docs/guide/de.md#verschlüsselte-bilder)** | `foto.jpg.age` hinter einem Schloss; mit dem Passwort geöffnet ein Bild wie alle anderen, nur im Arbeitsspeicher entschlüsselt |
 | **[Erweiterungen](docs/guide/de.md#erweiterungen)** | Was nicht jeder braucht, lässt sich einzeln ausschalten |
 | **[Aussehen](docs/guide/de.md#darstellung)** und **[Einstellungen](docs/guide/de.md#die-einstellungen-seite-für-seite)** | Hell, dunkel, Skins; alles andere Seite für Seite |
 | **[Befehlszeile](docs/guide/de.md#kommandozeile)** | Suchen ohne Fenster, für Skripte und Zeitpläne |

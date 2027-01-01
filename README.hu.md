@@ -42,7 +42,7 @@ A címek a [használati útmutató](docs/guide/hu.md) részletes leírásához v
 | **[Cím, címkék, idő, hely](docs/guide/hu.md#cím-címkék-idő-hely)** | A képfájlba írva, egy vagy sok képre egyszerre; az EXIF, az IPTC és az XMP minden mezője; átnevezés mintával, mappákba rendezés dátum szerint |
 | **[Kisebb fájlok, extra adatok nélkül](docs/guide/hu.md#kisebb-fájlok-extra-adatok-nélkül)** | JPEG veszteség nélkül, JPEG és HEIC választott minőséggel; a hely vagy minden adat törlése, tiszta másolatba is |
 | **[AI-leírás](docs/guide/hu.md#ai-leírás)** | Cím, leírás, címkék és a képen olvasható szöveg egész mappákhoz, magyar vagy német fordítással; Ollamával, LM Studióval vagy Lemonade-del |
-| **[Titkosított képek](docs/guide/hu.md#titkosított-képek)** | A `foto.jpg.age` lakat mögött, csak a memóriában visszafejtve |
+| **[Titkosított képek](docs/guide/hu.md#titkosított-képek)** | A `foto.jpg.age` lakat mögött; a jelszavával megnyitva olyan kép, mint a többi, csak a memóriában visszafejtve |
 | **[Bővítmények](docs/guide/hu.md#bővítmények)** | Ami nem kell mindenkinek, egyenként kikapcsolható |
 | **[Megjelenés](docs/guide/hu.md#megjelenés)** és **[beállítások](docs/guide/hu.md#a-beállítások-oldalanként)** | Világos, sötét, skinek; minden más oldalanként |
 | **[Parancssor](docs/guide/hu.md#parancssor)** | Keresés ablak nélkül, szkriptekhez és időzítőkhöz |

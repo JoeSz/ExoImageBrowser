@@ -1,6 +1,6 @@
 [package]
 name = "exoimagebrowser"
-version = "0.31.0"
+version = "0.31.1"
 edition = "2021"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/JoeSz/ExoImageBrowser"
@@ -119,6 +119,8 @@ exocommon-build = { path = "../exocommon/build-help" }
 # A menu inside a menu lies a little over the one it belongs to (exocommon/slint-compiler/README-exo.md).
 [patch.crates-io]
 i-slint-compiler = { path = "../exocommon/slint-compiler" }
+# On Windows a menu is a small window of its own: only the screen ends it, not the window of the program.
+i-slint-backend-winit = { path = "../exocommon/slint-winit" }
 
 # Passwords are slow on purpose; without this the tests would wait for minutes.
 [profile.dev.package.scrypt]
