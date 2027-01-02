@@ -1682,7 +1682,12 @@ fn a_turned_copy_and_a_search_from_outside() {
     b.app.plan_index();
     b.until("one more", |b| b.app.st.borrow().index.printed == 7);
     b.with_key(Key::Control, Key::F5);
-    b.until("groups", |b| b.names().len() == 5);
+    // (The folder itself has five pictures, too, as long as the new one is not noticed.)
+    b.until("groups", |b| {
+        b.names().len() == 5
+            && b.names().contains(&"b turned.jpg".into())
+            && !b.names().contains(&"alone.png".into())
+    });
     let notes = b.notes();
     let note = |name: &str| notes.iter().find(|(known, _)| known == name).unwrap().1.clone();
     assert!(note("b turned.jpg").ends_with(" %, turned"), "{notes:?}");

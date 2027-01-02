@@ -7,7 +7,7 @@
 Nézd át a fényképeidet, rendezd őket mappákba, találd meg őket újra, dobd ki, ami nem kell. Linuxra, Windowsra és macOS-re, telepítés
 nélkül. Magában is működik, vagy együtt az [ExoImageViewer](https://github.com/JoeSz/ExoImageViewer) képnézegetővel.
 
-### [📖 Használati útmutató](docs/guide/hu.md) · [🛠 Fejlesztőknek](docs/developer/hu.md) · [⬇ Letöltés](#letöltés)
+### [📖 Használati útmutató](docs/guide/hu.md) · [🛠 Fejlesztőknek](docs/developer/hu.md) · [🔨 Fordítás](docs/developer/building.hu.md) · [⬇ Letöltés](#letöltés)
 
 - **Gyors.** Rustban készült, nincs benne böngészőmotor. A kis képek a háttérben készülnek, és előbb az jön, amit látsz.
 - **Óvatos.** A Kuka nélkül semmit nem töröl, csak ha te kéred; a **Ctrl+Z** az utolsó 50 műveletet visszavonja, és a másolatot ellenőrzi, mielőtt az eredeti eltűnne.

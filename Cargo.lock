@@ -1751,6 +1751,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "example-program"
+version = "1.0.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "exocommon"
 version = "0.8.6"
 dependencies = [

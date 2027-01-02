@@ -7,7 +7,7 @@ English · [Magyar](README.hu.md) · [Deutsch](README.de.md)
 Look through your photos, sort them into folders, find them again, throw away what you do not need. For Linux, Windows and macOS, without installing
 anything. Works alone, or together with the image viewer [ExoImageViewer](https://github.com/JoeSz/ExoImageViewer).
 
-### [📖 User guide](docs/guide/en.md) · [🛠 For developers](docs/developer/en.md) · [⬇ Download](#download)
+### [📖 User guide](docs/guide/en.md) · [🛠 For developers](docs/developer/en.md) · [🔨 Building it](docs/developer/building.en.md) · [⬇ Download](#download)
 
 - **Quick.** Written in Rust, without a browser inside. The small pictures are made in the background, and what you see comes first.
 - **Careful.** Nothing is deleted without the bin unless you ask for it, **Ctrl+Z** takes back the last 50 steps, and a copy is checked before the original goes.

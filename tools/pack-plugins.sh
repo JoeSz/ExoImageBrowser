@@ -11,6 +11,8 @@ main() {
     [[ -f "$built/exoimagebrowser.exe" ]] && ending=".exe"
     for file in */plugin.toml; do
         name="${file%/*}"
+        # (The examples are for those who write a plugin.)
+        [[ "$name" == example-* ]] && continue
         mkdir -p "$target/$name"
         # (Under another name first: the plugin may be running.)
         cp "$built/$name$ending" "$target/$name/.new"

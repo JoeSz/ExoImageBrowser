@@ -9,8 +9,11 @@ Was das Programm für seine Benutzer kann, steht in der [Anleitung](../guide/de.
 |---|---|
 | … Farben und Symbole ändern | [Skins](#skins) (ohne Programmieren) |
 | … es in meine Sprache übersetzen | [Texte und Sprachen](#texte-und-sprachen) |
-| … wissen, wie die Erweiterungen arbeiten | [Erweiterungen](#erweiterungen) |
-| … das Programm bauen oder ändern | [Bauen](#bauen) und alles danach |
+| … eine Erweiterung schreiben | [Die erste Erweiterung](#die-erste-erweiterung) |
+| … wissen, wie die Erweiterungen des Programms arbeiten | [Erweiterungen](#erweiterungen) |
+| … das Programm bauen | [Bauen](#bauen), oder Schritt für Schritt je System: [Bauen auf einem frischen System](building.de.md) |
+| … mich im Code zurechtfinden | [Der Quellcode](code.de.md) |
+| … das Programm selbst ändern | [Am Programm etwas ändern](#am-programm-etwas-ändern) |
 | … einen Fehler melden | [Fehler und Vorschläge](#fehler-und-vorschläge) |
 
 ## Die Teile
@@ -43,6 +46,8 @@ flowchart LR
 | `docs/` | die Anleitung und diese Seiten |
 | `tools/` | die Skripte für die Pakete und die Übersetzungen |
 
+Alle Dateien, die Typen, die Threads, und wo man für eine Änderung anfängt: **[Der Quellcode](code.de.md)**.
+
 ### Wie die Bilder auf den Bildschirm kommen
 
 1. `src/dirs.rs` liest den Ordner, `src/layout.rs` sagt, wo welche Kachel liegt.
@@ -57,29 +62,29 @@ flowchart LR
 
 ## Bauen
 
-Sie brauchen ein aktuelles stabiles Rust ([rustup](https://rustup.rs)). Unter Linux außerdem Qt 6 mit seinen Header-Dateien, einen C++-Compiler, clang, cmake und libjpeg-turbo. Die beiden Projekte müssen nebeneinander liegen.
+Die kurze Fassung für Arch Linux. Ubuntu, Fedora und das Programm für Windows, mit Zeiten, Größen und den üblichen Fehlern: **[Bauen auf einem frischen System](building.de.md)**.
 
-Arch Linux:
+Sie brauchen ein aktuelles stabiles Rust ([rustup](https://rustup.rs)). Unter Linux außerdem Qt 6 mit seinen Header-Dateien, einen C++-Compiler, clang, cmake, nasm und libjpeg-turbo. Die drei Projekte müssen nebeneinander liegen.
 
 ```bash
-sudo pacman -S --needed rustup base-devel clang cmake pkgconf qt6-base qt6-svg qt6-wayland libjpeg-turbo
+sudo pacman -Syu --needed base-devel git rustup clang cmake nasm pkgconf qt6-base qt6-svg qt6-wayland libjpeg-turbo
 rustup default stable
 git clone https://github.com/JoeSz/ExoImageViewer.git
 git clone https://github.com/JoeSz/exocommon.git
 git clone https://github.com/JoeSz/ExoImageBrowser.git
 cd ExoImageBrowser
 QMAKE=/usr/bin/qmake6 cargo build --release
-tools/pack-linux.sh          # dist/linux/…tar.gz: das Programm mit seinen Erweiterungen und Skins, startbereit
+bash tools/pack-linux.sh     # dist/linux/…tar.gz: das Programm mit seinen Erweiterungen und Skins, startbereit
 ```
 
-Debian, Windows und macOS: Jeder Schritt steht in [.github/workflows/build.yml](../../.github/workflows/build.yml), mit den Namen aller Pakete. `VIEWER` und `COMMON` in dieser Datei sind die Stände von ExoImageViewer und exocommon (das Einstellungsfenster und die Skins aller Exo-Programme), die zu diesem hier gehören. Das Programm für Windows lässt sich auch unter Linux bauen, mit `--target x86_64-pc-windows-gnu`.
+Debian 13 und macOS: Jeder Schritt steht in [.github/workflows/build.yml](../../.github/workflows/build.yml), mit den Namen aller Pakete. `VIEWER` und `COMMON` in dieser Datei sind die Stände von ExoImageViewer und exocommon (das Einstellungsfenster und die Skins aller Exo-Programme), die zu diesem hier gehören. Das Programm für Windows lässt sich auch unter Linux bauen, mit `--target x86_64-pc-windows-gnu`.
 
-Ein nur gebautes, nicht gepacktes Programm findet seine Erweiterungen nicht: Sie gehören neben das Programm nach `plugins/NAME`, jede mit ihrer `plugin.toml`. `tools/pack-plugins.sh target/release ORDNER` legt sie dorthin.
+Ein nur gebautes, nicht gepacktes Programm findet seine Erweiterungen nicht: Sie gehören neben das Programm nach `plugins/NAME`, jede mit ihrer `plugin.toml`. `bash tools/pack-plugins.sh target/release ORDNER` legt sie dorthin.
 
 ## Testen
 
 ```bash
-cargo build -p local-ai -p cloud-ai -p ollama-setup -p encrypted-pictures -p calendar -p map -p layered-pictures   # die Tests starten sie
+cargo build -p local-ai -p cloud-ai -p ollama-setup -p encrypted-pictures -p calendar -p map -p layered-pictures -p example-program   # die Tests starten sie
 QT_QPA_PLATFORM=offscreen cargo test --workspace                            # alle Tests
 cargo test --lib journal                                                    # nur die mit diesem Wort im Namen
 cargo fmt
@@ -150,7 +155,66 @@ Und die Antwort:
 
 ![Die Seite der Erweiterungen](../guide/pictures/extensions-de.webp)
 
-**Für eine eigene Erweiterung** genügt ihr Ordner mit der `plugin.toml` und dem Programm, neben den Einstellungen (die Seite zeigt, wo). Was anders ist als im Betrachter:
+### Die erste Erweiterung
+
+Eine Erweiterung kann in jeder Sprache geschrieben werden. Diese ist in Python, für Linux und macOS, und sagt, wie groß ein Bild ist.
+
+1. **Einstellungen → Erweiterungen → Erweiterungen anderer → Ordner öffnen.** Legen Sie dort einen Ordner `picture-size` an.
+2. Legen Sie eine Datei `plugin.toml` hinein:
+
+   ```toml
+   api = 2
+   type = "program"
+   name = "Picture size"
+   version = "1.0.0"
+   file = "picture-size"
+
+   [[action]]
+   id = "size"
+   label = "Size of the picture"
+   output = "text"
+   ```
+
+3. Und daneben das Programm `picture-size`:
+
+   ```python
+   #!/usr/bin/env python3
+   import json, sys
+
+   def say(**message):
+       print(json.dumps(message), flush=True)
+
+   for line in sys.stdin:
+       message = json.loads(line)
+       if message["type"] == "run":
+           million = message["width"] * message["height"] / 1_000_000
+           say(type="text", text=f"{message['width']} x {message['height']}, {million:.1f} megapixels")
+           say(type="done")
+   ```
+
+4. Öffnen Sie die Einstellungen noch einmal und schalten Sie sie ein. Klicken Sie dann mit der rechten Maustaste auf ein Bild: **Erweiterungen → Size of the picture**. Sind mehrere Bilder ausgewählt, stehen die Größen von allen in einem Fenster.
+
+Die Ordner [plugins/example-program](../../plugins/example-program) und [plugins/example-library](../../plugins/example-library) zeigen mehr und eignen sich als Anfang. Jeder ist eine einzige Quelldatei mit ihrer `plugin.toml`:
+
+| | `example-program` | `example-library` |
+|---|---|---|
+| Was es ist | ein eigenes Programm | eine Bibliothek, die in den Browser geladen wird |
+| Wenn es abstürzt | nur diese Aktion misslingt | der Browser schließt sich auch |
+| **Schwarzweiß** | ein Bild kommt zurück: Es wird eine neue Datei | dasselbe |
+| **Größe und Helligkeit** | ein Text kommt zurück | dasselbe |
+| **Größe der Datei** | nur der Name der Datei wird gebraucht (`input = "path"`) | – |
+| **Zehn Sekunden nichts** | wie etwas Langes angehalten wird | dasselbe |
+
+```bash
+cargo build --release -p example-program      # target/release/example-program
+rustc --edition 2021 -O --crate-type cdylib -o example-library.so plugins/example-library/main.rs
+```
+
+Bauen Sie sie im Ordner des Projekts und legen Sie jede mit ihrer `plugin.toml` in einen eigenen Ordner, wie oben. (Die Bibliothek endet unter Windows auf `.dll`, unter macOS auf `.dylib`; das Programm unter Windows auf `.exe`.)
+
+In den fertigen Paketen sind sie nicht. `the_examples_work` in `src/ops/action.rs` testet beide.
+
+Jede Nachricht ist in [Eine Erweiterung schreiben](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.de.md) von ExoImageViewer beschrieben, und die meisten Erweiterungen laufen in beiden Programmen. Was hier anders ist:
 
 - Ein Ergebnis mit `output = "image"` wird eine neue Datei neben dem Original, benannt nach dem `label`: `IMG_1 - Negativ.jpg`.
 - `input = "selection"` bekommt das ganze Bild: Innerhalb eines Bildes lässt sich hier nichts auswählen.

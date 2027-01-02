@@ -9,8 +9,11 @@ What the program does for its users is in the [user guide](../guide/en.md).
 |---|---|
 | … change colours and icons | [Skins](#skins) (no programming) |
 | … translate it into my language | [Texts and languages](#texts-and-languages) |
-| … know how the plugins work | [Plugins](#plugins) |
-| … build it, or change the program itself | [Building](#building) and everything after it |
+| … write a plugin | [A first plugin](#a-first-plugin) |
+| … know how the plugins of the program work | [Plugins](#plugins) |
+| … build it | [Building](#building), or step by step for each system: [Building it on a fresh system](building.en.md) |
+| … find my way in the code | [The source code](code.en.md) |
+| … change the program itself | [Changing the program](#changing-the-program) |
 | … report a fault | [Faults and proposals](#faults-and-proposals) |
 
 ## The parts
@@ -43,6 +46,8 @@ flowchart LR
 | `docs/` | the user guide and these pages |
 | `tools/` | the scripts that make the packages and the translations |
 
+Every file, the types, the threads, and where to begin for a change: **[The source code](code.en.md)**.
+
 ### How the pictures get onto the screen
 
 1. `src/dirs.rs` reads the folder, `src/layout.rs` says where each tile lies.
@@ -57,29 +62,29 @@ flowchart LR
 
 ## Building
 
-You need a current stable Rust ([rustup](https://rustup.rs)). On Linux also Qt 6 with its headers, a C++ compiler, clang, cmake and libjpeg-turbo. The two projects have to lie beside each other.
+The short version for Arch Linux. Ubuntu, Fedora and the program for Windows, with times, sizes and the usual errors: **[Building it on a fresh system](building.en.md)**.
 
-Arch Linux:
+You need a current stable Rust ([rustup](https://rustup.rs)). On Linux also Qt 6 with its headers, a C++ compiler, clang, cmake, nasm and libjpeg-turbo. The three projects have to lie beside each other.
 
 ```bash
-sudo pacman -S --needed rustup base-devel clang cmake pkgconf qt6-base qt6-svg qt6-wayland libjpeg-turbo
+sudo pacman -Syu --needed base-devel git rustup clang cmake nasm pkgconf qt6-base qt6-svg qt6-wayland libjpeg-turbo
 rustup default stable
 git clone https://github.com/JoeSz/ExoImageViewer.git
 git clone https://github.com/JoeSz/exocommon.git
 git clone https://github.com/JoeSz/ExoImageBrowser.git
 cd ExoImageBrowser
 QMAKE=/usr/bin/qmake6 cargo build --release
-tools/pack-linux.sh          # dist/linux/…tar.gz: the program with its plugins and skins, ready to run
+bash tools/pack-linux.sh     # dist/linux/…tar.gz: the program with its plugins and skins, ready to run
 ```
 
-Debian, Windows and macOS: every step is in [.github/workflows/build.yml](../../.github/workflows/build.yml), with all packages by name. `VIEWER` and `COMMON` in that file are the states of ExoImageViewer and exocommon (the settings window and the skins of all Exo programs) that belong to this one. The program for Windows is also built on Linux, with `--target x86_64-pc-windows-gnu`.
+Debian 13 and macOS: every step is in [.github/workflows/build.yml](../../.github/workflows/build.yml), with all packages by name. `VIEWER` and `COMMON` in that file are the states of ExoImageViewer and exocommon (the settings window and the skins of all Exo programs) that belong to this one. The program for Windows is also built on Linux, with `--target x86_64-pc-windows-gnu`.
 
-A program that was only built, not packed, does not find its plugins: they belong into `plugins/NAME` beside it, each with its `plugin.toml`. `tools/pack-plugins.sh target/release FOLDER` puts them there.
+A program that was only built, not packed, does not find its plugins: they belong into `plugins/NAME` beside it, each with its `plugin.toml`. `bash tools/pack-plugins.sh target/release FOLDER` puts them there.
 
 ## Testing
 
 ```bash
-cargo build -p local-ai -p cloud-ai -p ollama-setup -p encrypted-pictures -p calendar -p map -p layered-pictures   # the tests start them
+cargo build -p local-ai -p cloud-ai -p ollama-setup -p encrypted-pictures -p calendar -p map -p layered-pictures -p example-program   # the tests start them
 QT_QPA_PLATFORM=offscreen cargo test --workspace                            # all tests
 cargo test --lib journal                                                    # only those with this word in their name
 cargo fmt
@@ -150,7 +155,66 @@ And the answer:
 
 ![The page of the plugins](../guide/pictures/extensions-en.webp)
 
-**A plugin of your own** needs only its folder with the `plugin.toml` and the program, beside the settings (the page shows where). What differs from the viewer:
+### A first plugin
+
+A plugin can be written in any language. This one is in Python, for Linux and macOS, and says how large a picture is.
+
+1. **Settings → Plugins → Plugins of others → Open folder.** Make a folder `picture-size` there.
+2. Put a file `plugin.toml` into it:
+
+   ```toml
+   api = 2
+   type = "program"
+   name = "Picture size"
+   version = "1.0.0"
+   file = "picture-size"
+
+   [[action]]
+   id = "size"
+   label = "Size of the picture"
+   output = "text"
+   ```
+
+3. And beside it the program `picture-size`:
+
+   ```python
+   #!/usr/bin/env python3
+   import json, sys
+
+   def say(**message):
+       print(json.dumps(message), flush=True)
+
+   for line in sys.stdin:
+       message = json.loads(line)
+       if message["type"] == "run":
+           million = message["width"] * message["height"] / 1_000_000
+           say(type="text", text=f"{message['width']} x {message['height']}, {million:.1f} megapixels")
+           say(type="done")
+   ```
+
+4. Open the settings again and switch it on. Then right-click a picture: **Plugins → Size of the picture**. With several pictures selected, the sizes of all of them stand in one window.
+
+The folders [plugins/example-program](../../plugins/example-program) and [plugins/example-library](../../plugins/example-library) show more and can be taken as a beginning. Each is one source file with its `plugin.toml`:
+
+| | `example-program` | `example-library` |
+|---|---|---|
+| What it is | a program of its own | a library that is loaded into the browser |
+| If it crashes | only this action fails | the browser closes, too |
+| **Black and white** | a picture comes back: it becomes a new file | the same |
+| **Size and brightness** | a text comes back | the same |
+| **Size of the file** | only the name of the file is needed (`input = "path"`) | – |
+| **Ten seconds of nothing** | how something long is stopped | the same |
+
+```bash
+cargo build --release -p example-program      # target/release/example-program
+rustc --edition 2021 -O --crate-type cdylib -o example-library.so plugins/example-library/main.rs
+```
+
+Build them in the folder of the project, and put each one with its `plugin.toml` into a folder of its own, like the one above. (The library is called `.dll` on Windows and `.dylib` on macOS; the program has `.exe` on Windows.)
+
+They are not in the finished packages. `the_examples_work` in `src/ops/action.rs` tests both of them.
+
+Every message is described in [Writing a plugin](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) of ExoImageViewer, and most plugins work in both programs. What is different here:
 
 - A result with `output = "image"` becomes a new file beside the original, named after the `label`: `IMG_1 - Negative.jpg`.
 - `input = "selection"` gets the whole picture: nothing can be selected inside of a picture here.

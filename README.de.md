@@ -7,7 +7,7 @@
 Sehen Sie Ihre Fotos durch, sortieren Sie sie in Ordner, finden Sie sie wieder, werfen Sie weg, was Sie nicht brauchen. Für Linux, Windows und macOS, ohne
 Installation. Arbeitet allein oder zusammen mit dem Bildbetrachter [ExoImageViewer](https://github.com/JoeSz/ExoImageViewer).
 
-### [📖 Anleitung](docs/guide/de.md) · [🛠 Für Entwickler](docs/developer/de.md) · [⬇ Download](#download)
+### [📖 Anleitung](docs/guide/de.md) · [🛠 Für Entwickler](docs/developer/de.md) · [🔨 Bauen](docs/developer/building.de.md) · [⬇ Download](#download)
 
 - **Schnell.** In Rust geschrieben, ohne einen Webbrowser darin. Die kleinen Bilder entstehen im Hintergrund, und was Sie sehen, kommt zuerst.
 - **Vorsichtig.** Ohne den Papierkorb wird nichts gelöscht, außer Sie verlangen es; **Strg+Z** nimmt die letzten 50 Schritte zurück, und eine Kopie wird geprüft, bevor das Original verschwindet.

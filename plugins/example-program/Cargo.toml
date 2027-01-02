@@ -1,0 +1,15 @@
+# An example to begin with (docs/developer/en.md, "A first plugin"). Not in the finished packages.
+[package]
+name = "example-program"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Example of a plugin of ExoImageBrowser that is a program of its own"
+publish = false
+
+[[bin]]
+name = "example-program"
+path = "main.rs"
+
+[dependencies]
+serde_json = "1"

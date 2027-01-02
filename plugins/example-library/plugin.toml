@@ -1,0 +1,23 @@
+api = 1
+type = "library"
+name = "Example (library)"
+names = { de = "Beispiel (Bibliothek)", hu = "Példa (könyvtár)" }
+version = "1.0.0"
+file = "example-library"
+
+[[action]]
+id = "grey"
+label = "Black and white"
+labels = { de = "Schwarzweiß", hu = "Fekete-fehér" }
+
+[[action]]
+id = "about"
+label = "Size and brightness"
+labels = { de = "Größe und Helligkeit", hu = "Méret és fényesség" }
+output = "text"
+
+[[action]]
+id = "slow"
+label = "Ten seconds of nothing"
+labels = { de = "Zehn Sekunden nichts", hu = "Tíz másodperc semmi" }
+output = "none"

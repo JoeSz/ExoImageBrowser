@@ -278,4 +278,79 @@ for line in sys.stdin:
         stop.store(true, Ordering::Relaxed);
         assert!(act(&files, &all[1], &stop, |_| ()).stopped);
     }
+
+    /// The two in plugins/example-*: found, offered and run as those that a user has put there. ("cargo build -p example-program" has to
+    /// come before; the library is built here as its first lines say.)
+    #[test]
+    fn the_examples_work() {
+        use std::env::consts::{DLL_SUFFIX, EXE_SUFFIX};
+        use std::time::{Duration, Instant};
+        let (dir, source) = (Temp::new(), Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins"));
+        for name in ["example-library", "example-program"] {
+            dir.file(
+                &format!("{name}/plugin.toml"),
+                &fs::read(source.join(name).join("plugin.toml")).unwrap(),
+            );
+        }
+        let rustc = std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into());
+        let built = std::process::Command::new(rustc)
+            .args(["--edition", "2021", "-O", "--crate-type", "cdylib", "-o"])
+            .arg(dir.path(&format!("example-library/example-library{DLL_SUFFIX}")))
+            .arg(source.join("example-library/main.rs"))
+            .status();
+        assert!(built.unwrap().success());
+        let name = format!("example-program{EXE_SUFFIX}");
+        let running = std::env::current_exe().unwrap();
+        let program = running.ancestors().map(|above| above.join(&name)).find(|file| file.is_file());
+        fs::copy(program.expect("cargo build -p example-program"), dir.path("example-program").join(&name))
+            .unwrap();
+
+        let host =
+            exoimage_core::plugins::Host { folders: vec![dir.root().into()], kept: 1, ..Default::default() };
+        let plugins: Vec<Plugin> = host.all().into_iter().map(|found| found.plugin.unwrap()).collect();
+        let all = offered(plugins, "de");
+        let ids: Vec<_> =
+            all.iter().map(|one| (one.plugin.id.as_str(), one.id.as_str(), one.label.as_str())).collect();
+        let (library, program) = ("example-library", "example-program");
+        let (grey, about, slow) = ("Schwarzweiß", "Größe und Helligkeit", "Zehn Sekunden nichts");
+        let wanted = [
+            (library, "grey", grey),
+            (library, "about", about),
+            (library, "slow", slow),
+            (program, "grey", grey),
+            (program, "about", about),
+            (program, "file", "Größe der Datei"),
+            (program, "slow", slow),
+        ];
+        assert_eq!(ids, wanted);
+
+        let picture = dir.path("a.png");
+        image::RgbImage::from_pixel(9, 4, image::Rgb([255, 0, 55])).save(&picture).unwrap();
+        let files = [picture.clone()];
+        for (action, new) in [(&all[0], "a - Schwarzweiß.png"), (&all[3], "a - Schwarzweiß (2).png")] {
+            let went = act(&files, action, &Arc::default(), |_| ());
+            assert_eq!((went.done, went.skipped), (1, vec![]), "{}", action.plugin.id);
+            let made = image::open(dir.path(new)).unwrap().to_rgb8();
+            assert_eq!(
+                (made.dimensions(), made.get_pixel(8, 3).0),
+                ((9, 4), [82; 3]),
+                "{}",
+                action.plugin.id
+            );
+        }
+        let said = |action: &Action| act(&files, action, &Arc::default(), |_| ()).said.remove(0).1;
+        assert_eq!([said(&all[1]), said(&all[4])], ["9 x 4\nbrightness: 32 %"; 2]);
+        assert_eq!(said(&all[5]), format!("{} bytes", fs::metadata(&picture).unwrap().len()));
+        // Both can be stopped long before their ten seconds are over.
+        for action in [&all[2], &all[6]] {
+            let (stop, started) = (Arc::new(AtomicBool::new(false)), Instant::now());
+            let later = stop.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(300));
+                later.store(true, Ordering::Relaxed);
+            });
+            assert!(act(&files, action, &stop, |_| ()).stopped, "{}", action.plugin.id);
+            assert!(started.elapsed() < Duration::from_secs(8), "{}", action.plugin.id);
+        }
+    }
 }

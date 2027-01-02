@@ -9,8 +9,11 @@ Hogy a program mit tud, azt a [használati útmutató](../guide/hu.md) írja le.
 |---|---|
 | … más színeket és ikonokat | [Skinek](#skinek) (programozás nélkül) |
 | … lefordítani a saját nyelvemre | [Szövegek és nyelvek](#szövegek-és-nyelvek) |
-| … tudni, hogyan működnek a bővítmények | [Bővítmények](#bővítmények) |
-| … lefordítani vagy megváltoztatni magát a programot | [Fordítás](#fordítás), és ami utána jön |
+| … bővítményt írni | [Az első bővítmény](#az-első-bővítmény) |
+| … tudni, hogyan működnek a program saját bővítményei | [Bővítmények](#bővítmények) |
+| … lefordítani a programot | [Fordítás](#fordítás), vagy lépésről lépésre, rendszerenként: [Fordítás friss rendszeren](building.hu.md) |
+| … eligazodni a kódban | [A forráskód](code.hu.md) |
+| … megváltoztatni magát a programot | [Változtatás a programon](#változtatás-a-programon) |
 | … hibát jelenteni | [Hibák és javaslatok](#hibák-és-javaslatok) |
 
 ## A részei
@@ -43,6 +46,8 @@ flowchart LR
 | `docs/` | a használati útmutató és ezek az oldalak |
 | `tools/` | a csomagokat és a fordításokat készítő szkriptek |
 
+Minden fájl, a típusok, a szálak, és hogy egy módosítást hol érdemes elkezdeni: **[A forráskód](code.hu.md)**.
+
 ### Hogyan kerülnek a képek a képernyőre
 
 1. A `src/dirs.rs` beolvassa a mappát, a `src/layout.rs` megmondja, melyik csempe hol van.
@@ -57,29 +62,29 @@ A `src/ops/plan.rs` előbb megmondja, mi történne, és mi áll az útban. A `r
 
 ## Fordítás
 
-Friss stabil Rust kell hozzá ([rustup](https://rustup.rs)). Linuxon a Qt 6 is a fejlécfájljaival, egy C++ fordító, clang, cmake és libjpeg-turbo. A két projektnek egymás mellett kell lennie.
+A rövid változat Arch Linuxra. Ubuntu, Fedora és a windowsos program, idővel, mérettel és a szokásos hibákkal: **[Fordítás friss rendszeren](building.hu.md)**.
 
-Arch Linux:
+Friss stabil Rust kell hozzá ([rustup](https://rustup.rs)). Linuxon a Qt 6 is a fejlécfájljaival, egy C++ fordító, clang, cmake, nasm és libjpeg-turbo. A három projektnek egymás mellett kell lennie.
 
 ```bash
-sudo pacman -S --needed rustup base-devel clang cmake pkgconf qt6-base qt6-svg qt6-wayland libjpeg-turbo
+sudo pacman -Syu --needed base-devel git rustup clang cmake nasm pkgconf qt6-base qt6-svg qt6-wayland libjpeg-turbo
 rustup default stable
 git clone https://github.com/JoeSz/ExoImageViewer.git
 git clone https://github.com/JoeSz/exocommon.git
 git clone https://github.com/JoeSz/ExoImageBrowser.git
 cd ExoImageBrowser
 QMAKE=/usr/bin/qmake6 cargo build --release
-tools/pack-linux.sh          # dist/linux/…tar.gz: a program a bővítményeivel és a skinekkel, indításra készen
+bash tools/pack-linux.sh     # dist/linux/…tar.gz: a program a bővítményeivel és a skinekkel, indításra készen
 ```
 
-Debian, Windows és macOS: minden lépés ott van a [.github/workflows/build.yml](../../.github/workflows/build.yml) fájlban, a csomagok nevével együtt. A `VIEWER` és a `COMMON` ebben a fájlban az ExoImageViewernek és az exocommonnak (az összes Exo program közös beállítás-ablaka és skinjei) az az állapota, amelyik ehhez tartozik. A windowsos program Linuxon is lefordul, a `--target x86_64-pc-windows-gnu` kapcsolóval.
+Debian 13 és macOS: minden lépés ott van a [.github/workflows/build.yml](../../.github/workflows/build.yml) fájlban, a csomagok nevével együtt. A `VIEWER` és a `COMMON` ebben a fájlban az ExoImageViewernek és az exocommonnak (az összes Exo program közös beállítás-ablaka és skinjei) az az állapota, amelyik ehhez tartozik. A windowsos program Linuxon is lefordul, a `--target x86_64-pc-windows-gnu` kapcsolóval.
 
-A csak lefordított, össze nem csomagolt program nem találja meg a bővítményeit: ezeknek mellette, a `plugins/NÉV` mappában a helyük, mindegyiknek a saját `plugin.toml` fájljával. A `tools/pack-plugins.sh target/release MAPPA` odateszi őket.
+A csak lefordított, össze nem csomagolt program nem találja meg a bővítményeit: ezeknek mellette, a `plugins/NÉV` mappában a helyük, mindegyiknek a saját `plugin.toml` fájljával. A `bash tools/pack-plugins.sh target/release MAPPA` odateszi őket.
 
 ## Tesztelés
 
 ```bash
-cargo build -p local-ai -p cloud-ai -p ollama-setup -p encrypted-pictures -p calendar -p map -p layered-pictures   # a tesztek elindítják őket
+cargo build -p local-ai -p cloud-ai -p ollama-setup -p encrypted-pictures -p calendar -p map -p layered-pictures -p example-program   # a tesztek elindítják őket
 QT_QPA_PLATFORM=offscreen cargo test --workspace                            # minden teszt
 cargo test --lib journal                                                    # csak amelyik nevében ez a szó van
 cargo fmt
@@ -150,7 +155,66 @@ Az egyes feladatok beállításai és válaszai a forrásuk elején vannak: [`pl
 
 ![A bővítmények oldala](../guide/pictures/extensions-hu.webp)
 
-**Saját bővítményhez** elég a mappája a `plugin.toml`-lal és a programmal, a beállítások mellett (az oldal kiírja, hol). Ami más, mint a nézőben:
+### Az első bővítmény
+
+Bővítményt bármilyen nyelven lehet írni. Ez Pythonban van, Linuxra és macOS-re, és megmondja, mekkora egy kép.
+
+1. **Beállítások → Bővítmények → Mások bővítményei → Mappa megnyitása.** Hozz létre itt egy `picture-size` mappát.
+2. Tegyél bele egy `plugin.toml` fájlt:
+
+   ```toml
+   api = 2
+   type = "program"
+   name = "Picture size"
+   version = "1.0.0"
+   file = "picture-size"
+
+   [[action]]
+   id = "size"
+   label = "Size of the picture"
+   output = "text"
+   ```
+
+3. Mellé pedig a `picture-size` programot:
+
+   ```python
+   #!/usr/bin/env python3
+   import json, sys
+
+   def say(**message):
+       print(json.dumps(message), flush=True)
+
+   for line in sys.stdin:
+       message = json.loads(line)
+       if message["type"] == "run":
+           million = message["width"] * message["height"] / 1_000_000
+           say(type="text", text=f"{message['width']} x {message['height']}, {million:.1f} megapixels")
+           say(type="done")
+   ```
+
+4. Nyisd meg újra a beállításokat, és kapcsold be. Utána kattints jobb gombbal egy képre: **Bővítmények → Size of the picture**. Ha több kép van kijelölve, mindegyik mérete egy ablakban jelenik meg.
+
+A [plugins/example-program](../../plugins/example-program) és a [plugins/example-library](../../plugins/example-library) mappa többet is megmutat, és jó kiindulás. Mindegyik egyetlen forrásfájl a `plugin.toml` fájljával:
+
+| | `example-program` | `example-library` |
+|---|---|---|
+| Mi ez | önálló program | könyvtár, amelyet a böngésző betölt |
+| Ha összeomlik | csak ez a művelet nem sikerül | a böngésző is bezárul |
+| **Fekete-fehér** | kép jön vissza: új fájl lesz belőle | ugyanaz |
+| **Méret és fényesség** | szöveg jön vissza | ugyanaz |
+| **A fájl mérete** | csak a fájl neve kell hozzá (`input = "path"`) | – |
+| **Tíz másodperc semmi** | hogyan állítható le valami hosszú | ugyanaz |
+
+```bash
+cargo build --release -p example-program      # target/release/example-program
+rustc --edition 2021 -O --crate-type cdylib -o example-library.so plugins/example-library/main.rs
+```
+
+A projekt mappájában fordítsd le őket, majd tedd mindegyiket a `plugin.toml` fájljával együtt egy saját mappába, ahogy fent. (A könyvtár vége Windowson `.dll`, macOS-en `.dylib`; a program Windowson `.exe`.)
+
+A kész csomagokban nincsenek benne. Mindkettőt a `the_examples_work` teszteli a `src/ops/action.rs`-ben.
+
+Minden üzenet leírása az ExoImageViewer [Bővítmény írása](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.hu.md) oldalán van, és a legtöbb bővítmény mindkét programban működik. Ami itt más:
 
 - Az `output = "image"` eredménye új fájl lesz az eredeti mellett, a `label` nevével: `IMG_1 - Negatív.jpg`.
 - Az `input = "selection"` az egész képet kapja: itt a képen belül nem lehet kijelölni.

@@ -1,0 +1,36 @@
+api = 2
+type = "program"
+name = "Example (program)"
+names = { de = "Beispiel (Programm)", hu = "Példa (program)" }
+version = "1.0.0"
+file = "example-program"
+keep_running = true
+
+# A picture comes back: it becomes a new file beside the old one, named after the label.
+[[action]]
+id = "grey"
+label = "Black and white"
+labels = { de = "Schwarzweiß", hu = "Fekete-fehér" }
+
+# A text comes back: it is shown in a window.
+[[action]]
+id = "about"
+label = "Size and brightness"
+labels = { de = "Größe und Helligkeit", hu = "Méret és fényesség" }
+output = "text"
+
+# Only the name of the file is needed: the picture is not read, so this is quick, and works with videos, too.
+[[action]]
+id = "file"
+label = "Size of the file"
+labels = { de = "Größe der Datei", hu = "A fájl mérete" }
+input = "path"
+output = "text"
+
+# Nothing comes back. To try out how something long is stopped.
+[[action]]
+id = "slow"
+label = "Ten seconds of nothing"
+labels = { de = "Zehn Sekunden nichts", hu = "Tíz másodperc semmi" }
+input = "path"
+output = "none"
