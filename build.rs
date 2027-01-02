@@ -1,5 +1,7 @@
 // Turns the .slint files into Rust code and puts the translations into the program.
 
+include!("build_windows.rs");
+
 fn main() {
     let config = slint_build::CompilerConfiguration::new()
         // The window draws its own look everywhere; from this style comes only the list of folders.
@@ -14,7 +16,7 @@ fn main() {
     slint_build::compile_with_config("ui/main.slint", config).expect("Slint UI build failed");
 
     match std::env::var("CARGO_CFG_TARGET_OS").as_deref() {
-        Ok("windows") => embed_windows_icon(),
+        Ok("windows") => describe_program(),
         // In an AppImage the libraries lie beside the program (tools/make-appimage.sh). DT_RPATH, not DT_RUNPATH: it also counts
         // for the libraries that those libraries need.
         Ok("linux") => {
@@ -27,22 +29,12 @@ fn main() {
     }
 }
 
-/// The program icon into the Windows exe (Explorer, taskbar), the same way as in the viewer: windres makes an object
-/// file of the resource script, and it is linked into the program.
-fn embed_windows_icon() {
-    println!("cargo:rerun-if-changed=ui/icons/exoimagebrowser.rc");
+/// Its icons (Explorer, taskbar), name and version.
+fn describe_program() {
+    println!("cargo:rerun-if-changed=build_windows.rs");
     println!("cargo:rerun-if-changed=ui/icons");
-    let out = std::path::PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR")).join("icon.o");
-    // Cross-compiling from Linux: x86_64-w64-mingw32-windres; on Windows with MinGW: windres. WINDRES overrides.
-    let usual = if cfg!(windows) { "windres" } else { "x86_64-w64-mingw32-windres" };
-    let windres = std::env::var("WINDRES").unwrap_or_else(|_| usual.into());
-    let status = std::process::Command::new(&windres)
-        .args(["--input-format=rc", "--output-format=coff", "-I", "ui/icons", "ui/icons/exoimagebrowser.rc", "-o"])
-        .arg(&out)
-        .status();
-    match status {
-        Ok(status) if status.success() => println!("cargo:rustc-link-arg-bins={}", out.display()),
-        // No icon is no reason to fail the build.
-        _ => println!("cargo:warning=windres ({windres}) not available: the exe gets no icon"),
+    let icons = std::fs::read_to_string("ui/icons/exoimagebrowser.rc").expect("the icons");
+    if let Some(object) = describe_for_windows("exoimagebrowser", "ExoImageBrowser", (&icons, "ui/icons"), false) {
+        println!("cargo:rustc-link-arg-bins={}", object.display());
     }
 }
