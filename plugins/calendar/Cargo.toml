@@ -6,6 +6,7 @@ edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Plugin of ExoImageBrowser: the pictures of each day, and the best one of them"
 publish = false
+build = "../build.rs"
 
 [[bin]]
 name = "calendar"

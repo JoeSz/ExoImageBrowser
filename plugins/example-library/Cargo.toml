@@ -6,6 +6,7 @@ edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Example of a plugin that is loaded into ExoImageBrowser"
 publish = false
+build = "../build.rs"
 
 [lib]
 name = "example_library"

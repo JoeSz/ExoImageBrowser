@@ -221,7 +221,7 @@ Minden üzenet leírása az ExoImageViewer [Bővítmény írása](https://github
 - Az `input = "marked"`, az `output = "data"` és a modellt igénylő (`needs`) műveletek nem kerülnek a menübe.
 - Több kijelölt képnél a műveletet képenként hívja meg, egymás után.
 
-**A program új, saját bővítményéhez** kell a mappája a `plugins/` alatt, egy sor a `Cargo.toml` `[workspace]` részében, és a neve a `src/plugins.rs`-ben; ott áll az is, hogy magától be van-e kapcsolva. A szabály: ami nem kell mindenkinek, vagy csak ritkán, az bővítmény; ami az internetre megy, az mindig az, és ki van kapcsolva. (A térképnek erre saját kapcsolója van: csak az OpenStreetMap négyzeteit tölti le, és csak akkor, ha a felhasználó bekapcsolta.)
+**A program új, saját bővítményéhez** kell a mappája a `plugins/` alatt, egy sor a `Cargo.toml` `[workspace]` részében, és a neve a `src/plugins.rs`-ben; ott áll az is, hogy magától be van-e kapcsolva. A `Cargo.toml` fájljában a `build = "../build.rs"` sortól a Windows megmutatja, mi ez a fájl (név, verzió, licenc). A szabály: ami nem kell mindenkinek, vagy csak ritkán, az bővítmény; ami az internetre megy, az mindig az, és ki van kapcsolva. (A térképnek erre saját kapcsolója van: csak az OpenStreetMap négyzeteit tölti le, és csak akkor, ha a felhasználó bekapcsolta.)
 
 **Az egyszerű térkép** a `plugins/map/world.map`, ezt a [`tools/map-data.py`](../../tools/map-data.py) készíti a [Natural Earth](https://www.naturalearthdata.com) adataiból (közkincs). A négyzetekhez más kiszolgáló is megadható a `settings.json`-ban, `map_tiles` néven; előbb nézd meg a felhasználási feltételeit.
 

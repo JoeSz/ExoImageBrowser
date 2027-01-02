@@ -32,7 +32,11 @@ main() {
         mv -f "$target/$name/.new" "$target/$name/$name$ending"
         cp "$file" "$target/$name/plugin.toml"
         # (The examples are for those who write a plugin: with their source. They are off like those of others.)
-        [[ "$name" != example-* ]] || cp "$name/main.rs" "$name/Cargo.toml" "$target/$name/"
+        if [[ "$name" == example-* ]]; then
+            cp "$name/main.rs" "$target/$name/"
+            # (Without ../build.rs, which is not there: it only describes the file for Windows.)
+            grep -v '^build = ' "$name/Cargo.toml" > "$target/$name/Cargo.toml"
+        fi
     done
 }
 

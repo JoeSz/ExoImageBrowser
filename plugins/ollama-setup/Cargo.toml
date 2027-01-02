@@ -6,6 +6,7 @@ edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Plugin of ExoImageBrowser: loads Ollama and models for it, sets it up and removes it again"
 publish = false
+build = "../build.rs"
 
 [[bin]]
 name = "ollama-setup"

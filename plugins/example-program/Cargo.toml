@@ -6,6 +6,7 @@ edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Example of a plugin of ExoImageBrowser that is a program of its own"
 publish = false
+build = "../build.rs"
 
 [[bin]]
 name = "example-program"

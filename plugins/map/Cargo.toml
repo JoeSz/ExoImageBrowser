@@ -6,6 +6,7 @@ edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Plugin of ExoImageBrowser: a map, simple and without the internet, or that of OpenStreetMap"
 publish = false
+build = "../build.rs"
 
 [[bin]]
 name = "map"

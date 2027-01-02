@@ -221,7 +221,7 @@ Every message is described in [Writing a plugin](https://github.com/JoeSz/ExoIma
 - Actions with `input = "marked"`, with `output = "data"` or with models (`needs`) are not in the menu.
 - For several selected pictures the action is called once for each, one after the other.
 
-**A new plugin of the program itself** needs its folder in `plugins/`, a line for it in the `[workspace]` of `Cargo.toml`, and its name in `src/plugins.rs`, where it also stands whether it is on without a word of the user. The rule: what not everybody needs, or only seldom, is a plugin; what goes into the internet always is, and is off. (The map has a switch of its own for that: only the squares of OpenStreetMap are loaded, and only when the user has switched them on.)
+**A new plugin of the program itself** needs its folder in `plugins/`, a line for it in the `[workspace]` of `Cargo.toml`, and its name in `src/plugins.rs`, where it also stands whether it is on without a word of the user. With `build = "../build.rs"` in its `Cargo.toml` Windows shows what the file is (name, version, license). The rule: what not everybody needs, or only seldom, is a plugin; what goes into the internet always is, and is off. (The map has a switch of its own for that: only the squares of OpenStreetMap are loaded, and only when the user has switched them on.)
 
 **The simple map** is `plugins/map/world.map`, made by [`tools/map-data.py`](../../tools/map-data.py) from the data of [Natural Earth](https://www.naturalearthdata.com) (public domain). Another server for the squares can be set in `settings.json` as `map_tiles`; look at its terms of use first.
 

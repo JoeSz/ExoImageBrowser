@@ -221,7 +221,7 @@ Jede Nachricht ist in [Eine Erweiterung schreiben](https://github.com/JoeSz/ExoI
 - Aktionen mit `input = "marked"`, mit `output = "data"` oder mit Modellen (`needs`) stehen nicht im Menü.
 - Bei mehreren ausgewählten Bildern wird die Aktion für jedes einzeln aufgerufen, nacheinander.
 
-**Eine neue Erweiterung des Programms selbst** braucht ihren Ordner in `plugins/`, eine Zeile in `[workspace]` der `Cargo.toml` und ihren Namen in `src/plugins.rs`; dort steht auch, ob sie von selbst an ist. Die Regel: Was nicht jeder braucht, oder nur selten, ist eine Erweiterung; was ins Internet geht, ist immer eine, und ist aus. (Die Karte hat dafür einen eigenen Schalter: Nur die Kacheln von OpenStreetMap werden geladen, und nur, wenn sie eingeschaltet wurden.)
+**Eine neue Erweiterung des Programms selbst** braucht ihren Ordner in `plugins/`, eine Zeile in `[workspace]` der `Cargo.toml` und ihren Namen in `src/plugins.rs`; dort steht auch, ob sie von selbst an ist. Mit `build = "../build.rs"` in ihrer `Cargo.toml` zeigt Windows, was die Datei ist (Name, Version, Lizenz). Die Regel: Was nicht jeder braucht, oder nur selten, ist eine Erweiterung; was ins Internet geht, ist immer eine, und ist aus. (Die Karte hat dafür einen eigenen Schalter: Nur die Kacheln von OpenStreetMap werden geladen, und nur, wenn sie eingeschaltet wurden.)
 
 **Die einfache Karte** ist `plugins/map/world.map`, erzeugt von [`tools/map-data.py`](../../tools/map-data.py) aus den Daten von [Natural Earth](https://www.naturalearthdata.com) (gemeinfrei). Ein anderer Server für die Kacheln lässt sich in der `settings.json` als `map_tiles` angeben; bitte vorher dessen Nutzungsbedingungen ansehen.
 

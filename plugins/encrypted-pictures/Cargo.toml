@@ -6,6 +6,7 @@ edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Plugin of ExoImageBrowser: opens encrypted pictures (age) into the memory and encrypts them again"
 publish = false
+build = "../build.rs"
 
 [[bin]]
 name = "encrypted-pictures"
