@@ -167,7 +167,7 @@ Every file says in its first lines what it is for, and has its tests at the end.
 
 | Folder | What is in it |
 |---|---|
-| `plugins/` | one folder for each plugin with its `plugin.toml`. `common/` is shared by the two for AI. `example-program` and `example-library` are there to begin with and are not in the packages |
+| `plugins/` | one folder for each plugin with its `plugin.toml`. `common/` is shared by the two for AI. `example-program` and `example-library` are there to begin with; they come along switched off |
 | `lang/`, `tools/lang.py` | the translations, and the one list they are made of |
 | `tools/` | `pack-*.sh`, `make-appimage.sh`, `make-mac-app.sh` the packages · `map-data.py` the simple map · `ci-run.sh` for GitHub |
 | `build.rs` | turns the `.slint` files into Rust |

@@ -1,4 +1,4 @@
-# An example to begin with (docs/developer/en.md, "A first plugin"). Not in the finished packages.
+# An example to begin with (docs/developer/en.md, "A first plugin").
 [package]
 name = "example-program"
 version = "1.0.0"

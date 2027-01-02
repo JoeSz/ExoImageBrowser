@@ -104,11 +104,10 @@ EXOIMAGEBROWSER_DATA=/tmp/trial target/release/exoimagebrowser ~/Pictures
 ## 5. Testen
 
 ```bash
-cargo build --release -p example-program
 QT_QPA_PLATFORM=offscreen cargo test --release --workspace
 ```
 
-Unter Ubuntu gehört `--features bundled-jpeg` ans Ende der zweiten Zeile. Die erste Zeile baut die Beispiel-Erweiterung, die einer der Tests startet. Die Tests brauchen keinen Bildschirm und öffnen kein Fenster. Was sie prüfen: [Testen](de.md#testen).
+Unter Ubuntu gehört `--features bundled-jpeg` ans Ende. Kapitel 3 kommt davor: Die Tests starten die Erweiterungen, die dort gebaut wurden. Sie brauchen keinen Bildschirm und öffnen kein Fenster. Was sie prüfen: [Testen](de.md#testen).
 
 ## 6. Packen
 

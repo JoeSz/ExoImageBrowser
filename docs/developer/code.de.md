@@ -167,7 +167,7 @@ Jede Datei sagt in ihren ersten Zeilen, wofür sie da ist, und hat ihre Tests am
 
 | Ordner | Was darin ist |
 |---|---|
-| `plugins/` | je Erweiterung ein Ordner mit ihrer `plugin.toml`. `common/` teilen sich die beiden für KI. `example-program` und `example-library` sind zum Anfangen da und nicht in den Paketen |
+| `plugins/` | je Erweiterung ein Ordner mit ihrer `plugin.toml`. `common/` teilen sich die beiden für KI. `example-program` und `example-library` sind zum Anfangen da und kommen ausgeschaltet mit |
 | `lang/`, `tools/lang.py` | die Übersetzungen, und die eine Liste, aus der sie entstehen |
 | `tools/` | `pack-*.sh`, `make-appimage.sh`, `make-mac-app.sh` die Pakete · `map-data.py` die einfache Karte · `ci-run.sh` für GitHub |
 | `build.rs` | macht aus den `.slint`-Dateien Rust |

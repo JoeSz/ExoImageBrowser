@@ -6,6 +6,13 @@ version = "1.0.0"
 file = "example-program"
 keep_running = true
 
+# The label of the first action stands below the name on the page "Plugins". (This one is in no menu: output = "data".)
+[[action]]
+id = "what"
+label = "An example for those who want to write a plugin: its source lies beside it. Nobody else needs it"
+labels = { de = "Ein Beispiel für alle, die eine Erweiterung schreiben möchten: Der Quellcode liegt daneben. Sonst braucht es niemand", hu = "Példa annak, aki bővítményt szeretne írni: a forráskódja ott van mellette. Másnak nem kell" }
+output = "data"
+
 # A picture comes back: it becomes a new file beside the old one, named after the label.
 [[action]]
 id = "grey"

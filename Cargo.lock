@@ -1751,6 +1751,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "example-library"
+version = "1.0.0"
+
+[[package]]
 name = "example-program"
 version = "1.0.0"
 dependencies = [

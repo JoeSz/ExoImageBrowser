@@ -104,11 +104,10 @@ EXOIMAGEBROWSER_DATA=/tmp/trial target/release/exoimagebrowser ~/Pictures
 ## 5. Tesztek
 
 ```bash
-cargo build --release -p example-program
 QT_QPA_PLATFORM=offscreen cargo test --release --workspace
 ```
 
-Ubuntun a második sor végére `--features bundled-jpeg` is kell. Az első sor a példabővítményt fordítja le, ezt az egyik teszt elindítja. A tesztekhez nem kell képernyő, és ablakot sem nyitnak. Hogy mit ellenőriznek: [Tesztelés](hu.md#tesztelés).
+Ubuntun a végére `--features bundled-jpeg` is kell. Előtte a 3. fejezet kell: a tesztek az ott lefordított bővítményeket indítják el. A tesztekhez nem kell képernyő, és ablakot sem nyitnak. Hogy mit ellenőriznek: [Tesztelés](hu.md#tesztelés).
 
 ## 6. Csomagolás
 

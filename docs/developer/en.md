@@ -84,7 +84,7 @@ A program that was only built, not packed, does not find its plugins: they belon
 ## Testing
 
 ```bash
-cargo build -p local-ai -p cloud-ai -p ollama-setup -p encrypted-pictures -p calendar -p map -p layered-pictures -p example-program   # the tests start them
+cargo build -p local-ai -p cloud-ai -p ollama-setup -p encrypted-pictures -p calendar -p map -p layered-pictures -p example-program -p example-library   # the tests start them
 QT_QPA_PLATFORM=offscreen cargo test --workspace                            # all tests
 cargo test --lib journal                                                    # only those with this word in their name
 cargo fmt
@@ -192,7 +192,7 @@ A plugin can be written in any language. This one is in Python, for Linux and ma
            say(type="done")
    ```
 
-4. Open the settings again and switch it on. Then right-click a picture: **Plugins → Size of the picture**. With several pictures selected, the sizes of all of them stand in one window.
+4. Open the settings again and switch it on. Then hold the right mouse button on a picture: **Plugins → Size of the picture**. With several pictures selected, the sizes of all of them stand in one window.
 
 The folders [plugins/example-program](../../plugins/example-program) and [plugins/example-library](../../plugins/example-library) show more and can be taken as a beginning. Each is one source file with its `plugin.toml`:
 
@@ -212,7 +212,7 @@ rustc --edition 2021 -O --crate-type cdylib -o example-library.so plugins/exampl
 
 Build them in the folder of the project, and put each one with its `plugin.toml` into a folder of its own, like the one above. (The library is called `.dll` on Windows and `.dylib` on macOS; the program has `.exe` on Windows.)
 
-They are not in the finished packages. `the_examples_work` in `src/ops/action.rs` tests both of them.
+Both also come with the program, with their source, in the folder `plugins` beside it, and stand on the page **Plugins**, switched off: to try them nothing has to be built. Below the name of a plugin stands the `label` of its first action; the examples have one for that which is in no menu (`output = "data"`). To change one, copy its folder under **another name** into your own folder of plugins. `the_examples_work` in `src/ops/action.rs` tests both of them.
 
 Every message is described in [Writing a plugin](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) of ExoImageViewer, and most plugins work in both programs. What is different here:
 

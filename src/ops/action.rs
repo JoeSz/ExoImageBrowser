@@ -307,7 +307,11 @@ for line in sys.stdin:
 
         let host =
             exoimage_core::plugins::Host { folders: vec![dir.root().into()], kept: 1, ..Default::default() };
-        let plugins: Vec<Plugin> = host.all().into_iter().map(|found| found.plugin.unwrap()).collect();
+        // Off until the user switches them on; below their names stands what they are.
+        let found = host.all();
+        assert!(found.iter().all(|one| !one.is_on(&Default::default())));
+        let plugins: Vec<Plugin> = found.into_iter().map(|found| found.plugin.unwrap()).collect();
+        assert!(plugins.iter().all(|plugin| plugin.actions[0].label.starts_with("An example for")));
         let all = offered(plugins, "de");
         let ids: Vec<_> =
             all.iter().map(|one| (one.plugin.id.as_str(), one.id.as_str(), one.label.as_str())).collect();

@@ -197,7 +197,7 @@ A méret, a dátum, a címkék és minden adat megmarad. Az eredetik a Kukába k
 
 ![Az AI-leírás ablaka](pictures/ai-hu.webp)
 
-Jobb kattintás egy mappán, vagy a kijelölt képeken: **AI-leírás…** Egy modell címet, leírást és címkéket ír, megállapítja a minőséget, és kiolvassa a képen lévő szöveget. Ezekre utána keresni is lehet.
+Jobb kattintás egy mappán, vagy a kijelölt képeken nyomva tartott jobb gomb: **AI-leírás…** Egy modell címet, leírást és címkéket ír, megállapítja a minőséget, és kiolvassa a képen lévő szöveget. Ezekre utána keresni is lehet.
 
 - A modell a saját gépeden fut: **Ollama**, **LM Studio** vagy **Lemonade** kell hozzá, benne egy olyan modellel, amelyik látja a képet. A képek nem hagyják el a gépedet. (Internetes modellhez külön bővítmény kell, lásd **Bővítmények**.)
 - **Ha még nincs ilyen programod:** az ablakban és a **Beállítások → AI-leírás** oldalon a **Beállítás helyettem…** gomb egyetlen kérdés után letölti, beállítja és elindítja az Ollamát egy képet értő modellel. Kiírja, mennyit tölt le és hová; leállíthatod, később onnan folytatja. Akkor indul, amikor kell, a programmal együtt leáll, és egy gombbal eltávolítható. Az ExoImageViewer ugyanezt használja, nem kell kétszer letölteni.
@@ -238,6 +238,7 @@ A **Beállítások → Bővítmények** oldalon látod, melyik bővítmény van 
 - **Photoshop, Krita, GIMP:** ezeknek a programoknak és az OpenRasternek a fájljait mutatja meg (`psd`, `psb`, `kra`, `ora`, `xcf`). Ha kikapcsolod, nem látszanak a mappában.
 - **Naptár** és **Térkép:** a két ilyen nevű nézet.
 - **Titkosított képek:** a jelszóval titkosított képek megnyitása. Ha kikapcsolod, a jelszavak azonnal törlődnek, és a képek helyén lakat marad.
+- **Példa (program)** és **Példa (könyvtár):** annak, aki saját bővítményt szeretne írni; a forráskódjuk ott van mellettük. **Ki vannak kapcsolva,** és másnak nem kellenek. Bekapcsolva a kép menüjében, a **Bővítmények** alatt vannak: fekete-fehér másolat, méret és fényesség. [Az első bővítmény](../developer/hu.md#az-első-bővítmény).
 
 A bővítmények a program melletti `plugins` mappában vannak: ha a programot átmásolod máshová, ezt is vidd magaddal. **Mások bővítményei** az oldalon kiírt mappába tehetők. Ki vannak kapcsolva, amíg be nem kapcsolod őket; utána a kép menüjében, a **Bővítmények** alatt ott van, mit tudnak, több kijelölt képre is (ott az utolsó pont erre az oldalra visz). Ha az eredmény kép, új fájl lesz belőle az eredeti mellett, az eredetihez soha nem nyúl (a **Ctrl+Z** az új fájlt elveszi); ha szöveg, egy ablakban jelenik meg, ahonnan kimásolható. A bővítmény ugyanolyan program, mint bármelyik másik: csak olyat kapcsolj be, amelyiknek a készítőjében megbízol. A megnyitott titkosított képet a memóriában kapják meg, és az eredmény is titkosítva lesz; amelyik bővítménynek maga a fájl kell, az nem tudja elolvasni. [Hogyan működnek](../developer/hu.md#bővítmények).
 

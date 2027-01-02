@@ -13,7 +13,7 @@ main() {
     local version folder archive
     version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
     # Only libraries of Windows itself, none of MinGW.
-    if x86_64-w64-mingw32-objdump -p "$BUILT/exoimagebrowser.exe" | grep -iE 'DLL Name: (libgcc|libstdc|libwinpthread)'; then
+    if x86_64-w64-mingw32-objdump -p "$BUILT/exoimagebrowser.exe" "$BUILT/example_library.dll" | grep -iE 'DLL Name: (libgcc|libstdc|libwinpthread)'; then
         printf 'pack-windows: the program needs a library of MinGW\n' >&2
         exit 1
     fi

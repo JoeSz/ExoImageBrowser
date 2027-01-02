@@ -167,7 +167,7 @@ Minden fájl az első soraiban elmondja, mire való, a tesztjei pedig a végén 
 
 | Mappa | Mi van benne |
 |---|---|
-| `plugins/` | bővítményenként egy mappa a `plugin.toml` fájllal. A `common/` a két AI-bővítmény közös része. Az `example-program` és az `example-library` kiindulásnak való, a csomagokban nincsenek benne |
+| `plugins/` | bővítményenként egy mappa a `plugin.toml` fájllal. A `common/` a két AI-bővítmény közös része. Az `example-program` és az `example-library` kiindulásnak való, kikapcsolva a csomagokban is benne van |
 | `lang/`, `tools/lang.py` | a fordítások, és az egyetlen lista, amelyből készülnek |
 | `tools/` | `pack-*.sh`, `make-appimage.sh`, `make-mac-app.sh` a csomagok · `map-data.py` az egyszerű térkép · `ci-run.sh` a GitHubhoz |
 | `build.rs` | Rust-kódot készít a `.slint` fájlokból |

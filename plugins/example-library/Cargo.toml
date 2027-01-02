@@ -1,0 +1,15 @@
+# An example to begin with (docs/developer/en.md, "A first plugin"). It can also be built without this file, see main.rs.
+[package]
+name = "example-library"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Example of a plugin that is loaded into ExoImageBrowser"
+publish = false
+
+[lib]
+name = "example_library"
+path = "main.rs"
+crate-type = ["cdylib"]
+test = false
+doctest = false

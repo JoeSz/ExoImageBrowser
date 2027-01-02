@@ -84,7 +84,7 @@ Ein nur gebautes, nicht gepacktes Programm findet seine Erweiterungen nicht: Sie
 ## Testen
 
 ```bash
-cargo build -p local-ai -p cloud-ai -p ollama-setup -p encrypted-pictures -p calendar -p map -p layered-pictures -p example-program   # die Tests starten sie
+cargo build -p local-ai -p cloud-ai -p ollama-setup -p encrypted-pictures -p calendar -p map -p layered-pictures -p example-program -p example-library   # die Tests starten sie
 QT_QPA_PLATFORM=offscreen cargo test --workspace                            # alle Tests
 cargo test --lib journal                                                    # nur die mit diesem Wort im Namen
 cargo fmt
@@ -192,7 +192,7 @@ Eine Erweiterung kann in jeder Sprache geschrieben werden. Diese ist in Python, 
            say(type="done")
    ```
 
-4. Öffnen Sie die Einstellungen noch einmal und schalten Sie sie ein. Klicken Sie dann mit der rechten Maustaste auf ein Bild: **Erweiterungen → Size of the picture**. Sind mehrere Bilder ausgewählt, stehen die Größen von allen in einem Fenster.
+4. Öffnen Sie die Einstellungen noch einmal und schalten Sie sie ein. Halten Sie dann die rechte Maustaste auf einem Bild gedrückt: **Erweiterungen → Size of the picture**. Sind mehrere Bilder ausgewählt, stehen die Größen von allen in einem Fenster.
 
 Die Ordner [plugins/example-program](../../plugins/example-program) und [plugins/example-library](../../plugins/example-library) zeigen mehr und eignen sich als Anfang. Jeder ist eine einzige Quelldatei mit ihrer `plugin.toml`:
 
@@ -212,7 +212,7 @@ rustc --edition 2021 -O --crate-type cdylib -o example-library.so plugins/exampl
 
 Bauen Sie sie im Ordner des Projekts und legen Sie jede mit ihrer `plugin.toml` in einen eigenen Ordner, wie oben. (Die Bibliothek endet unter Windows auf `.dll`, unter macOS auf `.dylib`; das Programm unter Windows auf `.exe`.)
 
-In den fertigen Paketen sind sie nicht. `the_examples_work` in `src/ops/action.rs` testet beide.
+Beide kommen auch mit dem Programm, samt Quellcode, im Ordner `plugins` daneben, und stehen auf der Seite **Erweiterungen**, ausgeschaltet: Zum Ausprobieren muss nichts gebaut werden. Unter dem Namen einer Erweiterung steht das `label` ihrer ersten Aktion; die Beispiele haben dafür eine eigene, die in keinem Menü steht (`output = "data"`). Wenn Sie eine ändern möchten, kopieren Sie ihren Ordner unter **einem anderen Namen** in den Ordner Ihrer eigenen Erweiterungen. `the_examples_work` in `src/ops/action.rs` testet beide.
 
 Jede Nachricht ist in [Eine Erweiterung schreiben](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.de.md) von ExoImageViewer beschrieben, und die meisten Erweiterungen laufen in beiden Programmen. Was hier anders ist:
 

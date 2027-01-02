@@ -84,7 +84,7 @@ A csak lefordított, össze nem csomagolt program nem találja meg a bővítmén
 ## Tesztelés
 
 ```bash
-cargo build -p local-ai -p cloud-ai -p ollama-setup -p encrypted-pictures -p calendar -p map -p layered-pictures -p example-program   # a tesztek elindítják őket
+cargo build -p local-ai -p cloud-ai -p ollama-setup -p encrypted-pictures -p calendar -p map -p layered-pictures -p example-program -p example-library   # a tesztek elindítják őket
 QT_QPA_PLATFORM=offscreen cargo test --workspace                            # minden teszt
 cargo test --lib journal                                                    # csak amelyik nevében ez a szó van
 cargo fmt
@@ -192,7 +192,7 @@ Bővítményt bármilyen nyelven lehet írni. Ez Pythonban van, Linuxra és macO
            say(type="done")
    ```
 
-4. Nyisd meg újra a beállításokat, és kapcsold be. Utána kattints jobb gombbal egy képre: **Bővítmények → Size of the picture**. Ha több kép van kijelölve, mindegyik mérete egy ablakban jelenik meg.
+4. Nyisd meg újra a beállításokat, és kapcsold be. Utána tartsd nyomva a jobb egérgombot egy képen: **Bővítmények → Size of the picture**. Ha több kép van kijelölve, mindegyik mérete egy ablakban jelenik meg.
 
 A [plugins/example-program](../../plugins/example-program) és a [plugins/example-library](../../plugins/example-library) mappa többet is megmutat, és jó kiindulás. Mindegyik egyetlen forrásfájl a `plugin.toml` fájljával:
 
@@ -212,7 +212,7 @@ rustc --edition 2021 -O --crate-type cdylib -o example-library.so plugins/exampl
 
 A projekt mappájában fordítsd le őket, majd tedd mindegyiket a `plugin.toml` fájljával együtt egy saját mappába, ahogy fent. (A könyvtár vége Windowson `.dll`, macOS-en `.dylib`; a program Windowson `.exe`.)
 
-A kész csomagokban nincsenek benne. Mindkettőt a `the_examples_work` teszteli a `src/ops/action.rs`-ben.
+A programmal is együtt jönnek, a forráskódjukkal, a mellette lévő `plugins` mappában, és ott vannak a **Bővítmények** oldalon, kikapcsolva: a kipróbálásukhoz semmit sem kell fordítani. A bővítmény neve alatt az első művelete `label` szövege áll; a példákban van erre egy külön, amelyik egyik menüben sincs benne (`output = "data"`). Ha módosítanád az egyiket, a mappáját **más néven** másold a saját bővítményeid mappájába. Mindkettőt a `the_examples_work` teszteli a `src/ops/action.rs`-ben.
 
 Minden üzenet leírása az ExoImageViewer [Bővítmény írása](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.hu.md) oldalán van, és a legtöbb bővítmény mindkét programban működik. Ami itt más:
 

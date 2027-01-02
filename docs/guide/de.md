@@ -197,7 +197,7 @@ Größe, Datum, Schlagwörter und alle Daten bleiben. Die Originale kommen in de
 
 ![Das Fenster für KI-Beschreibungen](pictures/ai-de.webp)
 
-Rechtsklick auf einen Ordner oder auf die ausgewählten Bilder: **KI-Beschreibungen…** Ein Modell schreibt Titel, Beschreibung und Schlagwörter, beurteilt die Qualität und liest Text im Bild. Danach können Sie nach allem suchen.
+Rechtsklick auf einen Ordner, oder die rechte Taste auf den ausgewählten Bildern gedrückt halten: **KI-Beschreibungen…** Ein Modell schreibt Titel, Beschreibung und Schlagwörter, beurteilt die Qualität und liest Text im Bild. Danach können Sie nach allem suchen.
 
 - Das Modell läuft auf Ihrem Rechner: Nötig ist **Ollama**, **LM Studio** oder **Lemonade** mit einem Modell, das Bilder sieht. Kein Bild verlässt Ihren Rechner. (Für ein Modell im Internet braucht es eine eigene Erweiterung, siehe **Erweiterungen**.)
 - **Wenn Sie noch kein solches Programm haben:** In diesem Fenster und unter **Einstellungen → KI-Beschreibungen** lädt die Schaltfläche **Für mich einrichten…** nach einer einzigen Frage Ollama mit einem Modell, das Bilder versteht, richtet es ein und startet es. Sie sehen vorher, wie viel geladen wird und wohin; Sie können anhalten, später geht es dort weiter. Es startet, wenn es gebraucht wird, endet zusammen mit dem Programm und lässt sich mit einer Schaltfläche wieder entfernen. ExoImageViewer verwendet dasselbe, nichts wird zweimal geladen.
@@ -238,6 +238,7 @@ Unter **Einstellungen → Erweiterungen** sehen Sie, welche Erweiterungen einges
 - **Photoshop, Krita, GIMP:** zeigt die Dateien dieser Programme und von OpenRaster (`psd`, `psb`, `kra`, `ora`, `xcf`). Schalten Sie sie aus, stehen sie nicht mehr im Ordner.
 - **Kalender** und **Karte:** die beiden Ansichten mit diesen Namen.
 - **Verschlüsselte Bilder:** öffnet mit einem Passwort verschlüsselte Bilder. Schalten Sie sie aus, werden die Passwörter sofort vergessen, und an der Stelle der Bilder steht ein Schloss.
+- **Beispiel (Programm)** und **Beispiel (Bibliothek):** für alle, die selbst eine Erweiterung schreiben möchten; der Quellcode liegt daneben. **Sie sind aus,** und sonst braucht sie niemand. Eingeschaltet stehen sie im Menü eines Bildes unter **Erweiterungen**: eine Kopie in Schwarzweiß, Größe und Helligkeit. [Die erste Erweiterung](../developer/de.md#die-erste-erweiterung).
 
 Die Erweiterungen liegen im Ordner `plugins` neben dem Programm: Kopieren Sie das Programm an einen anderen Ort, nehmen Sie ihn mit. **Erweiterungen anderer** gehören in den Ordner, der auf der Seite genannt ist. Sie sind aus, bis Sie sie einschalten; danach steht im Menü eines Bildes unter **Erweiterungen**, was sie können, auch für mehrere ausgewählte (der letzte Eintrag dort führt auf diese Seite). Ist das Ergebnis ein Bild, wird es eine neue Datei neben dem Original, das nie verändert wird (**Strg+Z** nimmt die neue Datei wieder weg); ein Text erscheint in einem Fenster, aus dem er sich kopieren lässt. Eine Erweiterung ist ein Programm wie jedes andere: Schalten Sie nur solche ein, deren Herausgeber Sie vertrauen. Ein geöffnetes verschlüsseltes Bild bekommen sie im Speicher, und auch das Ergebnis wird verschlüsselt; eine Erweiterung, die die Datei selbst braucht, kann sie nicht lesen. [Wie sie arbeiten](../developer/de.md#erweiterungen).
 

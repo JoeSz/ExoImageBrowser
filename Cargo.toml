@@ -9,8 +9,8 @@ publish = false
 
 # The plugins are programs of their own; the shared code of the viewer is a project of its own, too.
 [workspace]
-members = ["plugins/local-ai", "plugins/cloud-ai", "plugins/ollama-setup", "plugins/encrypted-pictures", "plugins/calendar", "plugins/map", "plugins/layered-pictures", "plugins/example-program"]
-default-members = [".", "plugins/local-ai", "plugins/cloud-ai", "plugins/ollama-setup", "plugins/encrypted-pictures", "plugins/calendar", "plugins/map", "plugins/layered-pictures"]
+members = ["plugins/local-ai", "plugins/cloud-ai", "plugins/ollama-setup", "plugins/encrypted-pictures", "plugins/calendar", "plugins/map", "plugins/layered-pictures", "plugins/example-program", "plugins/example-library"]
+default-members = [".", "plugins/local-ai", "plugins/cloud-ai", "plugins/ollama-setup", "plugins/encrypted-pictures", "plugins/calendar", "plugins/map", "plugins/layered-pictures", "plugins/example-program", "plugins/example-library"]
 exclude = ["../ExoImageViewer", "../exocommon"]
 
 [features]

@@ -104,11 +104,10 @@ EXOIMAGEBROWSER_DATA=/tmp/trial target/release/exoimagebrowser ~/Pictures
 ## 5. Test
 
 ```bash
-cargo build --release -p example-program
 QT_QPA_PLATFORM=offscreen cargo test --release --workspace
 ```
 
-On Ubuntu with `--features bundled-jpeg` at the end of the second line. The first line builds the example plugin, which one of the tests starts. The tests need no screen and open no window. What they cover: [Testing](en.md#testing).
+On Ubuntu with `--features bundled-jpeg` at the end. It comes after chapter 3: the tests start the plugins that were built there. They need no screen and open no window. What they cover: [Testing](en.md#testing).
 
 ## 6. Pack it
 

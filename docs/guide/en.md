@@ -197,7 +197,7 @@ Size, date, tags and all data stay. The originals go into the bin, so the space 
 
 ![The window for descriptions by AI](pictures/ai-en.webp)
 
-Right click on a folder, or on the selected pictures: **Descriptions by AI…** A model writes title, description and tags, judges the quality and reads the text on the picture. All of it can be searched afterwards.
+Right click on a folder, or hold the right button on the selected pictures: **Descriptions by AI…** A model writes title, description and tags, judges the quality and reads the text on the picture. All of it can be searched afterwards.
 
 - The model runs on your own computer: **Ollama**, **LM Studio** or **Lemonade** is needed, with a model that sees pictures. No picture leaves your computer. (A model in the internet needs a plugin of its own, see **Plugins**.)
 - **If you have no such program yet:** in this window and under **Settings → Descriptions by AI** the button **Set it up for me…** loads, sets up and starts Ollama with a model that understands pictures, after one single question. It says how much is loaded and where it goes; you can stop it, and it goes on from there later. It starts when it is needed, ends together with the program, and one button removes it again. ExoImageViewer uses the same one, nothing is loaded twice.
@@ -238,6 +238,7 @@ Pictures that are encrypted with a password (such as `holiday.jpg.age`, the form
 - **Photoshop, Krita, GIMP:** shows the files of these programs and of OpenRaster (`psd`, `psb`, `kra`, `ora`, `xcf`). If you switch it off, they are no longer listed in the folder.
 - **Calendar** and **Map:** the two views with these names.
 - **Encrypted pictures:** opens pictures that are encrypted with a password. If you switch it off, the passwords are forgotten at once, and a lock stands in place of the pictures.
+- **Example (program)** and **Example (library):** for those who want to write a plugin of their own; their source lies beside them. **They are off,** and nobody else needs them. Switched on, they stand in the menu of a picture under **Plugins**: a black and white copy, size and brightness. [A first plugin](../developer/en.md#a-first-plugin).
 
 The plugins lie in the folder `plugins` beside the program: if you copy the program to another place, take it along. **Plugins of others** can be put into the folder that is named on the page. They are off until you switch them on; then what they can do stands in the menu of a picture, under **Plugins**, also for several selected ones (the last entry there leads to this page). A picture as the result becomes a new file beside the original, which is never changed (**Ctrl+Z** takes the new file away again); a text opens in a window from which it can be copied. A plugin is a program like any other: switch on only those from people you trust. An encrypted picture that you have opened is handed over in the memory, and the result is encrypted as well; a plugin that needs the file itself cannot read it. [How they work](../developer/en.md#plugins).
 
